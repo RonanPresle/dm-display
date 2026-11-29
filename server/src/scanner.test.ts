@@ -179,4 +179,25 @@ describe("scanDataDir", () => {
       },
     ]);
   });
+
+  it("warns with field path on schema validation failure while loading valid NPCs", async () => {
+    const root = await makeTempDir();
+    await writeNpcFile(
+      root,
+      "alpha",
+      "bad.json",
+      validNpc("Bad", { woundThreshold: 0 }),
+    );
+    await writeNpcFile(root, "alpha", "good.json", validNpc("Good"));
+
+    const res = await scanDataDir(root);
+    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/good"]);
+    expect(res.ok && res.data.warnings).toEqual([
+      {
+        world: "alpha",
+        filename: "bad.json",
+        message: expect.stringContaining("woundThreshold:"),
+      },
+    ]);
+  });
 });

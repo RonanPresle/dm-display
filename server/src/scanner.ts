@@ -60,14 +60,23 @@ async function scanWorldNpcs(
       continue;
     }
     const parsed = npcSchema.safeParse(rawJson);
-    if (parsed.success) {
-      npcs.push({
-        ...parsed.data,
-        id: `${world}/${filename.slice(0, -5)}`,
-        world,
-        filename,
-      });
+    if (!parsed.success) {
+      const message = parsed.error.issues
+        .map((i) =>
+          i.path.length
+            ? `${i.path.map(String).join(".")}: ${i.message}`
+            : i.message,
+        )
+        .join("; ");
+      warnings.push({ world, filename, message });
+      continue;
     }
+    npcs.push({
+      ...parsed.data,
+      id: `${world}/${filename.slice(0, -5)}`,
+      world,
+      filename,
+    });
   }
   return { npcs, warnings };
 }
