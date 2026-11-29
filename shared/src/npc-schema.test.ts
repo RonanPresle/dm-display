@@ -120,4 +120,29 @@ describe("npcSchema", () => {
       ).toBe(false);
     }
   });
+
+  it("rejects out-of-bounds or non-integer combat stats", () => {
+    const cases = [
+      { soak: -1 },
+      { soak: 1.5 },
+      { woundThreshold: 0 },
+      { strainThreshold: 0 },
+      { defense: { melee: -1, ranged: 0 } },
+      { skills: [{ name: "Melee", rank: 0 }] },
+      {
+        weapons: [{ name: "Club", skill: "Melee", damage: -1, range: "Engaged" }],
+      },
+      {
+        weapons: [
+          { name: "Club", skill: "Melee", damage: 3, critical: 0, range: "Engaged" },
+        ],
+      },
+    ];
+
+    for (const patch of cases) {
+      expect(npcSchema.safeParse({ ...minionFixture, ...patch }).success).toBe(
+        false,
+      );
+    }
+  });
 });

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const text = z.string().trim().min(1);
 const stat = z.number().int().min(1).max(6);
+const nonNeg = z.number().int().min(0);
+const posInt = z.number().int().min(1);
 
 export const adversaryTypeSchema = z.enum(["minion", "rival", "nemesis"]);
 
@@ -15,13 +17,13 @@ export const characteristicsSchema = z.object({
 });
 
 export const defenseSchema = z.object({
-  melee: z.number(),
-  ranged: z.number(),
+  melee: nonNeg,
+  ranged: nonNeg,
 });
 
 export const skillSchema = z.object({
   name: text,
-  rank: z.number().optional(),
+  rank: posInt.optional(),
 });
 
 export const namedDescriptionSchema = z.object({
@@ -32,8 +34,8 @@ export const namedDescriptionSchema = z.object({
 export const weaponSchema = z.object({
   name: text,
   skill: text,
-  damage: z.number(),
-  critical: z.number().optional(),
+  damage: nonNeg,
+  critical: posInt.optional(),
   range: text,
   qualities: z.array(text).default([]),
 });
@@ -42,9 +44,9 @@ export const npcSchema = z.object({
   name: text,
   type: adversaryTypeSchema,
   characteristics: characteristicsSchema,
-  soak: z.number(),
-  woundThreshold: z.number(),
-  strainThreshold: z.number().optional(),
+  soak: nonNeg,
+  woundThreshold: posInt,
+  strainThreshold: posInt.optional(),
   defense: defenseSchema,
   skills: z.array(skillSchema).default([]),
   talents: z.array(namedDescriptionSchema).default([]),
