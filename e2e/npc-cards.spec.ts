@@ -50,3 +50,34 @@ test("filters NPC cards by world and expands full stat block", async ({
     guardCard.getByRole("region", { name: "DM Notes" }),
   ).toContainText("Watches the eastern gate.");
 });
+
+test("searches NPCs by name and abilities and restores on clear", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const panel = page.getByRole("tabpanel", { name: "NPCs" });
+  const search = page.getByLabel("Search NPCs");
+  const guardCard = panel.locator("article", { hasText: "City Guard" });
+  const mageCard = panel.locator("article", { hasText: "Frost Mage" });
+
+  await search.fill("City Guard");
+  await expect(panel).toContainText("1 of 2 NPCs");
+  await expect(guardCard).toBeVisible();
+  await expect(mageCard).toBeHidden();
+
+  await search.fill("Frostbite Aura");
+  await expect(panel).toContainText("1 of 2 NPCs");
+  await expect(mageCard).toBeVisible();
+  await expect(guardCard).toBeHidden();
+
+  await search.fill("Dragon");
+  await expect(panel).toContainText("0 of 2 NPCs");
+  await expect(panel).toContainText('No NPCs match "Dragon".');
+
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(panel).toContainText("2 NPCs");
+  await expect(guardCard).toBeVisible();
+  await expect(mageCard).toBeVisible();
+});
