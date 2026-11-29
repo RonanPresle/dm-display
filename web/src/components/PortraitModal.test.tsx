@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PortraitModal } from "./PortraitModal";
 
@@ -18,5 +18,14 @@ describe("PortraitModal", () => {
     const img = within(dialog).getByRole("img", { name: "NPC portrait" });
     expect(img).toHaveAttribute("src", SRC);
     expect(img).not.toHaveAttribute("title");
+  });
+
+  it("closes on backdrop click but not when clicking the image", () => {
+    const onClose = spy();
+    render(<PortraitModal src={SRC} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("img", { name: "NPC portrait" }));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("dialog", { name: "Portrait preview" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
