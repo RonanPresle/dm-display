@@ -66,6 +66,9 @@ export async function resolveSafeFile(
     }
     return { ok: false, status: 403, error: "Forbidden" };
   }
+  if (!targetReal.startsWith(rootPrefix)) {
+    return { ok: false, status: 403, error: "Forbidden" };
+  }
   if (!(await stat(targetReal)).isFile()) {
     return { ok: false, status: 404, error: "Not found" };
   }

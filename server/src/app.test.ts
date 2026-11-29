@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { request, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -174,5 +174,17 @@ describe("createAppServer", () => {
       expect(res.status).toBe(400);
       expect(res.body).not.toContain("SECRET");
     }
+  });
+
+  it("rejects scenario.md symlink pointing outside DATA_DIR with 403", async () => {
+    const outside = join(await makeTempDir(), "secret.md");
+    await writeFile(outside, "TOP-SECRET");
+    const root = await makeTempDir();
+    await mkdir(join(root, "escape"));
+    await symlink(outside, join(root, "escape", "scenario.md"));
+    const port = await startServer(root);
+    const res = await send(port, "/api/worlds/escape/scenario");
+    expect(res.status).toBe(403);
+    expect(res.body).not.toContain("TOP-SECRET");
   });
 });
