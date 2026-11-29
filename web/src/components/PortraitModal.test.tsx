@@ -1,0 +1,22 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { PortraitModal } from "./PortraitModal";
+
+const SRC = "/api/worlds/eldoria/assets/guard.png";
+const spy = () => vi.fn<() => void>();
+
+describe("PortraitModal", () => {
+  it("renders a full-screen blurred dialog containing only the portrait image", () => {
+    render(<PortraitModal src={SRC} onClose={spy()} />);
+
+    const dialog = screen.getByRole("dialog", { name: "Portrait preview" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveClass("fixed", "inset-0", "backdrop-blur-xl");
+    expect(dialog).toHaveTextContent("");
+    expect(dialog.children).toHaveLength(1);
+
+    const img = within(dialog).getByRole("img", { name: "NPC portrait" });
+    expect(img).toHaveAttribute("src", SRC);
+    expect(img).not.toHaveAttribute("title");
+  });
+});
