@@ -114,4 +114,26 @@ describe("App", () => {
     expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("resets world filter to All worlds when selected world vanishes on refresh", async () => {
+    const next: ApiDataResponse = {
+      worlds: [{ name: "faerun", hasScenario: false }],
+      npcs: [npc("a", "faerun")],
+      warnings: [],
+    };
+    fetchMock
+      .mockResolvedValueOnce(json(sampleData()))
+      .mockResolvedValueOnce(json(next));
+    render(<App />);
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const select = screen.getByRole("combobox", { name: "World filter" });
+
+    fireEvent.change(select, { target: { value: "eberron" } });
+    expect(select).toHaveValue("eberron");
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await within(panel).findByText("All worlds")).toBeVisible();
+    expect(select).toHaveValue("");
+    expect(within(panel).getByText("1 NPCs")).toBeVisible();
+  });
 });

@@ -13,11 +13,15 @@ export function App() {
   const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
-  const scopeLabel = selectedWorld || "All worlds";
+  const activeWorld =
+    selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
+      ? selectedWorld
+      : ALL_WORLDS;
+  const scopeLabel = activeWorld || "All worlds";
   const scopedNpcs =
-    selectedWorld === ALL_WORLDS
+    activeWorld === ALL_WORLDS
       ? npcs
-      : npcs.filter((n) => n.world === selectedWorld);
+      : npcs.filter((n) => n.world === activeWorld);
   const title = TAB_TITLES[activeTab];
 
   return (
@@ -26,7 +30,7 @@ export function App() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         worlds={worlds}
-        selectedWorld={selectedWorld}
+        selectedWorld={activeWorld}
         onWorldChange={setSelectedWorld}
         onRefresh={() => void refresh()}
         isLoading={isLoading}
