@@ -64,4 +64,11 @@ describe("NpcCard", () => {
     rerender(<NpcCard npc={BASE_NPC} />);
     expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
   });
+
+  it("renders world badge only when showWorld is true", () => {
+    const { rerender } = renderCard({}, { showWorld: true });
+    expect(screen.getByText("eldoria")).toBeVisible();
+    rerender(<NpcCard npc={BASE_NPC} />);
+    expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
+  });
 });

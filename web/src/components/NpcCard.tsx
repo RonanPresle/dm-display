@@ -13,7 +13,9 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
   nemesis: ["Nemesis", "border-rose-800/70 bg-rose-950/80 text-rose-300"],
 };
 
-export function NpcCard({ npc }: NpcCardProps) {
+const WORLD_CLS = `${BADGE_BASE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
+
+export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   return (
     <article className={CARD_CLS}>
@@ -23,6 +25,7 @@ export function NpcCard({ npc }: NpcCardProps) {
             <span className="flex flex-wrap items-center gap-2">
               <h3 className="truncate text-base font-semibold">{npc.name}</h3>
               <span className={`${BADGE_BASE} ${typeCls}`}>{typeLabel}</span>
+              {showWorld && <span className={WORLD_CLS}>{npc.world}</span>}
             </span>
             <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
               <span>Soak {npc.soak}</span>
