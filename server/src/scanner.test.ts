@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -40,6 +40,27 @@ describe("scanDataDir", () => {
     expect(await scanDataDir(filePath)).toEqual({
       ok: false,
       error: expect.stringContaining("not a directory"),
+    });
+  });
+
+  it("discovers sorted world directories and ignores files and hidden entries", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "zephyr"));
+    await mkdir(join(root, "alder"));
+    await mkdir(join(root, ".hidden"));
+    await writeFile(join(root, "readme.txt"), "top-level file");
+    await writeFile(join(root, ".DS_Store"), "");
+
+    expect(await scanDataDir(root)).toEqual({
+      ok: true,
+      data: {
+        worlds: [
+          { name: "alder", hasScenario: false },
+          { name: "zephyr", hasScenario: false },
+        ],
+        npcs: [],
+        warnings: [],
+      },
     });
   });
 });
