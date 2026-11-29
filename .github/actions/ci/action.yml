@@ -1,5 +1,5 @@
 name: CI
-description: Run lint, format check, typecheck, tests, and build
+description: Run lint, format check, typecheck, tests, build, and E2E tests
 
 runs:
   using: composite
@@ -23,3 +23,11 @@ runs:
     - name: Build
       shell: bash
       run: pnpm build
+
+    - name: Install Playwright Chromium
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+
+    - name: E2E tests
+      shell: bash
+      run: pnpm test:e2e

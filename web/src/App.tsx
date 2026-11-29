@@ -1,7 +1,68 @@
+import { useState } from "react";
+import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
+import { WarningBanner } from "./components/WarningBanner";
+import { useDmData } from "./hooks/useDmData";
+
+const TAB_TITLES: Record<ScreenTab, string> = {
+  npcs: "NPCs",
+  combat: "Combat",
+  scenario: "Scenario",
+};
+
 export function App() {
+  const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
+  const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
+  const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
+  const activeWorld =
+    selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
+      ? selectedWorld
+      : ALL_WORLDS;
+  const scopeLabel = activeWorld || "All worlds";
+  const scopedNpcs =
+    activeWorld === ALL_WORLDS
+      ? npcs
+      : npcs.filter((n) => n.world === activeWorld);
+  const title = TAB_TITLES[activeTab];
+
   return (
-    <main>
-      <h1>DM Display</h1>
-    </main>
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <NavBar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        worlds={worlds}
+        selectedWorld={activeWorld}
+        onWorldChange={setSelectedWorld}
+        onRefresh={() => void refresh()}
+        isLoading={isLoading}
+      />
+      <WarningBanner warnings={warnings} />
+      <main className="mx-auto max-w-6xl p-6">
+        {error ? (
+          <section
+            role="alert"
+            className="rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-red-200"
+          >
+            <p className="font-medium">{error}</p>
+            <p className="mt-1 text-sm text-red-300">
+              Verify DATA_DIR and click Refresh.
+            </p>
+          </section>
+        ) : isLoading && worlds.length === 0 && npcs.length === 0 ? (
+          <p className="text-slate-400">Loading data…</p>
+        ) : worlds.length === 0 ? (
+          <p className="text-slate-400">
+            No worlds found in DATA_DIR. Add a world folder and click Refresh.
+          </p>
+        ) : (
+          <section role="tabpanel" aria-label={title} className="space-y-2">
+            <h2 className="text-xl font-semibold">{title}</h2>
+            <p className="text-sm text-slate-400">{scopeLabel}</p>
+            {activeTab === "npcs" && (
+              <p className="text-sm text-slate-300">{scopedNpcs.length} NPCs</p>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }

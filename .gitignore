@@ -15,6 +15,10 @@ dist-ssr/
 # Coverage
 coverage/
 
+# Playwright
+playwright-report/
+test-results/
+
 # TypeScript
 *.tsbuildinfo
 

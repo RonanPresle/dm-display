@@ -9,11 +9,28 @@
 
 ```bash
 pnpm install
+cp .env.example .env
+```
+
+Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
+(and optionally `PORT`, which defaults to `3001`).
+
+### Data folder layout
+
+```text
+<DATA_DIR>/
+  <world>/
+    npcs/
+      *.json
+    assets/
+      <portrait>
+    scenario.md
 ```
 
 ## Development
 
-Start the local Vite dev server for `web/`:
+Start both `server/` and `web/` concurrently (Vite proxies `/api` to the local
+server):
 
 ```bash
 pnpm dev

@@ -1,0 +1,11 @@
+{
+  "name": "City Guard",
+  "type": "rival",
+  "characteristics": { "brawn": 3, "agility": 2, "intellect": 2, "cunning": 2, "willpower": 2, "presence": 2 },
+  "soak": 4,
+  "woundThreshold": 12,
+  "defense": { "melee": 1, "ranged": 0 },
+  "skills": [{ "name": "Melee (Light)", "rank": 2 }, { "name": "Vigilance", "rank": 1 }],
+  "weapons": [{ "name": "Shortsword", "skill": "Melee (Light)", "damage": 6, "critical": 3, "range": "Engaged" }],
+  "portrait": "city-guard.png"
+}
