@@ -154,84 +154,67 @@ describe("createAppServer", () => {
 
   it("streams valid raster portraits with exact bytes and headers", async () => {
     const root = await mkDir();
-    const cases = [
-      ["a.png", "image/png"],
-      ["b.PNG", "image/png"],
-      ["c.jpg", "image/jpeg"],
-      ["d.jpeg", "image/jpeg"],
-      ["e.webp", "image/webp"],
-      ["f.gif", "image/gif"],
-      ["g.avif", "image/avif"],
-    ] as const;
+    const cases =
+      "a.png:png b.PNG:png c.jpg:jpeg d.jpeg:jpeg e.webp:webp f.gif:gif g.avif:avif"
+        .split(" ")
+        .map((c) => c.split(":") as [string, string]);
     const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
-    for (const [name] of cases) {
-      await write(join(root, "iron vale", "assets", name), bytes);
-    }
+    for (const [n] of cases)
+      await write(join(root, "iron vale", "assets", n), bytes);
     const get = await serve(root);
-    for (const [name, mime] of cases) {
-      const r = await get(`/api/worlds/iron%20vale/assets/${name}`);
+    for (const [n, sub] of cases) {
+      const r = await get(`/api/worlds/iron%20vale/assets/${n}`);
       expect(r.status).toBe(200);
-      expect(r.headers["content-type"]).toBe(mime);
-      expect(r.headers["x-content-type-options"]).toBe("nosniff");
-      expect(r.headers["cache-control"]).toBe("no-store");
+      expect(r.headers).toMatchObject({
+        "content-type": `image/${sub}`,
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      });
       expect(r.buf.equals(bytes)).toBe(true);
     }
   });
 
-  it("rejects non-allowlisted asset extensions with 415 without leaking", async () => {
+  it("rejects non-allowlisted asset extensions with 415", async () => {
     const root = await mkDir();
-    for (const name of ["x.svg", "note.txt", "page.html"]) {
-      await write(join(root, "eldoria", "assets", name), "SECRET-BODY");
-    }
+    const names = ["x.svg", "note.txt", "page.html"];
+    for (const n of names) await write(join(root, "w", "assets", n), "SECRET");
     const get = await serve(root);
-    for (const name of ["x.svg", "note.txt", "page.html"]) {
-      const r = await get(`/api/worlds/eldoria/assets/${name}`);
+    for (const n of names) {
+      const r = await get(`/api/worlds/w/assets/${n}`);
       expect(asJson(r)).toEqual([415, { error: "Unsupported media type" }]);
-      expect(r.body).not.toContain("SECRET-BODY");
+      expect(r.body).not.toContain("SECRET");
     }
   });
 
   it("returns 404 when portrait file or world is missing", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "eldoria", "assets"), { recursive: true });
+    await mkdir(join(root, "w", "assets"), { recursive: true });
     const get = await serve(root);
-    for (const p of [
-      "/api/worlds/eldoria/assets/missing.png",
-      "/api/worlds/ghost/assets/a.png",
-    ]) {
-      expect(asJson(await get(p))).toEqual([404, anyErr]);
+    for (const p of ["w/assets/missing.png", "ghost/assets/a.png"]) {
+      expect(asJson(await get(`/api/worlds/${p}`))).toEqual([404, anyErr]);
     }
   });
 
-  it("rejects asset path traversal segments with 400 without leaking", async () => {
+  it("rejects asset traversal with 400 and symlink escape with 403", async () => {
     const parent = await mkDir();
     const root = join(parent, "data");
-    await write(join(parent, "secret.png"), "SECRET-IMG");
-    await write(join(root, "eldoria", "secret.png"), "SECRET-IMG");
+    const outside = join(parent, "secret.png");
+    await write(outside, "SECRET");
+    await write(join(root, "w", "secret.png"), "SECRET");
+    await mkdir(join(root, "w", "assets"), { recursive: true });
+    await symlink(outside, join(root, "w", "assets", "link.png"));
     const get = await serve(root);
-    const bad = [
-      "/api/worlds/../assets/secret.png",
-      "/api/worlds/%2e%2e/assets/secret.png",
-      "/api/worlds/eldoria/assets/..",
-      "/api/worlds/eldoria/assets/%2e%2e",
-      "/api/worlds/eldoria/assets/..%2fsecret.png",
-      "/api/worlds/eldoria/assets/a%5cb.png",
-    ];
+    const bad =
+      "../assets/secret.png %2e%2e/assets/secret.png w/assets/.. w/assets/%2e%2e w/assets/..%2fsecret.png w/assets/a%5cb.png".split(
+        " ",
+      );
     for (const p of bad) {
-      const r = await get(p);
+      const r = await get(`/api/worlds/${p}`);
       expect(asJson(r)).toEqual([400, anyErr]);
-      expect(r.body).not.toContain("SECRET-IMG");
+      expect(r.body).not.toContain("SECRET");
     }
-  });
-
-  it("rejects asset symlink outside DATA_DIR with 403 without leaking", async () => {
-    const outside = join(await mkDir(), "secret.png");
-    await writeFile(outside, "TOP-SECRET-PNG");
-    const root = await mkDir();
-    await mkdir(join(root, "escape", "assets"), { recursive: true });
-    await symlink(outside, join(root, "escape", "assets", "p.png"));
-    const r = await (await serve(root))("/api/worlds/escape/assets/p.png");
-    expect(asJson(r)).toEqual([403, anyErr]);
-    expect(r.body).not.toContain("TOP-SECRET-PNG");
+    const esc = await get("/api/worlds/w/assets/link.png");
+    expect(asJson(esc)).toEqual([403, anyErr]);
+    expect(esc.body).not.toContain("SECRET");
   });
 });

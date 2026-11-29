@@ -51,30 +51,29 @@ export function createAppServer(dataDir: string | undefined): Server {
       }
       const a = ASSET_RE.exec(path);
       if (a) {
-        const rawWorld = a[1] ?? "";
-        const rawFile = a[2] ?? "";
-        const world = decodeSafeSegment(rawWorld);
-        const file = decodeSafeSegment(rawFile);
-        if (!world || !file) return send(res, 400, { error: "Invalid path" });
+        const [, rw = "", rf = ""] = a;
+        const file = decodeSafeSegment(rf);
+        if (!decodeSafeSegment(rw) || !file)
+          return send(res, 400, { error: "Invalid path" });
         const mime = IMAGE_TYPES[extname(file).toLowerCase()];
         if (!mime) return send(res, 415, { error: "Unsupported media type" });
-        const r = await resolveSafeFile(dataDir, [rawWorld, "assets", rawFile]);
+        const r = await resolveSafeFile(dataDir, [rw, "assets", rf]);
         if (!r.ok) return send(res, r.status, { error: r.error });
-        const stream = createReadStream(r.filePath);
-        stream.on("error", () => {
-          if (!res.headersSent)
-            send(res, 500, { error: "Internal server error" });
-          else res.destroy();
-        });
-        stream.on("open", () => {
+        const s = createReadStream(r.filePath);
+        s.on("error", () =>
+          res.headersSent
+            ? res.destroy()
+            : send(res, 500, { error: "Internal server error" }),
+        );
+        s.on("open", () => {
           res.writeHead(200, {
             "Content-Type": mime,
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
           });
-          stream.pipe(res);
+          s.pipe(res);
         });
-        res.on("close", () => stream.destroy());
+        res.on("close", () => s.destroy());
         return;
       }
       send(res, 404, { error: "Not found" });
