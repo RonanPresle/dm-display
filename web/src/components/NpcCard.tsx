@@ -2,7 +2,11 @@ import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import { NpcStatDetails } from "./NpcStatDetails";
 
-export type NpcCardProps = { npc: NpcRecord; showWorld?: boolean };
+export type NpcCardProps = {
+  npc: NpcRecord;
+  showWorld?: boolean;
+  onPortraitClick?: (src: string) => void;
+};
 
 const CARD =
   "rounded-lg border border-slate-800 bg-slate-900/80 text-slate-100";
@@ -16,6 +20,8 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
 };
 const WORLD = `${BADGE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
 const PORTRAIT = "h-12 w-12 shrink-0 rounded-md border border-slate-700";
+const ZOOM_BTN =
+  "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const PLACEHOLDER = `${PORTRAIT} bg-slate-800 text-sm font-semibold text-slate-300`;
 const CHEV = "shrink-0 text-xs text-slate-400";
 const enc = encodeURIComponent;
@@ -26,7 +32,11 @@ const initials = (name: string) =>
     .reduce((acc, w) => acc + (w[0] ?? ""), "")
     .toUpperCase();
 
-export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
+export function NpcCard({
+  npc,
+  showWorld = false,
+  onPortraitClick,
+}: NpcCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
@@ -34,27 +44,40 @@ export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
     : null;
   const { melee, ranged } = npc.defense;
+  const avatar =
+    src && failedSrc !== src ? (
+      <img
+        src={src}
+        alt={`${npc.name} portrait`}
+        onError={() => setFailedSrc(src)}
+        className={`${PORTRAIT} object-cover`}
+      />
+    ) : (
+      <svg
+        role="img"
+        aria-label={`${npc.name} portrait placeholder`}
+        viewBox="0 0 48 48"
+        className={PLACEHOLDER}
+      >
+        <text x="24" y="29" textAnchor="middle" fill="currentColor">
+          {initials(npc.name)}
+        </text>
+      </svg>
+    );
   return (
     <article className={CARD}>
       <div className="flex items-center gap-3 p-3">
-        {src && failedSrc !== src ? (
-          <img
-            src={src}
-            alt={`${npc.name} portrait`}
-            onError={() => setFailedSrc(src)}
-            className={`${PORTRAIT} object-cover`}
-          />
-        ) : (
-          <svg
-            role="img"
-            aria-label={`${npc.name} portrait placeholder`}
-            viewBox="0 0 48 48"
-            className={PLACEHOLDER}
+        {onPortraitClick ? (
+          <button
+            type="button"
+            aria-label={`Zoom portrait of ${npc.name}`}
+            onClick={() => onPortraitClick(src ?? "")}
+            className={ZOOM_BTN}
           >
-            <text x="24" y="29" textAnchor="middle" fill="currentColor">
-              {initials(npc.name)}
-            </text>
-          </svg>
+            {avatar}
+          </button>
+        ) : (
+          avatar
         )}
         <h3 className="min-w-0 flex-1">
           <button

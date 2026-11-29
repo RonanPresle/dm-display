@@ -1,6 +1,6 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NpcCard } from "./NpcCard";
 
 const BASE_NPC: NpcRecord = {
@@ -99,5 +99,25 @@ describe("NpcCard", () => {
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
+  });
+
+  it("invokes onPortraitClick without expanding the card when portrait is clicked", () => {
+    const onPortraitClick = vi.fn<(src: string) => void>();
+    render(
+      <NpcCard
+        npc={{ ...BASE_NPC, portrait: "guard.png" }}
+        onPortraitClick={onPortraitClick}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Zoom portrait of City Guard" }),
+    );
+    expect(onPortraitClick).toHaveBeenCalledWith(
+      "/api/worlds/eldoria/assets/guard.png",
+    );
+    expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 });
