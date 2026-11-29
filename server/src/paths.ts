@@ -1,19 +1,43 @@
 import { realpath, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 
 export type ResolveFileResult =
   | { ok: true; filePath: string }
   | { ok: false; status: 400 | 403 | 404 | 503; error: string };
 
 export function decodeSafeSegment(raw: string): string | null {
-  return decodeURIComponent(raw);
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  if (
+    !decoded ||
+    decoded.startsWith(".") ||
+    decoded.includes("..") ||
+    /[/\\\0]/.test(decoded)
+  ) {
+    return null;
+  }
+  return decoded;
 }
 
 export async function resolveSafeFile(
   dataDir: string | undefined,
   rawSegments: string[],
 ): Promise<ResolveFileResult> {
-  const decoded = rawSegments.map((s) => decodeSafeSegment(s) ?? "");
+  if (rawSegments.length === 0) {
+    return { ok: false, status: 400, error: "Invalid path segment" };
+  }
+  const decoded: string[] = [];
+  for (const raw of rawSegments) {
+    const seg = decodeSafeSegment(raw);
+    if (seg === null) {
+      return { ok: false, status: 400, error: "Invalid path segment" };
+    }
+    decoded.push(seg);
+  }
   const dir = dataDir?.trim();
   if (!dir) {
     return { ok: false, status: 503, error: "DATA_DIR is not configured" };
@@ -27,7 +51,11 @@ export async function resolveSafeFile(
   } catch {
     return { ok: false, status: 503, error: "DATA_DIR is not readable" };
   }
+  const rootPrefix = rootReal.endsWith(sep) ? rootReal : rootReal + sep;
   const candidate = resolve(rootReal, ...decoded);
+  if (!candidate.startsWith(rootPrefix)) {
+    return { ok: false, status: 403, error: "Forbidden" };
+  }
   let targetReal: string;
   try {
     targetReal = await realpath(candidate);

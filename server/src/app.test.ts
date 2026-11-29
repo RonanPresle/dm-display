@@ -149,4 +149,30 @@ describe("createAppServer", () => {
     expect(res.status).toBe(503);
     expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
   });
+
+  it("rejects path traversal and invalid segments with 400 without leaking files", async () => {
+    const parent = await makeTempDir();
+    const root = join(parent, "data");
+    await mkdir(join(root, ".hidden"), { recursive: true });
+    await mkdir(join(root, "a", "b"), { recursive: true });
+    await writeFile(join(parent, "scenario.md"), "SECRET");
+    await writeFile(join(root, ".hidden", "scenario.md"), "SECRET");
+    await writeFile(join(root, "a", "b", "scenario.md"), "SECRET");
+    const port = await startServer(root);
+    const bad = [
+      "..",
+      "%2e%2e",
+      "a%2fb",
+      "a%5cb",
+      ".hidden",
+      "a%00b",
+      "%ZZ",
+      "",
+    ];
+    for (const seg of bad) {
+      const res = await send(port, `/api/worlds/${seg}/scenario`);
+      expect(res.status).toBe(400);
+      expect(res.body).not.toContain("SECRET");
+    }
+  });
 });
