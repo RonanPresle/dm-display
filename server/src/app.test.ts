@@ -130,4 +130,16 @@ describe("createAppServer", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body).toBe("# Session 1\nHi");
   });
+
+  it("GET /api/worlds/:world/scenario returns 404 for missing world, missing file, or dir", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "empty-world"));
+    await mkdir(join(root, "dir-world", "scenario.md"), { recursive: true });
+    const port = await startServer(root);
+    for (const world of ["missing", "empty-world", "dir-world"]) {
+      const res = await send(port, `/api/worlds/${world}/scenario`);
+      expect(res.status).toBe(404);
+      expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+    }
+  });
 });

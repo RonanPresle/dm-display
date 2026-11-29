@@ -1,3 +1,4 @@
+import { realpath, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 export type ResolveFileResult =
@@ -13,5 +14,19 @@ export async function resolveSafeFile(
   rawSegments: string[],
 ): Promise<ResolveFileResult> {
   const decoded = rawSegments.map((s) => decodeSafeSegment(s) ?? "");
-  return { ok: true, filePath: resolve(dataDir ?? "", ...decoded) };
+  const candidate = resolve(dataDir ?? "", ...decoded);
+  let targetReal: string;
+  try {
+    targetReal = await realpath(candidate);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return { ok: false, status: 404, error: "Not found" };
+    }
+    return { ok: false, status: 403, error: "Forbidden" };
+  }
+  if (!(await stat(targetReal)).isFile()) {
+    return { ok: false, status: 404, error: "Not found" };
+  }
+  return { ok: true, filePath: targetReal };
 }
