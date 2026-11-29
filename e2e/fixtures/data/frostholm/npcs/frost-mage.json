@@ -1,0 +1,11 @@
+{
+  "name": "Frost Mage",
+  "type": "nemesis",
+  "characteristics": { "brawn": 2, "agility": 2, "intellect": 4, "cunning": 3, "willpower": 4, "presence": 3 },
+  "soak": 3,
+  "woundThreshold": 14,
+  "strainThreshold": 16,
+  "defense": { "melee": 1, "ranged": 1 },
+  "skills": [{ "name": "Arcana", "rank": 3 }, { "name": "Discipline", "rank": 2 }],
+  "talents": [{ "name": "Adversary 1", "description": "Upgrade difficulty of combat checks once." }]
+}
