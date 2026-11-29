@@ -18,6 +18,35 @@ afterEach(async () => {
   );
 });
 
+const validNpc = (name: string, overrides: Record<string, unknown> = {}) => ({
+  name,
+  type: "rival",
+  characteristics: {
+    brawn: 2,
+    agility: 3,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 3,
+  woundThreshold: 10,
+  defense: { melee: 1, ranged: 0 },
+  ...overrides,
+});
+
+async function writeNpcFile(
+  root: string,
+  world: string,
+  filename: string,
+  content: unknown,
+): Promise<void> {
+  const dir = join(root, world, "npcs");
+  await mkdir(dir, { recursive: true });
+  const raw = typeof content === "string" ? content : JSON.stringify(content);
+  await writeFile(join(dir, filename), raw);
+}
+
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
     const expected = { ok: false, error: "DATA_DIR is not configured" };
@@ -88,5 +117,35 @@ describe("scanDataDir", () => {
         warnings: [],
       },
     });
+  });
+
+  it("loads valid NPC JSON files across worlds sorted with derived id, world, and filename", async () => {
+    const root = await makeTempDir();
+    await writeNpcFile(root, "beta", "bravo.json", validNpc("Bravo"));
+    await writeNpcFile(root, "alpha", "zeta.json", validNpc("Zeta"));
+    await writeNpcFile(root, "alpha", "aria.json", validNpc("Aria"));
+
+    const res = await scanDataDir(root);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.warnings).toEqual([]);
+    expect(
+      res.data.npcs.map(({ id, world, filename, name }) => ({
+        id,
+        world,
+        filename,
+        name,
+      })),
+    ).toEqual([
+      { id: "alpha/aria", world: "alpha", filename: "aria.json", name: "Aria" },
+      { id: "alpha/zeta", world: "alpha", filename: "zeta.json", name: "Zeta" },
+      {
+        id: "beta/bravo",
+        world: "beta",
+        filename: "bravo.json",
+        name: "Bravo",
+      },
+    ]);
+    expect(res.data.npcs[0]?.skills).toEqual([]);
   });
 });

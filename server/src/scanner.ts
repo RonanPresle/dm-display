@@ -1,10 +1,19 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { ApiDataResponse, WorldSummary } from "@dm-display/shared";
+import {
+  npcSchema,
+  type ApiDataResponse,
+  type NpcRecord,
+  type ValidationWarning,
+  type WorldSummary,
+} from "@dm-display/shared";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
+
+const compareNames = (a: string, b: string): number =>
+  a < b ? -1 : a > b ? 1 : 0;
 
 async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
@@ -12,6 +21,38 @@ async function hasScenarioFile(worldDir: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function scanWorldNpcs(
+  worldDir: string,
+  world: string,
+): Promise<{ npcs: NpcRecord[]; warnings: ValidationWarning[] }> {
+  const npcsDir = join(worldDir, "npcs");
+  let entries: Dirent[];
+  try {
+    entries = await readdir(npcsDir, { withFileTypes: true });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      return { npcs: [], warnings: [] };
+    }
+    throw err;
+  }
+
+  const filenames = entries.map((entry) => entry.name).sort(compareNames);
+  const npcs: NpcRecord[] = [];
+  for (const filename of filenames) {
+    const raw = await readFile(join(npcsDir, filename), "utf8");
+    const parsed = npcSchema.safeParse(JSON.parse(raw));
+    if (parsed.success) {
+      npcs.push({
+        ...parsed.data,
+        id: `${world}/${filename.slice(0, -5)}`,
+        world,
+        filename,
+      });
+    }
+  }
+  return { npcs, warnings: [] };
 }
 
 export async function scanDataDir(
@@ -38,14 +79,25 @@ export async function scanDataDir(
   const worldNames = entries
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
     .map((entry) => entry.name)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(compareNames);
 
-  const worlds: WorldSummary[] = await Promise.all(
-    worldNames.map(async (name) => ({
-      name,
-      hasScenario: await hasScenarioFile(join(dir, name)),
-    })),
+  const worldScans = await Promise.all(
+    worldNames.map(async (name) => {
+      const worldDir = join(dir, name);
+      const [hasScenario, npcScan] = await Promise.all([
+        hasScenarioFile(worldDir),
+        scanWorldNpcs(worldDir, name),
+      ]);
+      return { world: { name, hasScenario } satisfies WorldSummary, npcScan };
+    }),
   );
 
-  return { ok: true, data: { worlds, npcs: [], warnings: [] } };
+  return {
+    ok: true,
+    data: {
+      worlds: worldScans.map((w) => w.world),
+      npcs: worldScans.flatMap((w) => w.npcScan.npcs),
+      warnings: worldScans.flatMap((w) => w.npcScan.warnings),
+    },
+  };
 }
