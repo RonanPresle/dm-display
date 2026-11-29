@@ -53,4 +53,9 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, "adversary")).toBe(true);
     expect(matchesNpcQuery(npc, "incoming attacks")).toBe(true);
   });
+
+  it("matches abilities by name or description", () => {
+    expect(matchesNpcQuery(npc, "ice shroud")).toBe(true);
+    expect(matchesNpcQuery(npc, "setback")).toBe(true);
+  });
 });

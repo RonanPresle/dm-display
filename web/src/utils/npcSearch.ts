@@ -8,6 +8,7 @@ export function matchesNpcQuery(npc: Npc, query: string): boolean {
     npc.type,
     ...npc.skills.map((s) => s.name),
     ...npc.talents.flatMap((t) => [t.name, t.description]),
+    ...npc.abilities.flatMap((a) => [a.name, a.description]),
   ];
   return fields.some((field) => field.toLowerCase().includes(needle));
 }
