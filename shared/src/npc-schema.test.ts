@@ -49,4 +49,37 @@ describe("npcSchema", () => {
     expect(result.success).toBe(true);
     expect(result.data).toEqual({ ...rival, weapons: [] });
   });
+
+  it("parses a valid nemesis with weapons, strain, portrait, and notes", () => {
+    const nemesis = {
+      ...minionFixture,
+      name: "Dark Inquisitor",
+      type: "nemesis",
+      strainThreshold: 14,
+      weapons: [
+        { name: "Runeblade", skill: "Melee", damage: 7, critical: 2, range: "Engaged" },
+      ],
+      portrait: "inquisitor.png",
+      notes: "Flees when below 4 wounds.",
+    };
+
+    const result = npcSchema.safeParse(nemesis);
+
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject({
+      strainThreshold: 14,
+      portrait: "inquisitor.png",
+      notes: "Flees when below 4 wounds.",
+      weapons: [
+        {
+          name: "Runeblade",
+          skill: "Melee",
+          damage: 7,
+          critical: 2,
+          range: "Engaged",
+          qualities: [],
+        },
+      ],
+    });
+  });
 });
