@@ -1,9 +1,18 @@
 import type { Dirent } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
+import { join } from "node:path";
 import type { ApiDataResponse, WorldSummary } from "@dm-display/shared";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
+
+async function hasScenarioFile(worldDir: string): Promise<boolean> {
+  try {
+    return (await stat(join(worldDir, "scenario.md"))).isFile();
+  } catch {
+    return false;
+  }
+}
 
 export async function scanDataDir(
   dataDir: string | undefined,
@@ -31,10 +40,12 @@ export async function scanDataDir(
     .map((entry) => entry.name)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-  const worlds: WorldSummary[] = worldNames.map((name) => ({
-    name,
-    hasScenario: false,
-  }));
+  const worlds: WorldSummary[] = await Promise.all(
+    worldNames.map(async (name) => ({
+      name,
+      hasScenario: await hasScenarioFile(join(dir, name)),
+    })),
+  );
 
   return { ok: true, data: { worlds, npcs: [], warnings: [] } };
 }

@@ -63,4 +63,25 @@ describe("scanDataDir", () => {
       },
     });
   });
+
+  it("records hasScenario true only when scenario.md is a regular file", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "alpha"));
+    await writeFile(join(root, "alpha", "scenario.md"), "# Intro");
+    await mkdir(join(root, "beta"));
+    await mkdir(join(root, "gamma", "scenario.md"), { recursive: true });
+
+    expect(await scanDataDir(root)).toEqual({
+      ok: true,
+      data: {
+        worlds: [
+          { name: "alpha", hasScenario: true },
+          { name: "beta", hasScenario: false },
+          { name: "gamma", hasScenario: false },
+        ],
+        npcs: [],
+        warnings: [],
+      },
+    });
+  });
 });
