@@ -16,51 +16,46 @@ export type DmDataState = {
   refresh: () => Promise<void>;
 };
 
-const EMPTY_DATA: ApiDataResponse = { worlds: [], npcs: [], warnings: [] };
+const EMPTY: ApiDataResponse = { worlds: [], npcs: [], warnings: [] };
 
-async function readError(response: Response): Promise<string> {
-  try {
-    const { error } = (await response.json()) as Partial<ApiErrorResponse>;
-    if (typeof error === "string" && error.trim()) return error;
-  } catch {
-    // Fall back to HTTP status when error body is not JSON.
-  }
-  return `Failed to load data (HTTP ${response.status})`;
+async function readError(res: Response): Promise<string> {
+  const body = (await res
+    .json()
+    .catch(() => ({}))) as Partial<ApiErrorResponse>;
+  return typeof body.error === "string" && body.error.trim()
+    ? body.error
+    : `Failed to load data (HTTP ${res.status})`;
 }
 
 export function useDmData(): DmDataState {
-  const [data, setData] = useState<ApiDataResponse>(EMPTY_DATA);
+  const [data, setData] = useState(EMPTY);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const controllerRef = useRef<AbortController | null>(null);
-  const seqRef = useRef(0);
+  const acRef = useRef<AbortController | null>(null);
 
   const runLoad = useCallback(async () => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    const seq = ++seqRef.current;
-    const isStale = () => seq !== seqRef.current || controller.signal.aborted;
+    acRef.current?.abort();
+    const ac = new AbortController();
+    acRef.current = ac;
+    const stale = () => acRef.current !== ac || ac.signal.aborted;
     try {
-      const response = await fetch("/api/data", {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (isStale()) return;
-      if (!response.ok) {
-        const message = await readError(response);
-        if (!isStale()) setError(message);
+      const init = { cache: "no-store" as const, signal: ac.signal };
+      const res = await fetch("/api/data", init);
+      if (stale()) return;
+      if (!res.ok) {
+        const msg = await readError(res);
+        if (!stale()) setError(msg);
         return;
       }
-      const next = (await response.json()) as ApiDataResponse;
-      if (isStale()) return;
+      const next = (await res.json()) as ApiDataResponse;
+      if (stale()) return;
       setData(next);
       setError(null);
     } catch (err) {
-      if (isStale()) return;
-      setError(err instanceof Error ? err.message : "Failed to load data");
+      if (!stale())
+        setError(err instanceof Error ? err.message : "Failed to load data");
     } finally {
-      if (!isStale()) setIsLoading(false);
+      if (!stale()) setIsLoading(false);
     }
   }, []);
 
@@ -70,12 +65,10 @@ export function useDmData(): DmDataState {
   }, [runLoad]);
 
   useEffect(() => {
-    void (async () => {
-      await runLoad();
-    })();
+    void (async () => runLoad())();
     return () => {
-      seqRef.current += 1;
-      controllerRef.current?.abort();
+      acRef.current?.abort();
+      acRef.current = null;
     };
   }, [runLoad]);
 

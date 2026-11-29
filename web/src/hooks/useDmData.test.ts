@@ -3,133 +3,112 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDmData } from "./useDmData";
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-const payload = (name: string, warning?: string): ApiDataResponse => ({
-  worlds: [{ name: "w", hasScenario: Boolean(warning) }],
+const payload = (name: string, warn?: string): ApiDataResponse => ({
+  worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
-  warnings: warning
-    ? [{ world: "w", filename: "bad.json", message: warning }]
-    : [],
+  warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 
-const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
+const deferred = () => {
+  let resolve!: (res: Response) => void;
+  const promise = new Promise<Response>((r) => {
     resolve = r;
   });
   return { promise, resolve };
 };
 
+const startRefresh = (refresh: () => Promise<void>) => {
+  let promise!: Promise<void>;
+  act(() => {
+    promise = refresh();
+  });
+  return promise;
+};
+
 describe("useDmData", () => {
   const fetchMock = vi.fn<typeof fetch>();
-
-  beforeEach(() => {
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
-  });
+  beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
   afterEach(() => vi.unstubAllGlobals());
 
+  const renderLoaded = async () => {
+    const hook = renderHook(() => useDmData());
+    await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+    return hook;
+  };
+
   it("loads worlds, npcs, and warnings on mount", async () => {
-    const data = payload("Stormtrooper", "Invalid JSON");
-    fetchMock.mockResolvedValueOnce(json(data));
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/data",
-      expect.objectContaining({ cache: "no-store" }),
-    );
-    expect(result.current).toMatchObject({ ...data, error: null });
+    const d = payload("Stormtrooper", "Invalid JSON");
+    fetchMock.mockResolvedValueOnce(json(d));
+    const { result } = await renderLoaded();
+    const init = expect.objectContaining({ cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/data", init);
+    expect(result.current).toMatchObject({ ...d, error: null });
   });
 
   it("surfaces error message from non-OK JSON response", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({ error: "DATA_DIR is not configured" }, 503),
-    );
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.error).toBe("DATA_DIR is not configured");
+    fetchMock.mockResolvedValueOnce(json({ error: "DATA_DIR missing" }, 503));
+    const { result } = await renderLoaded();
+    expect(result.current.error).toBe("DATA_DIR missing");
   });
 
   it("falls back to HTTP status when error response is not JSON", async () => {
     fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const { result } = await renderLoaded();
     expect(result.current.error).toBe("Failed to load data (HTTP 500)");
   });
 
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const { result } = await renderLoaded();
     expect(result.current.error).toBe("Failed to fetch");
   });
 
   it("re-fetches on refresh while keeping prior data during load", async () => {
-    const first = payload("Scout");
-    const second = payload("Vader", "Bad field");
-    const next = deferred<Response>();
-    fetchMock
-      .mockResolvedValueOnce(json(first))
-      .mockReturnValueOnce(next.promise);
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    let pending!: Promise<void>;
-    act(() => {
-      pending = result.current.refresh();
-    });
-    expect(result.current.isLoading).toBe(true);
-    expect(result.current.npcs).toEqual(first.npcs);
+    const [first, second] = [payload("Scout"), payload("Vader", "Bad field")];
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(json(first));
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r } = await renderLoaded();
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.isLoading).toBe(true);
+    expect(r.current.npcs).toEqual(first.npcs);
     await act(async () => {
       next.resolve(json(second));
       await pending;
     });
-    expect(result.current).toMatchObject({ ...second, isLoading: false });
+    expect(r.current).toMatchObject({ ...second, isLoading: false });
   });
 
   it("clears previous error when refresh succeeds", async () => {
-    const data = payload("Boba");
-    fetchMock
-      .mockResolvedValueOnce(json({ error: "offline" }, 503))
-      .mockResolvedValueOnce(json(data));
-    const { result } = renderHook(() => useDmData());
-    await waitFor(() => expect(result.current.error).toBe("offline"));
-    await act(() => result.current.refresh());
-    expect(result.current).toMatchObject({
-      ...data,
-      error: null,
-      isLoading: false,
-    });
+    const d = payload("Boba");
+    fetchMock.mockResolvedValueOnce(json({ error: "offline" }, 503));
+    fetchMock.mockResolvedValueOnce(json(d));
+    const { result: r } = await renderLoaded();
+    expect(r.current.error).toBe("offline");
+    await act(() => r.current.refresh());
+    expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });
 
   it("aborts earlier request and ignores stale response on overlapping refresh", async () => {
-    const first = deferred<Response>();
-    const second = deferred<Response>();
-    const fresh = payload("Maul");
-    fetchMock
-      .mockReturnValueOnce(first.promise)
-      .mockReturnValueOnce(second.promise);
-    const { result } = renderHook(() => useDmData());
+    const [first, second, fresh] = [deferred(), deferred(), payload("Maul")];
+    fetchMock.mockReturnValueOnce(first.promise);
+    fetchMock.mockReturnValueOnce(second.promise);
+    const { result: r } = renderHook(() => useDmData());
     const signal1 = fetchMock.mock.calls[0]?.[1]?.signal;
-    let r2!: Promise<void>;
-    act(() => {
-      r2 = result.current.refresh();
-    });
+    const r2 = startRefresh(r.current.refresh);
     expect(signal1?.aborted).toBe(true);
     await act(async () => {
       second.resolve(json(fresh));
       await r2;
     });
     await act(async () => first.resolve(json(payload("Stale"))));
-    expect(result.current.npcs).toEqual(fresh.npcs);
+    expect(r.current.npcs).toEqual(fresh.npcs);
   });
 
-  it("aborts in-flight request on unmount", async () => {
-    const pending = deferred<Response>();
+  it("aborts in-flight request on unmount", () => {
+    const pending = deferred();
     fetchMock.mockReturnValueOnce(pending.promise);
     const { unmount } = renderHook(() => useDmData());
     const signal = fetchMock.mock.calls[0]?.[1]?.signal;
