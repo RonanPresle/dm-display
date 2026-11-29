@@ -1,0 +1,30 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ALL_WORLDS, NavBar, type NavBarProps } from "./NavBar";
+
+function renderNavBar(overrides: Partial<NavBarProps> = {}) {
+  const props: NavBarProps = {
+    activeTab: "npcs",
+    onTabChange: vi.fn(),
+    worlds: [
+      { name: "faerun", hasScenario: true },
+      { name: "eberron", hasScenario: false },
+    ],
+    selectedWorld: ALL_WORLDS,
+    onWorldChange: vi.fn(),
+    onRefresh: vi.fn(),
+    isLoading: false,
+    ...overrides,
+  };
+  return { ...render(<NavBar {...props} />), props };
+}
+
+describe("NavBar", () => {
+  it("renders the DM Display heading in the header", () => {
+    renderNavBar();
+
+    expect(
+      screen.getByRole("heading", { name: "DM Display" }),
+    ).toBeInTheDocument();
+  });
+});
