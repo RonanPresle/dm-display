@@ -37,4 +37,19 @@ describe("NpcCardsView", () => {
     expect(screen.getByRole("button", { name: "City Guard" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Watch Captain" })).toBeVisible();
   });
+
+  it("passes showWorld to cards so world badges render only when enabled", () => {
+    const npcs = [
+      makeNpc("guard", "City Guard", "eldoria"),
+      makeNpc("captain", "Watch Captain", "frostholm"),
+    ];
+    const { rerender } = render(<NpcCardsView npcs={npcs} showWorld={true} />);
+
+    expect(screen.getByText("eldoria")).toBeVisible();
+    expect(screen.getByText("frostholm")).toBeVisible();
+
+    rerender(<NpcCardsView npcs={npcs} showWorld={false} />);
+    expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
+    expect(screen.queryByText("frostholm")).not.toBeInTheDocument();
+  });
 });
