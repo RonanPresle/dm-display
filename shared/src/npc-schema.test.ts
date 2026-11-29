@@ -82,4 +82,18 @@ describe("npcSchema", () => {
       ],
     });
   });
+
+  it("rejects missing required fields with structured Zod issues", () => {
+    const result = npcSchema.safeParse({});
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path[0])).toEqual([
+      "name",
+      "type",
+      "characteristics",
+      "soak",
+      "woundThreshold",
+      "defense",
+    ]);
+  });
 });
