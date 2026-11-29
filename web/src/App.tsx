@@ -49,6 +49,10 @@ export function App() {
           </section>
         ) : isLoading && worlds.length === 0 && npcs.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>
+        ) : worlds.length === 0 ? (
+          <p className="text-slate-400">
+            No worlds found in DATA_DIR. Add a world folder and click Refresh.
+          </p>
         ) : (
           <section role="tabpanel" aria-label={title} className="space-y-2">
             <h2 className="text-xl font-semibold">{title}</h2>

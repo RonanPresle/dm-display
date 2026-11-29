@@ -136,4 +136,14 @@ describe("App", () => {
     expect(select).toHaveValue("");
     expect(within(panel).getByText("1 NPCs")).toBeVisible();
   });
+
+  it("displays an empty prompt when zero worlds are returned", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ worlds: [], npcs: [], warnings: [] }),
+    );
+    render(<App />);
+
+    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
 });
