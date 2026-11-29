@@ -48,4 +48,9 @@ describe("matchesNpcQuery", () => {
   it("matches skills by name", () => {
     expect(matchesNpcQuery(npc, "arcana")).toBe(true);
   });
+
+  it("matches talents by name or description", () => {
+    expect(matchesNpcQuery(npc, "adversary")).toBe(true);
+    expect(matchesNpcQuery(npc, "incoming attacks")).toBe(true);
+  });
 });
