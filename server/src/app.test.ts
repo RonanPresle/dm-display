@@ -202,4 +202,25 @@ describe("createAppServer", () => {
       expect(asJson(await get(p))).toEqual([404, anyErr]);
     }
   });
+
+  it("rejects asset path traversal segments with 400 without leaking", async () => {
+    const parent = await mkDir();
+    const root = join(parent, "data");
+    await write(join(parent, "secret.png"), "SECRET-IMG");
+    await write(join(root, "eldoria", "secret.png"), "SECRET-IMG");
+    const get = await serve(root);
+    const bad = [
+      "/api/worlds/../assets/secret.png",
+      "/api/worlds/%2e%2e/assets/secret.png",
+      "/api/worlds/eldoria/assets/..",
+      "/api/worlds/eldoria/assets/%2e%2e",
+      "/api/worlds/eldoria/assets/..%2fsecret.png",
+      "/api/worlds/eldoria/assets/a%5cb.png",
+    ];
+    for (const p of bad) {
+      const r = await get(p);
+      expect(asJson(r)).toEqual([400, anyErr]);
+      expect(r.body).not.toContain("SECRET-IMG");
+    }
+  });
 });

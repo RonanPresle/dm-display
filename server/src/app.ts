@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname, join } from "node:path";
-import { resolveSafeFile } from "./paths.ts";
+import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
@@ -51,8 +51,9 @@ export function createAppServer(dataDir: string | undefined): Server {
       }
       const a = ASSET_RE.exec(path);
       if (a) {
-        const world = decodeURIComponent(a[1] ?? "");
-        const file = decodeURIComponent(a[2] ?? "");
+        const world = decodeSafeSegment(a[1] ?? "");
+        const file = decodeSafeSegment(a[2] ?? "");
+        if (!world || !file) return send(res, 400, { error: "Invalid path" });
         const mime = IMAGE_TYPES[extname(file).toLowerCase()];
         if (!mime) return send(res, 415, { error: "Unsupported media type" });
         const filePath = join(dataDir ?? "", world, "assets", file);
