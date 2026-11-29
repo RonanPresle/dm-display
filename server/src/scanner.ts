@@ -30,12 +30,20 @@ async function scanWorldNpcs(
   const npcsDir = join(worldDir, "npcs");
   let entries: Dirent[];
   try {
+    if (!(await lstat(npcsDir)).isDirectory()) {
+      const message = "npcs is not a directory";
+      return { npcs: [], warnings: [{ world, filename: "npcs", message }] };
+    }
     entries = await readdir(npcsDir, { withFileTypes: true });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
       return { npcs: [], warnings: [] };
     }
-    throw err;
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      npcs: [],
+      warnings: [{ world, filename: "npcs", message: `Read error: ${msg}` }],
+    };
   }
 
   const filenames = entries

@@ -200,4 +200,22 @@ describe("scanDataDir", () => {
       },
     ]);
   });
+
+  it("warns on non-directory npcs and ignores missing npcs directory", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "alpha"));
+    await writeFile(join(root, "alpha", "npcs"), "not a dir");
+    await writeNpcFile(root, "beta", "guard.json", validNpc("Guard"));
+    await mkdir(join(root, "gamma"));
+
+    const res = await scanDataDir(root);
+    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["beta/guard"]);
+    expect(res.ok && res.data.warnings).toEqual([
+      {
+        world: "alpha",
+        filename: "npcs",
+        message: expect.stringContaining("not a directory"),
+      },
+    ]);
+  });
 });
