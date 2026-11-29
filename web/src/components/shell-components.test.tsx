@@ -82,4 +82,12 @@ describe("NavBar", () => {
 
     expect(props.onWorldChange).toHaveBeenCalledWith("faerun");
   });
+
+  it("invokes onRefresh when the Refresh button is clicked", () => {
+    const { props } = renderNavBar();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(props.onRefresh).toHaveBeenCalledTimes(1);
+  });
 });
