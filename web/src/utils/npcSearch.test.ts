@@ -58,4 +58,10 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, "ice shroud")).toBe(true);
     expect(matchesNpcQuery(npc, "setback")).toBe(true);
   });
+
+  it("matches weapons by name, skill, or qualities", () => {
+    expect(matchesNpcQuery(npc, "runed staff")).toBe(true);
+    expect(matchesNpcQuery(npc, "melee (heavy)")).toBe(true);
+    expect(matchesNpcQuery(npc, "concussive")).toBe(true);
+  });
 });
