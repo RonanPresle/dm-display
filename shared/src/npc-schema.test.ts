@@ -96,4 +96,10 @@ describe("npcSchema", () => {
       "defense",
     ]);
   });
+
+  it("rejects an invalid adversary type", () => {
+    expect(
+      npcSchema.safeParse({ ...minionFixture, type: "boss" }).success,
+    ).toBe(false);
+  });
 });

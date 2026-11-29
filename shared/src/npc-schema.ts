@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const adversaryTypeSchema = z.enum(["minion", "rival", "nemesis"]);
+
 export const characteristicsSchema = z.object({
   brawn: z.number(),
   agility: z.number(),
@@ -35,7 +37,7 @@ export const weaponSchema = z.object({
 
 export const npcSchema = z.object({
   name: z.string(),
-  type: z.string(),
+  type: adversaryTypeSchema,
   characteristics: characteristicsSchema,
   soak: z.number(),
   woundThreshold: z.number(),
