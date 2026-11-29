@@ -1,0 +1,44 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { NpcCard, type NpcCardProps } from "./NpcCard";
+
+const BASE_NPC: NpcRecord = {
+  ...npcSchema.parse({
+    name: "City Guard",
+    type: "minion",
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 5,
+    defense: { melee: 1, ranged: 2 },
+  }),
+  id: "eldoria/city-guard",
+  world: "eldoria",
+  filename: "city-guard.json",
+};
+
+const renderCard = (
+  overrides: Partial<NpcRecord> = {},
+  extra: Omit<NpcCardProps, "npc"> = {},
+) => render(<NpcCard npc={{ ...BASE_NPC, ...overrides }} {...extra} />);
+
+describe("NpcCard", () => {
+  it("renders NPC name and core derived stats in the card header", () => {
+    renderCard();
+    const card = screen.getByRole("article");
+    const toggle = within(card).getByRole("button");
+    expect(
+      within(toggle).getByRole("heading", { level: 3, name: "City Guard" }),
+    ).toBeVisible();
+    expect(toggle).toHaveTextContent("Soak 4");
+    expect(toggle).toHaveTextContent("Wounds 5");
+    expect(toggle).toHaveTextContent("Defense 1/2");
+  });
+});
