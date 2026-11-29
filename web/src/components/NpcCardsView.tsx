@@ -11,6 +11,8 @@ export type NpcCardsViewProps = {
 
 const INPUT_CLS =
   "w-full max-w-md rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+const BTN_CLS =
+  "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-700";
 
 export function NpcCardsView({
   npcs,
@@ -35,6 +37,15 @@ export function NpcCardsView({
           onChange={(e) => onSearchChange?.(e.target.value)}
           className={INPUT_CLS}
         />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => onSearchChange?.("")}
+            className={BTN_CLS}
+          >
+            Clear
+          </button>
+        )}
       </div>
       <p className="text-sm text-slate-300">{countLabel}</p>
       {npcs.length === 0 ? (

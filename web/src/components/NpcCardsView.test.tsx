@@ -85,4 +85,31 @@ describe("NpcCardsView", () => {
     fireEvent.change(input, { target: { value: "guard" } });
     expect(onSearchChange).toHaveBeenCalledWith("guard");
   });
+
+  it("shows a quick Clear button only while searching and clears on click", () => {
+    const onSearchChange = vi.fn();
+    const npcs = [makeNpc("guard", "City Guard", "eldoria")];
+    const { rerender } = render(
+      <NpcCardsView
+        npcs={npcs}
+        showWorld={false}
+        searchQuery=""
+        onSearchChange={onSearchChange}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Clear" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <NpcCardsView
+        npcs={npcs}
+        showWorld={false}
+        searchQuery="guard"
+        onSearchChange={onSearchChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onSearchChange).toHaveBeenCalledWith("");
+  });
 });
