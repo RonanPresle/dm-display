@@ -1,8 +1,17 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PORT, HOST, parsePort, startServer } from "./index.ts";
+import {
+  DEFAULT_PORT,
+  HOST,
+  loadEnvFileIfExists,
+  parsePort,
+  startServer,
+} from "./index.ts";
 
 describe("index", () => {
   it("parsePort handles default, valid, and invalid values", () => {
@@ -36,5 +45,25 @@ describe("index", () => {
     });
     expect(res.status).not.toBe(0);
     expect(res.stderr).toContain("Invalid PORT");
+  });
+
+  it("loadEnvFileIfExists populates unset vars without overriding existing env", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dm-env-"));
+    const envPath = join(dir, ".env");
+    writeFileSync(
+      envPath,
+      "DM_TEST_UNSET=from-file\nDM_TEST_EXISTING=from-file\n",
+    );
+    delete process.env.DM_TEST_UNSET;
+    process.env.DM_TEST_EXISTING = "from-process";
+    try {
+      loadEnvFileIfExists(envPath);
+      expect(process.env.DM_TEST_UNSET).toBe("from-file");
+      expect(process.env.DM_TEST_EXISTING).toBe("from-process");
+    } finally {
+      delete process.env.DM_TEST_UNSET;
+      delete process.env.DM_TEST_EXISTING;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

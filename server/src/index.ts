@@ -6,6 +6,10 @@ import { createAppServer } from "./app.ts";
 export const HOST = "127.0.0.1";
 export const DEFAULT_PORT = 3001;
 
+export function loadEnvFileIfExists(envPath: string): void {
+  process.loadEnvFile(envPath);
+}
+
 export function parsePort(raw: string | undefined): number {
   const s = raw?.trim();
   if (!s) return DEFAULT_PORT;
