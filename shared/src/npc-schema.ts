@@ -6,7 +6,6 @@ const nonNeg = z.number().int().min(0);
 const posInt = z.number().int().min(1);
 
 export const adversaryTypeSchema = z.enum(["minion", "rival", "nemesis"]);
-
 export const characteristicsSchema = z.object({
   brawn: stat,
   agility: stat,
@@ -15,22 +14,12 @@ export const characteristicsSchema = z.object({
   willpower: stat,
   presence: stat,
 });
-
-export const defenseSchema = z.object({
-  melee: nonNeg,
-  ranged: nonNeg,
-});
-
-export const skillSchema = z.object({
-  name: text,
-  rank: posInt.optional(),
-});
-
+export const defenseSchema = z.object({ melee: nonNeg, ranged: nonNeg });
+export const skillSchema = z.object({ name: text, rank: posInt.optional() });
 export const namedDescriptionSchema = z.object({
   name: text,
   description: text,
 });
-
 export const weaponSchema = z.object({
   name: text,
   skill: text,
@@ -39,7 +28,6 @@ export const weaponSchema = z.object({
   range: text,
   qualities: z.array(text).default([]),
 });
-
 export const portraitFilenameSchema = text.refine(
   (v) => !/[\\/]/.test(v) && !v.includes("..") && !v.includes("\0"),
   "Portrait must be a safe filename",
@@ -61,3 +49,11 @@ export const npcSchema = z.object({
   portrait: portraitFilenameSchema.optional(),
   notes: z.string().optional(),
 });
+
+export type AdversaryType = z.infer<typeof adversaryTypeSchema>;
+export type NpcCharacteristics = z.infer<typeof characteristicsSchema>;
+export type NpcDefense = z.infer<typeof defenseSchema>;
+export type NpcSkill = z.infer<typeof skillSchema>;
+export type NpcNamedDescription = z.infer<typeof namedDescriptionSchema>;
+export type NpcWeapon = z.infer<typeof weaponSchema>;
+export type Npc = z.infer<typeof npcSchema>;
