@@ -101,4 +101,10 @@ describe("NpcStatDetails", () => {
     renderDetails({ equipment: ["Leather armor", "Torch"] });
     expect(regionItems("Equipment")).toEqual(["Leather armor", "Torch"]);
   });
+
+  it("renders DM notes when non-empty", () => {
+    renderDetails({ notes: "  Secretly works for the baron.  " });
+    const region = screen.getByRole("region", { name: "DM Notes" });
+    expect(region).toHaveTextContent("Secretly works for the baron.");
+  });
 });

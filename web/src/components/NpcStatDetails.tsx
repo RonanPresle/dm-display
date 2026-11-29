@@ -94,6 +94,17 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
         </section>
       )}
       <ChipSection title="Equipment" items={npc.equipment} />
+      {npc.notes && (
+        <section
+          aria-label="DM Notes"
+          className="rounded-md border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-100"
+        >
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-300">
+            DM Notes
+          </h4>
+          <p className="mt-1 whitespace-pre-line">{npc.notes}</p>
+        </section>
+      )}
     </div>
   );
 }
