@@ -41,4 +41,20 @@ describe("NpcCard", () => {
     expect(toggle).toHaveTextContent("Wounds 5");
     expect(toggle).toHaveTextContent("Defense 1/2");
   });
+
+  it("renders distinct adversary type badges for minion, rival, and nemesis", () => {
+    const classes = (
+      [
+        ["minion", "Minion"],
+        ["rival", "Rival"],
+        ["nemesis", "Nemesis"],
+      ] as const
+    ).map(([type, label]) => {
+      const { unmount } = renderCard({ type });
+      const cls = screen.getByText(label).className;
+      unmount();
+      return cls;
+    });
+    expect(new Set(classes).size).toBe(3);
+  });
 });

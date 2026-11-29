@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 
 export type NpcCardProps = { npc: NpcRecord; showWorld?: boolean };
 
@@ -6,8 +6,15 @@ const CARD_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/80 text-slate-100";
 const BTN_CLS =
   "flex min-w-0 flex-1 items-center justify-between gap-3 text-left focus:outline-none";
+const BADGE_BASE = "rounded border px-1.5 py-0.5 text-xs font-medium";
+const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
+  minion: ["Minion", "border-slate-700 bg-slate-800 text-slate-200"],
+  rival: ["Rival", "border-sky-800/70 bg-sky-950/80 text-sky-300"],
+  nemesis: ["Nemesis", "border-rose-800/70 bg-rose-950/80 text-rose-300"],
+};
 
 export function NpcCard({ npc }: NpcCardProps) {
+  const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   return (
     <article className={CARD_CLS}>
       <div className="flex items-center gap-3 p-3">
@@ -15,6 +22,7 @@ export function NpcCard({ npc }: NpcCardProps) {
           <span className="min-w-0 flex-1 space-y-1">
             <span className="flex flex-wrap items-center gap-2">
               <h3 className="truncate text-base font-semibold">{npc.name}</h3>
+              <span className={`${BADGE_BASE} ${typeCls}`}>{typeLabel}</span>
             </span>
             <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
               <span>Soak {npc.soak}</span>
