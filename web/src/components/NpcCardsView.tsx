@@ -1,22 +1,49 @@
 import type { NpcRecord } from "@dm-display/shared";
+import { matchesNpcQuery } from "../utils/npcSearch";
 import { NpcCard } from "./NpcCard";
 
 export type NpcCardsViewProps = {
   npcs: NpcRecord[];
   showWorld: boolean;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 };
 
-export function NpcCardsView({ npcs, showWorld }: NpcCardsViewProps) {
+const INPUT_CLS =
+  "w-full max-w-md rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+
+export function NpcCardsView({
+  npcs,
+  showWorld,
+  searchQuery = "",
+  onSearchChange,
+}: NpcCardsViewProps) {
+  const trimmed = searchQuery.trim();
+  const filtered = npcs.filter((npc) => matchesNpcQuery(npc, searchQuery));
+  const countLabel = trimmed
+    ? `${filtered.length} of ${npcs.length} NPCs`
+    : `${npcs.length} NPCs`;
+
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-300">{npcs.length} NPCs</p>
+      <div className="flex items-center gap-2">
+        <input
+          type="search"
+          aria-label="Search NPCs"
+          placeholder="Search by name, type, skill, talent, ability, or weapon…"
+          value={searchQuery}
+          onChange={(e) => onSearchChange?.(e.target.value)}
+          className={INPUT_CLS}
+        />
+      </div>
+      <p className="text-sm text-slate-300">{countLabel}</p>
       {npcs.length === 0 ? (
         <p className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400">
           No NPCs found in this world.
         </p>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
-          {npcs.map((npc) => (
+          {filtered.map((npc) => (
             <NpcCard key={npc.id} npc={npc} showWorld={showWorld} />
           ))}
         </div>

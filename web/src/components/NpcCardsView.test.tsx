@@ -1,6 +1,6 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { NpcCardsView } from "./NpcCardsView";
 
 const makeNpc = (id: string, name: string, world: string): NpcRecord => ({
@@ -59,5 +59,30 @@ describe("NpcCardsView", () => {
     expect(screen.getByText("0 NPCs")).toBeVisible();
     expect(screen.getByText("No NPCs found in this world.")).toBeVisible();
     expect(screen.queryAllByRole("article")).toHaveLength(0);
+  });
+
+  it("filters NPCs by searchQuery, shows matched count, and notifies onSearchChange", () => {
+    const onSearchChange = vi.fn();
+    const npcs = [
+      makeNpc("guard", "City Guard", "eldoria"),
+      makeNpc("captain", "Watch Captain", "frostholm"),
+    ];
+    render(
+      <NpcCardsView
+        npcs={npcs}
+        showWorld={false}
+        searchQuery="captain"
+        onSearchChange={onSearchChange}
+      />,
+    );
+
+    const input = screen.getByRole("searchbox", { name: "Search NPCs" });
+    expect(input).toHaveValue("captain");
+    expect(screen.getByText("1 of 2 NPCs")).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Watch Captain" })).toBeVisible();
+
+    fireEvent.change(input, { target: { value: "guard" } });
+    expect(onSearchChange).toHaveBeenCalledWith("guard");
   });
 });
