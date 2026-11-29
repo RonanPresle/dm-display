@@ -81,3 +81,45 @@ test("searches NPCs by name and abilities and restores on clear", async ({
   await expect(guardCard).toBeVisible();
   await expect(mageCard).toBeVisible();
 });
+
+test("opens player-safe portrait modal and closes via Escape and backdrop", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const zoomBtn = page.getByRole("button", {
+    name: "Zoom portrait of City Guard",
+  });
+  await zoomBtn.click();
+
+  const dialog = page.getByRole("dialog", { name: "Portrait preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
+  await expect(dialog.locator("*")).toHaveCount(1);
+  await expect(dialog).toHaveText("");
+  await expect(dialog).not.toContainText("City Guard");
+  await expect(dialog).not.toContainText("Soak");
+  await expect(dialog).not.toContainText("Watches the eastern gate.");
+
+  const img = dialog.getByRole("img", { name: "NPC portrait" });
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAttribute(
+    "src",
+    "/api/worlds/eldoria/assets/city-guard.png",
+  );
+  await expect
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0);
+
+  await img.click();
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(zoomBtn).toBeFocused();
+
+  await zoomBtn.click();
+  await expect(dialog).toBeVisible();
+  await dialog.click({ position: { x: 8, y: 8 } });
+  await expect(dialog).toBeHidden();
+});
