@@ -14,12 +14,24 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
 };
 
 const WORLD_CLS = `${BADGE_BASE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
+const PORTRAIT_CLS =
+  "h-12 w-12 shrink-0 rounded-md border border-slate-700 object-cover";
 
 export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
+  const portraitUrl = npc.portrait
+    ? `/api/worlds/${encodeURIComponent(npc.world)}/assets/${encodeURIComponent(npc.portrait)}`
+    : null;
   return (
     <article className={CARD_CLS}>
       <div className="flex items-center gap-3 p-3">
+        {portraitUrl && (
+          <img
+            src={portraitUrl}
+            alt={`${npc.name} portrait`}
+            className={PORTRAIT_CLS}
+          />
+        )}
         <button type="button" aria-label={npc.name} className={BTN_CLS}>
           <span className="min-w-0 flex-1 space-y-1">
             <span className="flex flex-wrap items-center gap-2">

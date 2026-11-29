@@ -71,4 +71,14 @@ describe("NpcCard", () => {
     rerender(<NpcCard npc={BASE_NPC} />);
     expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
   });
+
+  it("renders URL-encoded portrait image outside the expand button", () => {
+    renderCard({ world: "old world", portrait: "city guard.png" });
+    const img = screen.getByRole("img", { name: "City Guard portrait" });
+    expect(img).toHaveAttribute(
+      "src",
+      "/api/worlds/old%20world/assets/city%20guard.png",
+    );
+    expect(screen.getByRole("button")).not.toContainElement(img);
+  });
 });
