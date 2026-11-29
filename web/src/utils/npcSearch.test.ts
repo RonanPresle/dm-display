@@ -44,4 +44,8 @@ describe("matchesNpcQuery", () => {
   it("matches adversary type case-insensitively", () => {
     expect(matchesNpcQuery(npc, "RIV")).toBe(true);
   });
+
+  it("matches skills by name", () => {
+    expect(matchesNpcQuery(npc, "arcana")).toBe(true);
+  });
 });
