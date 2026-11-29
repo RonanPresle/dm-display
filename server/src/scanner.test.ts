@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import { scanDataDir } from "./scanner.ts";
+
+const tempDirs: string[] = [];
+
+async function makeTempDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "dm-display-scanner-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
 
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
@@ -7,5 +24,13 @@ describe("scanDataDir", () => {
     expect(await scanDataDir(undefined)).toEqual(expected);
     expect(await scanDataDir("")).toEqual(expected);
     expect(await scanDataDir("   ")).toEqual(expected);
+  });
+
+  it("returns an error when DATA_DIR does not exist", async () => {
+    const missing = join(await makeTempDir(), "missing");
+    expect(await scanDataDir(missing)).toEqual({
+      ok: false,
+      error: expect.stringContaining("does not exist"),
+    });
   });
 });
