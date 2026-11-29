@@ -1,9 +1,9 @@
-import type { Npc, NpcWeapon } from "@dm-display/shared";
+import { npcSchema, type Npc, type NpcWeapon } from "@dm-display/shared";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NpcStatDetails } from "./NpcStatDetails";
 
-const BASE_NPC: Npc = {
+const BASE_NPC: Npc = npcSchema.parse({
   name: "Goblin",
   type: "minion",
   characteristics: {
@@ -17,29 +17,20 @@ const BASE_NPC: Npc = {
   soak: 2,
   woundThreshold: 5,
   defense: { melee: 0, ranged: 0 },
-  skills: [],
-  talents: [],
-  abilities: [],
-  weapons: [],
-  equipment: [],
-};
-
-const renderDetails = (overrides: Partial<Npc> = {}) =>
-  render(<NpcStatDetails npc={{ ...BASE_NPC, ...overrides }} />);
-
-const regionItems = (name: string) =>
-  within(screen.getByRole("region", { name }))
-    .getAllByRole("listitem")
-    .map((el) => el.textContent);
-
-const weapon = (o: Partial<NpcWeapon> = {}): NpcWeapon => ({
+});
+const CLUB: NpcWeapon = {
   name: "Club",
   skill: "Melee",
   damage: 4,
   range: "Engaged",
   qualities: [],
-  ...o,
-});
+};
+const renderDetails = (overrides: Partial<Npc> = {}) =>
+  render(<NpcStatDetails npc={{ ...BASE_NPC, ...overrides }} />);
+const regionItems = (name: string) =>
+  within(screen.getByRole("region", { name }))
+    .getAllByRole("listitem")
+    .map((el) => el.textContent);
 
 describe("NpcStatDetails", () => {
   it("renders all six characteristics with their numeric values", () => {
@@ -61,11 +52,9 @@ describe("NpcStatDetails", () => {
 
   it("renders talents with name and description", () => {
     renderDetails({
-      talents: [{ name: "Adversary 1", description: "Upgrade difficulty." }],
+      talents: [{ name: "Adversary 1", description: "Upgrade checks." }],
     });
-    expect(regionItems("Talents")).toEqual([
-      "Adversary 1: Upgrade difficulty.",
-    ]);
+    expect(regionItems("Talents")).toEqual(["Adversary 1: Upgrade checks."]);
   });
 
   it("renders abilities with name and description", () => {
@@ -76,24 +65,21 @@ describe("NpcStatDetails", () => {
   });
 
   it("renders weapons with skill, damage, critical, range, and qualities", () => {
-    renderDetails({
-      weapons: [
-        weapon({
-          name: "Longsword",
-          skill: "Melee (Light)",
-          damage: 6,
-          critical: 3,
-          qualities: ["Defensive 1", "Pierce 2"],
-        }),
-      ],
-    });
+    const sword = {
+      ...CLUB,
+      name: "Sword",
+      damage: 6,
+      critical: 3,
+      qualities: ["Pierce 2", "Vicious 1"],
+    };
+    renderDetails({ weapons: [sword] });
     expect(regionItems("Weapons")).toEqual([
-      "Longsword · Melee (Light) · Dmg 6 · Crit 3 · Engaged (Defensive 1, Pierce 2)",
+      "Sword · Melee · Dmg 6 · Crit 3 · Engaged (Pierce 2, Vicious 1)",
     ]);
   });
 
   it("omits weapon critical and qualities when absent or empty", () => {
-    renderDetails({ weapons: [weapon()] });
+    renderDetails({ weapons: [CLUB] });
     expect(regionItems("Weapons")).toEqual(["Club · Melee · Dmg 4 · Engaged"]);
   });
 
@@ -103,8 +89,14 @@ describe("NpcStatDetails", () => {
   });
 
   it("renders DM notes when non-empty", () => {
-    renderDetails({ notes: "  Secretly works for the baron.  " });
+    renderDetails({ notes: "  Secretly loyal.  " });
     const region = screen.getByRole("region", { name: "DM Notes" });
-    expect(region).toHaveTextContent("Secretly works for the baron.");
+    expect(region).toHaveTextContent("Secretly loyal.");
+  });
+
+  it("omits empty optional sections and whitespace-only DM notes", () => {
+    renderDetails({ notes: "   \n\t  " });
+    expect(screen.queryAllByRole("region")).toEqual([]);
+    expect(screen.queryAllByRole("heading")).toEqual([]);
   });
 });
