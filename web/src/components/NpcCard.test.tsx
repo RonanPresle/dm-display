@@ -1,7 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NpcCard, type NpcCardProps } from "./NpcCard";
+import { NpcCard } from "./NpcCard";
 
 const BASE_NPC: NpcRecord = {
   ...npcSchema.parse({
@@ -23,35 +23,27 @@ const BASE_NPC: NpcRecord = {
   world: "eldoria",
   filename: "city-guard.json",
 };
-
-const renderCard = (
-  overrides: Partial<NpcRecord> = {},
-  extra: Omit<NpcCardProps, "npc"> = {},
-) => render(<NpcCard npc={{ ...BASE_NPC, ...overrides }} {...extra} />);
+const renderCard = (o: Partial<NpcRecord> = {}, showWorld?: boolean) =>
+  render(<NpcCard npc={{ ...BASE_NPC, ...o }} showWorld={showWorld} />);
+const imgByName = (name: string) => screen.getByRole("img", { name });
 
 describe("NpcCard", () => {
   it("renders NPC name and core derived stats in the card header", () => {
     renderCard();
-    const card = screen.getByRole("article");
-    const toggle = within(card).getByRole("button");
-    expect(
-      within(toggle).getByRole("heading", { level: 3, name: "City Guard" }),
-    ).toBeVisible();
+    const toggle = within(screen.getByRole("article")).getByRole("button");
+    expect(within(toggle).getByRole("heading", { level: 3 })).toHaveTextContent(
+      "City Guard",
+    );
     expect(toggle).toHaveTextContent("Soak 4");
     expect(toggle).toHaveTextContent("Wounds 5");
     expect(toggle).toHaveTextContent("Defense 1/2");
   });
 
   it("renders distinct adversary type badges for minion, rival, and nemesis", () => {
-    const classes = (
-      [
-        ["minion", "Minion"],
-        ["rival", "Rival"],
-        ["nemesis", "Nemesis"],
-      ] as const
-    ).map(([type, label]) => {
+    const labels = { minion: "Minion", rival: "Rival", nemesis: "Nemesis" };
+    const classes = (["minion", "rival", "nemesis"] as const).map((type) => {
       const { unmount } = renderCard({ type });
-      const cls = screen.getByText(label).className;
+      const cls = screen.getByText(labels[type]).className;
       unmount();
       return cls;
     });
@@ -66,7 +58,7 @@ describe("NpcCard", () => {
   });
 
   it("renders world badge only when showWorld is true", () => {
-    const { rerender } = renderCard({}, { showWorld: true });
+    const { rerender } = renderCard({}, true);
     expect(screen.getByText("eldoria")).toBeVisible();
     rerender(<NpcCard npc={BASE_NPC} />);
     expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
@@ -74,31 +66,37 @@ describe("NpcCard", () => {
 
   it("renders URL-encoded portrait image outside the expand button", () => {
     renderCard({ world: "old world", portrait: "city guard.png" });
-    const img = screen.getByRole("img", { name: "City Guard portrait" });
-    expect(img).toHaveAttribute(
-      "src",
-      "/api/worlds/old%20world/assets/city%20guard.png",
-    );
+    const img = imgByName("City Guard portrait");
+    const url = "/api/worlds/old%20world/assets/city%20guard.png";
+    expect(img).toHaveAttribute("src", url);
     expect(screen.getByRole("button")).not.toContainElement(img);
   });
 
   it("renders initials placeholder when portrait is missing", () => {
     renderCard();
-    const placeholder = screen.getByRole("img", {
-      name: "City Guard portrait placeholder",
-    });
-    expect(placeholder).toHaveTextContent("CG");
+    const ph = imgByName("City Guard portrait placeholder");
+    expect(ph).toHaveTextContent("CG");
   });
 
   it("falls back to placeholder on portrait error and retries on URL change", () => {
     const { rerender } = renderCard({ portrait: "missing.png" });
-    fireEvent.error(screen.getByRole("img", { name: "City Guard portrait" }));
-    expect(
-      screen.getByRole("img", { name: "City Guard portrait placeholder" }),
-    ).toBeVisible();
+    fireEvent.error(imgByName("City Guard portrait"));
+    expect(imgByName("City Guard portrait placeholder")).toBeVisible();
     rerender(<NpcCard npc={{ ...BASE_NPC, portrait: "fixed.png" }} />);
-    expect(
-      screen.getByRole("img", { name: "City Guard portrait" }),
-    ).toHaveAttribute("src", "/api/worlds/eldoria/assets/fixed.png");
+    const fixed = "/api/worlds/eldoria/assets/fixed.png";
+    expect(imgByName("City Guard portrait")).toHaveAttribute("src", fixed);
+  });
+
+  it("starts collapsed and toggles NpcStatDetails on click", () => {
+    renderCard();
+    const btn = screen.getByRole("button");
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Characteristics")).toBeVisible();
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
   });
 });
