@@ -178,4 +178,32 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
     expect(searchBox()).toHaveValue("b");
   });
+
+  const portraitSample = () =>
+    sample({
+      npcs: [
+        {
+          ...npc("spy", "faerun"),
+          name: "Secret Spy",
+          portrait: "spy.png",
+          notes: "DM secret",
+        },
+      ],
+    });
+
+  it("opens a player-safe image-only portrait modal when clicking an NPC portrait", async () => {
+    mountWith(json(portraitSample()));
+    const btn = await screen.findByRole("button", {
+      name: "Zoom portrait of Secret Spy",
+    });
+    fireEvent.click(btn);
+    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
+    expect(
+      within(dlg).getByRole("img", { name: "NPC portrait" }),
+    ).toHaveAttribute("src", "/api/worlds/faerun/assets/spy.png");
+    expect(dlg).toHaveTextContent("");
+    expect(
+      within(dlg).queryByText(/Secret Spy|DM secret|Soak/),
+    ).not.toBeInTheDocument();
+  });
 });

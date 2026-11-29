@@ -7,6 +7,7 @@ export type NpcCardsViewProps = {
   showWorld: boolean;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  onPortraitClick?: (src: string) => void;
 };
 
 const INPUT_CLS =
@@ -21,6 +22,7 @@ export function NpcCardsView({
   showWorld,
   searchQuery = "",
   onSearchChange,
+  onPortraitClick,
 }: NpcCardsViewProps) {
   const trimmed = searchQuery.trim();
   const filtered = npcs.filter((npc) => matchesNpcQuery(npc, searchQuery));
@@ -59,7 +61,12 @@ export function NpcCardsView({
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {filtered.map((npc) => (
-            <NpcCard key={npc.id} npc={npc} showWorld={showWorld} />
+            <NpcCard
+              key={npc.id}
+              npc={npc}
+              showWorld={showWorld}
+              onPortraitClick={onPortraitClick}
+            />
           ))}
         </div>
       )}

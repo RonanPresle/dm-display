@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
+import { PortraitModal } from "./components/PortraitModal";
 import { WarningBanner } from "./components/WarningBanner";
 import { useDmData } from "./hooks/useDmData";
 
@@ -15,6 +16,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
+  const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const activeWorld =
     selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
       ? selectedWorld
@@ -65,11 +67,15 @@ export function App() {
                 showWorld={activeWorld === ALL_WORLDS}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
+                onPortraitClick={setZoomedPortrait}
               />
             )}
           </section>
         )}
       </main>
+      {zoomedPortrait && (
+        <PortraitModal src={zoomedPortrait} onClose={() => {}} />
+      )}
     </div>
   );
 }
