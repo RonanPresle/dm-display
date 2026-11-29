@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
+import { NpcCardsView } from "./components/NpcCardsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useDmData } from "./hooks/useDmData";
 
@@ -58,7 +59,10 @@ export function App() {
             <h2 className="text-xl font-semibold">{title}</h2>
             <p className="text-sm text-slate-400">{scopeLabel}</p>
             {activeTab === "npcs" && (
-              <p className="text-sm text-slate-300">{scopedNpcs.length} NPCs</p>
+              <NpcCardsView
+                npcs={scopedNpcs}
+                showWorld={activeWorld === ALL_WORLDS}
+              />
             )}
           </section>
         )}

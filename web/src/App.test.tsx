@@ -1,12 +1,34 @@
-import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
+import {
+  npcSchema,
+  type ApiDataResponse,
+  type NpcRecord,
+} from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-const npc = (id: string, world: string): NpcRecord =>
-  ({ id, world, filename: `${id}.json`, name: id }) as NpcRecord;
+const npc = (id: string, world: string): NpcRecord => ({
+  ...npcSchema.parse({
+    name: id,
+    type: "minion",
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+  }),
+  id: `${world}/${id}`,
+  world,
+  filename: `${id}.json`,
+});
 
 const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
@@ -115,5 +137,18 @@ describe("App", () => {
     mountWith(json({ worlds: [], npcs: [], warnings: [] }));
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
+
+  it("renders NPC cards filtered by world and toggles world badges", async () => {
+    mountWith(json(sample()));
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(within(panel).getAllByRole("article")).toHaveLength(3);
+    expect(within(panel).getAllByText("faerun")).toHaveLength(2);
+    expect(within(panel).getByText("eberron")).toBeVisible();
+
+    pickWorld("eberron");
+    const card = within(panel).getByRole("article");
+    expect(within(card).getByRole("button", { name: "c" })).toBeVisible();
+    expect(within(card).queryByText("eberron")).not.toBeInTheDocument();
   });
 });
