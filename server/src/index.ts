@@ -1,4 +1,6 @@
 import type { Server } from "node:http";
+import { resolve as resolvePath } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createAppServer } from "./app.ts";
 
 export const HOST = "127.0.0.1";
@@ -24,5 +26,18 @@ export function startServer(options?: {
       server.off("error", reject);
       resolve(server);
     });
+  });
+}
+
+if (
+  process.argv[1] &&
+  resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  void startServer({
+    dataDir: process.env.DATA_DIR,
+    port: parsePort(process.env.PORT),
+  }).catch((err: unknown) => {
+    console.error(err);
+    process.exitCode = 1;
   });
 }

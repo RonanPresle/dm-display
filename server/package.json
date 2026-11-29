@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

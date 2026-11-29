@@ -1,5 +1,7 @@
+import { spawnSync } from "node:child_process";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_PORT, HOST, parsePort, startServer } from "./index.ts";
 
@@ -35,5 +37,15 @@ describe("index", () => {
     expect(addr.address).toBe("127.0.0.1");
     expect(addr.port).toBeGreaterThan(0);
     await expect(startServer({ port: addr.port })).rejects.toThrow();
+  });
+
+  it("auto-starts when executed directly and parses env PORT", () => {
+    const entry = fileURLToPath(new URL("./index.ts", import.meta.url));
+    const res = spawnSync(process.execPath, [entry], {
+      env: { ...process.env, PORT: "bad" },
+      encoding: "utf8",
+    });
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain("Invalid PORT");
   });
 });
