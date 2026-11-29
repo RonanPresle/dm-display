@@ -70,4 +70,20 @@ describe("NpcStatDetails", () => {
       .map((el) => el.textContent);
     expect(items).toEqual(["Melee (Light) 2", "Brawl"]);
   });
+
+  it("renders talents with name and description", () => {
+    render(
+      <NpcStatDetails
+        npc={makeNpc({
+          talents: [
+            { name: "Adversary 1", description: "Upgrade difficulty once." },
+          ],
+        })}
+      />,
+    );
+    const items = within(screen.getByRole("region", { name: "Talents" }))
+      .getAllByRole("listitem")
+      .map((el) => el.textContent);
+    expect(items).toEqual(["Adversary 1: Upgrade difficulty once."]);
+  });
 });

@@ -17,6 +17,29 @@ const CHARACTERISTICS: readonly (readonly [
 const HEADING_CLS =
   "text-xs font-semibold uppercase tracking-wide text-slate-400";
 
+function NamedSection({
+  title,
+  items,
+}: {
+  title: string;
+  items: Npc["talents"];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-label={title}>
+      <h4 className={HEADING_CLS}>{title}</h4>
+      <ul className="mt-1 space-y-1 text-xs text-slate-300">
+        {items.map((item, i) => (
+          <li key={`${item.name}-${i}`}>
+            <span className="font-semibold text-slate-100">{item.name}:</span>{" "}
+            {item.description}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
   return (
     <div className="space-y-3 text-sm text-slate-200">
@@ -53,6 +76,7 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
           </ul>
         </section>
       )}
+      <NamedSection title="Talents" items={npc.talents} />
     </div>
   );
 }
