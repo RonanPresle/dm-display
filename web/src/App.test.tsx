@@ -151,4 +151,31 @@ describe("App", () => {
     expect(within(card).getByRole("button", { name: "c" })).toBeVisible();
     expect(within(card).queryByText("eberron")).not.toBeInTheDocument();
   });
+
+  const searchBox = () =>
+    screen.getByRole("searchbox", { name: "Search NPCs" });
+
+  it("combines live search with World filter and restores world NPCs when cleared", async () => {
+    mountWith(json(sample()));
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    pickWorld("faerun");
+    fireEvent.change(searchBox(), { target: { value: "b" } });
+    expect(within(panel).getByText("1 of 2 NPCs")).toBeVisible();
+    expect(within(panel).getAllByRole("article")).toHaveLength(1);
+    fireEvent.click(within(panel).getByRole("button", { name: "Clear" }));
+    expect(within(panel).getByText("2 NPCs")).toBeVisible();
+    expect(within(panel).getAllByRole("article")).toHaveLength(2);
+  });
+
+  it("persists search query across World filter changes and tab switches", async () => {
+    mountWith(json(sample()));
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.change(searchBox(), { target: { value: "b" } });
+    pickWorld("eberron");
+    expect(searchBox()).toHaveValue("b");
+    expect(within(panel).getByText('No NPCs match "b".')).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
+    expect(searchBox()).toHaveValue("b");
+  });
 });

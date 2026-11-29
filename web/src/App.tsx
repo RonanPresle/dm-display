@@ -14,6 +14,7 @@ export function App() {
   const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
+  const [searchQuery, setSearchQuery] = useState("");
   const activeWorld =
     selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
       ? selectedWorld
@@ -62,6 +63,8 @@ export function App() {
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
               />
             )}
           </section>
