@@ -105,4 +105,26 @@ describe("useDmData", () => {
       isLoading: false,
     });
   });
+
+  it("aborts earlier request and ignores stale response on overlapping refresh", async () => {
+    const first = deferred<Response>();
+    const second = deferred<Response>();
+    const fresh = payload("Maul");
+    fetchMock
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const { result } = renderHook(() => useDmData());
+    const signal1 = fetchMock.mock.calls[0]?.[1]?.signal;
+    let r2!: Promise<void>;
+    act(() => {
+      r2 = result.current.refresh();
+    });
+    expect(signal1?.aborted).toBe(true);
+    await act(async () => {
+      second.resolve(json(fresh));
+      await r2;
+    });
+    await act(async () => first.resolve(json(payload("Stale"))));
+    expect(result.current.npcs).toEqual(fresh.npcs);
+  });
 });
