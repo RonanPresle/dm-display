@@ -38,7 +38,15 @@ async function scanWorldNpcs(
     throw err;
   }
 
-  const filenames = entries.map((entry) => entry.name).sort(compareNames);
+  const filenames = entries
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        !entry.name.startsWith(".") &&
+        entry.name.endsWith(".json"),
+    )
+    .map((entry) => entry.name)
+    .sort(compareNames);
   const npcs: NpcRecord[] = [];
   for (const filename of filenames) {
     const raw = await readFile(join(npcsDir, filename), "utf8");

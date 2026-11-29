@@ -148,4 +148,19 @@ describe("scanDataDir", () => {
     ]);
     expect(res.data.npcs[0]?.skills).toEqual([]);
   });
+
+  it("ignores non-json, hidden files, directories, and symlinks in npcs", async () => {
+    const root = await makeTempDir();
+    const outside = join(await makeTempDir(), "ext.json");
+    await writeFile(outside, JSON.stringify(validNpc("External")));
+    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
+    await writeNpcFile(root, "alpha", "notes.txt", "hello");
+    await writeNpcFile(root, "alpha", ".hidden.json", validNpc("Hidden"));
+    await mkdir(join(root, "alpha", "npcs", "sub.json"));
+    await symlink(outside, join(root, "alpha", "npcs", "link.json"));
+
+    const res = await scanDataDir(root);
+    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(res.ok && res.data.warnings).toEqual([]);
+  });
 });
