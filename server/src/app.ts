@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
 
@@ -51,20 +51,16 @@ export function createAppServer(dataDir: string | undefined): Server {
       }
       const a = ASSET_RE.exec(path);
       if (a) {
-        const world = decodeSafeSegment(a[1] ?? "");
-        const file = decodeSafeSegment(a[2] ?? "");
+        const rawWorld = a[1] ?? "";
+        const rawFile = a[2] ?? "";
+        const world = decodeSafeSegment(rawWorld);
+        const file = decodeSafeSegment(rawFile);
         if (!world || !file) return send(res, 400, { error: "Invalid path" });
         const mime = IMAGE_TYPES[extname(file).toLowerCase()];
         if (!mime) return send(res, 415, { error: "Unsupported media type" });
-        const filePath = join(dataDir ?? "", world, "assets", file);
-        try {
-          if (!(await stat(filePath)).isFile()) {
-            return send(res, 404, { error: "Not found" });
-          }
-        } catch {
-          return send(res, 404, { error: "Not found" });
-        }
-        const stream = createReadStream(filePath);
+        const r = await resolveSafeFile(dataDir, [rawWorld, "assets", rawFile]);
+        if (!r.ok) return send(res, r.status, { error: r.error });
+        const stream = createReadStream(r.filePath);
         stream.on("error", () => {
           if (!res.headersSent)
             send(res, 500, { error: "Internal server error" });

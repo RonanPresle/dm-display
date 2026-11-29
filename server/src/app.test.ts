@@ -223,4 +223,15 @@ describe("createAppServer", () => {
       expect(r.body).not.toContain("SECRET-IMG");
     }
   });
+
+  it("rejects asset symlink outside DATA_DIR with 403 without leaking", async () => {
+    const outside = join(await mkDir(), "secret.png");
+    await writeFile(outside, "TOP-SECRET-PNG");
+    const root = await mkDir();
+    await mkdir(join(root, "escape", "assets"), { recursive: true });
+    await symlink(outside, join(root, "escape", "assets", "p.png"));
+    const r = await (await serve(root))("/api/worlds/escape/assets/p.png");
+    expect(asJson(r)).toEqual([403, anyErr]);
+    expect(r.body).not.toContain("TOP-SECRET-PNG");
+  });
 });
