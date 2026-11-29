@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ALL_WORLDS, NavBar, type NavBarProps, type ScreenTab } from "./NavBar";
+import { WarningBanner } from "./WarningBanner";
 
 function renderNavBar(overrides: Partial<NavBarProps> = {}) {
   const props: NavBarProps = {
@@ -78,5 +79,25 @@ describe("NavBar", () => {
     const btn = screen.getByRole("button", { name: "Refresh" });
     expect(btn).toBeDisabled();
     expect(btn).toHaveAttribute("aria-busy", "true");
+  });
+});
+
+describe("WarningBanner", () => {
+  it("renders each warning with world, filename, and message", () => {
+    render(
+      <WarningBanner
+        warnings={[
+          { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
+          { world: "eberron", filename: "npc.json", message: "Missing name" },
+        ]}
+      />,
+    );
+    const region = screen.getByRole("region", { name: "Data warnings" });
+    expect(region).toHaveTextContent("faerun");
+    expect(region).toHaveTextContent("bad.json");
+    expect(region).toHaveTextContent("Invalid JSON");
+    expect(region).toHaveTextContent("eberron");
+    expect(region).toHaveTextContent("npc.json");
+    expect(region).toHaveTextContent("Missing name");
   });
 });
