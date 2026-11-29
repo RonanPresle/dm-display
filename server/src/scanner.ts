@@ -6,14 +6,17 @@ import {
   type ApiDataResponse,
   type NpcRecord,
   type ValidationWarning,
-  type WorldSummary,
 } from "@dm-display/shared";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
 
-const compareNames = (a: string, b: string): number =>
-  a < b ? -1 : a > b ? 1 : 0;
+const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isNpcFile = (e: Dirent) =>
+  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
+const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
+  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
 async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
@@ -23,60 +26,41 @@ async function hasScenarioFile(worldDir: string): Promise<boolean> {
   }
 }
 
-async function scanWorldNpcs(
-  worldDir: string,
-  world: string,
-): Promise<{ npcs: NpcRecord[]; warnings: ValidationWarning[] }> {
+async function scanWorldNpcs(worldDir: string, world: string) {
+  const npcs: NpcRecord[] = [];
+  const warnings: ValidationWarning[] = [];
+  const warn = (filename: string, message: string) =>
+    warnings.push({ world, filename, message });
   const npcsDir = join(worldDir, "npcs");
   let entries: Dirent[];
   try {
     if (!(await lstat(npcsDir)).isDirectory()) {
-      const message = "npcs is not a directory";
-      return { npcs: [], warnings: [{ world, filename: "npcs", message }] };
+      warn("npcs", "npcs is not a directory");
+      return { npcs, warnings };
     }
     entries = await readdir(npcsDir, { withFileTypes: true });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      return { npcs: [], warnings: [] };
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      warn("npcs", `Read error: ${errMsg(err)}`);
     }
-    const msg = err instanceof Error ? err.message : String(err);
-    return {
-      npcs: [],
-      warnings: [{ world, filename: "npcs", message: `Read error: ${msg}` }],
-    };
+    return { npcs, warnings };
   }
 
-  const filenames = entries
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        !entry.name.startsWith(".") &&
-        entry.name.endsWith(".json"),
-    )
-    .map((entry) => entry.name)
-    .sort(compareNames);
-  const npcs: NpcRecord[] = [];
-  const warnings: ValidationWarning[] = [];
-  for (const filename of filenames) {
+  for (const filename of entries
+    .filter(isNpcFile)
+    .map((e) => e.name)
+    .sort(compareNames)) {
     let rawJson: unknown;
     try {
       rawJson = JSON.parse(await readFile(join(npcsDir, filename), "utf8"));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
       const prefix = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      warnings.push({ world, filename, message: `${prefix}: ${msg}` });
+      warn(filename, `${prefix}: ${errMsg(err)}`);
       continue;
     }
     const parsed = npcSchema.safeParse(rawJson);
     if (!parsed.success) {
-      const message = parsed.error.issues
-        .map((i) =>
-          i.path.length
-            ? `${i.path.map(String).join(".")}: ${i.message}`
-            : i.message,
-        )
-        .join("; ");
-      warnings.push({ world, filename, message });
+      warn(filename, parsed.error.issues.map(fmtIssue).join("; "));
       continue;
     }
     npcs.push({
@@ -115,23 +99,23 @@ export async function scanDataDir(
     .map((entry) => entry.name)
     .sort(compareNames);
 
-  const worldScans = await Promise.all(
+  const scanned = await Promise.all(
     worldNames.map(async (name) => {
       const worldDir = join(dir, name);
-      const [hasScenario, npcScan] = await Promise.all([
+      const [hasScenario, res] = await Promise.all([
         hasScenarioFile(worldDir),
         scanWorldNpcs(worldDir, name),
       ]);
-      return { world: { name, hasScenario } satisfies WorldSummary, npcScan };
+      return { name, hasScenario, ...res };
     }),
   );
 
   return {
     ok: true,
     data: {
-      worlds: worldScans.map((w) => w.world),
-      npcs: worldScans.flatMap((w) => w.npcScan.npcs),
-      warnings: worldScans.flatMap((w) => w.npcScan.warnings),
+      worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
+      npcs: scanned.flatMap((w) => w.npcs),
+      warnings: scanned.flatMap((w) => w.warnings),
     },
   };
 }

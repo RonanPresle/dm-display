@@ -18,34 +18,36 @@ afterEach(async () => {
   );
 });
 
-const validNpc = (name: string, overrides: Record<string, unknown> = {}) => ({
+const stats = Object.fromEntries(
+  "brawn,agility,intellect,cunning,willpower,presence"
+    .split(",")
+    .map((k) => [k, 2]),
+);
+const npc = (name: string, woundThreshold = 10) => ({
   name,
   type: "rival",
-  characteristics: {
-    brawn: 2,
-    agility: 3,
-    intellect: 2,
-    cunning: 2,
-    willpower: 2,
-    presence: 2,
-  },
+  characteristics: stats,
   soak: 3,
-  woundThreshold: 10,
+  woundThreshold,
   defense: { melee: 1, ranged: 0 },
-  ...overrides,
 });
-
-async function writeNpcFile(
-  root: string,
-  world: string,
-  filename: string,
-  content: unknown,
-): Promise<void> {
+async function writeNpc(root: string, world: string, file: string, v: unknown) {
   const dir = join(root, world, "npcs");
   await mkdir(dir, { recursive: true });
-  const raw = typeof content === "string" ? content : JSON.stringify(content);
-  await writeFile(join(dir, filename), raw);
+  await writeFile(
+    join(dir, file),
+    typeof v === "string" ? v : JSON.stringify(v),
+  );
 }
+async function scanOk(root: string) {
+  const res = await scanDataDir(root);
+  expect(res.ok).toBe(true);
+  if (!res.ok) throw new Error(res.error);
+  return res.data;
+}
+const warn = (world: string, filename: string, message: unknown) => [
+  { world, filename, message },
+];
 
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
@@ -119,128 +121,80 @@ describe("scanDataDir", () => {
     });
   });
 
-  it("loads valid NPC JSON files across worlds sorted with derived id, world, and filename", async () => {
+  it("loads valid NPCs across worlds sorted with derived metadata", async () => {
     const root = await makeTempDir();
-    await writeNpcFile(root, "beta", "bravo.json", validNpc("Bravo"));
-    await writeNpcFile(root, "alpha", "zeta.json", validNpc("Zeta"));
-    await writeNpcFile(root, "alpha", "aria.json", validNpc("Aria"));
-
-    const res = await scanDataDir(root);
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-    expect(res.data.warnings).toEqual([]);
-    expect(
-      res.data.npcs.map(({ id, world, filename, name }) => ({
-        id,
-        world,
-        filename,
-        name,
-      })),
-    ).toEqual([
-      { id: "alpha/aria", world: "alpha", filename: "aria.json", name: "Aria" },
-      { id: "alpha/zeta", world: "alpha", filename: "zeta.json", name: "Zeta" },
-      {
-        id: "beta/bravo",
-        world: "beta",
-        filename: "bravo.json",
-        name: "Bravo",
-      },
+    await writeNpc(root, "beta", "bravo.json", npc("Bravo"));
+    await writeNpc(root, "alpha", "zeta.json", npc("Zeta"));
+    await writeNpc(root, "alpha", "aria.json", npc("Aria"));
+    const data = await scanOk(root);
+    expect(data.warnings).toEqual([]);
+    expect(data.npcs.map((n) => [n.id, n.world, n.filename, n.name])).toEqual([
+      ["alpha/aria", "alpha", "aria.json", "Aria"],
+      ["alpha/zeta", "alpha", "zeta.json", "Zeta"],
+      ["beta/bravo", "beta", "bravo.json", "Bravo"],
     ]);
-    expect(res.data.npcs[0]?.skills).toEqual([]);
+    expect(data.npcs[0]?.skills).toEqual([]);
   });
 
-  it("ignores non-json, hidden files, directories, and symlinks in npcs", async () => {
+  it("ignores non-json, hidden files, dirs, and symlinks in npcs", async () => {
     const root = await makeTempDir();
-    const outside = join(await makeTempDir(), "ext.json");
-    await writeFile(outside, JSON.stringify(validNpc("External")));
-    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
-    await writeNpcFile(root, "alpha", "notes.txt", "hello");
-    await writeNpcFile(root, "alpha", ".hidden.json", validNpc("Hidden"));
+    const ext = join(await makeTempDir(), "ext.json");
+    await writeFile(ext, JSON.stringify(npc("External")));
+    await writeNpc(root, "alpha", "guard.json", npc("Guard"));
+    await writeNpc(root, "alpha", "notes.txt", "hello");
+    await writeNpc(root, "alpha", ".hidden.json", npc("Hidden"));
     await mkdir(join(root, "alpha", "npcs", "sub.json"));
-    await symlink(outside, join(root, "alpha", "npcs", "link.json"));
-
-    const res = await scanDataDir(root);
-    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(res.ok && res.data.warnings).toEqual([]);
+    await symlink(ext, join(root, "alpha", "npcs", "link.json"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(data.warnings).toEqual([]);
   });
 
   it("warns on malformed JSON syntax while loading valid NPCs", async () => {
     const root = await makeTempDir();
-    await writeNpcFile(root, "alpha", "broken.json", "{ bad json");
-    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
-
-    const res = await scanDataDir(root);
-    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(res.ok && res.data.warnings).toEqual([
-      {
-        world: "alpha",
-        filename: "broken.json",
-        message: expect.stringMatching(/invalid json/i),
-      },
-    ]);
+    await writeNpc(root, "alpha", "broken.json", "{ bad json");
+    await writeNpc(root, "alpha", "guard.json", npc("Guard"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    const msg = expect.stringMatching(/invalid json/i);
+    expect(data.warnings).toEqual(warn("alpha", "broken.json", msg));
   });
 
-  it("warns with field path on schema validation failure while loading valid NPCs", async () => {
+  it("warns with field path on schema errors while loading valid NPCs", async () => {
     const root = await makeTempDir();
-    await writeNpcFile(
-      root,
-      "alpha",
-      "bad.json",
-      validNpc("Bad", { woundThreshold: 0 }),
-    );
-    await writeNpcFile(root, "alpha", "good.json", validNpc("Good"));
-
-    const res = await scanDataDir(root);
-    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/good"]);
-    expect(res.ok && res.data.warnings).toEqual([
-      {
-        world: "alpha",
-        filename: "bad.json",
-        message: expect.stringContaining("woundThreshold:"),
-      },
-    ]);
+    await writeNpc(root, "alpha", "bad.json", npc("Bad", 0));
+    await writeNpc(root, "alpha", "good.json", npc("Good"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["alpha/good"]);
+    const msg = expect.stringContaining("woundThreshold:");
+    expect(data.warnings).toEqual(warn("alpha", "bad.json", msg));
   });
 
-  it("warns on non-directory npcs and ignores missing npcs directory", async () => {
+  it("warns on non-directory npcs and ignores missing npcs dir", async () => {
     const root = await makeTempDir();
     await mkdir(join(root, "alpha"));
     await writeFile(join(root, "alpha", "npcs"), "not a dir");
-    await writeNpcFile(root, "beta", "guard.json", validNpc("Guard"));
+    await writeNpc(root, "beta", "guard.json", npc("Guard"));
     await mkdir(join(root, "gamma"));
-
-    const res = await scanDataDir(root);
-    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["beta/guard"]);
-    expect(res.ok && res.data.warnings).toEqual([
-      {
-        world: "alpha",
-        filename: "npcs",
-        message: expect.stringContaining("not a directory"),
-      },
-    ]);
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["beta/guard"]);
+    const msg = expect.stringContaining("not a directory");
+    expect(data.warnings).toEqual(warn("alpha", "npcs", msg));
   });
 
   it("picks up external edits, additions, and fixes on re-scan", async () => {
     const root = await makeTempDir();
-    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
-    await writeNpcFile(root, "alpha", "broken.json", "{");
-    const first = await scanDataDir(root);
-    expect(first.ok && first.data.npcs[0]?.woundThreshold).toBe(10);
-    expect(first.ok && first.data.warnings).toHaveLength(1);
-
-    await writeNpcFile(
-      root,
-      "alpha",
-      "guard.json",
-      validNpc("Guard", { woundThreshold: 14 }),
-    );
-    await writeNpcFile(root, "alpha", "broken.json", validNpc("Fixed"));
-    await writeNpcFile(root, "alpha", "scout.json", validNpc("Scout"));
-
-    const second = await scanDataDir(root);
-    expect(second.ok && second.data.warnings).toEqual([]);
-    expect(
-      second.ok && second.data.npcs.map((n) => [n.id, n.woundThreshold]),
-    ).toEqual([
+    await writeNpc(root, "alpha", "guard.json", npc("Guard"));
+    await writeNpc(root, "alpha", "broken.json", "{");
+    const first = await scanOk(root);
+    expect(first.npcs[0]?.woundThreshold).toBe(10);
+    expect(first.warnings).toHaveLength(1);
+    await writeNpc(root, "alpha", "guard.json", npc("Guard", 14));
+    await writeNpc(root, "alpha", "broken.json", npc("Fixed"));
+    await writeNpc(root, "alpha", "scout.json", npc("Scout"));
+    const second = await scanOk(root);
+    expect(second.warnings).toEqual([]);
+    expect(second.npcs.map((n) => [n.id, n.woundThreshold])).toEqual([
       ["alpha/broken", 10],
       ["alpha/guard", 14],
       ["alpha/scout", 10],
