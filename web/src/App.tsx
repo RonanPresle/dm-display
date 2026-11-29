@@ -16,11 +16,15 @@ export function App() {
         isLoading={isLoading}
       />
       <main className="mx-auto max-w-6xl p-6">
-        <section role="tabpanel" aria-label="NPCs" className="space-y-2">
-          <h2 className="text-xl font-semibold">NPCs</h2>
-          <p className="text-sm text-slate-400">All worlds</p>
-          <p className="text-sm text-slate-300">{npcs.length} NPCs</p>
-        </section>
+        {isLoading && worlds.length === 0 && npcs.length === 0 ? (
+          <p className="text-slate-400">Loading data…</p>
+        ) : (
+          <section role="tabpanel" aria-label="NPCs" className="space-y-2">
+            <h2 className="text-xl font-semibold">NPCs</h2>
+            <p className="text-sm text-slate-400">All worlds</p>
+            <p className="text-sm text-slate-300">{npcs.length} NPCs</p>
+          </section>
+        )}
       </main>
     </div>
   );

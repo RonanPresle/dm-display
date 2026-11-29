@@ -43,4 +43,12 @@ describe("App", () => {
     expect(within(panel).getByText("All worlds")).toBeVisible();
     expect(within(panel).getByText("3 NPCs")).toBeVisible();
   });
+
+  it("shows a loading state during the initial fetch", () => {
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    render(<App />);
+
+    expect(screen.getByText("Loading data…")).toBeVisible();
+    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
 });
