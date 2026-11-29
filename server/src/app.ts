@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import { resolveSafeFile } from "./paths.ts";
@@ -55,9 +55,15 @@ export function createAppServer(dataDir: string | undefined): Server {
         const file = decodeURIComponent(a[2] ?? "");
         const mime = IMAGE_TYPES[extname(file).toLowerCase()];
         if (!mime) return send(res, 415, { error: "Unsupported media type" });
-        const stream = createReadStream(
-          join(dataDir ?? "", world, "assets", file),
-        );
+        const filePath = join(dataDir ?? "", world, "assets", file);
+        try {
+          if (!(await stat(filePath)).isFile()) {
+            return send(res, 404, { error: "Not found" });
+          }
+        } catch {
+          return send(res, 404, { error: "Not found" });
+        }
+        const stream = createReadStream(filePath);
         stream.on("error", () => {
           if (!res.headersSent)
             send(res, 500, { error: "Internal server error" });

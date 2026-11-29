@@ -190,4 +190,16 @@ describe("createAppServer", () => {
       expect(r.body).not.toContain("SECRET-BODY");
     }
   });
+
+  it("returns 404 when portrait file or world is missing", async () => {
+    const root = await mkDir();
+    await mkdir(join(root, "eldoria", "assets"), { recursive: true });
+    const get = await serve(root);
+    for (const p of [
+      "/api/worlds/eldoria/assets/missing.png",
+      "/api/worlds/ghost/assets/a.png",
+    ]) {
+      expect(asJson(await get(p))).toEqual([404, anyErr]);
+    }
+  });
 });
