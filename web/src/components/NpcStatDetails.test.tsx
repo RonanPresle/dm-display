@@ -1,4 +1,4 @@
-import type { Npc } from "@dm-display/shared";
+import type { Npc, NpcWeapon } from "@dm-display/shared";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NpcStatDetails } from "./NpcStatDetails";
@@ -32,20 +32,24 @@ const regionItems = (name: string) =>
     .getAllByRole("listitem")
     .map((el) => el.textContent);
 
+const weapon = (o: Partial<NpcWeapon> = {}): NpcWeapon => ({
+  name: "Club",
+  skill: "Melee",
+  damage: 4,
+  range: "Engaged",
+  qualities: [],
+  ...o,
+});
+
 describe("NpcStatDetails", () => {
   it("renders all six characteristics with their numeric values", () => {
     renderDetails();
     const pairs = within(screen.getByLabelText("Characteristics"))
       .getAllByRole("term")
       .map((dt) => `${dt.textContent}:${dt.nextElementSibling?.textContent}`);
-    expect(pairs).toEqual([
-      "Brawn:4",
-      "Agility:3",
-      "Intellect:2",
-      "Cunning:5",
-      "Willpower:3",
-      "Presence:1",
-    ]);
+    expect(pairs.join(", ")).toBe(
+      "Brawn:4, Agility:3, Intellect:2, Cunning:5, Willpower:3, Presence:1",
+    );
   });
 
   it("renders ranked and rankless skills without undefined or trailing noise", () => {
@@ -57,12 +61,10 @@ describe("NpcStatDetails", () => {
 
   it("renders talents with name and description", () => {
     renderDetails({
-      talents: [
-        { name: "Adversary 1", description: "Upgrade difficulty once." },
-      ],
+      talents: [{ name: "Adversary 1", description: "Upgrade difficulty." }],
     });
     expect(regionItems("Talents")).toEqual([
-      "Adversary 1: Upgrade difficulty once.",
+      "Adversary 1: Upgrade difficulty.",
     ]);
   });
 
@@ -76,14 +78,13 @@ describe("NpcStatDetails", () => {
   it("renders weapons with skill, damage, critical, range, and qualities", () => {
     renderDetails({
       weapons: [
-        {
+        weapon({
           name: "Longsword",
           skill: "Melee (Light)",
           damage: 6,
           critical: 3,
-          range: "Engaged",
           qualities: ["Defensive 1", "Pierce 2"],
-        },
+        }),
       ],
     });
     expect(regionItems("Weapons")).toEqual([
@@ -92,17 +93,12 @@ describe("NpcStatDetails", () => {
   });
 
   it("omits weapon critical and qualities when absent or empty", () => {
-    renderDetails({
-      weapons: [
-        {
-          name: "Club",
-          skill: "Melee",
-          damage: 4,
-          range: "Engaged",
-          qualities: [],
-        },
-      ],
-    });
+    renderDetails({ weapons: [weapon()] });
     expect(regionItems("Weapons")).toEqual(["Club · Melee · Dmg 4 · Engaged"]);
+  });
+
+  it("renders equipment items when present", () => {
+    renderDetails({ equipment: ["Leather armor", "Torch"] });
+    expect(regionItems("Equipment")).toEqual(["Leather armor", "Torch"]);
   });
 });

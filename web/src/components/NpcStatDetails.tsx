@@ -2,21 +2,21 @@ import type { Npc } from "@dm-display/shared";
 
 export type NpcStatDetailsProps = { npc: Npc };
 
-const STATS = [
-  ["brawn", "Brawn"],
-  ["agility", "Agility"],
-  ["intellect", "Intellect"],
-  ["cunning", "Cunning"],
-  ["willpower", "Willpower"],
-  ["presence", "Presence"],
+const STAT_KEYS = [
+  "brawn",
+  "agility",
+  "intellect",
+  "cunning",
+  "willpower",
+  "presence",
 ] as const;
 
 const H4 = "text-xs font-semibold uppercase tracking-wide text-slate-400";
-const STAT_BOX =
+const BOX =
   "rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-center";
-const DT_CLS = "text-[11px] font-medium uppercase tracking-wide text-slate-400";
-const DD_CLS = "text-base font-semibold text-slate-100";
-const WPN_CLS = "rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5";
+const DT = "text-[11px] font-medium uppercase tracking-wide text-slate-400";
+const CHIP = "rounded bg-slate-800/80 px-2 py-0.5";
+const WPN = "rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5";
 
 function ChipSection(p: { title: string; items: string[] }) {
   if (p.items.length === 0) return null;
@@ -25,10 +25,7 @@ function ChipSection(p: { title: string; items: string[] }) {
       <h4 className={H4}>{p.title}</h4>
       <ul className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-200">
         {p.items.map((item, i) => (
-          <li
-            key={`${item}-${i}`}
-            className="rounded bg-slate-800/80 px-2 py-0.5"
-          >
+          <li key={`${item}-${i}`} className={CHIP}>
             {item}
           </li>
         ))}
@@ -64,10 +61,12 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
         aria-label="Characteristics"
         className="grid grid-cols-3 gap-2 sm:grid-cols-6"
       >
-        {STATS.map(([key, label]) => (
-          <div key={key} className={STAT_BOX}>
-            <dt className={DT_CLS}>{label}</dt>
-            <dd className={DD_CLS}>{npc.characteristics[key]}</dd>
+        {STAT_KEYS.map((key) => (
+          <div key={key} className={BOX}>
+            <dt className={DT}>{key.charAt(0).toUpperCase() + key.slice(1)}</dt>
+            <dd className="text-base font-semibold text-slate-100">
+              {npc.characteristics[key]}
+            </dd>
           </div>
         ))}
       </dl>
@@ -79,7 +78,7 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
           <h4 className={H4}>Weapons</h4>
           <ul className="mt-1 space-y-1.5 text-xs text-slate-300">
             {npc.weapons.map((w, i) => (
-              <li key={`${w.name}-${i}`} className={WPN_CLS}>
+              <li key={`${w.name}-${i}`} className={WPN}>
                 <span className="font-semibold text-slate-100">{w.name}</span>
                 {` · ${w.skill} · Dmg ${w.damage}`}
                 {w.critical !== undefined && ` · Crit ${w.critical}`}
@@ -94,6 +93,7 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
           </ul>
         </section>
       )}
+      <ChipSection title="Equipment" items={npc.equipment} />
     </div>
   );
 }
