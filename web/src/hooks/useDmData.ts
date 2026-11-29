@@ -16,6 +16,18 @@ export type DmDataState = {
   refresh: () => Promise<void>;
 };
 
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as Partial<ApiErrorResponse>;
+    if (typeof body.error === "string" && body.error.trim()) {
+      return body.error;
+    }
+  } catch {
+    // Fall back to HTTP status when error body is not JSON.
+  }
+  return `Failed to load data (HTTP ${response.status})`;
+}
+
 export function useDmData(): DmDataState {
   const [worlds, setWorlds] = useState<WorldSummary[]>([]);
   const [npcs, setNpcs] = useState<NpcRecord[]>([]);
@@ -27,8 +39,7 @@ export function useDmData(): DmDataState {
     void (async () => {
       const response = await fetch("/api/data", { cache: "no-store" });
       if (!response.ok) {
-        const body = (await response.json()) as Partial<ApiErrorResponse>;
-        setError(body.error ?? "");
+        setError(await readErrorMessage(response));
         setIsLoading(false);
         return;
       }

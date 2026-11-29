@@ -79,4 +79,15 @@ describe("useDmData", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.error).toBe("DATA_DIR is not configured");
   });
+
+  it("falls back to HTTP status when error response is not JSON", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("Internal Server Error", { status: 500 }),
+    );
+
+    const { result } = renderHook(() => useDmData());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBe("Failed to load data (HTTP 500)");
+  });
 });
