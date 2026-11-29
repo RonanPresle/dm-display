@@ -66,4 +66,13 @@ describe("index", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("loadEnvFileIfExists ignores missing env files", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dm-env-missing-"));
+    try {
+      expect(() => loadEnvFileIfExists(join(dir, ".env"))).not.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

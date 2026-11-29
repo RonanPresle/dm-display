@@ -7,7 +7,11 @@ export const HOST = "127.0.0.1";
 export const DEFAULT_PORT = 3001;
 
 export function loadEnvFileIfExists(envPath: string): void {
-  process.loadEnvFile(envPath);
+  try {
+    process.loadEnvFile(envPath);
+  } catch {
+    return;
+  }
 }
 
 export function parsePort(raw: string | undefined): number {
