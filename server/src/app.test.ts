@@ -96,4 +96,11 @@ describe("createAppServer", () => {
     ]);
     expect(data.warnings).toHaveLength(1);
   });
+
+  it("GET /api/data returns 503 with error when DATA_DIR is missing", async () => {
+    const port = await startServer(join(await makeTempDir(), "missing"));
+    const res = await send(port, "/api/data");
+    expect(res.status).toBe(503);
+    expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+  });
 });

@@ -28,10 +28,12 @@ async function handleRequest(
   const pathname = (req.url ?? "/").split("?")[0] ?? "/";
   if (pathname === "/api/data") {
     const result = await scanDataDir(dataDir);
-    if (result.ok) {
-      sendJson(res, 200, result.data);
-      return;
-    }
+    sendJson(
+      res,
+      result.ok ? 200 : 503,
+      result.ok ? result.data : { error: result.error },
+    );
+    return;
   }
   res.writeHead(501).end();
 }
