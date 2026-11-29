@@ -1,16 +1,17 @@
 import { z } from "zod";
 
 const text = z.string().trim().min(1);
+const stat = z.number().int().min(1).max(6);
 
 export const adversaryTypeSchema = z.enum(["minion", "rival", "nemesis"]);
 
 export const characteristicsSchema = z.object({
-  brawn: z.number(),
-  agility: z.number(),
-  intellect: z.number(),
-  cunning: z.number(),
-  willpower: z.number(),
-  presence: z.number(),
+  brawn: stat,
+  agility: stat,
+  intellect: stat,
+  cunning: stat,
+  willpower: stat,
+  presence: stat,
 });
 
 export const defenseSchema = z.object({

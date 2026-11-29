@@ -111,4 +111,13 @@ describe("npcSchema", () => {
       false,
     );
   });
+
+  it("rejects out-of-range or non-integer characteristics", () => {
+    for (const brawn of [0, 7, 2.5]) {
+      const characteristics = { ...minionFixture.characteristics, brawn };
+      expect(
+        npcSchema.safeParse({ ...minionFixture, characteristics }).success,
+      ).toBe(false);
+    }
+  });
 });
