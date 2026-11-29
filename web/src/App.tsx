@@ -10,7 +10,7 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 };
 
 export function App() {
-  const { worlds, npcs, warnings, isLoading } = useDmData();
+  const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const scopeLabel = selectedWorld || "All worlds";
@@ -28,12 +28,22 @@ export function App() {
         worlds={worlds}
         selectedWorld={selectedWorld}
         onWorldChange={setSelectedWorld}
-        onRefresh={() => {}}
+        onRefresh={() => void refresh()}
         isLoading={isLoading}
       />
       <WarningBanner warnings={warnings} />
       <main className="mx-auto max-w-6xl p-6">
-        {isLoading && worlds.length === 0 && npcs.length === 0 ? (
+        {error ? (
+          <section
+            role="alert"
+            className="rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-red-200"
+          >
+            <p className="font-medium">{error}</p>
+            <p className="mt-1 text-sm text-red-300">
+              Verify DATA_DIR and click Refresh.
+            </p>
+          </section>
+        ) : isLoading && worlds.length === 0 && npcs.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>
         ) : (
           <section role="tabpanel" aria-label={title} className="space-y-2">

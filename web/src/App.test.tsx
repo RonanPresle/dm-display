@@ -99,4 +99,19 @@ describe("App", () => {
     const banner = screen.getByRole("region", { name: "Data warnings" });
     expect(banner).toHaveTextContent("faerun/bad.json: Invalid JSON");
   });
+
+  it("shows error alert on 503 and recovers when Refresh is clicked", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ error: "DATA_DIR missing" }, 503))
+      .mockResolvedValueOnce(json(sampleData()));
+    render(<App />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("DATA_DIR missing");
+    expect(alert).toHaveTextContent(/DATA_DIR.*Refresh/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
