@@ -20,7 +20,9 @@ describe("index", () => {
       const addr = s.address() as AddressInfo;
       expect(addr.address).toBe("127.0.0.1");
       expect(addr.port).toBeGreaterThan(0);
-      await expect(startServer({ port: addr.port })).rejects.toThrow();
+      await expect(startServer({ port: addr.port })).rejects.toThrow(
+        /EADDRINUSE/,
+      );
     } finally {
       await new Promise<void>((r) => s.close(() => r()));
     }
