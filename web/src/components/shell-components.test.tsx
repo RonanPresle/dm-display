@@ -83,6 +83,11 @@ describe("NavBar", () => {
 });
 
 describe("WarningBanner", () => {
+  it("renders nothing when warnings is empty", () => {
+    const { container } = render(<WarningBanner warnings={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders each warning with world, filename, and message", () => {
     render(
       <WarningBanner

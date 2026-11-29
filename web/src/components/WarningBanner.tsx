@@ -3,6 +3,7 @@ import type { ValidationWarning } from "@dm-display/shared";
 export type WarningBannerProps = { warnings: ValidationWarning[] };
 
 export function WarningBanner({ warnings }: WarningBannerProps) {
+  if (warnings.length === 0) return null;
   return (
     <section
       aria-label="Data warnings"
