@@ -72,4 +72,14 @@ describe("NavBar", () => {
       ["eberron", "eberron"],
     ]);
   });
+
+  it("invokes onWorldChange when selecting a world", () => {
+    const { props } = renderNavBar();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "World filter" }), {
+      target: { value: "faerun" },
+    });
+
+    expect(props.onWorldChange).toHaveBeenCalledWith("faerun");
+  });
 });

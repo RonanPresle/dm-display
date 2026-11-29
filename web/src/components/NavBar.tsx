@@ -25,6 +25,7 @@ export function NavBar({
   onTabChange,
   worlds,
   selectedWorld,
+  onWorldChange,
 }: NavBarProps) {
   return (
     <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
@@ -63,7 +64,7 @@ export function NavBar({
           <select
             aria-label="World filter"
             value={selectedWorld}
-            onChange={() => {}}
+            onChange={(event) => onWorldChange(event.target.value)}
             className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
           >
             <option value={ALL_WORLDS}>All worlds</option>
