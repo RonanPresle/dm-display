@@ -75,4 +75,13 @@ describe("index", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("loadEnvFileIfExists rethrows non-ENOENT errors", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dm-env-dir-"));
+    try {
+      expect(() => loadEnvFileIfExists(dir)).toThrow(Error);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

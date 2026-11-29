@@ -9,8 +9,9 @@ export const DEFAULT_PORT = 3001;
 export function loadEnvFileIfExists(envPath: string): void {
   try {
     process.loadEnvFile(envPath);
-  } catch {
-    return;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw err;
   }
 }
 
