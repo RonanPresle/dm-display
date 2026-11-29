@@ -20,7 +20,12 @@ const TABS: { id: ScreenTab; label: string }[] = [
   { id: "scenario", label: "Scenario" },
 ];
 
-export function NavBar({ activeTab, onTabChange }: NavBarProps) {
+export function NavBar({
+  activeTab,
+  onTabChange,
+  worlds,
+  selectedWorld,
+}: NavBarProps) {
   return (
     <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
@@ -53,6 +58,21 @@ export function NavBar({ activeTab, onTabChange }: NavBarProps) {
               );
             })}
           </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <select
+            aria-label="World filter"
+            value={selectedWorld}
+            onChange={() => {}}
+            className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
+          >
+            <option value={ALL_WORLDS}>All worlds</option>
+            {worlds.map((world) => (
+              <option key={world.name} value={world.name}>
+                {world.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </header>

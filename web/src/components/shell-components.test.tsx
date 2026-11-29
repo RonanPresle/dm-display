@@ -55,4 +55,21 @@ describe("NavBar", () => {
 
     expect(props.onTabChange).toHaveBeenCalledWith("scenario");
   });
+
+  it("renders All worlds and discovered worlds in the world filter", () => {
+    renderNavBar();
+
+    const select = screen.getByRole("combobox", { name: "World filter" });
+    const options = Array.from(select.querySelectorAll("option")).map((o) => [
+      o.value,
+      o.textContent,
+    ]);
+
+    expect(select).toHaveValue(ALL_WORLDS);
+    expect(options).toEqual([
+      [ALL_WORLDS, "All worlds"],
+      ["faerun", "faerun"],
+      ["eberron", "eberron"],
+    ]);
+  });
 });
