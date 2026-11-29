@@ -177,4 +177,17 @@ describe("createAppServer", () => {
       expect(r.buf.equals(bytes)).toBe(true);
     }
   });
+
+  it("rejects non-allowlisted asset extensions with 415 without leaking", async () => {
+    const root = await mkDir();
+    for (const name of ["x.svg", "note.txt", "page.html"]) {
+      await write(join(root, "eldoria", "assets", name), "SECRET-BODY");
+    }
+    const get = await serve(root);
+    for (const name of ["x.svg", "note.txt", "page.html"]) {
+      const r = await get(`/api/worlds/eldoria/assets/${name}`);
+      expect(asJson(r)).toEqual([415, { error: "Unsupported media type" }]);
+      expect(r.body).not.toContain("SECRET-BODY");
+    }
+  });
 });

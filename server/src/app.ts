@@ -54,26 +54,25 @@ export function createAppServer(dataDir: string | undefined): Server {
         const world = decodeURIComponent(a[1] ?? "");
         const file = decodeURIComponent(a[2] ?? "");
         const mime = IMAGE_TYPES[extname(file).toLowerCase()];
-        if (mime) {
-          const stream = createReadStream(
-            join(dataDir ?? "", world, "assets", file),
-          );
-          stream.on("error", () => {
-            if (!res.headersSent)
-              send(res, 500, { error: "Internal server error" });
-            else res.destroy();
+        if (!mime) return send(res, 415, { error: "Unsupported media type" });
+        const stream = createReadStream(
+          join(dataDir ?? "", world, "assets", file),
+        );
+        stream.on("error", () => {
+          if (!res.headersSent)
+            send(res, 500, { error: "Internal server error" });
+          else res.destroy();
+        });
+        stream.on("open", () => {
+          res.writeHead(200, {
+            "Content-Type": mime,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
           });
-          stream.on("open", () => {
-            res.writeHead(200, {
-              "Content-Type": mime,
-              "X-Content-Type-Options": "nosniff",
-              "Cache-Control": "no-store",
-            });
-            stream.pipe(res);
-          });
-          res.on("close", () => stream.destroy());
-          return;
-        }
+          stream.pipe(res);
+        });
+        res.on("close", () => stream.destroy());
+        return;
       }
       send(res, 404, { error: "Not found" });
     })().catch(() => {
