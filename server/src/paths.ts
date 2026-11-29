@@ -14,7 +14,20 @@ export async function resolveSafeFile(
   rawSegments: string[],
 ): Promise<ResolveFileResult> {
   const decoded = rawSegments.map((s) => decodeSafeSegment(s) ?? "");
-  const candidate = resolve(dataDir ?? "", ...decoded);
+  const dir = dataDir?.trim();
+  if (!dir) {
+    return { ok: false, status: 503, error: "DATA_DIR is not configured" };
+  }
+  let rootReal: string;
+  try {
+    rootReal = await realpath(dir);
+    if (!(await stat(rootReal)).isDirectory()) {
+      return { ok: false, status: 503, error: "DATA_DIR is not a directory" };
+    }
+  } catch {
+    return { ok: false, status: 503, error: "DATA_DIR is not readable" };
+  }
+  const candidate = resolve(rootReal, ...decoded);
   let targetReal: string;
   try {
     targetReal = await realpath(candidate);

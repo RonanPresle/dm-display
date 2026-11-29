@@ -142,4 +142,11 @@ describe("createAppServer", () => {
       expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
     }
   });
+
+  it("GET /api/worlds/:world/scenario returns 503 when DATA_DIR is missing", async () => {
+    const port = await startServer(join(await makeTempDir(), "missing"));
+    const res = await send(port, "/api/worlds/eldoria/scenario");
+    expect(res.status).toBe(503);
+    expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+  });
 });
