@@ -1,190 +1,152 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { request, type IncomingHttpHeaders, type Server } from "node:http";
+import { request, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { text } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppServer } from "./app.ts";
 
-const tempDirs: string[] = [];
+const dirs: string[] = [];
 const servers: Server[] = [];
 
-async function makeTempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "dm-display-app-"));
-  tempDirs.push(dir);
-  return dir;
+async function mkDir() {
+  const d = await mkdtemp(join(tmpdir(), "dm-app-"));
+  dirs.push(d);
+  return d;
 }
-
-async function startServer(dataDir?: string): Promise<number> {
-  const server = createAppServer(dataDir);
-  servers.push(server);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  return (server.address() as AddressInfo).port;
+async function write(file: string, content: string) {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, content);
 }
-
-function send(port: number, path: string, method = "GET") {
-  return new Promise<{
-    status: number;
-    headers: IncomingHttpHeaders;
-    body: string;
-  }>((resolve, reject) => {
-    const req = request(
-      { hostname: "127.0.0.1", port, path, method },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on("data", (c: Buffer) => chunks.push(c));
-        res.on("end", () =>
-          resolve({
-            status: res.statusCode ?? 0,
-            headers: res.headers,
-            body: Buffer.concat(chunks).toString("utf8"),
-          }),
-        );
-      },
+async function serve(dataDir?: string) {
+  const s = createAppServer(dataDir);
+  servers.push(s);
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const { port } = s.address() as AddressInfo;
+  return async (path: string, method = "GET") => {
+    const r = await new Promise<IncomingMessage>((res, rej) =>
+      request({ hostname: "127.0.0.1", port, path, method }, res)
+        .on("error", rej)
+        .end(),
     );
-    req.on("error", reject);
-    req.end();
-  });
+    return {
+      status: r.statusCode ?? 0,
+      headers: r.headers,
+      body: await text(r),
+    };
+  };
 }
+const asJson = (r: { status: number; body: string }) => [
+  r.status,
+  JSON.parse(r.body),
+];
+const anyErr = { error: expect.any(String) };
 
 afterEach(async () => {
   await Promise.all([
     ...servers
       .splice(0)
       .map((s) => new Promise<void>((r) => s.close(() => r()))),
-    ...tempDirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
+    ...dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
   ]);
 });
 
-const validNpc = {
+const keys = "brawn,agility,intellect,cunning,willpower,presence".split(",");
+const npcJson = JSON.stringify({
   name: "Guard",
   type: "rival",
-  characteristics: {
-    brawn: 3,
-    agility: 2,
-    intellect: 2,
-    cunning: 2,
-    willpower: 2,
-    presence: 2,
-  },
+  characteristics: Object.fromEntries(keys.map((k) => [k, 2])),
   soak: 4,
   woundThreshold: 12,
   defense: { melee: 1, ranged: 0 },
-};
+});
 
 describe("createAppServer", () => {
-  it("GET /api/data returns 200 with worlds, valid NPCs, warnings, and no-store", async () => {
-    const root = await makeTempDir();
-    await mkdir(join(root, "eldoria", "npcs"), { recursive: true });
-    await writeFile(join(root, "eldoria", "scenario.md"), "# Intro");
-    await writeFile(
-      join(root, "eldoria", "npcs", "guard.json"),
-      JSON.stringify(validNpc),
-    );
-    await writeFile(join(root, "eldoria", "npcs", "bad.json"), "{");
-
-    const port = await startServer(root);
-    const res = await send(port, "/api/data");
-
-    expect(res.status).toBe(200);
-    expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.headers["content-type"]).toContain("application/json");
-    const data = JSON.parse(res.body);
-    expect(data.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
-    expect(data.npcs.map((n: { id: string }) => n.id)).toEqual([
-      "eldoria/guard",
-    ]);
-    expect(data.warnings).toHaveLength(1);
+  it("GET /api/data returns 200 with worlds, NPCs, warnings, no-store", async () => {
+    const root = await mkDir();
+    await write(join(root, "eldoria", "scenario.md"), "# Intro");
+    await write(join(root, "eldoria", "npcs", "guard.json"), npcJson);
+    await write(join(root, "eldoria", "npcs", "bad.json"), "{");
+    const r = await (await serve(root))("/api/data");
+    expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(r.headers["content-type"]).toContain("application/json");
+    const d = JSON.parse(r.body);
+    expect(d.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
+    expect(d.npcs.map((n: { id: string }) => n.id)).toEqual(["eldoria/guard"]);
+    expect(d.warnings).toHaveLength(1);
   });
 
-  it("GET /api/data returns 503 with error when DATA_DIR is missing", async () => {
-    const port = await startServer(join(await makeTempDir(), "missing"));
-    const res = await send(port, "/api/data");
-    expect(res.status).toBe(503);
-    expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+  it("GET /api/data returns 503 when DATA_DIR is missing", async () => {
+    const get = await serve(join(await mkDir(), "missing"));
+    expect(asJson(await get("/api/data"))).toEqual([503, anyErr]);
   });
 
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
-    const port = await startServer(await makeTempDir());
-    const res = await send(port, "/api/data", "POST");
-    expect(res.status).toBe(405);
-    expect(res.headers.allow).toBe("GET");
-    expect(JSON.parse(res.body)).toEqual({ error: "Method not allowed" });
+    const r = await (await serve(await mkDir()))("/api/data", "POST");
+    expect(r.headers.allow).toBe("GET");
+    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
   });
 
   it("returns 404 JSON for unknown routes", async () => {
-    const port = await startServer(await makeTempDir());
-    const res = await send(port, "/api/unknown");
-    expect(res.status).toBe(404);
-    expect(JSON.parse(res.body)).toEqual({ error: "Not found" });
+    const r = await (await serve(await mkDir()))("/api/unknown");
+    expect(asJson(r)).toEqual([404, { error: "Not found" }]);
   });
 
-  it("GET /api/worlds/:world/scenario returns 200 markdown with no-store", async () => {
-    const root = await makeTempDir();
-    await mkdir(join(root, "iron vale"), { recursive: true });
-    await writeFile(join(root, "iron vale", "scenario.md"), "# Session 1\nHi");
-    const port = await startServer(root);
-    const res = await send(port, "/api/worlds/iron%20vale/scenario");
-    expect(res.status).toBe(200);
-    expect(res.headers["content-type"]).toBe("text/markdown; charset=utf-8");
-    expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.body).toBe("# Session 1\nHi");
+  it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
+    const root = await mkDir();
+    await write(join(root, "iron vale", "scenario.md"), "# Session 1\nHi");
+    const r = await (await serve(root))("/api/worlds/iron%20vale/scenario");
+    expect(r.status).toBe(200);
+    expect(r.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(r.body).toBe("# Session 1\nHi");
   });
 
-  it("GET /api/worlds/:world/scenario returns 404 for missing world, missing file, or dir", async () => {
-    const root = await makeTempDir();
-    await mkdir(join(root, "empty-world"));
-    await mkdir(join(root, "dir-world", "scenario.md"), { recursive: true });
-    const port = await startServer(root);
-    for (const world of ["missing", "empty-world", "dir-world"]) {
-      const res = await send(port, `/api/worlds/${world}/scenario`);
-      expect(res.status).toBe(404);
-      expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+  it("GET /api/worlds/:world/scenario returns 404 when missing or dir", async () => {
+    const root = await mkDir();
+    await mkdir(join(root, "empty"));
+    await mkdir(join(root, "dir", "scenario.md"), { recursive: true });
+    const get = await serve(root);
+    for (const w of ["missing", "empty", "dir"]) {
+      expect(asJson(await get(`/api/worlds/${w}/scenario`))).toEqual([
+        404,
+        anyErr,
+      ]);
     }
   });
 
-  it("GET /api/worlds/:world/scenario returns 503 when DATA_DIR is missing", async () => {
-    const port = await startServer(join(await makeTempDir(), "missing"));
-    const res = await send(port, "/api/worlds/eldoria/scenario");
-    expect(res.status).toBe(503);
-    expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
+  it("GET /api/worlds/:world/scenario returns 503 when DATA_DIR missing", async () => {
+    const get = await serve(join(await mkDir(), "missing"));
+    expect(asJson(await get("/api/worlds/eldoria/scenario"))).toEqual([
+      503,
+      anyErr,
+    ]);
   });
 
-  it("rejects path traversal and invalid segments with 400 without leaking files", async () => {
-    const parent = await makeTempDir();
+  it("rejects traversal and invalid segments without leaking files", async () => {
+    const parent = await mkDir();
     const root = join(parent, "data");
-    await mkdir(join(root, ".hidden"), { recursive: true });
-    await mkdir(join(root, "a", "b"), { recursive: true });
-    await writeFile(join(parent, "scenario.md"), "SECRET");
-    await writeFile(join(root, ".hidden", "scenario.md"), "SECRET");
-    await writeFile(join(root, "a", "b", "scenario.md"), "SECRET");
-    const port = await startServer(root);
-    const bad = [
-      "..",
-      "%2e%2e",
-      "a%2fb",
-      "a%5cb",
-      ".hidden",
-      "a%00b",
-      "%ZZ",
-      "",
-    ];
-    for (const seg of bad) {
-      const res = await send(port, `/api/worlds/${seg}/scenario`);
-      expect(res.status).toBe(400);
-      expect(res.body).not.toContain("SECRET");
+    await write(join(parent, "scenario.md"), "SECRET");
+    await write(join(root, ".hidden", "scenario.md"), "SECRET");
+    await write(join(root, "a", "b", "scenario.md"), "SECRET");
+    const get = await serve(root);
+    for (const seg of ".. %2e%2e a%2fb a%5cb .hidden a%00b %ZZ ".split(" ")) {
+      const r = await get(`/api/worlds/${seg}/scenario`);
+      expect(asJson(r)).toEqual([400, anyErr]);
+      expect(r.body).not.toContain("SECRET");
     }
   });
 
-  it("rejects scenario.md symlink pointing outside DATA_DIR with 403", async () => {
-    const outside = join(await makeTempDir(), "secret.md");
+  it("rejects scenario.md symlink outside DATA_DIR with 403", async () => {
+    const outside = join(await mkDir(), "secret.md");
     await writeFile(outside, "TOP-SECRET");
-    const root = await makeTempDir();
+    const root = await mkDir();
     await mkdir(join(root, "escape"));
     await symlink(outside, join(root, "escape", "scenario.md"));
-    const port = await startServer(root);
-    const res = await send(port, "/api/worlds/escape/scenario");
-    expect(res.status).toBe(403);
-    expect(res.body).not.toContain("TOP-SECRET");
+    const r = await (await serve(root))("/api/worlds/escape/scenario");
+    expect(asJson(r)).toEqual([403, anyErr]);
+    expect(r.body).not.toContain("TOP-SECRET");
   });
 });

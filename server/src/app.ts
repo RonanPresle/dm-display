@@ -1,78 +1,46 @@
 import { readFile } from "node:fs/promises";
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import { resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
 
-function sendJson(
+const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
+
+function send(
   res: ServerResponse,
   status: number,
   body: unknown,
-  headers: Record<string, string> = {},
-): void {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
+  allow?: string,
+) {
+  const md = typeof body === "string";
+  const ct = `${md ? "text/markdown" : "application/json"}; charset=utf-8`;
+  const h: Record<string, string> = {
+    "Content-Type": ct,
     "Cache-Control": "no-store",
-    ...headers,
-  });
-  res.end(JSON.stringify(body));
-}
-
-async function handleRequest(
-  req: IncomingMessage,
-  res: ServerResponse,
-  dataDir: string | undefined,
-): Promise<void> {
-  if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" }, { Allow: "GET" });
-    return;
-  }
-  const pathname = (req.url ?? "/").split("?")[0] ?? "/";
-  if (pathname === "/api/data") {
-    const result = await scanDataDir(dataDir);
-    sendJson(
-      res,
-      result.ok ? 200 : 503,
-      result.ok ? result.data : { error: result.error },
-    );
-    return;
-  }
-  const parts = pathname.split("/");
-  if (
-    parts.length === 5 &&
-    parts[1] === "api" &&
-    parts[2] === "worlds" &&
-    parts[4] === "scenario"
-  ) {
-    const resolved = await resolveSafeFile(dataDir, [
-      parts[3] ?? "",
-      "scenario.md",
-    ]);
-    if (!resolved.ok) {
-      sendJson(res, resolved.status, { error: resolved.error });
-      return;
-    }
-    const content = await readFile(resolved.filePath, "utf8");
-    res.writeHead(200, {
-      "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    res.end(content);
-    return;
-  }
-  sendJson(res, 404, { error: "Not found" });
+  };
+  if (allow) h.Allow = allow;
+  res.writeHead(status, h).end(md ? body : JSON.stringify(body));
 }
 
 export function createAppServer(dataDir: string | undefined): Server {
   return createServer((req, res) => {
-    void handleRequest(req, res, dataDir).catch(() => {
-      if (!res.headersSent) {
-        sendJson(res, 500, { error: "Internal server error" });
+    void (async () => {
+      if (req.method !== "GET") {
+        return send(res, 405, { error: "Method not allowed" }, "GET");
       }
+      const path = (req.url ?? "/").split("?")[0] ?? "/";
+      if (path === "/api/data") {
+        const r = await scanDataDir(dataDir);
+        return send(res, r.ok ? 200 : 503, r.ok ? r.data : { error: r.error });
+      }
+      const m = SCENARIO_RE.exec(path);
+      if (m) {
+        const r = await resolveSafeFile(dataDir, [m[1] ?? "", "scenario.md"]);
+        if (!r.ok) return send(res, r.status, { error: r.error });
+        return send(res, 200, await readFile(r.filePath, "utf8"));
+      }
+      send(res, 404, { error: "Not found" });
+    })().catch(() => {
+      if (!res.headersSent) send(res, 500, { error: "Internal server error" });
     });
   });
 }

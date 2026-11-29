@@ -1,76 +1,57 @@
 import { realpath, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 
+type Err = 400 | 403 | 404 | 503;
 export type ResolveFileResult =
-  | { ok: true; filePath: string }
-  | { ok: false; status: 400 | 403 | 404 | 503; error: string };
+  { ok: true; filePath: string } | { ok: false; status: Err; error: string };
+
+const err = (status: Err, error: string): ResolveFileResult => ({
+  ok: false,
+  status,
+  error,
+});
 
 export function decodeSafeSegment(raw: string): string | null {
-  let decoded: string;
   try {
-    decoded = decodeURIComponent(raw);
+    const d = decodeURIComponent(raw);
+    return !d || d.startsWith(".") || d.includes("..") || /[/\\\0]/.test(d)
+      ? null
+      : d;
   } catch {
     return null;
   }
-  if (
-    !decoded ||
-    decoded.startsWith(".") ||
-    decoded.includes("..") ||
-    /[/\\\0]/.test(decoded)
-  ) {
-    return null;
-  }
-  return decoded;
 }
 
 export async function resolveSafeFile(
   dataDir: string | undefined,
   rawSegments: string[],
 ): Promise<ResolveFileResult> {
-  if (rawSegments.length === 0) {
-    return { ok: false, status: 400, error: "Invalid path segment" };
-  }
-  const decoded: string[] = [];
-  for (const raw of rawSegments) {
-    const seg = decodeSafeSegment(raw);
-    if (seg === null) {
-      return { ok: false, status: 400, error: "Invalid path segment" };
-    }
-    decoded.push(seg);
-  }
+  const decoded = rawSegments.map(decodeSafeSegment);
+  if (!decoded.length || decoded.includes(null))
+    return err(400, "Invalid path");
   const dir = dataDir?.trim();
-  if (!dir) {
-    return { ok: false, status: 503, error: "DATA_DIR is not configured" };
-  }
-  let rootReal: string;
+  if (!dir) return err(503, "DATA_DIR is not configured");
+  let root: string;
   try {
-    rootReal = await realpath(dir);
-    if (!(await stat(rootReal)).isDirectory()) {
-      return { ok: false, status: 503, error: "DATA_DIR is not a directory" };
-    }
+    root = await realpath(dir);
+    if (!(await stat(root)).isDirectory()) return err(503, "Invalid DATA_DIR");
   } catch {
-    return { ok: false, status: 503, error: "DATA_DIR is not readable" };
+    return err(503, "DATA_DIR is not readable");
   }
-  const rootPrefix = rootReal.endsWith(sep) ? rootReal : rootReal + sep;
-  const candidate = resolve(rootReal, ...decoded);
-  if (!candidate.startsWith(rootPrefix)) {
-    return { ok: false, status: 403, error: "Forbidden" };
-  }
-  let targetReal: string;
+  const prefix = root.endsWith(sep) ? root : root + sep;
+  const candidate = resolve(root, ...(decoded as string[]));
+  if (!candidate.startsWith(prefix)) return err(403, "Forbidden");
+  let target: string;
   try {
-    targetReal = await realpath(candidate);
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") {
-      return { ok: false, status: 404, error: "Not found" };
-    }
-    return { ok: false, status: 403, error: "Forbidden" };
+    target = await realpath(candidate);
+  } catch (e) {
+    const c = (e as NodeJS.ErrnoException).code;
+    return c === "ENOENT" || c === "ENOTDIR"
+      ? err(404, "Not found")
+      : err(403, "Forbidden");
   }
-  if (!targetReal.startsWith(rootPrefix)) {
-    return { ok: false, status: 403, error: "Forbidden" };
-  }
-  if (!(await stat(targetReal)).isFile()) {
-    return { ok: false, status: 404, error: "Not found" };
-  }
-  return { ok: true, filePath: targetReal };
+  if (!target.startsWith(prefix)) return err(403, "Forbidden");
+  return (await stat(target)).isFile()
+    ? { ok: true, filePath: target }
+    : err(404, "Not found");
 }
