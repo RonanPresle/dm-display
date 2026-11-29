@@ -52,4 +52,12 @@ describe("NpcCardsView", () => {
     expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
     expect(screen.queryByText("frostholm")).not.toBeInTheDocument();
   });
+
+  it("renders an empty state message when npcs is empty", () => {
+    render(<NpcCardsView npcs={[]} showWorld={false} />);
+
+    expect(screen.getByText("0 NPCs")).toBeVisible();
+    expect(screen.getByText("No NPCs found in this world.")).toBeVisible();
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+  });
 });
