@@ -77,6 +77,7 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
         </section>
       )}
       <NamedSection title="Talents" items={npc.talents} />
+      <NamedSection title="Abilities" items={npc.abilities} />
     </div>
   );
 }

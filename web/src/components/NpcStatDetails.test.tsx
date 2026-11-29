@@ -3,48 +3,39 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NpcStatDetails } from "./NpcStatDetails";
 
-function makeNpc(overrides: Partial<Npc> = {}): Npc {
-  return {
-    name: "Goblin",
-    type: "minion",
-    characteristics: {
-      brawn: 2,
-      agility: 3,
-      intellect: 1,
-      cunning: 3,
-      willpower: 1,
-      presence: 1,
-    },
-    soak: 2,
-    woundThreshold: 5,
-    defense: { melee: 0, ranged: 0 },
-    skills: [],
-    talents: [],
-    abilities: [],
-    weapons: [],
-    equipment: [],
-    ...overrides,
-  };
-}
+const BASE_NPC: Npc = {
+  name: "Goblin",
+  type: "minion",
+  characteristics: {
+    brawn: 4,
+    agility: 3,
+    intellect: 2,
+    cunning: 5,
+    willpower: 3,
+    presence: 1,
+  },
+  soak: 2,
+  woundThreshold: 5,
+  defense: { melee: 0, ranged: 0 },
+  skills: [],
+  talents: [],
+  abilities: [],
+  weapons: [],
+  equipment: [],
+};
+
+const renderDetails = (overrides: Partial<Npc> = {}) =>
+  render(<NpcStatDetails npc={{ ...BASE_NPC, ...overrides }} />);
+
+const regionItems = (name: string) =>
+  within(screen.getByRole("region", { name }))
+    .getAllByRole("listitem")
+    .map((el) => el.textContent);
 
 describe("NpcStatDetails", () => {
   it("renders all six characteristics with their numeric values", () => {
-    render(
-      <NpcStatDetails
-        npc={makeNpc({
-          characteristics: {
-            brawn: 4,
-            agility: 3,
-            intellect: 2,
-            cunning: 5,
-            willpower: 3,
-            presence: 1,
-          },
-        })}
-      />,
-    );
-    const list = screen.getByLabelText("Characteristics");
-    const pairs = within(list)
+    renderDetails();
+    const pairs = within(screen.getByLabelText("Characteristics"))
       .getAllByRole("term")
       .map((dt) => `${dt.textContent}:${dt.nextElementSibling?.textContent}`);
     expect(pairs).toEqual([
@@ -58,32 +49,27 @@ describe("NpcStatDetails", () => {
   });
 
   it("renders ranked and rankless skills without undefined or trailing noise", () => {
-    render(
-      <NpcStatDetails
-        npc={makeNpc({
-          skills: [{ name: "Melee (Light)", rank: 2 }, { name: "Brawl" }],
-        })}
-      />,
-    );
-    const items = within(screen.getByRole("region", { name: "Skills" }))
-      .getAllByRole("listitem")
-      .map((el) => el.textContent);
-    expect(items).toEqual(["Melee (Light) 2", "Brawl"]);
+    renderDetails({
+      skills: [{ name: "Melee (Light)", rank: 2 }, { name: "Brawl" }],
+    });
+    expect(regionItems("Skills")).toEqual(["Melee (Light) 2", "Brawl"]);
   });
 
   it("renders talents with name and description", () => {
-    render(
-      <NpcStatDetails
-        npc={makeNpc({
-          talents: [
-            { name: "Adversary 1", description: "Upgrade difficulty once." },
-          ],
-        })}
-      />,
-    );
-    const items = within(screen.getByRole("region", { name: "Talents" }))
-      .getAllByRole("listitem")
-      .map((el) => el.textContent);
-    expect(items).toEqual(["Adversary 1: Upgrade difficulty once."]);
+    renderDetails({
+      talents: [
+        { name: "Adversary 1", description: "Upgrade difficulty once." },
+      ],
+    });
+    expect(regionItems("Talents")).toEqual([
+      "Adversary 1: Upgrade difficulty once.",
+    ]);
+  });
+
+  it("renders abilities with name and description", () => {
+    renderDetails({
+      abilities: [{ name: "Darkvision", description: "See in dim light." }],
+    });
+    expect(regionItems("Abilities")).toEqual(["Darkvision: See in dim light."]);
   });
 });
