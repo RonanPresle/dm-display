@@ -78,6 +78,25 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
       )}
       <NamedSection title="Talents" items={npc.talents} />
       <NamedSection title="Abilities" items={npc.abilities} />
+      {npc.weapons.length > 0 && (
+        <section aria-label="Weapons">
+          <h4 className={HEADING_CLS}>Weapons</h4>
+          <ul className="mt-1 space-y-1.5 text-xs text-slate-300">
+            {npc.weapons.map((w, i) => (
+              <li
+                key={`${w.name}-${i}`}
+                className="rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5"
+              >
+                <span className="font-semibold text-slate-100">{w.name}</span>
+                {` · ${w.skill} · Dmg ${w.damage} · Crit ${w.critical} · ${w.range}`}
+                <span className="text-slate-400">
+                  {` (${w.qualities.join(", ")})`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

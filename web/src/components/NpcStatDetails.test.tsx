@@ -72,4 +72,22 @@ describe("NpcStatDetails", () => {
     });
     expect(regionItems("Abilities")).toEqual(["Darkvision: See in dim light."]);
   });
+
+  it("renders weapons with skill, damage, critical, range, and qualities", () => {
+    renderDetails({
+      weapons: [
+        {
+          name: "Longsword",
+          skill: "Melee (Light)",
+          damage: 6,
+          critical: 3,
+          range: "Engaged",
+          qualities: ["Defensive 1", "Pierce 2"],
+        },
+      ],
+    });
+    expect(regionItems("Weapons")).toEqual([
+      "Longsword · Melee (Light) · Dmg 6 · Crit 3 · Engaged (Defensive 1, Pierce 2)",
+    ]);
+  });
 });
