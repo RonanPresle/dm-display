@@ -1,0 +1,43 @@
+import type {
+  ApiDataResponse,
+  NpcRecord,
+  ValidationWarning,
+  WorldSummary,
+} from "@dm-display/shared";
+import { useEffect, useState } from "react";
+
+export type DmDataState = {
+  worlds: WorldSummary[];
+  npcs: NpcRecord[];
+  warnings: ValidationWarning[];
+  isLoading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+};
+
+export function useDmData(): DmDataState {
+  const [worlds, setWorlds] = useState<WorldSummary[]>([]);
+  const [npcs, setNpcs] = useState<NpcRecord[]>([]);
+  const [warnings, setWarnings] = useState<ValidationWarning[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      const response = await fetch("/api/data", { cache: "no-store" });
+      const data = (await response.json()) as ApiDataResponse;
+      setWorlds(data.worlds);
+      setNpcs(data.npcs);
+      setWarnings(data.warnings);
+      setIsLoading(false);
+    })();
+  }, []);
+
+  return {
+    worlds,
+    npcs,
+    warnings,
+    isLoading,
+    error: null,
+    refresh: async () => {},
+  };
+}

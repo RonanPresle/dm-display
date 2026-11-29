@@ -1,0 +1,68 @@
+import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
+import { renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useDmData } from "./useDmData";
+
+const npc = (name: string): NpcRecord => ({
+  id: `w/${name}.json`,
+  world: "w",
+  filename: `${name}.json`,
+  name,
+  type: "minion",
+  characteristics: {
+    brawn: 2,
+    agility: 2,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 3,
+  woundThreshold: 5,
+  defense: { melee: 0, ranged: 0 },
+  skills: [],
+  talents: [],
+  abilities: [],
+  weapons: [],
+  equipment: [],
+});
+
+const okJson = (body: ApiDataResponse) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+
+describe("useDmData", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("loads worlds, npcs, and warnings on mount", async () => {
+    const payload: ApiDataResponse = {
+      worlds: [{ name: "w", hasScenario: true }],
+      npcs: [npc("Stormtrooper")],
+      warnings: [{ world: "w", filename: "bad.json", message: "Invalid JSON" }],
+    };
+    fetchMock.mockResolvedValueOnce(okJson(payload));
+
+    const { result } = renderHook(() => useDmData());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/data",
+      expect.objectContaining({ cache: "no-store" }),
+    );
+    expect(result.current.worlds).toEqual(payload.worlds);
+    expect(result.current.npcs).toEqual(payload.npcs);
+    expect(result.current.warnings).toEqual(payload.warnings);
+    expect(result.current.error).toBeNull();
+  });
+});
