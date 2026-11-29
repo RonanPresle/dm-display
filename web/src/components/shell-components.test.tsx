@@ -90,4 +90,12 @@ describe("NavBar", () => {
 
     expect(props.onRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it("disables Refresh button with aria-busy while loading", () => {
+    renderNavBar({ isLoading: true });
+
+    const refreshButton = screen.getByRole("button", { name: "Refresh" });
+    expect(refreshButton).toBeDisabled();
+    expect(refreshButton).toHaveAttribute("aria-busy", "true");
+  });
 });
