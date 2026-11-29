@@ -12,9 +12,9 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
       <ul className="space-y-1">
         {warnings.map((w) => (
           <li key={`${w.world}/${w.filename}:${w.message}`}>
-            <span className="font-medium text-amber-100">
+            <strong className="text-amber-100">
               {w.world}/{w.filename}
-            </span>
+            </strong>
             : {w.message}
           </li>
         ))}

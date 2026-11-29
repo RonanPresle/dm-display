@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ALL_WORLDS, NavBar, type NavBarProps, type ScreenTab } from "./NavBar";
 import { WarningBanner } from "./WarningBanner";
@@ -7,10 +7,7 @@ function renderNavBar(overrides: Partial<NavBarProps> = {}) {
   const props: NavBarProps = {
     activeTab: "npcs",
     onTabChange: vi.fn<(tab: ScreenTab) => void>(),
-    worlds: [
-      { name: "faerun", hasScenario: true },
-      { name: "eberron", hasScenario: false },
-    ],
+    worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
     selectedWorld: ALL_WORLDS,
     onWorldChange: vi.fn<(world: string) => void>(),
     onRefresh: vi.fn<() => void>(),
@@ -31,12 +28,8 @@ describe("NavBar", () => {
     expect(screen.getByRole("tablist", { name: "Screens" })).toBeVisible();
     const tabs = screen
       .getAllByRole("tab")
-      .map((el) => [el.textContent, el.getAttribute("aria-selected")]);
-    expect(tabs).toEqual([
-      ["NPCs", "false"],
-      ["Combat", "true"],
-      ["Scenario", "false"],
-    ]);
+      .map((el) => `${el.textContent}:${el.getAttribute("aria-selected")}`);
+    expect(tabs).toEqual(["NPCs:false", "Combat:true", "Scenario:false"]);
   });
 
   it("invokes onTabChange when a screen tab is clicked", () => {
@@ -48,16 +41,11 @@ describe("NavBar", () => {
   it("renders All worlds and discovered worlds in the world filter", () => {
     renderNavBar();
     const select = screen.getByRole("combobox", { name: "World filter" });
-    const opts = Array.from(select.querySelectorAll("option")).map((o) => [
-      o.value,
-      o.textContent,
-    ]);
+    const opts = screen
+      .getAllByRole<HTMLOptionElement>("option")
+      .map((o) => `${o.value}=${o.textContent}`);
     expect(select).toHaveValue(ALL_WORLDS);
-    expect(opts).toEqual([
-      [ALL_WORLDS, "All worlds"],
-      ["faerun", "faerun"],
-      ["eberron", "eberron"],
-    ]);
+    expect(opts).toEqual(["=All worlds", "faerun=faerun", "eberron=eberron"]);
   });
 
   it("invokes onWorldChange when selecting a world", () => {
@@ -89,20 +77,18 @@ describe("WarningBanner", () => {
   });
 
   it("renders each warning with world, filename, and message", () => {
-    render(
-      <WarningBanner
-        warnings={[
-          { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
-          { world: "eberron", filename: "npc.json", message: "Missing name" },
-        ]}
-      />,
-    );
+    const warnings = [
+      { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
+      { world: "eberron", filename: "npc.json", message: "Missing name" },
+    ];
+    render(<WarningBanner warnings={warnings} />);
     const region = screen.getByRole("region", { name: "Data warnings" });
-    expect(region).toHaveTextContent("faerun");
-    expect(region).toHaveTextContent("bad.json");
-    expect(region).toHaveTextContent("Invalid JSON");
-    expect(region).toHaveTextContent("eberron");
-    expect(region).toHaveTextContent("npc.json");
-    expect(region).toHaveTextContent("Missing name");
+    const items = within(region)
+      .getAllByRole("listitem")
+      .map((e) => e.textContent);
+    expect(items).toEqual([
+      "faerun/bad.json: Invalid JSON",
+      "eberron/npc.json: Missing name",
+    ]);
   });
 });

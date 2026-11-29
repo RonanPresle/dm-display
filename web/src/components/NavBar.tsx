@@ -20,14 +20,13 @@ const TABS: readonly [ScreenTab, string][] = [
 ];
 
 const TAB_CLS = "rounded-md px-3 py-1.5 text-sm font-medium";
+const CTRL_CLS = "rounded-md border border-slate-700 px-3 py-1.5 text-sm";
 
 export function NavBar(p: NavBarProps) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/90 px-6 py-3 backdrop-blur">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/90 px-6 py-3 text-slate-100 backdrop-blur">
       <div className="flex items-center gap-6">
-        <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-          DM Display
-        </h1>
+        <h1 className="text-lg font-semibold">DM Display</h1>
         <div
           role="tablist"
           aria-label="Screens"
@@ -52,7 +51,7 @@ export function NavBar(p: NavBarProps) {
           aria-label="World filter"
           value={p.selectedWorld}
           onChange={(e) => p.onWorldChange(e.target.value)}
-          className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
+          className={`${CTRL_CLS} bg-slate-950 focus:border-amber-400 focus:outline-none`}
         >
           <option value={ALL_WORLDS}>All worlds</option>
           {p.worlds.map(({ name }) => (
@@ -66,7 +65,7 @@ export function NavBar(p: NavBarProps) {
           onClick={p.onRefresh}
           disabled={p.isLoading}
           aria-busy={p.isLoading}
-          className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`${CTRL_CLS} bg-slate-800 font-medium hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50`}
         >
           Refresh
         </button>
