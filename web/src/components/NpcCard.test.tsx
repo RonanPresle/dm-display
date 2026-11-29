@@ -81,4 +81,12 @@ describe("NpcCard", () => {
     );
     expect(screen.getByRole("button")).not.toContainElement(img);
   });
+
+  it("renders initials placeholder when portrait is missing", () => {
+    renderCard();
+    const placeholder = screen.getByRole("img", {
+      name: "City Guard portrait placeholder",
+    });
+    expect(placeholder).toHaveTextContent("CG");
+  });
 });

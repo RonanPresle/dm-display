@@ -14,8 +14,16 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
 };
 
 const WORLD_CLS = `${BADGE_BASE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
-const PORTRAIT_CLS =
-  "h-12 w-12 shrink-0 rounded-md border border-slate-700 object-cover";
+const PORTRAIT_BASE = "h-12 w-12 shrink-0 rounded-md border border-slate-700";
+const PLACEHOLDER_CLS = `${PORTRAIT_BASE} bg-slate-800 text-sm font-semibold text-slate-300`;
+
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
 
 export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
@@ -25,12 +33,29 @@ export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
   return (
     <article className={CARD_CLS}>
       <div className="flex items-center gap-3 p-3">
-        {portraitUrl && (
+        {portraitUrl ? (
           <img
             src={portraitUrl}
             alt={`${npc.name} portrait`}
-            className={PORTRAIT_CLS}
+            className={`${PORTRAIT_BASE} object-cover`}
           />
+        ) : (
+          <svg
+            role="img"
+            aria-label={`${npc.name} portrait placeholder`}
+            viewBox="0 0 48 48"
+            className={PLACEHOLDER_CLS}
+          >
+            <text
+              x="50%"
+              y="50%"
+              dy=".35em"
+              textAnchor="middle"
+              fill="currentColor"
+            >
+              {initials(npc.name)}
+            </text>
+          </svg>
         )}
         <button type="button" aria-label={npc.name} className={BTN_CLS}>
           <span className="min-w-0 flex-1 space-y-1">
