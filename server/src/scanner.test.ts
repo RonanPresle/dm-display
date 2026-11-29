@@ -163,4 +163,20 @@ describe("scanDataDir", () => {
     expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(res.ok && res.data.warnings).toEqual([]);
   });
+
+  it("warns on malformed JSON syntax while loading valid NPCs", async () => {
+    const root = await makeTempDir();
+    await writeNpcFile(root, "alpha", "broken.json", "{ bad json");
+    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
+
+    const res = await scanDataDir(root);
+    expect(res.ok && res.data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(res.ok && res.data.warnings).toEqual([
+      {
+        world: "alpha",
+        filename: "broken.json",
+        message: expect.stringMatching(/invalid json/i),
+      },
+    ]);
+  });
 });

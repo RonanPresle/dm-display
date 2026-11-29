@@ -48,9 +48,18 @@ async function scanWorldNpcs(
     .map((entry) => entry.name)
     .sort(compareNames);
   const npcs: NpcRecord[] = [];
+  const warnings: ValidationWarning[] = [];
   for (const filename of filenames) {
-    const raw = await readFile(join(npcsDir, filename), "utf8");
-    const parsed = npcSchema.safeParse(JSON.parse(raw));
+    let rawJson: unknown;
+    try {
+      rawJson = JSON.parse(await readFile(join(npcsDir, filename), "utf8"));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const prefix = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
+      warnings.push({ world, filename, message: `${prefix}: ${msg}` });
+      continue;
+    }
+    const parsed = npcSchema.safeParse(rawJson);
     if (parsed.success) {
       npcs.push({
         ...parsed.data,
@@ -60,7 +69,7 @@ async function scanWorldNpcs(
       });
     }
   }
-  return { npcs, warnings: [] };
+  return { npcs, warnings };
 }
 
 export async function scanDataDir(
