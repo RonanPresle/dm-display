@@ -7,5 +7,6 @@
   "strainThreshold": 16,
   "defense": { "melee": 1, "ranged": 1 },
   "skills": [{ "name": "Arcana", "rank": 3 }, { "name": "Discipline", "rank": 2 }],
-  "talents": [{ "name": "Adversary 1", "description": "Upgrade difficulty of combat checks once." }]
+  "talents": [{ "name": "Adversary 1", "description": "Upgrade difficulty of combat checks once." }],
+  "abilities": [{ "name": "Frostbite Aura", "description": "Adjacent foes suffer 1 setback die." }]
 }

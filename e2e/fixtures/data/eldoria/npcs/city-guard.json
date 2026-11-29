@@ -6,6 +6,8 @@
   "woundThreshold": 12,
   "defense": { "melee": 1, "ranged": 0 },
   "skills": [{ "name": "Melee (Light)", "rank": 2 }, { "name": "Vigilance", "rank": 1 }],
+  "abilities": [{ "name": "Shield Wall", "description": "Gains +1 melee defense near allies." }],
   "weapons": [{ "name": "Shortsword", "skill": "Melee (Light)", "damage": 6, "critical": 3, "range": "Engaged" }],
-  "portrait": "city-guard.png"
+  "portrait": "city-guard.png",
+  "notes": "Watches the eastern gate."
 }
