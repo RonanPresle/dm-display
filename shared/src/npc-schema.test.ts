@@ -102,4 +102,13 @@ describe("npcSchema", () => {
       npcSchema.safeParse({ ...minionFixture, type: "boss" }).success,
     ).toBe(false);
   });
+
+  it("trims names and rejects blank strings", () => {
+    expect(npcSchema.parse({ ...minionFixture, name: " Guard " }).name).toBe(
+      "Guard",
+    );
+    expect(npcSchema.safeParse({ ...minionFixture, name: "   " }).success).toBe(
+      false,
+    );
+  });
 });
