@@ -14,6 +14,9 @@ const CHARACTERISTICS: readonly (readonly [
   ["presence", "Presence"],
 ];
 
+const HEADING_CLS =
+  "text-xs font-semibold uppercase tracking-wide text-slate-400";
+
 export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
   return (
     <div className="space-y-3 text-sm text-slate-200">
@@ -35,6 +38,21 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
           </div>
         ))}
       </dl>
+      {npc.skills.length > 0 && (
+        <section aria-label="Skills">
+          <h4 className={HEADING_CLS}>Skills</h4>
+          <ul className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-200">
+            {npc.skills.map((s, i) => (
+              <li
+                key={`${s.name}-${i}`}
+                className="rounded bg-slate-800/80 px-2 py-0.5"
+              >
+                {s.rank !== undefined ? `${s.name} ${s.rank}` : s.name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

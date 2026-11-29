@@ -56,4 +56,18 @@ describe("NpcStatDetails", () => {
       "Presence:1",
     ]);
   });
+
+  it("renders ranked and rankless skills without undefined or trailing noise", () => {
+    render(
+      <NpcStatDetails
+        npc={makeNpc({
+          skills: [{ name: "Melee (Light)", rank: 2 }, { name: "Brawl" }],
+        })}
+      />,
+    );
+    const items = within(screen.getByRole("region", { name: "Skills" }))
+      .getAllByRole("listitem")
+      .map((el) => el.textContent);
+    expect(items).toEqual(["Melee (Light) 2", "Brawl"]);
+  });
 });
