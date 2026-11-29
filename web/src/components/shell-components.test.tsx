@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ALL_WORLDS, NavBar, type NavBarProps } from "./NavBar";
 
@@ -46,5 +46,13 @@ describe("NavBar", () => {
       "aria-selected",
       "false",
     );
+  });
+
+  it("invokes onTabChange when a screen tab is clicked", () => {
+    const { props } = renderNavBar({ activeTab: "npcs" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Scenario" }));
+
+    expect(props.onTabChange).toHaveBeenCalledWith("scenario");
   });
 });

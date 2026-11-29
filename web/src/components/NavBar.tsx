@@ -20,7 +20,7 @@ const TABS: { id: ScreenTab; label: string }[] = [
   { id: "scenario", label: "Scenario" },
 ];
 
-export function NavBar({ activeTab }: NavBarProps) {
+export function NavBar({ activeTab, onTabChange }: NavBarProps) {
   return (
     <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
@@ -41,6 +41,7 @@ export function NavBar({ activeTab }: NavBarProps) {
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  onClick={() => onTabChange(tab.id)}
                   className={
                     selected
                       ? "rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-amber-300"
