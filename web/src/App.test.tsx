@@ -10,4 +10,14 @@ describe("App", () => {
       screen.getByRole("heading", { name: "DM Display" }),
     ).toBeInTheDocument();
   });
+
+  it("applies dark DM-table Tailwind classes to the main container", () => {
+    render(<App />);
+
+    expect(screen.getByRole("main")).toHaveClass(
+      "min-h-screen",
+      "bg-slate-950",
+      "text-slate-100",
+    );
+  });
 });
