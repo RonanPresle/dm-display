@@ -13,7 +13,10 @@ export async function scanDataDir(
   }
 
   try {
-    await stat(dir);
+    const info = await stat(dir);
+    if (!info.isDirectory()) {
+      return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
+    }
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
