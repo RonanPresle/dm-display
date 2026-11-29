@@ -35,4 +35,9 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, "")).toBe(true);
     expect(matchesNpcQuery(npc, "   \t ")).toBe(true);
   });
+
+  it("matches NPC name case-insensitively and rejects non-matching queries", () => {
+    expect(matchesNpcQuery(npc, "  FROST ")).toBe(true);
+    expect(matchesNpcQuery(npc, "goblin")).toBe(false);
+  });
 });
