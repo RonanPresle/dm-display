@@ -1,7 +1,27 @@
+import { ALL_WORLDS, NavBar } from "./components/NavBar";
+import { useDmData } from "./hooks/useDmData";
+
 export function App() {
+  const { worlds, npcs, isLoading } = useDmData();
+
   return (
-    <main className="min-h-screen bg-slate-950 p-6 text-slate-100">
-      <h1 className="text-2xl font-semibold tracking-tight">DM Display</h1>
-    </main>
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <NavBar
+        activeTab="npcs"
+        onTabChange={() => {}}
+        worlds={worlds}
+        selectedWorld={ALL_WORLDS}
+        onWorldChange={() => {}}
+        onRefresh={() => {}}
+        isLoading={isLoading}
+      />
+      <main className="mx-auto max-w-6xl p-6">
+        <section role="tabpanel" aria-label="NPCs" className="space-y-2">
+          <h2 className="text-xl font-semibold">NPCs</h2>
+          <p className="text-sm text-slate-400">All worlds</p>
+          <p className="text-sm text-slate-300">{npcs.length} NPCs</p>
+        </section>
+      </main>
+    </div>
   );
 }

@@ -1,23 +1,46 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
+import { render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+const npc = (id: string, world: string): NpcRecord =>
+  ({ id, world, filename: `${id}.json`, name: id }) as NpcRecord;
+
+const sampleData = (): ApiDataResponse => ({
+  worlds: [
+    { name: "faerun", hasScenario: false },
+    { name: "eberron", hasScenario: true },
+  ],
+  npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
+  warnings: [],
+});
+
 describe("App", () => {
-  it("renders the DM Display heading", () => {
-    render(<App />);
+  const fetchMock = vi.fn<typeof fetch>();
+  beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
+  afterEach(() => vi.unstubAllGlobals());
 
-    expect(
-      screen.getByRole("heading", { name: "DM Display" }),
-    ).toBeInTheDocument();
-  });
+  it("renders shell defaulting to NPCs tab, All worlds, and loaded NPC count", async () => {
+    fetchMock.mockResolvedValueOnce(json(sampleData()));
+    const { container } = render(<App />);
 
-  it("applies dark DM-table Tailwind classes to the main container", () => {
-    render(<App />);
-
-    expect(screen.getByRole("main")).toHaveClass(
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(container.firstElementChild).toHaveClass(
       "min-h-screen",
       "bg-slate-950",
       "text-slate-100",
     );
+    expect(screen.getByRole("heading", { name: "DM Display" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("combobox", { name: "World filter" })).toHaveValue(
+      "",
+    );
+    expect(within(panel).getByText("All worlds")).toBeVisible();
+    expect(within(panel).getByText("3 NPCs")).toBeVisible();
   });
 });
