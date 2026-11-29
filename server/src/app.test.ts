@@ -103,4 +103,12 @@ describe("createAppServer", () => {
     expect(res.status).toBe(503);
     expect(JSON.parse(res.body)).toEqual({ error: expect.any(String) });
   });
+
+  it("rejects non-GET methods with 405 and Allow: GET", async () => {
+    const port = await startServer(await makeTempDir());
+    const res = await send(port, "/api/data", "POST");
+    expect(res.status).toBe(405);
+    expect(res.headers.allow).toBe("GET");
+    expect(JSON.parse(res.body)).toEqual({ error: "Method not allowed" });
+  });
 });

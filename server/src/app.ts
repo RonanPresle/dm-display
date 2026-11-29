@@ -25,6 +25,10 @@ async function handleRequest(
   res: ServerResponse,
   dataDir: string | undefined,
 ): Promise<void> {
+  if (req.method !== "GET") {
+    sendJson(res, 405, { error: "Method not allowed" }, { Allow: "GET" });
+    return;
+  }
   const pathname = (req.url ?? "/").split("?")[0] ?? "/";
   if (pathname === "/api/data") {
     const result = await scanDataDir(dataDir);
