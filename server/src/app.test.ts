@@ -118,4 +118,16 @@ describe("createAppServer", () => {
     expect(res.status).toBe(404);
     expect(JSON.parse(res.body)).toEqual({ error: "Not found" });
   });
+
+  it("GET /api/worlds/:world/scenario returns 200 markdown with no-store", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "iron vale"), { recursive: true });
+    await writeFile(join(root, "iron vale", "scenario.md"), "# Session 1\nHi");
+    const port = await startServer(root);
+    const res = await send(port, "/api/worlds/iron%20vale/scenario");
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.body).toBe("# Session 1\nHi");
+  });
 });
