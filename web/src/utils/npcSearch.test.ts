@@ -40,4 +40,8 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, "  FROST ")).toBe(true);
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
   });
+
+  it("matches adversary type case-insensitively", () => {
+    expect(matchesNpcQuery(npc, "RIV")).toBe(true);
+  });
 });
