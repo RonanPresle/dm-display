@@ -1,5 +1,5 @@
 import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDmData } from "./useDmData";
 
@@ -98,5 +98,42 @@ describe("useDmData", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.error).toBe("Failed to fetch");
+  });
+
+  it("re-fetches on refresh while keeping prior data during load", async () => {
+    const first: ApiDataResponse = {
+      worlds: [{ name: "w", hasScenario: false }],
+      npcs: [npc("Scout")],
+      warnings: [],
+    };
+    const second: ApiDataResponse = {
+      worlds: [{ name: "w", hasScenario: true }],
+      npcs: [npc("Vader")],
+      warnings: [{ world: "w", filename: "x.json", message: "Bad field" }],
+    };
+    let resolveSecond!: (res: Response) => void;
+    fetchMock.mockResolvedValueOnce(okJson(first)).mockReturnValueOnce(
+      new Promise<Response>((r) => {
+        resolveSecond = r;
+      }),
+    );
+
+    const { result } = renderHook(() => useDmData());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let refreshPromise!: Promise<void>;
+    act(() => {
+      refreshPromise = result.current.refresh();
+    });
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.npcs).toEqual(first.npcs);
+
+    await act(async () => {
+      resolveSecond(okJson(second));
+      await refreshPromise;
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.npcs).toEqual(second.npcs);
+    expect(result.current.warnings).toEqual(second.warnings);
   });
 });

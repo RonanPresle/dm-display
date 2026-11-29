@@ -5,7 +5,7 @@ import type {
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type DmDataState = {
   worlds: WorldSummary[];
@@ -16,51 +16,60 @@ export type DmDataState = {
   refresh: () => Promise<void>;
 };
 
+const EMPTY_DATA: ApiDataResponse = { worlds: [], npcs: [], warnings: [] };
+
 async function readErrorMessage(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as Partial<ApiErrorResponse>;
-    if (typeof body.error === "string" && body.error.trim()) {
-      return body.error;
-    }
+    if (typeof body.error === "string" && body.error.trim()) return body.error;
   } catch {
     // Fall back to HTTP status when error body is not JSON.
   }
   return `Failed to load data (HTTP ${response.status})`;
 }
 
+type LoadResult =
+  { ok: true; data: ApiDataResponse } | { ok: false; error: string };
+
+async function fetchDmData(): Promise<LoadResult> {
+  try {
+    const response = await fetch("/api/data", { cache: "no-store" });
+    if (!response.ok)
+      return { ok: false, error: await readErrorMessage(response) };
+    return { ok: true, data: (await response.json()) as ApiDataResponse };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to load data",
+    };
+  }
+}
+
 export function useDmData(): DmDataState {
-  const [worlds, setWorlds] = useState<WorldSummary[]>([]);
-  const [npcs, setNpcs] = useState<NpcRecord[]>([]);
-  const [warnings, setWarnings] = useState<ValidationWarning[]>([]);
+  const [data, setData] = useState<ApiDataResponse>(EMPTY_DATA);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const response = await fetch("/api/data", { cache: "no-store" });
-        if (!response.ok) {
-          setError(await readErrorMessage(response));
-          return;
-        }
-        const data = (await response.json()) as ApiDataResponse;
-        setWorlds(data.worlds);
-        setNpcs(data.npcs);
-        setWarnings(data.warnings);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load data");
-      } finally {
-        setIsLoading(false);
-      }
-    })();
+  const runLoad = useCallback(async () => {
+    const result = await fetchDmData();
+    if (result.ok) {
+      setData(result.data);
+    } else {
+      setError(result.error);
+    }
+    setIsLoading(false);
   }, []);
 
-  return {
-    worlds,
-    npcs,
-    warnings,
-    isLoading,
-    error,
-    refresh: async () => {},
-  };
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    await runLoad();
+  }, [runLoad]);
+
+  useEffect(() => {
+    void (async () => {
+      await runLoad();
+    })();
+  }, [runLoad]);
+
+  return { ...data, isLoading, error, refresh };
 }
