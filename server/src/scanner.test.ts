@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -66,10 +66,14 @@ describe("scanDataDir", () => {
 
   it("records hasScenario true only when scenario.md is a regular file", async () => {
     const root = await makeTempDir();
+    const outside = join(await makeTempDir(), "secret.md");
+    await writeFile(outside, "# Secret");
     await mkdir(join(root, "alpha"));
     await writeFile(join(root, "alpha", "scenario.md"), "# Intro");
     await mkdir(join(root, "beta"));
     await mkdir(join(root, "gamma", "scenario.md"), { recursive: true });
+    await mkdir(join(root, "delta"));
+    await symlink(outside, join(root, "delta", "scenario.md"));
 
     expect(await scanDataDir(root)).toEqual({
       ok: true,
@@ -77,6 +81,7 @@ describe("scanDataDir", () => {
         worlds: [
           { name: "alpha", hasScenario: true },
           { name: "beta", hasScenario: false },
+          { name: "delta", hasScenario: false },
           { name: "gamma", hasScenario: false },
         ],
         npcs: [],

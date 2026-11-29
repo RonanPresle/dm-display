@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { lstat, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { ApiDataResponse, WorldSummary } from "@dm-display/shared";
 
@@ -8,7 +8,7 @@ export type ScanResult =
 
 async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
-    return (await stat(join(worldDir, "scenario.md"))).isFile();
+    return (await lstat(join(worldDir, "scenario.md"))).isFile();
   } catch {
     return false;
   }
