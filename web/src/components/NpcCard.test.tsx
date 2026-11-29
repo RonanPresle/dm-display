@@ -30,10 +30,11 @@ const imgByName = (name: string) => screen.getByRole("img", { name });
 describe("NpcCard", () => {
   it("renders NPC name and core derived stats in the card header", () => {
     renderCard();
-    const toggle = within(screen.getByRole("article")).getByRole("button");
-    expect(within(toggle).getByRole("heading", { level: 3 })).toHaveTextContent(
-      "City Guard",
-    );
+    const heading = within(screen.getByRole("article")).getByRole("heading", {
+      level: 3,
+    });
+    const toggle = within(heading).getByRole("button", { name: "City Guard" });
+    expect(toggle).toHaveTextContent("City Guard");
     expect(toggle).toHaveTextContent("Soak 4");
     expect(toggle).toHaveTextContent("Wounds 5");
     expect(toggle).toHaveTextContent("Defense 1/2");
