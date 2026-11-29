@@ -63,48 +63,44 @@ describe("NpcCardsView", () => {
 
   const guard = makeNpc("guard", "City Guard", "eldoria");
   const captain = makeNpc("captain", "Watch Captain", "frostholm");
-  const view = (
-    q: string,
-    onSearchChange = vi.fn(),
-    npcs = [guard, captain],
-  ) => (
+  const btn = (name: string) => screen.queryByRole("button", { name });
+  const spy = () => vi.fn<(q: string) => void>();
+  const view = (q: string, fn = spy(), npcs = [guard, captain]) => (
     <NpcCardsView
       npcs={npcs}
       showWorld={false}
       searchQuery={q}
-      onSearchChange={onSearchChange}
+      onSearchChange={fn}
     />
   );
 
   it("filters NPCs by searchQuery, shows matched count, and notifies onSearchChange", () => {
-    const onChange = vi.fn();
+    const onChange = spy();
     render(view("captain", onChange));
     const input = screen.getByRole("searchbox", { name: "Search NPCs" });
     expect(input).toHaveValue("captain");
     expect(screen.getByText("1 of 2 NPCs")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Watch Captain" })).toBeVisible();
+    expect(btn("Watch Captain")).toBeVisible();
     fireEvent.change(input, { target: { value: "guard" } });
     expect(onChange).toHaveBeenCalledWith("guard");
   });
 
   it("shows a quick Clear button only while searching and clears on click", () => {
-    const onChange = vi.fn();
+    const onChange = spy();
     const { rerender } = render(view("", onChange, [guard]));
-    expect(
-      screen.queryByRole("button", { name: "Clear" }),
-    ).not.toBeInTheDocument();
+    expect(btn("Clear")).not.toBeInTheDocument();
     rerender(view("guard", onChange, [guard]));
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(btn("Clear")!);
     expect(onChange).toHaveBeenCalledWith("");
   });
 
   it("renders empty search state with Clear search button when no NPC matches", () => {
-    const onChange = vi.fn();
+    const onChange = spy();
     render(view("  dragon  ", onChange, [guard]));
     expect(screen.getByText("0 of 1 NPCs")).toBeVisible();
     expect(screen.getByText('No NPCs match "dragon".')).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    fireEvent.click(btn("Clear search")!);
     expect(onChange).toHaveBeenCalledWith("");
   });
 });

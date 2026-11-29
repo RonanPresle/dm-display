@@ -24,9 +24,16 @@ export function NpcCardsView({
 }: NpcCardsViewProps) {
   const trimmed = searchQuery.trim();
   const filtered = npcs.filter((npc) => matchesNpcQuery(npc, searchQuery));
-  const countLabel = trimmed
-    ? `${filtered.length} of ${npcs.length} NPCs`
-    : `${npcs.length} NPCs`;
+  const count = trimmed ? `${filtered.length} of ${npcs.length}` : npcs.length;
+  const clearBtn = (label: string) => (
+    <button
+      type="button"
+      onClick={() => onSearchChange?.("")}
+      className={BTN_CLS}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div className="space-y-4">
@@ -39,29 +46,15 @@ export function NpcCardsView({
           onChange={(e) => onSearchChange?.(e.target.value)}
           className={INPUT_CLS}
         />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => onSearchChange?.("")}
-            className={BTN_CLS}
-          >
-            Clear
-          </button>
-        )}
+        {searchQuery && clearBtn("Clear")}
       </div>
-      <p className="text-sm text-slate-300">{countLabel}</p>
+      <p className="text-sm text-slate-300">{count} NPCs</p>
       {npcs.length === 0 ? (
         <p className={EMPTY_CLS}>No NPCs found in this world.</p>
       ) : filtered.length === 0 ? (
         <div className={`${EMPTY_CLS} space-y-2`}>
           <p>{`No NPCs match "${trimmed}".`}</p>
-          <button
-            type="button"
-            onClick={() => onSearchChange?.("")}
-            className={BTN_CLS}
-          >
-            Clear search
-          </button>
+          {clearBtn("Clear search")}
         </div>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
