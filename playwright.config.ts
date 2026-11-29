@@ -26,7 +26,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `pnpm --filter @dm-display/web dev -- --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      command: `pnpm --filter @dm-display/web dev --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       url: WEB_URL,
       env: { ...process.env, PORT: API_PORT },
       reuseExistingServer: false,
