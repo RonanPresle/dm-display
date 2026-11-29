@@ -1,5 +1,5 @@
 import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
@@ -50,5 +50,18 @@ describe("App", () => {
 
     expect(screen.getByText("Loading data…")).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+  });
+
+  it("scopes the NPC count when selecting a world", async () => {
+    fetchMock.mockResolvedValueOnce(json(sampleData()));
+    render(<App />);
+    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+
+    fireEvent.change(screen.getByRole("combobox", { name: "World filter" }), {
+      target: { value: "eberron" },
+    });
+
+    expect(within(panel).getByText("eberron")).toBeVisible();
+    expect(within(panel).getByText("1 NPCs")).toBeVisible();
   });
 });
