@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
+import { WarningBanner } from "./components/WarningBanner";
 import { useDmData } from "./hooks/useDmData";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
@@ -9,7 +10,7 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 };
 
 export function App() {
-  const { worlds, npcs, isLoading } = useDmData();
+  const { worlds, npcs, warnings, isLoading } = useDmData();
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const scopeLabel = selectedWorld || "All worlds";
@@ -30,6 +31,7 @@ export function App() {
         onRefresh={() => {}}
         isLoading={isLoading}
       />
+      <WarningBanner warnings={warnings} />
       <main className="mx-auto max-w-6xl p-6">
         {isLoading && worlds.length === 0 && npcs.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>

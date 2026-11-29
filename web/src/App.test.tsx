@@ -84,4 +84,19 @@ describe("App", () => {
       "faerun",
     );
   });
+
+  it("displays non-blocking warnings alongside the active screen", async () => {
+    const data = {
+      ...sampleData(),
+      warnings: [
+        { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
+      ],
+    };
+    fetchMock.mockResolvedValueOnce(json(data));
+    render(<App />);
+
+    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    const banner = screen.getByRole("region", { name: "Data warnings" });
+    expect(banner).toHaveTextContent("faerun/bad.json: Invalid JSON");
+  });
 });
