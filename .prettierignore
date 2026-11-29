@@ -1,5 +1,8 @@
 dist/
 dist-ssr/
 coverage/
+playwright-report/
+test-results/
+e2e/fixtures/data/
 pnpm-lock.yaml
 *.tsbuildinfo
