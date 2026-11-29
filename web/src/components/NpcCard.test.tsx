@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NpcCard, type NpcCardProps } from "./NpcCard";
 
@@ -88,5 +88,17 @@ describe("NpcCard", () => {
       name: "City Guard portrait placeholder",
     });
     expect(placeholder).toHaveTextContent("CG");
+  });
+
+  it("falls back to placeholder on portrait error and retries on URL change", () => {
+    const { rerender } = renderCard({ portrait: "missing.png" });
+    fireEvent.error(screen.getByRole("img", { name: "City Guard portrait" }));
+    expect(
+      screen.getByRole("img", { name: "City Guard portrait placeholder" }),
+    ).toBeVisible();
+    rerender(<NpcCard npc={{ ...BASE_NPC, portrait: "fixed.png" }} />);
+    expect(
+      screen.getByRole("img", { name: "City Guard portrait" }),
+    ).toHaveAttribute("src", "/api/worlds/eldoria/assets/fixed.png");
   });
 });

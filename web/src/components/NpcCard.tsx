@@ -1,4 +1,5 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
+import { useState } from "react";
 
 export type NpcCardProps = { npc: NpcRecord; showWorld?: boolean };
 
@@ -26,17 +27,20 @@ const initials = (name: string) =>
     .join("");
 
 export function NpcCard({ npc, showWorld = false }: NpcCardProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   const portraitUrl = npc.portrait
     ? `/api/worlds/${encodeURIComponent(npc.world)}/assets/${encodeURIComponent(npc.portrait)}`
     : null;
+  const showImage = portraitUrl !== null && failedSrc !== portraitUrl;
   return (
     <article className={CARD_CLS}>
       <div className="flex items-center gap-3 p-3">
-        {portraitUrl ? (
+        {showImage ? (
           <img
             src={portraitUrl}
             alt={`${npc.name} portrait`}
+            onError={() => setFailedSrc(portraitUrl)}
             className={`${PORTRAIT_BASE} object-cover`}
           />
         ) : (
