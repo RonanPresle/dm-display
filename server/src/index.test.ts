@@ -12,4 +12,10 @@ describe("index", () => {
     expect(parsePort(" 3001 ")).toBe(3001);
     expect(parsePort("65535")).toBe(65535);
   });
+
+  it("parsePort throws on invalid values", () => {
+    for (const bad of ["-1", "65536", "3.14", "abc", "3000a", "1e3"]) {
+      expect(() => parsePort(bad)).toThrow(Error);
+    }
+  });
 });
