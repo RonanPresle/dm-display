@@ -44,40 +44,41 @@ export function NpcCard({
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
     : null;
   const { melee, ranged } = npc.defense;
-  const avatar =
-    src && failedSrc !== src ? (
-      <img
-        src={src}
-        alt={`${npc.name} portrait`}
-        onError={() => setFailedSrc(src)}
-        className={`${PORTRAIT} object-cover`}
-      />
-    ) : (
-      <svg
-        role="img"
-        aria-label={`${npc.name} portrait placeholder`}
-        viewBox="0 0 48 48"
-        className={PLACEHOLDER}
-      >
-        <text x="24" y="29" textAnchor="middle" fill="currentColor">
-          {initials(npc.name)}
-        </text>
-      </svg>
-    );
+  const img = src && (
+    <img
+      src={src}
+      alt={`${npc.name} portrait`}
+      onError={() => setFailedSrc(src)}
+      className={`${PORTRAIT} object-cover`}
+    />
+  );
   return (
     <article className={CARD}>
       <div className="flex items-center gap-3 p-3">
-        {onPortraitClick ? (
-          <button
-            type="button"
-            aria-label={`Zoom portrait of ${npc.name}`}
-            onClick={() => onPortraitClick(src ?? "")}
-            className={ZOOM_BTN}
-          >
-            {avatar}
-          </button>
+        {src && failedSrc !== src ? (
+          onPortraitClick ? (
+            <button
+              type="button"
+              aria-label={`Zoom portrait of ${npc.name}`}
+              onClick={() => onPortraitClick(src)}
+              className={ZOOM_BTN}
+            >
+              {img}
+            </button>
+          ) : (
+            img
+          )
         ) : (
-          avatar
+          <svg
+            role="img"
+            aria-label={`${npc.name} portrait placeholder`}
+            viewBox="0 0 48 48"
+            className={PLACEHOLDER}
+          >
+            <text x="24" y="29" textAnchor="middle" fill="currentColor">
+              {initials(npc.name)}
+            </text>
+          </svg>
         )}
         <h3 className="min-w-0 flex-1">
           <button

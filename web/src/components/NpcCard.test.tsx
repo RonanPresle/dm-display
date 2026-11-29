@@ -120,4 +120,22 @@ describe("NpcCard", () => {
       "false",
     );
   });
+
+  it("renders no zoom button when portrait is missing or fails to load", () => {
+    const onPortraitClick = vi.fn<(src: string) => void>();
+    const zoomBtn = () =>
+      screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
+    const { rerender } = render(
+      <NpcCard npc={BASE_NPC} onPortraitClick={onPortraitClick} />,
+    );
+    expect(zoomBtn()).not.toBeInTheDocument();
+    rerender(
+      <NpcCard
+        npc={{ ...BASE_NPC, portrait: "broken.png" }}
+        onPortraitClick={onPortraitClick}
+      />,
+    );
+    fireEvent.error(imgByName("City Guard portrait"));
+    expect(zoomBtn()).not.toBeInTheDocument();
+  });
 });
