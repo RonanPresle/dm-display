@@ -101,41 +101,30 @@ describe("NpcCard", () => {
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
   });
 
+  const zoom = () =>
+    screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
+
   it("invokes onPortraitClick without expanding the card when portrait is clicked", () => {
-    const onPortraitClick = vi.fn<(src: string) => void>();
-    render(
-      <NpcCard
-        npc={{ ...BASE_NPC, portrait: "guard.png" }}
-        onPortraitClick={onPortraitClick}
-      />,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Zoom portrait of City Guard" }),
-    );
-    expect(onPortraitClick).toHaveBeenCalledWith(
+    const onClick = vi.fn<(s: string) => void>();
+    const npc = { ...BASE_NPC, portrait: "guard.png" };
+    render(<NpcCard npc={npc} onPortraitClick={onClick} />);
+    fireEvent.click(zoom()!);
+    expect(onClick).toHaveBeenCalledWith(
       "/api/worlds/eldoria/assets/guard.png",
     );
-    expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    const expand = screen.getByRole("button", { name: "City Guard" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
   });
 
   it("renders no zoom button when portrait is missing or fails to load", () => {
-    const onPortraitClick = vi.fn<(src: string) => void>();
-    const zoomBtn = () =>
-      screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
+    const onClick = vi.fn<(s: string) => void>();
     const { rerender } = render(
-      <NpcCard npc={BASE_NPC} onPortraitClick={onPortraitClick} />,
+      <NpcCard npc={BASE_NPC} onPortraitClick={onClick} />,
     );
-    expect(zoomBtn()).not.toBeInTheDocument();
-    rerender(
-      <NpcCard
-        npc={{ ...BASE_NPC, portrait: "broken.png" }}
-        onPortraitClick={onPortraitClick}
-      />,
-    );
+    expect(zoom()).not.toBeInTheDocument();
+    const bad = { ...BASE_NPC, portrait: "bad.png" };
+    rerender(<NpcCard npc={bad} onPortraitClick={onClick} />);
     fireEvent.error(imgByName("City Guard portrait"));
-    expect(zoomBtn()).not.toBeInTheDocument();
+    expect(zoom()).not.toBeInTheDocument();
   });
 });

@@ -4,18 +4,16 @@ import { PortraitModal } from "./PortraitModal";
 
 const SRC = "/api/worlds/eldoria/assets/guard.png";
 const spy = () => vi.fn<() => void>();
+const dlg = () => screen.getByRole("dialog", { name: "Portrait preview" });
 
 describe("PortraitModal", () => {
   it("renders a full-screen blurred dialog containing only the portrait image", () => {
     render(<PortraitModal src={SRC} onClose={spy()} />);
-
-    const dialog = screen.getByRole("dialog", { name: "Portrait preview" });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveClass("fixed", "inset-0", "backdrop-blur-xl");
-    expect(dialog).toHaveTextContent("");
-    expect(dialog.children).toHaveLength(1);
-
-    const img = within(dialog).getByRole("img", { name: "NPC portrait" });
+    expect(dlg()).toHaveAttribute("aria-modal", "true");
+    expect(dlg()).toHaveClass("fixed", "inset-0", "backdrop-blur-xl");
+    expect(dlg()).toHaveTextContent("");
+    expect(dlg().children).toHaveLength(1);
+    const img = within(dlg()).getByRole("img", { name: "NPC portrait" });
     expect(img).toHaveAttribute("src", SRC);
     expect(img).not.toHaveAttribute("title");
   });
@@ -25,7 +23,7 @@ describe("PortraitModal", () => {
     render(<PortraitModal src={SRC} onClose={onClose} />);
     fireEvent.click(screen.getByRole("img", { name: "NPC portrait" }));
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("dialog", { name: "Portrait preview" }));
+    fireEvent.click(dlg());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -39,19 +37,18 @@ describe("PortraitModal", () => {
   });
 
   it("focuses the dialog on mount and restores focus on unmount", () => {
-    const { rerender } = render(<button type="button">Trigger</button>);
+    const triggerEl = <button type="button">Trigger</button>;
+    const { rerender } = render(triggerEl);
     const trigger = screen.getByRole("button", { name: "Trigger" });
     trigger.focus();
     rerender(
       <>
-        <button type="button">Trigger</button>
+        {triggerEl}
         <PortraitModal src={SRC} onClose={spy()} />
       </>,
     );
-    expect(
-      screen.getByRole("dialog", { name: "Portrait preview" }),
-    ).toHaveFocus();
-    rerender(<button type="button">Trigger</button>);
+    expect(dlg()).toHaveFocus();
+    rerender(triggerEl);
     expect(trigger).toHaveFocus();
   });
 });
