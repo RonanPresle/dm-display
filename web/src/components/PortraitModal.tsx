@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export type PortraitModalProps = {
   src: string;
@@ -10,6 +10,16 @@ const BACKDROP =
 const IMG = "max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl";
 
 export function PortraitModal({ src, onClose }: PortraitModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -21,6 +31,7 @@ export function PortraitModal({ src, onClose }: PortraitModalProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- keyboard dismiss is handled via window Escape listener
     <dialog
+      ref={dialogRef}
       open
       aria-modal="true"
       aria-label="Portrait preview"

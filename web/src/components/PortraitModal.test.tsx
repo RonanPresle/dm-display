@@ -37,4 +37,21 @@ describe("PortraitModal", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("focuses the dialog on mount and restores focus on unmount", () => {
+    const { rerender } = render(<button type="button">Trigger</button>);
+    const trigger = screen.getByRole("button", { name: "Trigger" });
+    trigger.focus();
+    rerender(
+      <>
+        <button type="button">Trigger</button>
+        <PortraitModal src={SRC} onClose={spy()} />
+      </>,
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Portrait preview" }),
+    ).toHaveFocus();
+    rerender(<button type="button">Trigger</button>);
+    expect(trigger).toHaveFocus();
+  });
 });
