@@ -39,7 +39,7 @@ async function handleRequest(
     );
     return;
   }
-  res.writeHead(501).end();
+  sendJson(res, 404, { error: "Not found" });
 }
 
 export function createAppServer(dataDir: string | undefined): Server {

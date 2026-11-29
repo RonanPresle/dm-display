@@ -111,4 +111,11 @@ describe("createAppServer", () => {
     expect(res.headers.allow).toBe("GET");
     expect(JSON.parse(res.body)).toEqual({ error: "Method not allowed" });
   });
+
+  it("returns 404 JSON for unknown routes", async () => {
+    const port = await startServer(await makeTempDir());
+    const res = await send(port, "/api/unknown");
+    expect(res.status).toBe(404);
+    expect(JSON.parse(res.body)).toEqual({ error: "Not found" });
+  });
 });
