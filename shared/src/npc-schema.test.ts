@@ -73,7 +73,7 @@ describe("npcSchema", () => {
     for (const p of [...a, ...b, ...c, ...d, ...e]) expect(ok(p)).toBe(false);
   });
   it("rejects unsafe or blank portrait filenames", () => {
-    const bad = ["", "  ", "../a.png", "a/b.png", "a\\b.png", "a\0b.png"];
+    const bad = ["", " ", ".", ".env", "../a", "a/b", "a\\b", "a\0b"];
     for (const portrait of bad) expect(ok({ portrait })).toBe(false);
   });
 });

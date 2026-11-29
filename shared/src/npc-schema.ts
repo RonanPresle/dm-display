@@ -29,7 +29,7 @@ export const weaponSchema = z.object({
   qualities: z.array(text).default([]),
 });
 export const portraitFilenameSchema = text.refine(
-  (v) => !/[\\/]/.test(v) && !v.includes("..") && !v.includes("\0"),
+  (v) => !/[\\/\0]/.test(v) && !v.startsWith(".") && !v.includes(".."),
   "Portrait must be a safe filename",
 );
 
