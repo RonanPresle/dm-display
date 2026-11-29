@@ -90,4 +90,19 @@ describe("NpcStatDetails", () => {
       "Longsword · Melee (Light) · Dmg 6 · Crit 3 · Engaged (Defensive 1, Pierce 2)",
     ]);
   });
+
+  it("omits weapon critical and qualities when absent or empty", () => {
+    renderDetails({
+      weapons: [
+        {
+          name: "Club",
+          skill: "Melee",
+          damage: 4,
+          range: "Engaged",
+          qualities: [],
+        },
+      ],
+    });
+    expect(regionItems("Weapons")).toEqual(["Club · Melee · Dmg 4 · Engaged"]);
+  });
 });
