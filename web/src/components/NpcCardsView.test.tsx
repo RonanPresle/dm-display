@@ -61,55 +61,50 @@ describe("NpcCardsView", () => {
     expect(screen.queryAllByRole("article")).toHaveLength(0);
   });
 
-  it("filters NPCs by searchQuery, shows matched count, and notifies onSearchChange", () => {
-    const onSearchChange = vi.fn();
-    const npcs = [
-      makeNpc("guard", "City Guard", "eldoria"),
-      makeNpc("captain", "Watch Captain", "frostholm"),
-    ];
-    render(
-      <NpcCardsView
-        npcs={npcs}
-        showWorld={false}
-        searchQuery="captain"
-        onSearchChange={onSearchChange}
-      />,
-    );
+  const guard = makeNpc("guard", "City Guard", "eldoria");
+  const captain = makeNpc("captain", "Watch Captain", "frostholm");
+  const view = (
+    q: string,
+    onSearchChange = vi.fn(),
+    npcs = [guard, captain],
+  ) => (
+    <NpcCardsView
+      npcs={npcs}
+      showWorld={false}
+      searchQuery={q}
+      onSearchChange={onSearchChange}
+    />
+  );
 
+  it("filters NPCs by searchQuery, shows matched count, and notifies onSearchChange", () => {
+    const onChange = vi.fn();
+    render(view("captain", onChange));
     const input = screen.getByRole("searchbox", { name: "Search NPCs" });
     expect(input).toHaveValue("captain");
     expect(screen.getByText("1 of 2 NPCs")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Watch Captain" })).toBeVisible();
-
     fireEvent.change(input, { target: { value: "guard" } });
-    expect(onSearchChange).toHaveBeenCalledWith("guard");
+    expect(onChange).toHaveBeenCalledWith("guard");
   });
 
   it("shows a quick Clear button only while searching and clears on click", () => {
-    const onSearchChange = vi.fn();
-    const npcs = [makeNpc("guard", "City Guard", "eldoria")];
-    const { rerender } = render(
-      <NpcCardsView
-        npcs={npcs}
-        showWorld={false}
-        searchQuery=""
-        onSearchChange={onSearchChange}
-      />,
-    );
+    const onChange = vi.fn();
+    const { rerender } = render(view("", onChange, [guard]));
     expect(
       screen.queryByRole("button", { name: "Clear" }),
     ).not.toBeInTheDocument();
-
-    rerender(
-      <NpcCardsView
-        npcs={npcs}
-        showWorld={false}
-        searchQuery="guard"
-        onSearchChange={onSearchChange}
-      />,
-    );
+    rerender(view("guard", onChange, [guard]));
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(onSearchChange).toHaveBeenCalledWith("");
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("renders empty search state with Clear search button when no NPC matches", () => {
+    const onChange = vi.fn();
+    render(view("  dragon  ", onChange, [guard]));
+    expect(screen.getByText("0 of 1 NPCs")).toBeVisible();
+    expect(screen.getByText('No NPCs match "dragon".')).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(onChange).toHaveBeenCalledWith("");
   });
 });

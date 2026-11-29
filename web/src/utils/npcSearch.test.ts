@@ -31,37 +31,24 @@ const npc: Npc = npcSchema.parse({
 });
 
 describe("matchesNpcQuery", () => {
-  it("returns true for empty or whitespace-only queries", () => {
-    expect(matchesNpcQuery(npc, "")).toBe(true);
-    expect(matchesNpcQuery(npc, "   \t ")).toBe(true);
+  it.each([
+    ["empty query", ""],
+    ["whitespace query", "   \t "],
+    ["name", "  FROST "],
+    ["type", "RIV"],
+    ["skill name", "arcana"],
+    ["talent name", "adversary"],
+    ["talent description", "incoming attacks"],
+    ["ability name", "ice shroud"],
+    ["ability description", "setback"],
+    ["weapon name", "runed staff"],
+    ["weapon skill", "melee (heavy)"],
+    ["weapon quality", "concussive"],
+  ])("matches %s case-insensitively", (_, query) => {
+    expect(matchesNpcQuery(npc, query)).toBe(true);
   });
 
-  it("matches NPC name case-insensitively and rejects non-matching queries", () => {
-    expect(matchesNpcQuery(npc, "  FROST ")).toBe(true);
+  it("returns false when no searchable field matches", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
-  });
-
-  it("matches adversary type case-insensitively", () => {
-    expect(matchesNpcQuery(npc, "RIV")).toBe(true);
-  });
-
-  it("matches skills by name", () => {
-    expect(matchesNpcQuery(npc, "arcana")).toBe(true);
-  });
-
-  it("matches talents by name or description", () => {
-    expect(matchesNpcQuery(npc, "adversary")).toBe(true);
-    expect(matchesNpcQuery(npc, "incoming attacks")).toBe(true);
-  });
-
-  it("matches abilities by name or description", () => {
-    expect(matchesNpcQuery(npc, "ice shroud")).toBe(true);
-    expect(matchesNpcQuery(npc, "setback")).toBe(true);
-  });
-
-  it("matches weapons by name, skill, or qualities", () => {
-    expect(matchesNpcQuery(npc, "runed staff")).toBe(true);
-    expect(matchesNpcQuery(npc, "melee (heavy)")).toBe(true);
-    expect(matchesNpcQuery(npc, "concussive")).toBe(true);
   });
 });

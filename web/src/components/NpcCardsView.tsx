@@ -13,6 +13,8 @@ const INPUT_CLS =
   "w-full max-w-md rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
 const BTN_CLS =
   "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-700";
+const EMPTY_CLS =
+  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 
 export function NpcCardsView({
   npcs,
@@ -49,9 +51,18 @@ export function NpcCardsView({
       </div>
       <p className="text-sm text-slate-300">{countLabel}</p>
       {npcs.length === 0 ? (
-        <p className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400">
-          No NPCs found in this world.
-        </p>
+        <p className={EMPTY_CLS}>No NPCs found in this world.</p>
+      ) : filtered.length === 0 ? (
+        <div className={`${EMPTY_CLS} space-y-2`}>
+          <p>{`No NPCs match "${trimmed}".`}</p>
+          <button
+            type="button"
+            onClick={() => onSearchChange?.("")}
+            className={BTN_CLS}
+          >
+            Clear search
+          </button>
+        </div>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {filtered.map((npc) => (
