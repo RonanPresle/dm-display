@@ -54,6 +54,7 @@ export function useDmData(): DmDataState {
     const result = await fetchDmData();
     if (result.ok) {
       setData(result.data);
+      setError(null);
     } else {
       setError(result.error);
     }

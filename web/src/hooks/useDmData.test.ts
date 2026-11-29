@@ -90,4 +90,19 @@ describe("useDmData", () => {
     });
     expect(result.current).toMatchObject({ ...second, isLoading: false });
   });
+
+  it("clears previous error when refresh succeeds", async () => {
+    const data = payload("Boba");
+    fetchMock
+      .mockResolvedValueOnce(json({ error: "offline" }, 503))
+      .mockResolvedValueOnce(json(data));
+    const { result } = renderHook(() => useDmData());
+    await waitFor(() => expect(result.current.error).toBe("offline"));
+    await act(() => result.current.refresh());
+    expect(result.current).toMatchObject({
+      ...data,
+      error: null,
+      isLoading: false,
+    });
+  });
 });
