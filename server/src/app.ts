@@ -1,9 +1,20 @@
+import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
+import { extname, join } from "node:path";
 import { resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
+const ASSET_RE = /^\/api\/worlds\/([^/]*)\/assets\/([^/]*)$/;
+const IMAGE_TYPES: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".avif": "image/avif",
+};
 
 function send(
   res: ServerResponse,
@@ -37,6 +48,32 @@ export function createAppServer(dataDir: string | undefined): Server {
         const r = await resolveSafeFile(dataDir, [m[1] ?? "", "scenario.md"]);
         if (!r.ok) return send(res, r.status, { error: r.error });
         return send(res, 200, await readFile(r.filePath, "utf8"));
+      }
+      const a = ASSET_RE.exec(path);
+      if (a) {
+        const world = decodeURIComponent(a[1] ?? "");
+        const file = decodeURIComponent(a[2] ?? "");
+        const mime = IMAGE_TYPES[extname(file).toLowerCase()];
+        if (mime) {
+          const stream = createReadStream(
+            join(dataDir ?? "", world, "assets", file),
+          );
+          stream.on("error", () => {
+            if (!res.headersSent)
+              send(res, 500, { error: "Internal server error" });
+            else res.destroy();
+          });
+          stream.on("open", () => {
+            res.writeHead(200, {
+              "Content-Type": mime,
+              "X-Content-Type-Options": "nosniff",
+              "Cache-Control": "no-store",
+            });
+            stream.pipe(res);
+          });
+          res.on("close", () => stream.destroy());
+          return;
+        }
       }
       send(res, 404, { error: "Not found" });
     })().catch(() => {

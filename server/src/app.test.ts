@@ -3,7 +3,7 @@ import { request, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { text } from "node:stream/consumers";
+import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppServer } from "./app.ts";
 
@@ -15,7 +15,7 @@ async function mkDir() {
   dirs.push(d);
   return d;
 }
-async function write(file: string, content: string) {
+async function write(file: string, content: string | Uint8Array) {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, content);
 }
@@ -30,10 +30,12 @@ async function serve(dataDir?: string) {
         .on("error", rej)
         .end(),
     );
+    const buf = await buffer(r);
     return {
       status: r.statusCode ?? 0,
       headers: r.headers,
-      body: await text(r),
+      buf,
+      body: buf.toString("utf8"),
     };
   };
 }
@@ -148,5 +150,31 @@ describe("createAppServer", () => {
     const r = await (await serve(root))("/api/worlds/escape/scenario");
     expect(asJson(r)).toEqual([403, anyErr]);
     expect(r.body).not.toContain("TOP-SECRET");
+  });
+
+  it("streams valid raster portraits with exact bytes and headers", async () => {
+    const root = await mkDir();
+    const cases = [
+      ["a.png", "image/png"],
+      ["b.PNG", "image/png"],
+      ["c.jpg", "image/jpeg"],
+      ["d.jpeg", "image/jpeg"],
+      ["e.webp", "image/webp"],
+      ["f.gif", "image/gif"],
+      ["g.avif", "image/avif"],
+    ] as const;
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    for (const [name] of cases) {
+      await write(join(root, "iron vale", "assets", name), bytes);
+    }
+    const get = await serve(root);
+    for (const [name, mime] of cases) {
+      const r = await get(`/api/worlds/iron%20vale/assets/${name}`);
+      expect(r.status).toBe(200);
+      expect(r.headers["content-type"]).toBe(mime);
+      expect(r.headers["x-content-type-options"]).toBe("nosniff");
+      expect(r.headers["cache-control"]).toBe("no-store");
+      expect(r.buf.equals(bytes)).toBe(true);
+    }
   });
 });
