@@ -1,0 +1,99 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { request, type IncomingHttpHeaders, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createAppServer } from "./app.ts";
+
+const tempDirs: string[] = [];
+const servers: Server[] = [];
+
+async function makeTempDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "dm-display-app-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+async function startServer(dataDir?: string): Promise<number> {
+  const server = createAppServer(dataDir);
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return (server.address() as AddressInfo).port;
+}
+
+function send(port: number, path: string, method = "GET") {
+  return new Promise<{
+    status: number;
+    headers: IncomingHttpHeaders;
+    body: string;
+  }>((resolve, reject) => {
+    const req = request(
+      { hostname: "127.0.0.1", port, path, method },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString("utf8"),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+afterEach(async () => {
+  await Promise.all([
+    ...servers
+      .splice(0)
+      .map((s) => new Promise<void>((r) => s.close(() => r()))),
+    ...tempDirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
+  ]);
+});
+
+const validNpc = {
+  name: "Guard",
+  type: "rival",
+  characteristics: {
+    brawn: 3,
+    agility: 2,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 4,
+  woundThreshold: 12,
+  defense: { melee: 1, ranged: 0 },
+};
+
+describe("createAppServer", () => {
+  it("GET /api/data returns 200 with worlds, valid NPCs, warnings, and no-store", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "eldoria", "npcs"), { recursive: true });
+    await writeFile(join(root, "eldoria", "scenario.md"), "# Intro");
+    await writeFile(
+      join(root, "eldoria", "npcs", "guard.json"),
+      JSON.stringify(validNpc),
+    );
+    await writeFile(join(root, "eldoria", "npcs", "bad.json"), "{");
+
+    const port = await startServer(root);
+    const res = await send(port, "/api/data");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["content-type"]).toContain("application/json");
+    const data = JSON.parse(res.body);
+    expect(data.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
+    expect(data.npcs.map((n: { id: string }) => n.id)).toEqual([
+      "eldoria/guard",
+    ]);
+    expect(data.warnings).toHaveLength(1);
+  });
+});
