@@ -145,4 +145,12 @@ describe("npcSchema", () => {
       );
     }
   });
+
+  it("rejects unsafe or blank portrait filenames", () => {
+    for (const portrait of ["", "  ", "../a.png", "a/b.png", "a\\b.png", "a\0b.png"]) {
+      expect(npcSchema.safeParse({ ...minionFixture, portrait }).success).toBe(
+        false,
+      );
+    }
+  });
 });

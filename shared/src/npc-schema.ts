@@ -40,6 +40,11 @@ export const weaponSchema = z.object({
   qualities: z.array(text).default([]),
 });
 
+export const portraitFilenameSchema = text.refine(
+  (v) => !/[\\/]/.test(v) && !v.includes("..") && !v.includes("\0"),
+  "Portrait must be a safe filename",
+);
+
 export const npcSchema = z.object({
   name: text,
   type: adversaryTypeSchema,
@@ -53,6 +58,6 @@ export const npcSchema = z.object({
   abilities: z.array(namedDescriptionSchema).default([]),
   weapons: z.array(weaponSchema).default([]),
   equipment: z.array(text).default([]),
-  portrait: z.string().optional(),
+  portrait: portraitFilenameSchema.optional(),
   notes: z.string().optional(),
 });
