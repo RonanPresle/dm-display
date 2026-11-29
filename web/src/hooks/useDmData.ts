@@ -1,5 +1,6 @@
 import type {
   ApiDataResponse,
+  ApiErrorResponse,
   NpcRecord,
   ValidationWarning,
   WorldSummary,
@@ -20,10 +21,17 @@ export function useDmData(): DmDataState {
   const [npcs, setNpcs] = useState<NpcRecord[]>([]);
   const [warnings, setWarnings] = useState<ValidationWarning[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
       const response = await fetch("/api/data", { cache: "no-store" });
+      if (!response.ok) {
+        const body = (await response.json()) as Partial<ApiErrorResponse>;
+        setError(body.error ?? "");
+        setIsLoading(false);
+        return;
+      }
       const data = (await response.json()) as ApiDataResponse;
       setWorlds(data.worlds);
       setNpcs(data.npcs);
@@ -37,7 +45,7 @@ export function useDmData(): DmDataState {
     npcs,
     warnings,
     isLoading,
-    error: null,
+    error,
     refresh: async () => {},
   };
 }

@@ -65,4 +65,18 @@ describe("useDmData", () => {
     expect(result.current.warnings).toEqual(payload.warnings);
     expect(result.current.error).toBeNull();
   });
+
+  it("surfaces error message from non-OK JSON response", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "DATA_DIR is not configured" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const { result } = renderHook(() => useDmData());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBe("DATA_DIR is not configured");
+  });
 });
