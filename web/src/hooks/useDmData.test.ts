@@ -127,4 +127,15 @@ describe("useDmData", () => {
     await act(async () => first.resolve(json(payload("Stale"))));
     expect(result.current.npcs).toEqual(fresh.npcs);
   });
+
+  it("aborts in-flight request on unmount", async () => {
+    const pending = deferred<Response>();
+    fetchMock.mockReturnValueOnce(pending.promise);
+    const { unmount } = renderHook(() => useDmData());
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    unmount();
+    expect(signal?.aborted).toBe(true);
+    pending.resolve(json(payload("Late")));
+  });
 });

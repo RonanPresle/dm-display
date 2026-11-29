@@ -73,6 +73,10 @@ export function useDmData(): DmDataState {
     void (async () => {
       await runLoad();
     })();
+    return () => {
+      seqRef.current += 1;
+      controllerRef.current?.abort();
+    };
   }, [runLoad]);
 
   return { ...data, isLoading, error, refresh };
