@@ -27,4 +27,24 @@ describe("NavBar", () => {
       screen.getByRole("heading", { name: "DM Display" }),
     ).toBeInTheDocument();
   });
+
+  it("renders screen tabs with accurate aria-selected state", () => {
+    renderNavBar({ activeTab: "combat" });
+
+    expect(
+      screen.getByRole("tablist", { name: "Screens" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getByRole("tab", { name: "Combat" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Scenario" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+  });
 });

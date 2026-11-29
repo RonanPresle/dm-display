@@ -14,13 +14,45 @@ export type NavBarProps = {
   isLoading: boolean;
 };
 
-export function NavBar(_props: NavBarProps) {
+const TABS: { id: ScreenTab; label: string }[] = [
+  { id: "npcs", label: "NPCs" },
+  { id: "combat", label: "Combat" },
+  { id: "scenario", label: "Scenario" },
+];
+
+export function NavBar({ activeTab }: NavBarProps) {
   return (
     <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-        <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-          DM Display
-        </h1>
+        <div className="flex items-center gap-6">
+          <h1 className="text-lg font-semibold tracking-tight text-slate-100">
+            DM Display
+          </h1>
+          <div
+            role="tablist"
+            aria-label="Screens"
+            className="flex items-center gap-1 rounded-lg bg-slate-950/80 p-1"
+          >
+            {TABS.map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={
+                    selected
+                      ? "rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-amber-300"
+                      : "rounded-md px-3 py-1.5 text-sm font-medium text-slate-400 hover:text-slate-100"
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </header>
   );
