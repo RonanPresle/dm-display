@@ -31,4 +31,22 @@ describe("npcSchema", () => {
       equipment: [],
     });
   });
+
+  it("parses a valid rival with skills, talents, abilities, and equipment", () => {
+    const rival = {
+      ...minionFixture,
+      name: "Watch Captain",
+      type: "rival",
+      woundThreshold: 12,
+      skills: [{ name: "Melee", rank: 2 }, { name: "Vigilance" }],
+      talents: [{ name: "Adversary 1", description: "Upgrade attacks once." }],
+      abilities: [{ name: "Tactical", description: "Ally gains boost die." }],
+      equipment: ["Chainmail", "Lantern"],
+    };
+
+    const result = npcSchema.safeParse(rival);
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ ...rival, weapons: [] });
+  });
 });
