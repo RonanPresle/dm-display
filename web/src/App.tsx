@@ -74,7 +74,10 @@ export function App() {
         )}
       </main>
       {zoomedPortrait && (
-        <PortraitModal src={zoomedPortrait} onClose={() => {}} />
+        <PortraitModal
+          src={zoomedPortrait}
+          onClose={() => setZoomedPortrait(null)}
+        />
       )}
     </div>
   );

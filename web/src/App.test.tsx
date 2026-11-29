@@ -206,4 +206,20 @@ describe("App", () => {
       within(dlg).queryByText(/Secret Spy|DM secret|Soak/),
     ).not.toBeInTheDocument();
   });
+
+  it("closes the portrait modal via Escape and backdrop click and restores focus", async () => {
+    mountWith(json(portraitSample()));
+    const btn = await screen.findByRole("button", {
+      name: "Zoom portrait of Secret Spy",
+    });
+    btn.focus();
+    fireEvent.click(btn);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(btn).toHaveFocus();
+    fireEvent.click(btn);
+    fireEvent.click(screen.getByRole("dialog", { name: "Portrait preview" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(btn).toHaveFocus();
+  });
 });
