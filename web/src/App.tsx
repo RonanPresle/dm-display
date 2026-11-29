@@ -1,21 +1,29 @@
 import { useState } from "react";
-import { ALL_WORLDS, NavBar } from "./components/NavBar";
+import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { useDmData } from "./hooks/useDmData";
+
+const TAB_TITLES: Record<ScreenTab, string> = {
+  npcs: "NPCs",
+  combat: "Combat",
+  scenario: "Scenario",
+};
 
 export function App() {
   const { worlds, npcs, isLoading } = useDmData();
+  const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const scopeLabel = selectedWorld || "All worlds";
   const scopedNpcs =
     selectedWorld === ALL_WORLDS
       ? npcs
       : npcs.filter((n) => n.world === selectedWorld);
+  const title = TAB_TITLES[activeTab];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <NavBar
-        activeTab="npcs"
-        onTabChange={() => {}}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         worlds={worlds}
         selectedWorld={selectedWorld}
         onWorldChange={setSelectedWorld}
@@ -26,10 +34,12 @@ export function App() {
         {isLoading && worlds.length === 0 && npcs.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>
         ) : (
-          <section role="tabpanel" aria-label="NPCs" className="space-y-2">
-            <h2 className="text-xl font-semibold">NPCs</h2>
+          <section role="tabpanel" aria-label={title} className="space-y-2">
+            <h2 className="text-xl font-semibold">{title}</h2>
             <p className="text-sm text-slate-400">{scopeLabel}</p>
-            <p className="text-sm text-slate-300">{scopedNpcs.length} NPCs</p>
+            {activeTab === "npcs" && (
+              <p className="text-sm text-slate-300">{scopedNpcs.length} NPCs</p>
+            )}
           </section>
         )}
       </main>

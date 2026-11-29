@@ -64,4 +64,24 @@ describe("App", () => {
     expect(within(panel).getByText("eberron")).toBeVisible();
     expect(within(panel).getByText("1 NPCs")).toBeVisible();
   });
+
+  it("switches tabs while preserving the selected world filter", async () => {
+    fetchMock.mockResolvedValueOnce(json(sampleData()));
+    render(<App />);
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+
+    fireEvent.change(screen.getByRole("combobox", { name: "World filter" }), {
+      target: { value: "faerun" },
+    });
+
+    for (const tab of ["Combat", "Scenario", "NPCs"]) {
+      fireEvent.click(screen.getByRole("tab", { name: tab }));
+      const panel = screen.getByRole("tabpanel", { name: tab });
+      expect(within(panel).getByRole("heading", { name: tab })).toBeVisible();
+      expect(within(panel).getByText("faerun")).toBeVisible();
+    }
+    expect(screen.getByRole("combobox", { name: "World filter" })).toHaveValue(
+      "faerun",
+    );
+  });
 });
