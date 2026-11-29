@@ -218,4 +218,32 @@ describe("scanDataDir", () => {
       },
     ]);
   });
+
+  it("picks up external edits, additions, and fixes on re-scan", async () => {
+    const root = await makeTempDir();
+    await writeNpcFile(root, "alpha", "guard.json", validNpc("Guard"));
+    await writeNpcFile(root, "alpha", "broken.json", "{");
+    const first = await scanDataDir(root);
+    expect(first.ok && first.data.npcs[0]?.woundThreshold).toBe(10);
+    expect(first.ok && first.data.warnings).toHaveLength(1);
+
+    await writeNpcFile(
+      root,
+      "alpha",
+      "guard.json",
+      validNpc("Guard", { woundThreshold: 14 }),
+    );
+    await writeNpcFile(root, "alpha", "broken.json", validNpc("Fixed"));
+    await writeNpcFile(root, "alpha", "scout.json", validNpc("Scout"));
+
+    const second = await scanDataDir(root);
+    expect(second.ok && second.data.warnings).toEqual([]);
+    expect(
+      second.ok && second.data.npcs.map((n) => [n.id, n.woundThreshold]),
+    ).toEqual([
+      ["alpha/broken", 10],
+      ["alpha/guard", 14],
+      ["alpha/scout", 10],
+    ]);
+  });
 });
