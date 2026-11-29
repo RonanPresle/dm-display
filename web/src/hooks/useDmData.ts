@@ -37,17 +37,21 @@ export function useDmData(): DmDataState {
 
   useEffect(() => {
     void (async () => {
-      const response = await fetch("/api/data", { cache: "no-store" });
-      if (!response.ok) {
-        setError(await readErrorMessage(response));
+      try {
+        const response = await fetch("/api/data", { cache: "no-store" });
+        if (!response.ok) {
+          setError(await readErrorMessage(response));
+          return;
+        }
+        const data = (await response.json()) as ApiDataResponse;
+        setWorlds(data.worlds);
+        setNpcs(data.npcs);
+        setWarnings(data.warnings);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load data");
+      } finally {
         setIsLoading(false);
-        return;
       }
-      const data = (await response.json()) as ApiDataResponse;
-      setWorlds(data.worlds);
-      setNpcs(data.npcs);
-      setWarnings(data.warnings);
-      setIsLoading(false);
     })();
   }, []);
 

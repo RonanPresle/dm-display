@@ -90,4 +90,13 @@ describe("useDmData", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.error).toBe("Failed to load data (HTTP 500)");
   });
+
+  it("surfaces network failure without crashing", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    const { result } = renderHook(() => useDmData());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBe("Failed to fetch");
+  });
 });
