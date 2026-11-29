@@ -179,41 +179,19 @@ describe("App", () => {
     expect(searchBox()).toHaveValue("b");
   });
 
-  const portraitSample = () =>
-    sample({
-      npcs: [
-        {
-          ...npc("spy", "faerun"),
-          name: "Secret Spy",
-          portrait: "spy.png",
-          notes: "DM secret",
-        },
-      ],
-    });
-
-  it("opens a player-safe image-only portrait modal when clicking an NPC portrait", async () => {
-    mountWith(json(portraitSample()));
+  it("opens a player-safe portrait modal on click and closes via Escape and backdrop", async () => {
+    const spy = { ...npc("Spy", "faerun"), portrait: "s.png", notes: "Secret" };
+    mountWith(json(sample({ npcs: [spy] })));
     const btn = await screen.findByRole("button", {
-      name: "Zoom portrait of Secret Spy",
-    });
-    fireEvent.click(btn);
-    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
-    expect(
-      within(dlg).getByRole("img", { name: "NPC portrait" }),
-    ).toHaveAttribute("src", "/api/worlds/faerun/assets/spy.png");
-    expect(dlg).toHaveTextContent("");
-    expect(
-      within(dlg).queryByText(/Secret Spy|DM secret|Soak/),
-    ).not.toBeInTheDocument();
-  });
-
-  it("closes the portrait modal via Escape and backdrop click and restores focus", async () => {
-    mountWith(json(portraitSample()));
-    const btn = await screen.findByRole("button", {
-      name: "Zoom portrait of Secret Spy",
+      name: "Zoom portrait of Spy",
     });
     btn.focus();
     fireEvent.click(btn);
+    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
+    const img = within(dlg).getByRole("img", { name: "NPC portrait" });
+    expect(img).toHaveAttribute("src", "/api/worlds/faerun/assets/s.png");
+    expect(dlg).toHaveTextContent("");
+    expect(within(dlg).queryByText(/Spy|Secret|Soak/)).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(btn).toHaveFocus();

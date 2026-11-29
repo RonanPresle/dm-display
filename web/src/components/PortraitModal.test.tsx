@@ -5,6 +5,7 @@ import { PortraitModal } from "./PortraitModal";
 const SRC = "/api/worlds/eldoria/assets/guard.png";
 const spy = () => vi.fn<() => void>();
 const dlg = () => screen.getByRole("dialog", { name: "Portrait preview" });
+const modalImg = () => within(dlg()).getByRole("img", { name: "NPC portrait" });
 
 describe("PortraitModal", () => {
   it("renders a full-screen blurred dialog containing only the portrait image", () => {
@@ -13,15 +14,14 @@ describe("PortraitModal", () => {
     expect(dlg()).toHaveClass("fixed", "inset-0", "backdrop-blur-xl");
     expect(dlg()).toHaveTextContent("");
     expect(dlg().children).toHaveLength(1);
-    const img = within(dlg()).getByRole("img", { name: "NPC portrait" });
-    expect(img).toHaveAttribute("src", SRC);
-    expect(img).not.toHaveAttribute("title");
+    expect(modalImg()).toHaveAttribute("src", SRC);
+    expect(modalImg()).not.toHaveAttribute("title");
   });
 
   it("closes on backdrop click but not when clicking the image", () => {
     const onClose = spy();
     render(<PortraitModal src={SRC} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("img", { name: "NPC portrait" }));
+    fireEvent.click(modalImg());
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(dlg());
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -37,18 +37,12 @@ describe("PortraitModal", () => {
   });
 
   it("focuses the dialog on mount and restores focus on unmount", () => {
-    const triggerEl = <button type="button">Trigger</button>;
-    const { rerender } = render(triggerEl);
+    render(<button type="button">Trigger</button>);
     const trigger = screen.getByRole("button", { name: "Trigger" });
     trigger.focus();
-    rerender(
-      <>
-        {triggerEl}
-        <PortraitModal src={SRC} onClose={spy()} />
-      </>,
-    );
+    const { unmount } = render(<PortraitModal src={SRC} onClose={spy()} />);
     expect(dlg()).toHaveFocus();
-    rerender(triggerEl);
+    unmount();
     expect(trigger).toHaveFocus();
   });
 });

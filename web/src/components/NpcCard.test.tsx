@@ -105,25 +105,25 @@ describe("NpcCard", () => {
     screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
 
   it("invokes onPortraitClick without expanding the card when portrait is clicked", () => {
-    const onClick = vi.fn<(s: string) => void>();
-    const npc = { ...BASE_NPC, portrait: "guard.png" };
-    render(<NpcCard npc={npc} onPortraitClick={onClick} />);
-    fireEvent.click(zoom()!);
-    expect(onClick).toHaveBeenCalledWith(
-      "/api/worlds/eldoria/assets/guard.png",
+    const fn = vi.fn<(s: string) => void>();
+    render(
+      <NpcCard npc={{ ...BASE_NPC, portrait: "g.png" }} onPortraitClick={fn} />,
     );
-    const expand = screen.getByRole("button", { name: "City Guard" });
-    expect(expand).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(zoom()!);
+    expect(fn).toHaveBeenCalledWith("/api/worlds/eldoria/assets/g.png");
+    const btn = screen.getByRole("button", { name: "City Guard" });
+    expect(btn).toHaveAttribute("aria-expanded", "false");
   });
 
   it("renders no zoom button when portrait is missing or fails to load", () => {
-    const onClick = vi.fn<(s: string) => void>();
+    const fn = vi.fn<(s: string) => void>();
     const { rerender } = render(
-      <NpcCard npc={BASE_NPC} onPortraitClick={onClick} />,
+      <NpcCard npc={BASE_NPC} onPortraitClick={fn} />,
     );
     expect(zoom()).not.toBeInTheDocument();
-    const bad = { ...BASE_NPC, portrait: "bad.png" };
-    rerender(<NpcCard npc={bad} onPortraitClick={onClick} />);
+    rerender(
+      <NpcCard npc={{ ...BASE_NPC, portrait: "b.png" }} onPortraitClick={fn} />,
+    );
     fireEvent.error(imgByName("City Guard portrait"));
     expect(zoom()).not.toBeInTheDocument();
   });
