@@ -57,4 +57,11 @@ describe("NpcCard", () => {
     });
     expect(new Set(classes).size).toBe(3);
   });
+
+  it("renders strain threshold only when defined", () => {
+    const { rerender } = renderCard({ strainThreshold: 12 });
+    expect(screen.getByText("Strain 12")).toBeVisible();
+    rerender(<NpcCard npc={BASE_NPC} />);
+    expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
+  });
 });
