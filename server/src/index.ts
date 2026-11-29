@@ -1,5 +1,5 @@
 import type { Server } from "node:http";
-import { resolve as resolvePath } from "node:path";
+import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAppServer } from "./app.ts";
 
@@ -41,6 +41,9 @@ if (
   process.argv[1] &&
   resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
+  loadEnvFileIfExists(
+    resolvePath(dirname(fileURLToPath(import.meta.url)), "../../.env"),
+  );
   void startServer({
     dataDir: process.env.DATA_DIR,
     port: parsePort(process.env.PORT),
