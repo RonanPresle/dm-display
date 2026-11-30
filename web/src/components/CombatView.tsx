@@ -9,35 +9,41 @@ export type CombatViewProps = {
   showWorld: boolean;
   combatants: Combatant[];
   onAdd: (npc: NpcRecord, count: number) => void;
-  onWoundsChange?: (id: string, wounds: number) => void;
-  onStrainChange?: (id: string, strain: number) => void;
-  onColorChange?: (id: string, color: CombatantColor | null) => void;
-  onRemove?: (id: string) => void;
-  onClear?: () => void;
+  onWoundsChange: (id: string, wounds: number) => void;
+  onStrainChange: (id: string, strain: number) => void;
+  onColorChange: (id: string, color: CombatantColor | null) => void;
+  onRemove: (id: string) => void;
+  onClear: () => void;
 };
 
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN_MUTED =
   "rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500 hover:text-slate-100";
+const BTN_CLEAR = `${BTN_MUTED} hover:border-rose-500 hover:text-rose-200`;
 const BTN_DANGER =
   "rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500";
+const Btn = (p: { label: string; onClick: () => void; cls: string }) => (
+  <button type="button" onClick={p.onClick} className={p.cls}>
+    {p.label}
+  </button>
+);
 
 export function CombatView({
   npcs,
   showWorld,
   combatants,
   onAdd,
-  onWoundsChange,
-  onStrainChange,
-  onColorChange,
-  onRemove,
-  onClear,
+  ...handlers
 }: CombatViewProps) {
-  const [confirmingClear, setConfirmingClear] = useState(false);
-  if (combatants.length === 0 && confirmingClear) {
-    setConfirmingClear(false);
-  }
+  const [confirming, setConfirming] = useState(false);
+  if (combatants.length === 0 && confirming) setConfirming(false);
+  const confirm = () => {
+    setConfirming(false);
+    handlers.onClear();
+  };
+  const ask = () => setConfirming(true);
+  const cancel = () => setConfirming(false);
 
   return (
     <div className="space-y-4">
@@ -52,34 +58,13 @@ export function CombatView({
             <p className="text-sm text-slate-300">
               {`${combatants.length} ${combatants.length === 1 ? "combatant" : "combatants"}`}
             </p>
-            {confirmingClear ? (
+            {confirming ? (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmingClear(false);
-                    onClear?.();
-                  }}
-                  className={BTN_DANGER}
-                >
-                  Confirm clear
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingClear(false)}
-                  className={BTN_MUTED}
-                >
-                  Cancel
-                </button>
+                <Btn label="Confirm clear" onClick={confirm} cls={BTN_DANGER} />
+                <Btn label="Cancel" onClick={cancel} cls={BTN_MUTED} />
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmingClear(true)}
-                className={`${BTN_MUTED} hover:border-rose-500 hover:text-rose-200`}
-              >
-                Clear fight
-              </button>
+              <Btn label="Clear fight" onClick={ask} cls={BTN_CLEAR} />
             )}
           </div>
           <ul
@@ -90,10 +75,10 @@ export function CombatView({
               <li key={c.id}>
                 <CombatantCard
                   combatant={c}
-                  onWoundsChange={(w) => onWoundsChange?.(c.id, w)}
-                  onStrainChange={(s) => onStrainChange?.(c.id, s)}
-                  onColorChange={(color) => onColorChange?.(c.id, color)}
-                  onRemove={() => onRemove?.(c.id)}
+                  onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
+                  onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
+                  onColorChange={(col) => handlers.onColorChange(c.id, col)}
+                  onRemove={() => handlers.onRemove(c.id)}
                 />
               </li>
             ))}

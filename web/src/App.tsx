@@ -79,6 +79,11 @@ export function App() {
                 showWorld={activeWorld === ALL_WORLDS}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
+                onWoundsChange={combat.setWounds}
+                onStrainChange={combat.setStrain}
+                onColorChange={combat.setColor}
+                onRemove={combat.removeCombatant}
+                onClear={combat.clearCombat}
               />
             )}
           </section>

@@ -1,12 +1,8 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  addCombatants,
-  type Combatant,
-  type CombatantColor,
-} from "../utils/combatState";
-import { CombatView } from "./CombatView";
+import { addCombatants, type Combatant } from "../utils/combatState";
+import { CombatView, type CombatViewProps } from "./CombatView";
 
 const guard: NpcRecord = {
   ...npcSchema.parse({
@@ -29,31 +25,23 @@ const guard: NpcRecord = {
   filename: "guard.json",
 };
 
-const makeHandlers = () => ({
-  onAdd: vi.fn<(npc: NpcRecord, count: number) => void>(),
-  onWoundsChange: vi.fn<(id: string, wounds: number) => void>(),
-  onStrainChange: vi.fn<(id: string, strain: number) => void>(),
-  onColorChange: vi.fn<(id: string, color: CombatantColor | null) => void>(),
-  onRemove: vi.fn<(id: string) => void>(),
-  onClear: vi.fn<() => void>(),
-});
+const btn = (name: string) => screen.getByRole("button", { name });
+const queryBtn = (name: string) => screen.queryByRole("button", { name });
 
 const mount = (combatants: Combatant[] = [], showWorld = false) => {
-  const handlers = makeHandlers();
-  const renderView = (list: Combatant[]) => (
-    <CombatView
-      npcs={[guard]}
-      showWorld={showWorld}
-      combatants={list}
-      {...handlers}
-    />
-  );
-  const view = render(renderView(combatants));
-  return {
-    ...view,
-    ...handlers,
-    update: (list: Combatant[]) => view.rerender(renderView(list)),
+  const spies = {
+    onAdd: vi.fn<CombatViewProps["onAdd"]>(),
+    onWoundsChange: vi.fn<CombatViewProps["onWoundsChange"]>(),
+    onStrainChange: vi.fn<CombatViewProps["onStrainChange"]>(),
+    onColorChange: vi.fn<CombatViewProps["onColorChange"]>(),
+    onRemove: vi.fn<CombatViewProps["onRemove"]>(),
+    onClear: vi.fn<CombatViewProps["onClear"]>(),
   };
+  const props = { npcs: [guard], showWorld, ...spies };
+  const ui = (c: Combatant[]) => <CombatView {...props} combatants={c} />;
+  const view = render(ui(combatants));
+  const update = (list: Combatant[]) => view.rerender(ui(list));
+  return { ...view, ...spies, update };
 };
 
 describe("CombatView", () => {
@@ -81,7 +69,7 @@ describe("CombatView", () => {
     expect(onAdd).toHaveBeenCalledWith(guard, 2);
   });
 
-  it("renders a CombatantCard for each active combatant and hides empty state", () => {
+  it("lists active combatants with count and hides empty state", () => {
     mount(addCombatants([], guard, 2));
     expect(screen.getByText("2 combatants")).toBeVisible();
     const list = screen.getByRole("list", { name: "Active combatants" });
@@ -104,76 +92,65 @@ describe("CombatView", () => {
   it("forwards wounds changes with combatant id", () => {
     const combatants = addCombatants([], guard, 2);
     const { onWoundsChange } = mount(combatants);
-    const secondCard = screen.getAllByRole("article")[1]!;
-    fireEvent.click(
-      within(secondCard).getByRole("button", { name: "Increase Wounds" }),
-    );
+    fireEvent.click(screen.getAllByLabelText("Increase Wounds")[1]!);
     expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
   });
 
   it("forwards strain changes with combatant id", () => {
     const nemesis = { ...addCombatants([], guard, 1)[0]!, strainThreshold: 10 };
     const { onStrainChange } = mount([nemesis]);
-    fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
+    fireEvent.click(btn("Increase Strain"));
     expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
   });
 
   it("forwards token color changes with combatant id", () => {
     const combatants = addCombatants([], guard, 1);
     const { onColorChange } = mount(combatants);
-    fireEvent.click(screen.getByRole("button", { name: "Sky" }));
+    fireEvent.click(btn("Sky"));
     expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "sky");
   });
 
   it("forwards individual combatant removal with id", () => {
     const combatants = addCombatants([], guard, 2);
     const { onRemove } = mount(combatants);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove City Guard #2" }),
-    );
+    fireEvent.click(btn("Remove City Guard #2"));
     expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
   });
 
   it("shows Clear fight when active and swaps to Confirm clear and Cancel", () => {
     const { unmount } = mount([]);
-    expect(
-      screen.queryByRole("button", { name: "Clear fight" }),
-    ).not.toBeInTheDocument();
+    expect(queryBtn("Clear fight")).not.toBeInTheDocument();
     unmount();
     mount(addCombatants([], guard, 1));
-    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
-    expect(
-      screen.queryByRole("button", { name: "Clear fight" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm clear" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    fireEvent.click(btn("Clear fight"));
+    expect(queryBtn("Clear fight")).not.toBeInTheDocument();
+    expect(btn("Confirm clear")).toBeVisible();
+    expect(btn("Cancel")).toBeVisible();
   });
 
   it("cancels clear confirmation without calling onClear", () => {
     const { onClear } = mount(addCombatants([], guard, 1));
-    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+    fireEvent.click(btn("Clear fight"));
+    fireEvent.click(btn("Cancel"));
+    expect(btn("Clear fight")).toBeVisible();
     expect(onClear).not.toHaveBeenCalled();
   });
 
   it("calls onClear and resets confirmation state on Confirm clear", () => {
     const { onClear } = mount(addCombatants([], guard, 1));
-    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm clear" }));
+    fireEvent.click(btn("Clear fight"));
+    fireEvent.click(btn("Confirm clear"));
     expect(onClear).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+    expect(btn("Clear fight")).toBeVisible();
   });
 
   it("resets clear confirmation after combatants empty out and are re-added", () => {
     const initial = addCombatants([], guard, 1);
     const { update } = mount(initial);
-    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
+    fireEvent.click(btn("Clear fight"));
     update([]);
     update(initial);
-    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Confirm clear" }),
-    ).not.toBeInTheDocument();
+    expect(btn("Clear fight")).toBeVisible();
+    expect(queryBtn("Confirm clear")).not.toBeInTheDocument();
   });
 });

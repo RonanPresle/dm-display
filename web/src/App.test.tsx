@@ -249,4 +249,26 @@ describe("App", () => {
     expect(opts()).toEqual(["c"]);
     expect(within(panel).getByText("a #1")).toBeVisible();
   });
+
+  it("updates wounds and color, removes a combatant, and clears the fight", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    const panel = screen.getByRole("tabpanel", { name: "Combat" });
+    const click = (el: HTMLElement, name: string) =>
+      fireEvent.click(within(el).getByRole("button", { name }));
+    const qty = within(panel).getByRole("spinbutton", { name: "Quantity" });
+    fireEvent.change(qty, { target: { value: "2" } });
+    click(panel, "Add");
+    const first = within(panel).getAllByRole("article")[0]!;
+    click(first, "Increase Wounds");
+    click(first, "Sky");
+    expect(within(first).getByLabelText("Wounds")).toHaveValue(1);
+    expect(first).toHaveAttribute("data-color", "sky");
+    click(panel, "Remove a #2");
+    expect(within(panel).getByText("1 combatant")).toBeVisible();
+    click(panel, "Clear fight");
+    click(panel, "Confirm clear");
+    expect(within(panel).getByText(/No combatants/)).toBeVisible();
+  });
 });
