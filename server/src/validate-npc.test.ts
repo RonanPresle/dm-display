@@ -1,0 +1,67 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { validateNpcFile } from "./validate-npc.ts";
+
+const tempDirs: string[] = [];
+
+async function makeTempDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "dm-display-validate-npc-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+
+const validNpc = (overrides: Record<string, unknown> = {}) => ({
+  name: "City Guard",
+  type: "rival",
+  characteristics: {
+    brawn: 3,
+    agility: 2,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 4,
+  woundThreshold: 12,
+  defense: { melee: 1, ranged: 0 },
+  ...overrides,
+});
+
+async function writeNpc(
+  root: string,
+  filename: string,
+  content: unknown,
+): Promise<string> {
+  const npcsDir = join(root, "eldoria", "npcs");
+  await mkdir(npcsDir, { recursive: true });
+  const filePath = join(npcsDir, filename);
+  await writeFile(
+    filePath,
+    typeof content === "string" ? content : JSON.stringify(content),
+  );
+  return filePath;
+}
+
+describe("validateNpcFile", () => {
+  it("succeeds for a valid NPC JSON file without a portrait", async () => {
+    const filePath = await writeNpc(
+      await makeTempDir(),
+      "guard.json",
+      validNpc(),
+    );
+    const res = await validateNpcFile(filePath);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.npc.name).toBe("City Guard");
+      expect(res.filePath).toBe(filePath);
+    }
+  });
+});
