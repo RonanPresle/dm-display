@@ -1,17 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  addCombatants as addCombatantsState,
-  loadCombatState,
-  removeCombatant as removeCombatantState,
-  resolveCombatant,
-  saveCombatState,
-  setCombatantColor,
-  updateCombatantStrain,
-  updateCombatantWounds,
-  type Combatant,
-  type CombatantColor,
-} from "../utils/combatState";
+import * as combat from "../utils/combatState";
+import type { Combatant, CombatantColor } from "../utils/combatState";
 
 export type CombatStore = {
   combatants: Combatant[];
@@ -26,42 +16,40 @@ export type CombatStore = {
 const EMPTY_NPCS: NpcRecord[] = [];
 
 export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
-  const [rawCombatants, setRawCombatants] = useState<Combatant[]>(() =>
-    loadCombatState(),
-  );
+  const [raw, setRaw] = useState<Combatant[]>(combat.loadCombatState);
 
-  useEffect(() => {
-    saveCombatState(rawCombatants);
-  }, [rawCombatants]);
+  useEffect(() => combat.saveCombatState(raw), [raw]);
 
   const combatants = useMemo(() => {
     const npcMap = new Map(npcs.map((npc) => [npc.id, npc]));
-    return rawCombatants.map((c) => resolveCombatant(c, npcMap.get(c.npcId)));
-  }, [rawCombatants, npcs]);
+    return raw.map((c) => combat.resolveCombatant(c, npcMap.get(c.npcId)));
+  }, [raw, npcs]);
 
-  const addCombatants = useCallback((npc: NpcRecord, count = 1) => {
-    setRawCombatants((prev) => addCombatantsState(prev, npc, count));
-  }, []);
-
-  const setWounds = useCallback((id: string, wounds: number) => {
-    setRawCombatants((prev) => updateCombatantWounds(prev, id, wounds));
-  }, []);
-
-  const setStrain = useCallback((id: string, strain: number) => {
-    setRawCombatants((prev) => updateCombatantStrain(prev, id, strain));
-  }, []);
-
-  const setColor = useCallback((id: string, color: CombatantColor | null) => {
-    setRawCombatants((prev) => setCombatantColor(prev, id, color));
-  }, []);
-
-  const removeCombatant = useCallback((id: string) => {
-    setRawCombatants((prev) => removeCombatantState(prev, id));
-  }, []);
-
-  const clearCombat = useCallback(() => {
-    setRawCombatants([]);
-  }, []);
+  const addCombatants = useCallback(
+    (npc: NpcRecord, count = 1) =>
+      setRaw((prev) => combat.addCombatants(prev, npc, count)),
+    [],
+  );
+  const setWounds = useCallback(
+    (id: string, wounds: number) =>
+      setRaw((prev) => combat.updateCombatantWounds(prev, id, wounds)),
+    [],
+  );
+  const setStrain = useCallback(
+    (id: string, strain: number) =>
+      setRaw((prev) => combat.updateCombatantStrain(prev, id, strain)),
+    [],
+  );
+  const setColor = useCallback(
+    (id: string, color: CombatantColor | null) =>
+      setRaw((prev) => combat.setCombatantColor(prev, id, color)),
+    [],
+  );
+  const removeCombatant = useCallback(
+    (id: string) => setRaw((prev) => combat.removeCombatant(prev, id)),
+    [],
+  );
+  const clearCombat = useCallback(() => setRaw([]), []);
 
   return {
     combatants,
