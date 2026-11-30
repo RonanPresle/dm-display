@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Combatant, CombatantColor } from "../utils/combatState";
 
 export type CombatantCardProps = {
@@ -21,11 +22,17 @@ type StatTrackerProps = {
 };
 
 function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
+  const [draft, setDraft] = useState<string | null>(null);
   const handleInput = (raw: string) => {
+    setDraft(raw);
     const trimmed = raw.trim();
     if (!/^\d+$/.test(trimmed)) return;
     const next = Number(trimmed);
     if (Number.isSafeInteger(next)) onChange(next);
+  };
+  const step = (next: number) => {
+    setDraft(null);
+    onChange(next);
   };
   return (
     <div className="flex items-center gap-2 text-xs text-slate-300">
@@ -34,7 +41,7 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
         type="button"
         aria-label={`Decrease ${label}`}
         disabled={value <= 0}
-        onClick={() => onChange(Math.max(0, value - 1))}
+        onClick={() => step(Math.max(0, value - 1))}
         className={STEP_BTN}
       >
         -
@@ -44,15 +51,16 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
         min={0}
         step={1}
         aria-label={label}
-        value={value}
+        value={draft ?? String(value)}
         onChange={(e) => handleInput(e.target.value)}
+        onBlur={() => setDraft(null)}
         className={NUM_INPUT}
       />
       <span className="text-slate-400">{`/ ${threshold}`}</span>
       <button
         type="button"
         aria-label={`Increase ${label}`}
-        onClick={() => onChange(value + 1)}
+        onClick={() => step(value + 1)}
         className={STEP_BTN}
       >
         +

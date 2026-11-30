@@ -50,13 +50,16 @@ describe("CombatantCard", () => {
     expect(props.onWoundsChange).toHaveBeenCalledWith(2);
   });
 
-  it("accepts direct non-negative integer input for wounds and ignores invalid values", () => {
+  it("accepts direct non-negative integer input and allows clearing before blur", () => {
     const { props } = renderCard({ wounds: 1 });
     const input = screen.getByRole("spinbutton", { name: "Wounds" });
     expect(input).toHaveValue(1);
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveValue(null);
+    fireEvent.blur(input);
+    expect(input).toHaveValue(1);
     fireEvent.change(input, { target: { value: "4" } });
     expect(props.onWoundsChange).toHaveBeenLastCalledWith(4);
-    fireEvent.change(input, { target: { value: "" } });
     fireEvent.change(input, { target: { value: "-2" } });
     fireEvent.change(input, { target: { value: "1.5" } });
     expect(props.onWoundsChange).toHaveBeenCalledTimes(1);
