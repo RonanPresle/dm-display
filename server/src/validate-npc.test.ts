@@ -76,4 +76,16 @@ describe("validateNpcFile", () => {
       errors: [expect.stringMatching(/not a file/i)],
     });
   });
+
+  it("returns an Invalid JSON error for malformed JSON", async () => {
+    const filePath = await writeNpc(
+      await makeTempDir(),
+      "broken.json",
+      "{ invalid json",
+    );
+    expect(await validateNpcFile(filePath)).toEqual({
+      ok: false,
+      errors: [expect.stringMatching(/^Invalid JSON: /)],
+    });
+  });
 });

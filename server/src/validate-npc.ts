@@ -26,7 +26,12 @@ export async function validateNpcFile(
         : `Cannot read file: ${errMsg(err)}`;
     return { ok: false, errors: [msg] };
   }
-  const raw: unknown = JSON.parse(text);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (err) {
+    return { ok: false, errors: [`Invalid JSON: ${errMsg(err)}`] };
+  }
   const parsed = npcSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, errors: ["Invalid NPC"] };
   return { ok: true, npc: parsed.data, filePath: resolved };
