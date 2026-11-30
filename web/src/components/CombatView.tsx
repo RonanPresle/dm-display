@@ -94,7 +94,7 @@ export function CombatView({
               <CombatStatsPanel
                 combatant={selected}
                 npc={npcs.find((n) => n.id === selected.npcId)}
-                onClose={() => {}}
+                onClose={() => setSelected(null)}
               />
             </div>
           ) : (

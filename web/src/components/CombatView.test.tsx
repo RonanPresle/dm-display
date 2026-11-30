@@ -183,4 +183,13 @@ describe("CombatView", () => {
     fireEvent.click(btn("City Guard #2"));
     expect(stats()).toBeNull();
   });
+
+  it("closes stats panel when clicking Close stats", () => {
+    mount(addCombatants([], guard, 1));
+    fireEvent.click(btn("City Guard #1"));
+    fireEvent.click(btn("Close stats"));
+    expect(
+      screen.queryByRole("complementary", { name: "Combatant stats" }),
+    ).toBeNull();
+  });
 });
