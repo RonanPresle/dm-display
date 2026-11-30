@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import {
   addCombatants as addCombatantsState,
   loadCombatState,
+  updateCombatantWounds,
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
@@ -28,10 +29,14 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
     setRawCombatants((prev) => addCombatantsState(prev, npc, count));
   }, []);
 
+  const setWounds = useCallback((id: string, wounds: number) => {
+    setRawCombatants((prev) => updateCombatantWounds(prev, id, wounds));
+  }, []);
+
   return {
     combatants: rawCombatants,
     addCombatants,
-    setWounds: noop,
+    setWounds,
     setStrain: noop,
     setColor: noop,
     removeCombatant: noop,

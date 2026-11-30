@@ -61,4 +61,12 @@ describe("useCombat", () => {
       "warlord#2",
     ]);
   });
+
+  it("updates wounds for a combatant via setWounds", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(warlord, 2));
+    const targetId = result.current.combatants[0]!.id;
+    act(() => result.current.setWounds(targetId, 4));
+    expect(result.current.combatants.map((c) => c.wounds)).toEqual([4, 0]);
+  });
 });
