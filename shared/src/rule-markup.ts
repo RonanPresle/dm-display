@@ -1,3 +1,5 @@
+import type { Npc } from "./npc-schema.ts";
+
 export type RuleReference = {
   type: string;
   id: string;
@@ -50,4 +52,15 @@ export function extractRuleRefs(input: string): RuleReference[] {
         ]
       : [],
   );
+}
+
+export function extractNpcRuleRefs(npc: Npc): RuleReference[] {
+  const texts = [
+    ...npc.talents.flatMap((t) => [t.name, t.description]),
+    ...npc.abilities.flatMap((a) => [a.name, a.description]),
+    ...npc.weapons.flatMap((w) => w.qualities),
+    ...npc.equipment,
+    ...(npc.notes !== undefined ? [npc.notes] : []),
+  ];
+  return texts.flatMap(extractRuleRefs);
 }

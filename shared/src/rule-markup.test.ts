@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractRuleRefs, parseRuleMarkup } from "./index.ts";
+import {
+  extractNpcRuleRefs,
+  extractRuleRefs,
+  parseRuleMarkup,
+  type Npc,
+} from "./index.ts";
 
 describe("rule markup parser", () => {
   it("returns a single text segment for plain text", () => {
@@ -90,5 +95,26 @@ describe("rule markup parser", () => {
         raw: "[[states:stun|Stun 2]]",
       },
     ]);
+  });
+
+  it("extracts rule refs only from clarified NPC markup fields", () => {
+    const npc: Npc = {
+      name: "[[ignore:name]]",
+      type: "rival",
+      characteristics: { brawn: 2, agility: 2, intellect: 2, cunning: 2, willpower: 2, presence: 2 },
+      soak: 3,
+      woundThreshold: 10,
+      defense: { melee: 0, ranged: 0 },
+      skills: [{ name: "[[ignore:skill]]" }],
+      talents: [{ name: "[[t:tn]]", description: "[[t:td]]" }],
+      abilities: [{ name: "[[a:an]]", description: "[[a:ad]]" }],
+      weapons: [{ name: "[[ignore:w]]", skill: "[[ignore:s]]", damage: 5, range: "[[ignore:r]]", qualities: ["[[q:p]]"] }],
+      equipment: ["[[e:eq]]"],
+      notes: "[[n:note]]",
+    };
+    expect(extractNpcRuleRefs(npc).map((r) => `${r.type}:${r.id}`)).toEqual([
+      "t:tn", "t:td", "a:an", "a:ad", "q:p", "e:eq", "n:note",
+    ]);
+    expect(extractNpcRuleRefs({ ...npc, notes: undefined }).map((r) => r.id)).not.toContain("note");
   });
 });
