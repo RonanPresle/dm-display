@@ -306,7 +306,11 @@ describe("scanDataDir", () => {
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(d.warnings).toEqual(
-      warn("alpha", "guard.json", 'Unknown rule type "states" in "states:staggered"'),
+      warn(
+        "alpha",
+        "guard.json",
+        'Unknown rule type "states" in "states:staggered"',
+      ),
     );
   });
 
@@ -317,8 +321,18 @@ describe("scanDataDir", () => {
     });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      talents: [{ name: "[[states:prone]]", description: "Inflicts [[STATES:STAGGERED]]" }],
-      abilities: [{ name: "[[qualities:accurate]]", description: "Uses [[states:prone|Prone]]" }],
+      talents: [
+        {
+          name: "[[states:prone]]",
+          description: "Inflicts [[STATES:STAGGERED]]",
+        },
+      ],
+      abilities: [
+        {
+          name: "[[qualities:accurate]]",
+          description: "Uses [[states:prone|Prone]]",
+        },
+      ],
       weapons: [
         {
           name: "Blade",
@@ -360,5 +374,38 @@ describe("scanDataDir", () => {
     expect(d.warnings).toEqual(
       warn("alpha", "guard.json", 'Unknown rule "states:missing"'),
     );
+  });
+
+  it("warns on broken refs across NPC fields and deduplicates repeats per NPC", async () => {
+    const root = await mkRules({ "states.json": rf("staggered") });
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      talents: [{ name: "[[states:bad1]]", description: "[[states:missing]]" }],
+      abilities: [{ name: "A", description: "[[bogus:x]]" }],
+      weapons: [
+        {
+          name: "Blade",
+          skill: "Melee",
+          damage: 4,
+          range: "Engaged",
+          qualities: ["[[qualities:pierce]]"],
+        },
+      ],
+      equipment: ["[[states:bad2]]"],
+      notes: "Repeats [[STATES:Missing|Missing]]",
+    });
+    const d = await scanOk(root);
+    expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(d.warnings).toEqual([
+      ...warn("alpha", "guard.json", 'Unknown rule "states:bad1"'),
+      ...warn("alpha", "guard.json", 'Unknown rule "states:missing"'),
+      ...warn("alpha", "guard.json", 'Unknown rule type "bogus" in "bogus:x"'),
+      ...warn(
+        "alpha",
+        "guard.json",
+        'Unknown rule type "qualities" in "qualities:pierce"',
+      ),
+      ...warn("alpha", "guard.json", 'Unknown rule "states:bad2"'),
+    ]);
   });
 });
