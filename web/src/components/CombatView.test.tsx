@@ -1,59 +1,35 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Combatant } from "../utils/combatState";
+import { addCombatants, type Combatant } from "../utils/combatState";
 import { CombatView } from "./CombatView";
 
-const BASE = npcSchema.parse({
-  name: "x",
-  type: "minion",
-  characteristics: {
-    brawn: 3,
-    agility: 2,
-    intellect: 2,
-    cunning: 2,
-    willpower: 2,
-    presence: 2,
-  },
-  soak: 4,
-  woundThreshold: 5,
-  defense: { melee: 0, ranged: 0 },
-});
+const guard: NpcRecord = {
+  ...npcSchema.parse({
+    name: "City Guard",
+    type: "minion",
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+  }),
+  id: "eldoria/guard",
+  world: "eldoria",
+  filename: "guard.json",
+};
 
-const makeNpc = (id: string, name: string, world: string): NpcRecord => ({
-  ...BASE,
-  id: `${world}/${id}`,
-  name,
-  world,
-  filename: `${id}.json`,
-});
-
-const guard = makeNpc("guard", "City Guard", "eldoria");
-const combatant = (
-  id: string,
-  name: string,
-  instanceNumber: number,
-): Combatant => ({
-  id,
-  npcId: `eldoria/${id}`,
-  name,
-  type: "minion",
-  woundThreshold: 5,
-  instanceNumber,
-  wounds: 0,
-  strain: 0,
-  color: null,
-});
-
-const mount = (
-  combatants: Combatant[] = [],
-  npcs: NpcRecord[] = [guard],
-  showWorld = false,
-) => {
+const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
   render(
     <CombatView
-      npcs={npcs}
+      npcs={[guard]}
       showWorld={showWorld}
       combatants={combatants}
       onAdd={onAdd}
@@ -76,7 +52,7 @@ describe("CombatView", () => {
   });
 
   it("renders CombatNpcPicker with world labels and forwards onAdd", () => {
-    const onAdd = mount([], [guard], true);
+    const onAdd = mount([], true);
     expect(screen.getByRole("option", { name: "City Guard (eldoria)" })).toBe(
       screen.getByRole("option"),
     );
@@ -88,7 +64,7 @@ describe("CombatView", () => {
   });
 
   it("lists active combatants with count and hides empty state", () => {
-    mount([combatant("1", "City Guard", 1), combatant("2", "City Guard", 2)]);
+    mount(addCombatants([], guard, 2));
     expect(screen.getByText("2 combatants")).toBeVisible();
     const list = screen.getByRole("list", { name: "Active combatants" });
     expect(
@@ -99,5 +75,10 @@ describe("CombatView", () => {
     expect(
       screen.queryByText(/No combatants in the fight yet/),
     ).not.toBeInTheDocument();
+  });
+
+  it("uses singular label when exactly one combatant is active", () => {
+    mount(addCombatants([], guard, 1));
+    expect(screen.getByText("1 combatant")).toBeVisible();
   });
 });

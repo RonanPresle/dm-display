@@ -28,7 +28,7 @@ export function CombatView({
       ) : (
         <>
           <p className="text-sm text-slate-300">
-            {combatants.length} combatants
+            {`${combatants.length} ${combatants.length === 1 ? "combatant" : "combatants"}`}
           </p>
           <ul aria-label="Active combatants" className="space-y-2">
             {combatants.map((c) => (
