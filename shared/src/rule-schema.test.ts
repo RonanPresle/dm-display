@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ruleEntrySchema, ruleIdSchema, ruleTypeSchema } from "./index.ts";
+import {
+  formatDefaultRuleLabel,
+  ruleEntrySchema,
+  ruleIdSchema,
+  ruleTypeSchema,
+} from "./index.ts";
 
 describe("rule schemas", () => {
   it("trims and normalizes valid rule ids and types to lowercase", () => {
@@ -46,5 +51,11 @@ describe("rule schemas", () => {
       ruleEntrySchema.safeParse({ ...base, description: "  " }).success,
     ).toBe(false);
     expect(ruleEntrySchema.safeParse({ id: "pierce" }).success).toBe(false);
+  });
+
+  it("formats default rule labels from rule type slugs", () => {
+    expect(formatDefaultRuleLabel("qualities")).toBe("Qualities");
+    expect(formatDefaultRuleLabel("combat-states")).toBe("Combat States");
+    expect(formatDefaultRuleLabel("combat_states")).toBe("Combat States");
   });
 });

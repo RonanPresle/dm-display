@@ -15,6 +15,15 @@ export const ruleEntrySchema = z.object({
   description: text,
 });
 
+export function formatDefaultRuleLabel(type: string): string {
+  return type
+    .trim()
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+
 export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
 export type RuleEntry = z.infer<typeof ruleEntrySchema>;
