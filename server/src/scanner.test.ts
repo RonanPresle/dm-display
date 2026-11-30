@@ -253,4 +253,15 @@ describe("scanDataDir", () => {
     expect((await scanOk(fileRoot)).warnings).toEqual(expected);
     expect((await scanOk(linkRoot)).warnings).toEqual(expected);
   });
+
+  it("warns on malformed rule JSON without dropping valid rules", async () => {
+    const root = await makeTempDir();
+    await writeRule(root, "broken.json", "{ bad");
+    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] });
+    const data = await scanOk(root);
+    expect(Object.keys(data.rules)).toEqual(["states"]);
+    expect(data.warnings).toEqual(
+      warn("rules", "broken.json", expect.stringMatching(/invalid json/i)),
+    );
+  });
 });

@@ -8,6 +8,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
@@ -28,9 +29,14 @@ export async function scanRulesDir(
 
   for (const filename of entries.filter(isRuleFile).map((e) => e.name)) {
     const type = filename.slice(0, -5).toLowerCase();
-    const rawJson: unknown = JSON.parse(
-      await readFile(join(rulesDir, filename), "utf8"),
-    );
+    let rawJson: unknown;
+    try {
+      rawJson = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
+    } catch (err) {
+      const prefix = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
+      warn(filename, `${prefix}: ${errMsg(err)}`);
+      continue;
+    }
     const parsed = ruleFileSchema.parse(rawJson);
     rules[type] = {
       type,
