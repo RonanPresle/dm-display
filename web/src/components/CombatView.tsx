@@ -45,8 +45,7 @@ export function CombatView({
   const [confirming, setConfirming] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   if (combatants.length === 0 && confirming) setConfirming(false);
-  const selectedCombatant =
-    combatants.find((c) => c.id === selectedId) ?? null;
+  const selectedCombatant = combatants.find((c) => c.id === selectedId) ?? null;
   const confirm = () => {
     setConfirming(false);
     handlers.onClear();

@@ -27,6 +27,8 @@ const guard: NpcRecord = {
 
 const btn = (name: string) => screen.getByRole("button", { name });
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
+const queryStats = () =>
+  screen.queryByRole("complementary", { name: "Combatant stats" });
 
 const mount = (
   combatants: Combatant[] = [],
@@ -160,9 +162,9 @@ describe("CombatView", () => {
 
   it("opens stats panel side-by-side when clicking a combatant", () => {
     mount(addCombatants([], guard, 1));
-    expect(screen.queryByRole("complementary", { name: "Combatant stats" })).toBeNull();
+    expect(queryStats()).toBeNull();
     fireEvent.click(btn("City Guard #1"));
-    const panel = screen.getByRole("complementary", { name: "Combatant stats" });
+    const panel = queryStats()!;
     expect(panel).toBeVisible();
     expect(within(panel).getByText("Soak 4")).toBeVisible();
     expect(btn("City Guard #1")).toHaveAttribute("aria-pressed", "true");
@@ -174,27 +176,23 @@ describe("CombatView", () => {
 
   it("switches stats panel between combatants and toggles off on re-click", () => {
     mount(addCombatants([], guard, 2));
-    const stats = () =>
-      screen.queryByRole("complementary", { name: "Combatant stats" });
     fireEvent.click(btn("City Guard #1"));
-    expect(within(stats()!).getByRole("heading")).toHaveTextContent(
+    expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
       "City Guard #1",
     );
     fireEvent.click(btn("City Guard #2"));
-    expect(within(stats()!).getByRole("heading")).toHaveTextContent(
+    expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
       "City Guard #2",
     );
     fireEvent.click(btn("City Guard #2"));
-    expect(stats()).toBeNull();
+    expect(queryStats()).toBeNull();
   });
 
   it("closes stats panel when clicking Close stats", () => {
     mount(addCombatants([], guard, 1));
     fireEvent.click(btn("City Guard #1"));
     fireEvent.click(btn("Close stats"));
-    expect(
-      screen.queryByRole("complementary", { name: "Combatant stats" }),
-    ).toBeNull();
+    expect(queryStats()).toBeNull();
   });
 
   it("hides stats panel when the selected combatant is removed", () => {
@@ -202,16 +200,13 @@ describe("CombatView", () => {
     const { update } = mount(combatants);
     fireEvent.click(btn("City Guard #1"));
     update([combatants[1]!]);
-    expect(
-      screen.queryByRole("complementary", { name: "Combatant stats" }),
-    ).toBeNull();
+    expect(queryStats()).toBeNull();
   });
 
   it("looks up stats from allNpcs when npcs is world-scoped", () => {
     mount(addCombatants([], guard, 1), false, { npcs: [], allNpcs: [guard] });
     fireEvent.click(btn("City Guard #1"));
-    const panel = screen.getByRole("complementary", { name: "Combatant stats" });
-    expect(within(panel).getByText("Soak 4")).toBeVisible();
+    expect(within(queryStats()!).getByText("Soak 4")).toBeVisible();
   });
 
   it("forwards onPortraitClick from the stats panel", () => {
