@@ -229,8 +229,8 @@ describe("App", () => {
     const list = within(panel).getByRole("list", { name: "Active combatants" });
     expect(
       within(list)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
     ).toEqual(["b #1", "b #2", "b #3"]);
   });
 

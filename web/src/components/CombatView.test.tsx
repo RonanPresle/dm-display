@@ -63,14 +63,15 @@ describe("CombatView", () => {
     expect(onAdd).toHaveBeenCalledWith(guard, 2);
   });
 
-  it("lists active combatants with count and hides empty state", () => {
+  it("renders a CombatantCard for each active combatant and hides empty state", () => {
     mount(addCombatants([], guard, 2));
     expect(screen.getByText("2 combatants")).toBeVisible();
     const list = screen.getByRole("list", { name: "Active combatants" });
+    expect(within(list).getAllByRole("article")).toHaveLength(2);
     expect(
       within(list)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
     ).toEqual(["City Guard #1", "City Guard #2"]);
     expect(
       screen.queryByText(/No combatants in the fight yet/),

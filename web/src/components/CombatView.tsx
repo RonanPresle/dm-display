@@ -1,6 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import type { Combatant } from "../utils/combatState";
 import { CombatNpcPicker } from "./CombatNpcPicker";
+import { CombatantCard } from "./CombatantCard";
 
 export type CombatViewProps = {
   npcs: NpcRecord[];
@@ -11,6 +12,7 @@ export type CombatViewProps = {
 
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+const noop = () => {};
 
 export function CombatView({
   npcs,
@@ -30,13 +32,19 @@ export function CombatView({
           <p className="text-sm text-slate-300">
             {`${combatants.length} ${combatants.length === 1 ? "combatant" : "combatants"}`}
           </p>
-          <ul aria-label="Active combatants" className="space-y-2">
+          <ul
+            aria-label="Active combatants"
+            className="grid gap-3 md:grid-cols-2"
+          >
             {combatants.map((c) => (
-              <li
-                key={c.id}
-                className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-100"
-              >
-                {`${c.name} #${c.instanceNumber}`}
+              <li key={c.id}>
+                <CombatantCard
+                  combatant={c}
+                  onWoundsChange={noop}
+                  onStrainChange={noop}
+                  onColorChange={noop}
+                  onRemove={noop}
+                />
               </li>
             ))}
           </ul>
