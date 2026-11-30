@@ -6,4 +6,24 @@ describe("rule schemas", () => {
     expect(ruleIdSchema.parse("  Pierce_1-A  ")).toBe("pierce_1-a");
     expect(ruleTypeSchema.parse("  Combat-States  ")).toBe("combat-states");
   });
+
+  it("rejects empty, spaced, punctuated, or unsafe slugs", () => {
+    const bad = [
+      "",
+      "   ",
+      "a b",
+      "a:b",
+      "a|b",
+      "a[b]",
+      "a/b",
+      "a\\b",
+      "..",
+      "-a",
+      "_a",
+    ];
+    for (const s of bad) {
+      expect(ruleIdSchema.safeParse(s).success).toBe(false);
+      expect(ruleTypeSchema.safeParse(s).success).toBe(false);
+    }
+  });
 });
