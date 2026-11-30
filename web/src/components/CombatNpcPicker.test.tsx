@@ -37,9 +37,11 @@ const archer = makeNpc("archer", "Town Archer", "frostholm", {
   skills: [{ name: "Ranged", rank: 2 }],
 });
 
+const spy = () => vi.fn<(npc: NpcRecord, count: number) => void>();
+
 describe("CombatNpcPicker", () => {
   it("lists NPC options and adds 1 copy of the first NPC by default", () => {
-    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    const onAdd = spy();
     render(<CombatNpcPicker npcs={[guard, archer]} onAdd={onAdd} />);
 
     const select = screen.getByRole("combobox", { name: "Select NPC" });
@@ -54,5 +56,14 @@ describe("CombatNpcPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd).toHaveBeenCalledWith(guard, 1);
+  });
+
+  it("appends world names to options when showWorld is true", () => {
+    render(<CombatNpcPicker npcs={[guard, archer]} showWorld onAdd={spy()} />);
+    expect(
+      screen
+        .getAllByRole<HTMLOptionElement>("option")
+        .map((o) => o.textContent),
+    ).toEqual(["City Guard (eldoria)", "Town Archer (frostholm)"]);
   });
 });

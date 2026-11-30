@@ -12,7 +12,11 @@ const CTRL_CLS =
 const ADD_CLS =
   "rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50";
 
-export function CombatNpcPicker({ npcs, onAdd }: CombatNpcPickerProps) {
+export function CombatNpcPicker({
+  npcs,
+  showWorld = false,
+  onAdd,
+}: CombatNpcPickerProps) {
   const selectedNpc = npcs[0];
 
   const handleSubmit = (e: FormEvent) => {
@@ -34,7 +38,7 @@ export function CombatNpcPicker({ npcs, onAdd }: CombatNpcPickerProps) {
       >
         {npcs.map((npc) => (
           <option key={npc.id} value={npc.id}>
-            {npc.name}
+            {showWorld ? `${npc.name} (${npc.world})` : npc.name}
           </option>
         ))}
       </select>
