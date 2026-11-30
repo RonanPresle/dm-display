@@ -95,7 +95,12 @@ export async function scanDataDir(
   }
 
   const worldNames = entries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith(".") &&
+        entry.name.toLowerCase() !== "rules",
+    )
     .map((entry) => entry.name)
     .sort(compareNames);
 

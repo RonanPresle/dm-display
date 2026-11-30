@@ -202,4 +202,13 @@ describe("scanDataDir", () => {
       ["alpha/scout", 10],
     ]);
   });
+
+  it("excludes rules directories from discovered worlds case-insensitively", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "alpha"));
+    await mkdir(join(root, "rules"));
+    await mkdir(join(root, "Rules"));
+    const data = await scanOk(root);
+    expect(data.worlds).toEqual([{ name: "alpha", hasScenario: false }]);
+  });
 });
