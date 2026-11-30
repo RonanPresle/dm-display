@@ -2,6 +2,7 @@ import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import type { Combatant, CombatantColor } from "../utils/combatState";
 import { CombatNpcPicker } from "./CombatNpcPicker";
+import { CombatStatsPanel } from "./CombatStatsPanel";
 import { CombatantCard } from "./CombatantCard";
 
 export type CombatViewProps = {
@@ -23,6 +24,8 @@ const BTN_MUTED =
 const BTN_CLEAR = `${BTN_MUTED} hover:border-rose-500 hover:text-rose-200`;
 const BTN_DANGER =
   "rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500";
+const SPLIT_CLS =
+  "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]";
 const Btn = (p: { label: string; onClick: () => void; cls: string }) => (
   <button type="button" onClick={p.onClick} className={p.cls}>
     {p.label}
@@ -37,6 +40,7 @@ export function CombatView({
   ...handlers
 }: CombatViewProps) {
   const [confirming, setConfirming] = useState(false);
+  const [selected, setSelected] = useState<Combatant | null>(null);
   if (combatants.length === 0 && confirming) setConfirming(false);
   const confirm = () => {
     setConfirming(false);
@@ -44,6 +48,23 @@ export function CombatView({
   };
   const ask = () => setConfirming(true);
   const cancel = () => setConfirming(false);
+  const list = (
+    <ul aria-label="Active combatants" className="grid gap-3 md:grid-cols-2">
+      {combatants.map((c) => (
+        <li key={c.id}>
+          <CombatantCard
+            combatant={c}
+            selected={selected?.id === c.id}
+            onSelect={() => setSelected(c)}
+            onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
+            onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
+            onColorChange={(col) => handlers.onColorChange(c.id, col)}
+            onRemove={() => handlers.onRemove(c.id)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="space-y-4">
@@ -67,22 +88,18 @@ export function CombatView({
               <Btn label="Clear fight" onClick={ask} cls={BTN_CLEAR} />
             )}
           </div>
-          <ul
-            aria-label="Active combatants"
-            className="grid gap-3 md:grid-cols-2"
-          >
-            {combatants.map((c) => (
-              <li key={c.id}>
-                <CombatantCard
-                  combatant={c}
-                  onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
-                  onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
-                  onColorChange={(col) => handlers.onColorChange(c.id, col)}
-                  onRemove={() => handlers.onRemove(c.id)}
-                />
-              </li>
-            ))}
-          </ul>
+          {selected ? (
+            <div className={SPLIT_CLS}>
+              {list}
+              <CombatStatsPanel
+                combatant={selected}
+                npc={npcs.find((n) => n.id === selected.npcId)}
+                onClose={() => {}}
+              />
+            </div>
+          ) : (
+            list
+          )}
         </>
       )}
     </div>

@@ -153,4 +153,18 @@ describe("CombatView", () => {
     expect(btn("Clear fight")).toBeVisible();
     expect(queryBtn("Confirm clear")).not.toBeInTheDocument();
   });
+
+  it("opens stats panel side-by-side when clicking a combatant", () => {
+    mount(addCombatants([], guard, 1));
+    expect(screen.queryByRole("complementary", { name: "Combatant stats" })).toBeNull();
+    fireEvent.click(btn("City Guard #1"));
+    const panel = screen.getByRole("complementary", { name: "Combatant stats" });
+    expect(panel).toBeVisible();
+    expect(within(panel).getByText("Soak 4")).toBeVisible();
+    expect(btn("City Guard #1")).toHaveAttribute("aria-pressed", "true");
+    expect(panel.parentElement).toHaveClass(
+      "grid",
+      "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]",
+    );
+  });
 });
