@@ -105,7 +105,10 @@ export async function scanDataDir(
     .map((entry) => entry.name)
     .sort(compareNames);
 
-  const hasRules = entries.some((e) => e.name === "rules");
+  const rulesEntry = entries
+    .filter((e) => e.name.toLowerCase() === "rules")
+    .map((e) => e.name)
+    .sort(compareNames)[0];
   const [scanned, rulesRes] = await Promise.all([
     Promise.all(
       worldNames.map(async (name) => {
@@ -117,7 +120,9 @@ export async function scanDataDir(
         return { name, hasScenario, ...res };
       }),
     ),
-    hasRules ? scanRulesDir(dir) : Promise.resolve({ rules: {}, warnings: [] }),
+    rulesEntry
+      ? scanRulesDir(dir, rulesEntry)
+      : Promise.resolve({ rules: {}, warnings: [] }),
   ]);
 
   return {

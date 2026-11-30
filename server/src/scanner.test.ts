@@ -301,4 +301,12 @@ describe("scanDataDir", () => {
       warn("rules", "states.json", expect.stringContaining("Duplicate rule type")),
     );
   });
+
+  it("scans rules from a case-insensitive Rules directory", async () => {
+    const root = await makeTempDir();
+    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] }, "Rules");
+    const data = await scanOk(root);
+    expect(Object.keys(data.rules)).toEqual(["states"]);
+    expect(data.worlds).toEqual([]);
+  });
 });
