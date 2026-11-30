@@ -1,0 +1,73 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Combatant } from "../utils/combatState";
+import {
+  CombatStatsPanel,
+  type CombatStatsPanelProps,
+} from "./CombatStatsPanel";
+
+const BASE_COMBATANT: Combatant = {
+  id: "c1",
+  npcId: "eldoria/city-guard",
+  name: "City Guard",
+  type: "minion",
+  woundThreshold: 5,
+  instanceNumber: 2,
+  wounds: 1,
+  strain: 0,
+  color: null,
+};
+
+const BASE_NPC: NpcRecord = {
+  ...npcSchema.parse({
+    name: "City Guard",
+    type: "minion",
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 5,
+    defense: { melee: 1, ranged: 2 },
+  }),
+  id: "eldoria/city-guard",
+  world: "eldoria",
+  filename: "city-guard.json",
+};
+
+function renderPanel(
+  overrides: Partial<CombatStatsPanelProps> = {},
+  combatant: Partial<Combatant> = {},
+) {
+  const props: CombatStatsPanelProps = {
+    combatant: { ...BASE_COMBATANT, ...combatant },
+    npc: BASE_NPC,
+    onClose: vi.fn<() => void>(),
+    ...overrides,
+  };
+  return { ...render(<CombatStatsPanel {...props} />), props };
+}
+
+describe("CombatStatsPanel", () => {
+  it("renders combatant landmark, heading with instance number, and adversary badges", () => {
+    const labels = { minion: "Minion", rival: "Rival", nemesis: "Nemesis" };
+    const classes = (["minion", "rival", "nemesis"] as const).map((type) => {
+      const { unmount } = renderPanel({}, { type });
+      const aside = screen.getByRole("complementary", {
+        name: "Combatant stats",
+      });
+      expect(
+        within(aside).getByRole("heading", { level: 3 }),
+      ).toHaveTextContent("City Guard #2");
+      const cls = within(aside).getByText(labels[type]).className;
+      unmount();
+      return cls;
+    });
+    expect(new Set(classes).size).toBe(3);
+  });
+});
