@@ -29,3 +29,5 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
     get: (type, id) => byType.get(normalize(type))?.get(normalize(id)),
   };
 }
+
+export const EMPTY_RULE_LOOKUP: RuleLookup = createRuleLookup({});

@@ -1,6 +1,6 @@
 import type { RuleEntry, SharedRules } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { createRuleLookup } from "./ruleLookup";
+import { createRuleLookup, EMPTY_RULE_LOOKUP } from "./ruleLookup";
 
 const pierce: RuleEntry = {
   id: "pierce",
@@ -38,5 +38,14 @@ describe("createRuleLookup", () => {
       typeLabel: "Weapon Qualities",
       entry: pierce,
     });
+  });
+
+  it("returns undefined for unknown types, unknown ids, and EMPTY_RULE_LOOKUP", () => {
+    const lookup = createRuleLookup(sampleRules);
+    expect(lookup.get("talents", "pierce")).toBeUndefined();
+    expect(lookup.get("qualities", "accurate")).toBeUndefined();
+    expect(createRuleLookup({}).get("qualities", "pierce")).toBeUndefined();
+    expect(EMPTY_RULE_LOOKUP).toBeDefined();
+    expect(EMPTY_RULE_LOOKUP.get("qualities", "pierce")).toBeUndefined();
   });
 });
