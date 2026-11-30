@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Combatant } from "../utils/combatState";
 import { CombatView } from "./CombatView";
@@ -58,5 +58,17 @@ describe("CombatView", () => {
     expect(
       screen.queryByRole("list", { name: "Active combatants" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders CombatNpcPicker with world labels and forwards onAdd", () => {
+    const onAdd = mount([], [guard], true);
+    expect(screen.getByRole("option", { name: "City Guard (eldoria)" })).toBe(
+      screen.getByRole("option"),
+    );
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Quantity" }), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(onAdd).toHaveBeenCalledWith(guard, 2);
   });
 });
