@@ -40,15 +40,20 @@ const makeHandlers = () => ({
 
 const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const handlers = makeHandlers();
-  const view = render(
+  const renderView = (list: Combatant[]) => (
     <CombatView
       npcs={[guard]}
       showWorld={showWorld}
-      combatants={combatants}
+      combatants={list}
       {...handlers}
-    />,
+    />
   );
-  return { ...view, ...handlers };
+  const view = render(renderView(combatants));
+  return {
+    ...view,
+    ...handlers,
+    update: (list: Combatant[]) => view.rerender(renderView(list)),
+  };
 };
 
 describe("CombatView", () => {
@@ -158,5 +163,17 @@ describe("CombatView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm clear" }));
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+  });
+
+  it("resets clear confirmation after combatants empty out and are re-added", () => {
+    const initial = addCombatants([], guard, 1);
+    const { update } = mount(initial);
+    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
+    update([]);
+    update(initial);
+    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Confirm clear" }),
+    ).not.toBeInTheDocument();
   });
 });

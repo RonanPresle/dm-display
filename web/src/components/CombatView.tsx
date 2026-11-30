@@ -35,6 +35,9 @@ export function CombatView({
   onClear,
 }: CombatViewProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
+  if (combatants.length === 0 && confirmingClear) {
+    setConfirmingClear(false);
+  }
 
   return (
     <div className="space-y-4">
