@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  formatDefaultRuleLabel,
   ruleFileSchema,
   type SharedRules,
   type ValidationWarning,
@@ -23,7 +24,7 @@ export async function scanRulesDir(
     const parsed = ruleFileSchema.parse(rawJson);
     rules[type] = {
       type,
-      label: parsed.label ?? "",
+      label: parsed.label ?? formatDefaultRuleLabel(type),
       entries: parsed.entries,
     };
   }

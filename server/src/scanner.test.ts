@@ -39,6 +39,12 @@ async function writeNpc(root: string, world: string, file: string, v: unknown) {
     typeof v === "string" ? v : JSON.stringify(v),
   );
 }
+const ruleEntry = (id: string, name = id) => ({ id, name, description: "D" });
+async function writeRule(root: string, file: string, v: unknown, dir = "rules") {
+  const full = join(root, dir);
+  await mkdir(full, { recursive: true });
+  await writeFile(join(full, file), typeof v === "string" ? v : JSON.stringify(v));
+}
 async function scanOk(root: string) {
   const res = await scanDataDir(root);
   expect(res.ok).toBe(true);
@@ -210,5 +216,16 @@ describe("scanDataDir", () => {
     await mkdir(join(root, "Rules"));
     const data = await scanOk(root);
     expect(data.worlds).toEqual([{ name: "alpha", hasScenario: false }]);
+  });
+
+  it("defaults rule category label from type when omitted", async () => {
+    const root = await makeTempDir();
+    const e = ruleEntry("accurate", "Précis");
+    await writeRule(root, "item-qualities.json", { entries: [e] });
+    const data = await scanOk(root);
+    expect(data.rules).toEqual({
+      "item-qualities": { type: "item-qualities", label: "Item Qualities", entries: [e] },
+    });
+    expect(data.warnings).toEqual([]);
   });
 });
