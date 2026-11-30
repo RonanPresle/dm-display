@@ -52,14 +52,21 @@ export function CombatNpcPicker({
       <select
         aria-label="Select NPC"
         value={activeId}
+        disabled={filtered.length === 0}
         onChange={(e) => setSelectedId(e.target.value)}
         className={`${CTRL_CLS} min-w-48 flex-1`}
       >
-        {filtered.map((npc) => (
-          <option key={npc.id} value={npc.id}>
-            {showWorld ? `${npc.name} (${npc.world})` : npc.name}
+        {filtered.length === 0 ? (
+          <option value="" disabled>
+            No NPCs available
           </option>
-        ))}
+        ) : (
+          filtered.map((npc) => (
+            <option key={npc.id} value={npc.id}>
+              {showWorld ? `${npc.name} (${npc.world})` : npc.name}
+            </option>
+          ))
+        )}
       </select>
       <input
         type="number"
@@ -70,7 +77,7 @@ export function CombatNpcPicker({
         onChange={(e) => setQty(e.target.value)}
         className={`${CTRL_CLS} w-20`}
       />
-      <button type="submit" className={ADD_CLS}>
+      <button type="submit" disabled={!selectedNpc} className={ADD_CLS}>
         Add
       </button>
     </form>
