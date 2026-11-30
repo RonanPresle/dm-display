@@ -142,3 +142,30 @@ test("views combatant stats panel and zooms portrait modal", async ({
   await stats.getByRole("button", { name: "Close stats" }).click();
   await expect(stats).toBeHidden();
 });
+
+test("persists combat state across browser reload", async ({ page }) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  await addViaPicker(page, "Frost Mage (frostholm)");
+
+  const guard = combatantCard(page, "City Guard #1");
+  const mage = combatantCard(page, "Frost Mage #1");
+  await guard.getByLabel("Wounds", { exact: true }).fill("13");
+  await guard.getByRole("button", { name: "Red", exact: true }).click();
+  await mage.getByLabel("Wounds", { exact: true }).fill("4");
+  await mage.getByLabel("Strain", { exact: true }).fill("7");
+  await mage.getByRole("button", { name: "Sky", exact: true }).click();
+
+  await page.reload();
+  await expect(combatTab(page)).toHaveText(/^Combat\s*2$/);
+  await combatTab(page).click();
+
+  await expect(guard.getByLabel("Wounds", { exact: true })).toHaveValue("13");
+  await expect(guard).toHaveAttribute("data-incapacitated", "true");
+  await expect(guard).toHaveAttribute("data-color", "red");
+  await expect(mage.getByLabel("Wounds", { exact: true })).toHaveValue("4");
+  await expect(mage.getByLabel("Strain", { exact: true })).toHaveValue("7");
+  await expect(mage).toHaveAttribute("data-incapacitated", "false");
+  await expect(mage).toHaveAttribute("data-color", "sky");
+});
