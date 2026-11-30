@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addCombatants,
   removeCombatant,
+  resolveCombatant,
   setCombatantColor,
   updateCombatantStrain,
   updateCombatantWounds,
@@ -123,5 +124,31 @@ describe("removeCombatant", () => {
     const list = [a!, b!];
     expect(removeCombatant(list, a!.id).map((c) => c.id)).toEqual([b!.id]);
     expect(removeCombatant(list, "missing")).toHaveLength(2);
+  });
+});
+
+describe("resolveCombatant", () => {
+  it("overrides snapshot fields from liveNpc while preserving instance state", () => {
+    const base = {
+      ...addCombatants([], goblin, 1)[0]!,
+      wounds: 3,
+      strain: 2,
+      color: "sky" as const,
+    };
+    const updated = makeNpc({
+      id: "goblin",
+      name: "Goblin Chief",
+      type: "rival",
+      woundThreshold: 10,
+      strainThreshold: 8,
+    });
+    expect(resolveCombatant(base, updated)).toEqual({
+      ...base,
+      name: "Goblin Chief",
+      type: "rival",
+      woundThreshold: 10,
+      strainThreshold: 8,
+    });
+    expect(resolveCombatant(base)).toBe(base);
   });
 });

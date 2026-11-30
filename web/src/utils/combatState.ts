@@ -100,3 +100,11 @@ export function removeCombatant(
 ): Combatant[] {
   return combatants.filter((c) => c.id !== id);
 }
+
+export function resolveCombatant(
+  combatant: Combatant,
+  liveNpc?: NpcRecord,
+): Combatant {
+  if (!liveNpc) return combatant;
+  return { ...combatant, ...npcSnapshot(liveNpc) };
+}
