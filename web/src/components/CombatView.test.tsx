@@ -167,4 +167,20 @@ describe("CombatView", () => {
       "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]",
     );
   });
+
+  it("switches stats panel between combatants and toggles off on re-click", () => {
+    mount(addCombatants([], guard, 2));
+    const stats = () =>
+      screen.queryByRole("complementary", { name: "Combatant stats" });
+    fireEvent.click(btn("City Guard #1"));
+    expect(within(stats()!).getByRole("heading")).toHaveTextContent(
+      "City Guard #1",
+    );
+    fireEvent.click(btn("City Guard #2"));
+    expect(within(stats()!).getByRole("heading")).toHaveTextContent(
+      "City Guard #2",
+    );
+    fireEvent.click(btn("City Guard #2"));
+    expect(stats()).toBeNull();
+  });
 });

@@ -55,7 +55,7 @@ export function CombatView({
           <CombatantCard
             combatant={c}
             selected={selected?.id === c.id}
-            onSelect={() => setSelected(c)}
+            onSelect={() => setSelected((prev) => (prev?.id === c.id ? null : c))}
             onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
             onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
             onColorChange={(col) => handlers.onColorChange(c.id, col)}
