@@ -89,4 +89,14 @@ describe("CombatStatsPanel", () => {
     rerender(<CombatStatsPanel {...props} npc={BASE_NPC} />);
     expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
   });
+
+  it("shows fallback message when npc is unavailable", () => {
+    renderPanel({ npc: undefined });
+    expect(
+      screen.getByText(
+        "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
+  });
 });

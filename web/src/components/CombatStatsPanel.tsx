@@ -49,7 +49,7 @@ export function CombatStatsPanel({
           Close
         </button>
       </div>
-      {npc && (
+      {npc ? (
         <>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
             <span>Soak {npc.soak}</span>
@@ -63,6 +63,11 @@ export function CombatStatsPanel({
             <NpcStatDetails npc={npc} />
           </div>
         </>
+      ) : (
+        <p className="text-sm text-slate-400">
+          Full NPC stats are unavailable because this NPC is no longer in the
+          loaded data.
+        </p>
       )}
     </aside>
   );
