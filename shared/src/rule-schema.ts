@@ -8,6 +8,12 @@ const ruleSlugSchema = z
 
 export const ruleIdSchema = ruleSlugSchema;
 export const ruleTypeSchema = ruleSlugSchema;
+export const ruleEntrySchema = z.object({
+  id: ruleIdSchema,
+  name: z.string().trim(),
+  description: z.string().trim(),
+});
 
 export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
+export type RuleEntry = z.infer<typeof ruleEntrySchema>;
