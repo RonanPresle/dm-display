@@ -110,3 +110,9 @@ export function resolveCombatant(
   if (liveNpc.strainThreshold === undefined) delete next.strainThreshold;
   return next;
 }
+
+export function isCombatantIncapacitated(
+  c: Pick<Combatant, "wounds" | "strain" | "woundThreshold" | "strainThreshold">,
+): boolean {
+  return c.wounds > c.woundThreshold;
+}

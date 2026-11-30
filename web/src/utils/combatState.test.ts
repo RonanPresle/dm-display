@@ -2,6 +2,7 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   addCombatants,
+  isCombatantIncapacitated,
   removeCombatant,
   resolveCombatant,
   setCombatantColor,
@@ -156,5 +157,12 @@ describe("resolveCombatant", () => {
     const base = addCombatants([], warlord, 1)[0]!;
     const resolved = resolveCombatant(base, goblin);
     expect(resolved).not.toHaveProperty("strainThreshold");
+  });
+});
+
+describe("isCombatantIncapacitated", () => {
+  it("returns true only when wounds exceed woundThreshold", () => {
+    expect(isCombatantIncapacitated({ wounds: 5, strain: 0, woundThreshold: 5 })).toBe(false);
+    expect(isCombatantIncapacitated({ wounds: 6, strain: 0, woundThreshold: 5 })).toBe(true);
   });
 });
