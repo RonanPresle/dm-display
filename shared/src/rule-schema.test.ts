@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDefaultRuleLabel,
   ruleEntrySchema,
+  ruleFileSchema,
   ruleIdSchema,
   ruleTypeSchema,
 } from "./index.ts";
@@ -57,5 +58,18 @@ describe("rule schemas", () => {
     expect(formatDefaultRuleLabel("qualities")).toBe("Qualities");
     expect(formatDefaultRuleLabel("combat-states")).toBe("Combat States");
     expect(formatDefaultRuleLabel("combat_states")).toBe("Combat States");
+  });
+
+  it("parses rule files with optional trimmed label and rejects blank label", () => {
+    const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
+    expect(ruleFileSchema.parse({ entries: [entry] })).toEqual({
+      entries: [entry],
+    });
+    expect(
+      ruleFileSchema.parse({ label: " Qualities ", entries: [entry] }),
+    ).toEqual({ label: "Qualities", entries: [entry] });
+    expect(ruleFileSchema.safeParse({ label: "  ", entries: [] }).success).toBe(
+      false,
+    );
   });
 });

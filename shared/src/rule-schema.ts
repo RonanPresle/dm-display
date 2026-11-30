@@ -14,6 +14,10 @@ export const ruleEntrySchema = z.object({
   name: text,
   description: text,
 });
+export const ruleFileSchema = z.object({
+  label: text.optional(),
+  entries: z.array(ruleEntrySchema),
+});
 
 export function formatDefaultRuleLabel(type: string): string {
   return type
@@ -27,3 +31,4 @@ export function formatDefaultRuleLabel(type: string): string {
 export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
 export type RuleEntry = z.infer<typeof ruleEntrySchema>;
+export type RuleFile = z.infer<typeof ruleFileSchema>;
