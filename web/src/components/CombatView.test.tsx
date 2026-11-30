@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Combatant } from "../utils/combatState";
 import { CombatView } from "./CombatView";
@@ -29,6 +29,21 @@ const makeNpc = (id: string, name: string, world: string): NpcRecord => ({
 });
 
 const guard = makeNpc("guard", "City Guard", "eldoria");
+const combatant = (
+  id: string,
+  name: string,
+  instanceNumber: number,
+): Combatant => ({
+  id,
+  npcId: `eldoria/${id}`,
+  name,
+  type: "minion",
+  woundThreshold: 5,
+  instanceNumber,
+  wounds: 0,
+  strain: 0,
+  color: null,
+});
 
 const mount = (
   combatants: Combatant[] = [],
@@ -70,5 +85,19 @@ describe("CombatView", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(onAdd).toHaveBeenCalledWith(guard, 2);
+  });
+
+  it("lists active combatants with count and hides empty state", () => {
+    mount([combatant("1", "City Guard", 1), combatant("2", "City Guard", 2)]);
+    expect(screen.getByText("2 combatants")).toBeVisible();
+    const list = screen.getByRole("list", { name: "Active combatants" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["City Guard #1", "City Guard #2"]);
+    expect(
+      screen.queryByText(/No combatants in the fight yet/),
+    ).not.toBeInTheDocument();
   });
 });

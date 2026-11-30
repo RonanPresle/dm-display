@@ -21,10 +21,26 @@ export function CombatView({
   return (
     <div className="space-y-4">
       <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
-      {combatants.length === 0 && (
+      {combatants.length === 0 ? (
         <p className={EMPTY_CLS}>
           No combatants in the fight yet. Choose an NPC above to start combat.
         </p>
+      ) : (
+        <>
+          <p className="text-sm text-slate-300">
+            {combatants.length} combatants
+          </p>
+          <ul aria-label="Active combatants" className="space-y-2">
+            {combatants.map((c) => (
+              <li
+                key={c.id}
+                className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-100"
+              >
+                {`${c.name} #${c.instanceNumber}`}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
