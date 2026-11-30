@@ -114,5 +114,8 @@ export function resolveCombatant(
 export function isCombatantIncapacitated(
   c: Pick<Combatant, "wounds" | "strain" | "woundThreshold" | "strainThreshold">,
 ): boolean {
-  return c.wounds > c.woundThreshold;
+  return (
+    c.wounds > c.woundThreshold ||
+    (c.strainThreshold !== undefined && c.strain > c.strainThreshold)
+  );
 }

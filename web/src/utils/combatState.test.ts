@@ -165,4 +165,10 @@ describe("isCombatantIncapacitated", () => {
     expect(isCombatantIncapacitated({ wounds: 5, strain: 0, woundThreshold: 5 })).toBe(false);
     expect(isCombatantIncapacitated({ wounds: 6, strain: 0, woundThreshold: 5 })).toBe(true);
   });
+
+  it("checks strainThreshold only when defined", () => {
+    expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5 })).toBe(false);
+    expect(isCombatantIncapacitated({ wounds: 0, strain: 4, woundThreshold: 5, strainThreshold: 4 })).toBe(false);
+    expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5, strainThreshold: 4 })).toBe(true);
+  });
 });
