@@ -2,6 +2,7 @@ import type {
   ApiDataResponse,
   ApiErrorResponse,
   NpcRecord,
+  SharedRules,
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
@@ -10,13 +11,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type DmDataState = {
   worlds: WorldSummary[];
   npcs: NpcRecord[];
+  rules: SharedRules;
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
 };
 
-const EMPTY: ApiDataResponse = { worlds: [], npcs: [], warnings: [] };
+const EMPTY: ApiDataResponse = {
+  worlds: [],
+  npcs: [],
+  rules: {},
+  warnings: [],
+};
 
 async function readError(res: Response): Promise<string> {
   const body = (await res

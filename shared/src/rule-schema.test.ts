@@ -10,76 +10,62 @@ import {
   sharedRulesSchema,
 } from "./index.ts";
 
+const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
+const cat = { type: "qualities", label: "Qualities", entries: [entry] };
+const emptyApi = { worlds: [], npcs: [], warnings: [] };
+const ok = (
+  s: { safeParse: (v: unknown) => { success: boolean } },
+  v: unknown,
+) => s.safeParse(v).success;
+
 describe("rule schemas", () => {
   it("trims and normalizes valid rule ids and types to lowercase", () => {
     expect(ruleIdSchema.parse("  Pierce_1-A  ")).toBe("pierce_1-a");
     expect(ruleTypeSchema.parse("  Combat-States  ")).toBe("combat-states");
   });
-
   it("rejects empty, spaced, punctuated, or unsafe slugs", () => {
     const bad = [
       "",
       "   ",
       "a b",
-      "a:b",
-      "a|b",
-      "a[b]",
-      "a/b",
-      "a\\b",
-      "..",
-      "-a",
-      "_a",
+      ..."a:b a|b a[b] a/b a\\b .. -a _a".split(" "),
     ];
     for (const s of bad) {
-      expect(ruleIdSchema.safeParse(s).success).toBe(false);
-      expect(ruleTypeSchema.safeParse(s).success).toBe(false);
+      expect(ok(ruleIdSchema, s)).toBe(false);
+      expect(ok(ruleTypeSchema, s)).toBe(false);
     }
   });
-
   it("parses a valid rule entry and trims fields", () => {
-    expect(
-      ruleEntrySchema.parse({
-        id: " Pierce ",
-        name: " Pierce ",
-        description: " Ignore soak. ",
-      }),
-    ).toEqual({ id: "pierce", name: "Pierce", description: "Ignore soak." });
+    const raw = {
+      id: " Pierce ",
+      name: " Pierce ",
+      description: " Ignore soak. ",
+    };
+    expect(ruleEntrySchema.parse(raw)).toEqual(entry);
   });
-
   it("rejects blank or missing rule entry fields", () => {
-    const base = { id: "pierce", name: "Pierce", description: "Ignore soak." };
-    expect(ruleEntrySchema.safeParse({ ...base, name: "   " }).success).toBe(
-      false,
-    );
-    expect(
-      ruleEntrySchema.safeParse({ ...base, description: "  " }).success,
-    ).toBe(false);
-    expect(ruleEntrySchema.safeParse({ id: "pierce" }).success).toBe(false);
+    expect(ok(ruleEntrySchema, { ...entry, name: "   " })).toBe(false);
+    expect(ok(ruleEntrySchema, { ...entry, description: "  " })).toBe(false);
+    expect(ok(ruleEntrySchema, { id: "pierce" })).toBe(false);
   });
-
   it("formats default rule labels from rule type slugs", () => {
     expect(formatDefaultRuleLabel("qualities")).toBe("Qualities");
     expect(formatDefaultRuleLabel("combat-states")).toBe("Combat States");
     expect(formatDefaultRuleLabel("combat_states")).toBe("Combat States");
   });
-
   it("parses rule files with optional trimmed label and rejects blank label", () => {
-    const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
-    expect(ruleFileSchema.parse({ entries: [entry] })).toEqual({
-      entries: [entry],
+    const entries = [entry];
+    expect(ruleFileSchema.parse({ entries })).toEqual({ entries });
+    expect(ruleFileSchema.parse({ label: " Qualities ", entries })).toEqual({
+      label: "Qualities",
+      entries,
     });
-    expect(
-      ruleFileSchema.parse({ label: " Qualities ", entries: [entry] }),
-    ).toEqual({ label: "Qualities", entries: [entry] });
-    expect(ruleFileSchema.safeParse({ label: "  ", entries: [] }).success).toBe(
-      false,
-    );
+    expect(ok(ruleFileSchema, { label: "  ", entries: [] })).toBe(false);
   });
-
   it("rejects duplicate rule ids case-insensitively with duplicate entry path", () => {
     const res = ruleFileSchema.safeParse({
       entries: [
-        { id: "Pierce", name: "Pierce", description: "Ignore soak." },
+        { ...entry, id: "Pierce" },
         { id: "pierce", name: "Pierce 2", description: "Dup." },
       ],
     });
@@ -87,32 +73,23 @@ describe("rule schemas", () => {
     expect(res.error?.issues[0]?.path).toEqual(["entries", 1, "id"]);
     expect(res.error?.issues[0]?.message).toMatch(/duplicate/i);
   });
-
   it("validates ruleCategorySchema and sharedRulesSchema records", () => {
-    const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
-    const cat = { type: "qualities", label: "Qualities", entries: [entry] };
     expect(ruleCategorySchema.parse(cat)).toEqual(cat);
-    expect(sharedRulesSchema.parse({ qualities: cat })).toEqual({
-      qualities: cat,
-    });
-    expect(sharedRulesSchema.safeParse({ "bad:type": cat }).success).toBe(
-      false,
-    );
+    const rules = { qualities: cat };
+    expect(sharedRulesSchema.parse(rules)).toEqual(rules);
+    expect(ok(sharedRulesSchema, { "bad:type": cat })).toBe(false);
   });
-
   it("validates a valid /api/data payload with rules", () => {
     const data = {
+      ...emptyApi,
       worlds: [{ name: "w", hasScenario: false }],
-      npcs: [],
-      rules: {
-        qualities: {
-          type: "qualities",
-          label: "Qualities",
-          entries: [{ id: "pierce", name: "Pierce", description: "Ignore." }],
-        },
-      },
-      warnings: [],
+      rules: { qualities: cat },
     };
     expect(apiDataResponseSchema.parse(data)).toEqual(data);
+  });
+  it("rejects /api/data payloads with missing or invalid rules", () => {
+    expect(ok(apiDataResponseSchema, emptyApi)).toBe(false);
+    const rules = { bad: { type: "bad", label: "", entries: [] } };
+    expect(ok(apiDataResponseSchema, { ...emptyApi, rules })).toBe(false);
   });
 });

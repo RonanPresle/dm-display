@@ -90,6 +90,7 @@ describe("scanDataDir", () => {
           { name: "zephyr", hasScenario: false },
         ],
         npcs: [],
+        rules: {},
         warnings: [],
       },
     });
@@ -116,6 +117,7 @@ describe("scanDataDir", () => {
           { name: "gamma", hasScenario: false },
         ],
         npcs: [],
+        rules: {},
         warnings: [],
       },
     });

@@ -115,6 +115,7 @@ export async function scanDataDir(
     data: {
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs: scanned.flatMap((w) => w.npcs),
+      rules: {},
       warnings: scanned.flatMap((w) => w.warnings),
     },
   };

@@ -8,6 +8,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const payload = (name: string, warn?: string): ApiDataResponse => ({
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
+  rules: {},
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 

@@ -33,6 +33,7 @@ const npc = (id: string, world: string): NpcRecord => ({
 const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
   npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
+  rules: {},
   warnings: [],
   ...overrides,
 });
@@ -137,7 +138,7 @@ describe("App", () => {
   });
 
   it("displays an empty prompt when zero worlds are returned", async () => {
-    mountWith(json({ worlds: [], npcs: [], warnings: [] }));
+    mountWith(json({ worlds: [], npcs: [], rules: {}, warnings: [] }));
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });

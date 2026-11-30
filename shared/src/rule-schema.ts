@@ -1,60 +1,55 @@
 import { z } from "zod";
 
 const text = z.string().trim().min(1);
-const ruleSlugSchema = z
+const slug = z
   .string()
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9_-]*$/, "Must be a lowercase slug");
 
-export const ruleIdSchema = ruleSlugSchema;
-export const ruleTypeSchema = ruleSlugSchema;
+export const ruleIdSchema = slug;
+export const ruleTypeSchema = slug;
 export const ruleEntrySchema = z.object({
   id: ruleIdSchema,
   name: text,
   description: text,
 });
-function rejectDuplicateIds(
+
+function uniqueIds(
   { entries }: { entries: RuleEntry[] },
   ctx: z.RefinementCtx,
 ) {
   const seen = new Set<string>();
-  entries.forEach((entry, i) => {
-    if (seen.has(entry.id)) {
+  entries.forEach(({ id }, i) => {
+    if (seen.has(id)) {
       ctx.addIssue({
         code: "custom",
         path: ["entries", i, "id"],
-        message: `Duplicate rule id "${entry.id}"`,
+        message: `Duplicate rule id "${id}"`,
       });
-    } else {
-      seen.add(entry.id);
-    }
+    } else seen.add(id);
   });
 }
 
 export const ruleFileSchema = z
-  .object({
-    label: text.optional(),
-    entries: z.array(ruleEntrySchema),
-  })
-  .superRefine(rejectDuplicateIds);
+  .object({ label: text.optional(), entries: z.array(ruleEntrySchema) })
+  .superRefine(uniqueIds);
 export const ruleCategorySchema = z
   .object({
     type: ruleTypeSchema,
     label: text,
     entries: z.array(ruleEntrySchema),
   })
-  .superRefine(rejectDuplicateIds);
+  .superRefine(uniqueIds);
 export const sharedRulesSchema = z.record(ruleTypeSchema, ruleCategorySchema);
 
-export function formatDefaultRuleLabel(type: string): string {
-  return type
+export const formatDefaultRuleLabel = (type: string): string =>
+  type
     .trim()
     .split(/[-_]+/)
     .filter(Boolean)
     .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
-}
 
 export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
