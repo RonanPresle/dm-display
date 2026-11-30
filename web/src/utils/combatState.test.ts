@@ -1,8 +1,10 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
+  COMBAT_STORAGE_KEY,
   addCombatants,
   isCombatantIncapacitated,
+  loadCombatState,
   removeCombatant,
   resolveCombatant,
   setCombatantColor,
@@ -170,5 +172,17 @@ describe("isCombatantIncapacitated", () => {
     expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5 })).toBe(false);
     expect(isCombatantIncapacitated({ wounds: 0, strain: 4, woundThreshold: 5, strainThreshold: 4 })).toBe(false);
     expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5, strainThreshold: 4 })).toBe(true);
+  });
+});
+
+describe("loadCombatState", () => {
+  it("loads valid combatants from storage and strips unknown fields", () => {
+    const valid = [
+      { ...addCombatants([], warlord, 1)[0]!, color: "amber" as const },
+      addCombatants([], goblin, 1)[0]!,
+    ];
+    const stored = JSON.stringify([{ ...valid[0], extra: 1 }, valid[1]]);
+    const getItem = (k: string) => (k === COMBAT_STORAGE_KEY ? stored : null);
+    expect(loadCombatState({ getItem })).toEqual(valid);
   });
 });

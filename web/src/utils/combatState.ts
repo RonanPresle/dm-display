@@ -119,3 +119,29 @@ export function isCombatantIncapacitated(
     (c.strainThreshold !== undefined && c.strain > c.strainThreshold)
   );
 }
+
+function parseCombatant(r: Record<string, unknown>): Combatant {
+  const c: Combatant = {
+    id: r.id as string,
+    npcId: r.npcId as string,
+    name: r.name as string,
+    type: r.type as AdversaryType,
+    woundThreshold: r.woundThreshold as number,
+    instanceNumber: r.instanceNumber as number,
+    wounds: r.wounds as number,
+    strain: r.strain as number,
+    color: r.color as CombatantColor | null,
+  };
+  if (r.strainThreshold !== undefined) {
+    c.strainThreshold = r.strainThreshold as number;
+  }
+  return c;
+}
+
+export function loadCombatState(
+  storage: Pick<Storage, "getItem"> = localStorage,
+): Combatant[] {
+  const raw = storage.getItem(COMBAT_STORAGE_KEY);
+  if (!raw) return [];
+  return (JSON.parse(raw) as Record<string, unknown>[]).map(parseCombatant);
+}
