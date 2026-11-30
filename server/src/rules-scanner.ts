@@ -8,9 +8,12 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 
+const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
+const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
+  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
 export async function scanRulesDir(
   dataDir: string,
@@ -27,7 +30,10 @@ export async function scanRulesDir(
   }
   const entries = await readdir(rulesDir, { withFileTypes: true });
 
-  for (const filename of entries.filter(isRuleFile).map((e) => e.name)) {
+  for (const filename of entries
+    .filter(isRuleFile)
+    .map((e) => e.name)
+    .sort(compareNames)) {
     const type = filename.slice(0, -5).toLowerCase();
     let rawJson: unknown;
     try {
@@ -37,11 +43,15 @@ export async function scanRulesDir(
       warn(filename, `${prefix}: ${errMsg(err)}`);
       continue;
     }
-    const parsed = ruleFileSchema.parse(rawJson);
+    const parsed = ruleFileSchema.safeParse(rawJson);
+    if (!parsed.success) {
+      warn(filename, parsed.error.issues.map(fmtIssue).join("; "));
+      continue;
+    }
     rules[type] = {
       type,
-      label: parsed.label ?? formatDefaultRuleLabel(type),
-      entries: parsed.entries,
+      label: parsed.data.label ?? formatDefaultRuleLabel(type),
+      entries: parsed.data.entries,
     };
   }
   return { rules, warnings };

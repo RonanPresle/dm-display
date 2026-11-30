@@ -264,4 +264,19 @@ describe("scanDataDir", () => {
       warn("rules", "broken.json", expect.stringMatching(/invalid json/i)),
     );
   });
+
+  it("warns on rule schema violations and duplicate entry IDs", async () => {
+    const root = await makeTempDir();
+    await writeRule(root, "bad.json", { entries: [{ id: "a", name: "" }] });
+    await writeRule(root, "dup.json", {
+      entries: [ruleEntry("stunned"), ruleEntry("stunned")],
+    });
+    await writeRule(root, "ok.json", { entries: [ruleEntry("ok")] });
+    const data = await scanOk(root);
+    expect(Object.keys(data.rules)).toEqual(["ok"]);
+    expect(data.warnings).toEqual([
+      { world: "rules", filename: "bad.json", message: expect.stringContaining("entries.0.") },
+      { world: "rules", filename: "dup.json", message: expect.stringContaining("Duplicate rule id") },
+    ]);
+  });
 });
