@@ -8,6 +8,7 @@ export type CombatViewProps = {
   showWorld: boolean;
   combatants: Combatant[];
   onAdd: (npc: NpcRecord, count: number) => void;
+  onWoundsChange?: (id: string, wounds: number) => void;
 };
 
 const EMPTY_CLS =
@@ -19,6 +20,7 @@ export function CombatView({
   showWorld,
   combatants,
   onAdd,
+  onWoundsChange,
 }: CombatViewProps) {
   return (
     <div className="space-y-4">
@@ -40,7 +42,7 @@ export function CombatView({
               <li key={c.id}>
                 <CombatantCard
                   combatant={c}
-                  onWoundsChange={noop}
+                  onWoundsChange={(w) => onWoundsChange?.(c.id, w)}
                   onStrainChange={noop}
                   onColorChange={noop}
                   onRemove={noop}

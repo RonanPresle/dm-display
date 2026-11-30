@@ -27,15 +27,16 @@ const guard: NpcRecord = {
 
 const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-  render(
-    <CombatView
-      npcs={[guard]}
-      showWorld={showWorld}
-      combatants={combatants}
-      onAdd={onAdd}
-    />,
-  );
-  return onAdd;
+  const onWoundsChange = vi.fn<(id: string, wounds: number) => void>();
+  const props = {
+    npcs: [guard],
+    showWorld,
+    combatants,
+    onAdd,
+    onWoundsChange,
+  };
+  const result = render(<CombatView {...props} />);
+  return { ...result, onAdd, onWoundsChange };
 };
 
 describe("CombatView", () => {
@@ -52,7 +53,7 @@ describe("CombatView", () => {
   });
 
   it("renders CombatNpcPicker with world labels and forwards onAdd", () => {
-    const onAdd = mount([], true);
+    const { onAdd } = mount([], true);
     expect(screen.getByRole("option", { name: "City Guard (eldoria)" })).toBe(
       screen.getByRole("option"),
     );
@@ -81,5 +82,15 @@ describe("CombatView", () => {
   it("uses singular label when exactly one combatant is active", () => {
     mount(addCombatants([], guard, 1));
     expect(screen.getByText("1 combatant")).toBeVisible();
+  });
+
+  it("forwards wounds changes with combatant id", () => {
+    const combatants = addCombatants([], guard, 2);
+    const { onWoundsChange } = mount(combatants);
+    const secondCard = screen.getAllByRole("article")[1]!;
+    fireEvent.click(
+      within(secondCard).getByRole("button", { name: "Increase Wounds" }),
+    );
+    expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
   });
 });
