@@ -57,7 +57,7 @@ export async function validateNpcFile(
 }
 
 export async function runCli(argv: string[]): Promise<number> {
-  const target = argv[0]?.trim();
+  const target = argv.length === 1 ? argv[0]?.trim() : undefined;
   if (!target) {
     console.error("Usage: pnpm validate:npc <path>");
     return 1;

@@ -98,7 +98,9 @@ describe("validateNpcFile", () => {
     const noArg = run([]);
     expect(noArg.status).toBe(1);
     expect(noArg.stderr).toMatch(/usage/i);
-    const ok = run([await put("npcs", "ok.json", npc())]);
+    const okPath = await put("npcs", "ok.json", npc());
+    expect(run([okPath, okPath]).status).toBe(1);
+    const ok = run([okPath]);
     expect(ok.status).toBe(0);
     expect(ok.stdout).toMatch(/City Guard/);
     const bad = run([await put("npcs", "bad.json", "{")]);
