@@ -66,4 +66,12 @@ describe("addCombatants", () => {
       "warlord#1",
     ]);
   });
+
+  it("floors fractional counts and ignores non-positive or non-finite counts", () => {
+    const base = addCombatants([], goblin, 1);
+    expect(addCombatants(base, goblin, 2.9)).toHaveLength(3);
+    for (const bad of [0, -2, 0.5, Number.NaN, Infinity, -Infinity]) {
+      expect(addCombatants(base, goblin, bad)).toBe(base);
+    }
+  });
 });

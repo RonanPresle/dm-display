@@ -42,11 +42,12 @@ export function addCombatants(
   npc: NpcRecord,
   count: number,
 ): Combatant[] {
+  if (!Number.isFinite(count) || count < 1) return combatants;
   const maxInstance = combatants.reduce(
     (max, c) => (c.npcId === npc.id ? Math.max(max, c.instanceNumber) : max),
     0,
   );
-  const added = Array.from({ length: count }, (_, i) => ({
+  const added = Array.from({ length: Math.floor(count) }, (_, i) => ({
     id: crypto.randomUUID(),
     npcId: npc.id,
     ...npcSnapshot(npc),
