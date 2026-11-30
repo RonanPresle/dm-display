@@ -54,4 +54,27 @@ describe("rule markup parser", () => {
       expect(parseRuleMarkup(input)).toEqual([{ kind: "text", text: input }]);
     }
   });
+
+  it("recovers valid refs after stray brackets and forbids [ in display", () => {
+    const ref = {
+      kind: "ref",
+      type: "qualities",
+      id: "pierce",
+      display: "Pierce 2",
+      raw: "[[qualities:pierce|Pierce 2]]",
+    };
+    expect(parseRuleMarkup("[[broken [[qualities:pierce|Pierce 2]]")).toEqual([
+      { kind: "text", text: "[[broken " },
+      ref,
+    ]);
+    expect(parseRuleMarkup("[[a:b|x [[qualities:pierce]]")).toEqual([
+      { kind: "text", text: "[[a:b|x " },
+      {
+        kind: "ref",
+        type: "qualities",
+        id: "pierce",
+        raw: "[[qualities:pierce]]",
+      },
+    ]);
+  });
 });
