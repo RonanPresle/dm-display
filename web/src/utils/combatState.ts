@@ -85,3 +85,11 @@ export function updateCombatantStrain(
 ): Combatant[] {
   return updateTracker(combatants, id, "strain", strain);
 }
+
+export function setCombatantColor(
+  combatants: Combatant[],
+  id: string,
+  color: CombatantColor | null,
+): Combatant[] {
+  return combatants.map((c) => (c.id === id ? { ...c, color } : c));
+}

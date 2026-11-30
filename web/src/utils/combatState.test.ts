@@ -2,6 +2,7 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   addCombatants,
+  setCombatantColor,
   updateCombatantStrain,
   updateCombatantWounds,
 } from "./combatState";
@@ -101,5 +102,16 @@ describe("updateCombatantStrain", () => {
     expect(updateCombatantStrain(hit, a!.id, -2)[0]?.strain).toBe(0);
     expect(updateCombatantStrain(hit, a!.id, Number.NaN)).toBe(hit);
     expect(updateCombatantStrain(hit, a!.id, -Infinity)).toBe(hit);
+  });
+});
+
+describe("setCombatantColor", () => {
+  it("sets a color or clears it to null on the matching combatant only", () => {
+    const [a, b] = addCombatants([], goblin, 2);
+    const list = [a!, b!];
+    const colored = setCombatantColor(list, a!.id, "red");
+    expect(colored.map((c) => c.color)).toEqual(["red", null]);
+    const cleared = setCombatantColor(colored, a!.id, null);
+    expect(cleared.map((c) => c.color)).toEqual([null, null]);
   });
 });
