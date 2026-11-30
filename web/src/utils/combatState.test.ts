@@ -1,6 +1,6 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { addCombatants } from "./combatState";
+import { addCombatants, updateCombatantWounds } from "./combatState";
 
 function makeNpc(
   overrides: Partial<NpcRecord> & { id: string; name: string },
@@ -73,5 +73,17 @@ describe("addCombatants", () => {
     for (const bad of [0, -2, 0.5, Number.NaN, Infinity, -Infinity]) {
       expect(addCombatants(base, goblin, bad)).toBe(base);
     }
+  });
+});
+
+describe("updateCombatantWounds", () => {
+  it("updates target wounds, clamps to non-negative int, and ignores non-finite", () => {
+    const [a, b] = addCombatants([], goblin, 2);
+    const list = [a!, b!];
+    const hit = updateCombatantWounds(list, a!.id, 4.8);
+    expect(hit.map((c) => c.wounds)).toEqual([4, 0]);
+    expect(updateCombatantWounds(hit, a!.id, -3)[0]?.wounds).toBe(0);
+    expect(updateCombatantWounds(hit, a!.id, Number.NaN)).toBe(hit);
+    expect(updateCombatantWounds(hit, a!.id, Infinity)).toBe(hit);
   });
 });

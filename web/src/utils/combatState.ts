@@ -58,3 +58,22 @@ export function addCombatants(
   }));
   return [...combatants, ...added];
 }
+
+function updateTracker(
+  combatants: Combatant[],
+  id: string,
+  field: "wounds" | "strain",
+  value: number,
+): Combatant[] {
+  if (!Number.isFinite(value)) return combatants;
+  const next = Math.max(0, Math.trunc(value));
+  return combatants.map((c) => (c.id === id ? { ...c, [field]: next } : c));
+}
+
+export function updateCombatantWounds(
+  combatants: Combatant[],
+  id: string,
+  wounds: number,
+): Combatant[] {
+  return updateTracker(combatants, id, "wounds", wounds);
+}
