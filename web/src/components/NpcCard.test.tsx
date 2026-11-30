@@ -154,4 +154,19 @@ describe("NpcCard", () => {
     expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 4);
     expect(qty).toHaveValue(1);
   });
+
+  it("disables Add to combat for invalid quantities", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    const btn = screen.getByRole("button", { name: "Add to combat" });
+    for (const bad of ["0", "", "-2", "1.5"]) {
+      fireEvent.change(qty, { target: { value: bad } });
+      expect(btn).toBeDisabled();
+      fireEvent.submit(btn.closest("form")!);
+    }
+    expect(onAdd).not.toHaveBeenCalled();
+  });
 });

@@ -51,9 +51,12 @@ export function NpcCard({
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
     : null;
   const { melee, ranged } = npc.defense;
+  const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
+  const validQty = Number.isSafeInteger(parsedQty) && parsedQty >= 1;
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
-    onAddToCombat?.(npc, Number(qty));
+    if (!validQty || !onAddToCombat) return;
+    onAddToCombat(npc, parsedQty);
     setQty("1");
   };
   const img = src && (
@@ -137,7 +140,7 @@ export function NpcCard({
             onChange={(e) => setQty(e.target.value)}
             className={QTY_CLS}
           />
-          <button type="submit" className={ADD_BTN}>
+          <button type="submit" disabled={!validQty} className={ADD_BTN}>
             Add to combat
           </button>
         </form>
