@@ -120,21 +120,45 @@ export function isCombatantIncapacitated(
   );
 }
 
-function parseCombatant(r: Record<string, unknown>): Combatant {
-  const c: Combatant = {
-    id: r.id as string,
-    npcId: r.npcId as string,
-    name: r.name as string,
-    type: r.type as AdversaryType,
-    woundThreshold: r.woundThreshold as number,
-    instanceNumber: r.instanceNumber as number,
-    wounds: r.wounds as number,
-    strain: r.strain as number,
-    color: r.color as CombatantColor | null,
-  };
-  if (r.strainThreshold !== undefined) {
-    c.strainThreshold = r.strainThreshold as number;
+const TYPES = new Set<string>(["minion", "rival", "nemesis"]);
+const COLORS = new Set<string>(COMBATANT_COLORS);
+const isText = (v: unknown): v is string =>
+  typeof v === "string" && v.trim().length > 0;
+const isIntMin = (v: unknown, min: number): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= min;
+
+function parseCombatant(raw: unknown): Combatant | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const { id, npcId, name, type, woundThreshold, strainThreshold } = r;
+  const { instanceNumber, wounds, strain, color } = r;
+  if (
+    !isText(id) ||
+    !isText(npcId) ||
+    !isText(name) ||
+    typeof type !== "string" ||
+    !TYPES.has(type) ||
+    !isIntMin(woundThreshold, 1) ||
+    !isIntMin(instanceNumber, 1) ||
+    !isIntMin(wounds, 0) ||
+    !isIntMin(strain, 0) ||
+    (strainThreshold !== undefined && !isIntMin(strainThreshold, 1)) ||
+    (color !== null && (typeof color !== "string" || !COLORS.has(color)))
+  ) {
+    return null;
   }
+  const c: Combatant = {
+    id,
+    npcId,
+    name,
+    type: type as AdversaryType,
+    woundThreshold,
+    instanceNumber,
+    wounds,
+    strain,
+    color: color as CombatantColor | null,
+  };
+  if (strainThreshold !== undefined) c.strainThreshold = strainThreshold;
   return c;
 }
 
@@ -146,7 +170,8 @@ export function loadCombatState(
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return (parsed as Record<string, unknown>[]).map(parseCombatant);
+    const items = parsed.map(parseCombatant);
+    return items.every((c): c is Combatant => c !== null) ? items : [];
   } catch {
     return [];
   }

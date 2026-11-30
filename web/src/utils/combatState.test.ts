@@ -197,4 +197,25 @@ describe("loadCombatState", () => {
     };
     expect(loadCombatState(failing)).toEqual([]);
   });
+
+  it("returns [] when any stored item fails validation", () => {
+    const ok = addCombatants([], warlord, 1)[0]!;
+    const badItems: unknown[] = [
+      null,
+      { ...ok, id: " " },
+      { ...ok, npcId: "" },
+      { ...ok, name: "" },
+      { ...ok, type: "boss" },
+      { ...ok, woundThreshold: 0 },
+      { ...ok, strainThreshold: 1.5 },
+      { ...ok, instanceNumber: 0 },
+      { ...ok, wounds: -1 },
+      { ...ok, strain: 0.5 },
+      { ...ok, color: "chartreuse" },
+    ];
+    for (const bad of badItems) {
+      const stored = JSON.stringify([ok, bad]);
+      expect(loadCombatState({ getItem: () => stored })).toEqual([]);
+    }
+  });
 });
