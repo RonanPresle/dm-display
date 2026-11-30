@@ -213,4 +213,18 @@ describe("CombatView", () => {
     const panel = screen.getByRole("complementary", { name: "Combatant stats" });
     expect(within(panel).getByText("Soak 4")).toBeVisible();
   });
+
+  it("forwards onPortraitClick from the stats panel", () => {
+    const onPortraitClick = vi.fn<(src: string) => void>();
+    const withArt = { ...guard, portrait: "guard.png" };
+    mount(addCombatants([], withArt, 1), false, {
+      npcs: [withArt],
+      onPortraitClick,
+    });
+    fireEvent.click(btn("City Guard #1"));
+    fireEvent.click(btn("Zoom portrait of City Guard"));
+    expect(onPortraitClick).toHaveBeenCalledWith(
+      "/api/worlds/eldoria/assets/guard.png",
+    );
+  });
 });

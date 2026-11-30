@@ -16,6 +16,7 @@ export type CombatViewProps = {
   onColorChange: (id: string, color: CombatantColor | null) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
+  onPortraitClick?: (src: string) => void;
 };
 
 const EMPTY_CLS =
@@ -103,6 +104,7 @@ export function CombatView({
                   (n) => n.id === selectedCombatant.npcId,
                 )}
                 onClose={() => setSelectedId(null)}
+                onPortraitClick={handlers.onPortraitClick}
               />
             )}
           </div>
