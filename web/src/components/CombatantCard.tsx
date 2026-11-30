@@ -1,5 +1,9 @@
 import { useState } from "react";
-import type { Combatant, CombatantColor } from "../utils/combatState";
+import {
+  COMBATANT_COLORS,
+  type Combatant,
+  type CombatantColor,
+} from "../utils/combatState";
 
 export type CombatantCardProps = {
   combatant: Combatant;
@@ -9,10 +13,22 @@ export type CombatantCardProps = {
   onRemove: () => void;
 };
 
+const COLOR_SWATCHES: Record<CombatantColor, string> = {
+  red: "bg-red-500",
+  orange: "bg-orange-500",
+  amber: "bg-amber-400",
+  emerald: "bg-emerald-500",
+  sky: "bg-sky-500",
+  indigo: "bg-indigo-500",
+  purple: "bg-purple-500",
+  pink: "bg-pink-500",
+};
+
 const STEP_BTN =
   "h-7 w-7 rounded border border-slate-700 bg-slate-950 text-sm font-medium text-slate-100 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40";
 const NUM_INPUT =
   "h-7 w-14 rounded border border-slate-700 bg-slate-950 px-1.5 text-center text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
+const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
 
 type StatTrackerProps = {
   label: string;
@@ -73,6 +89,7 @@ export function CombatantCard({
   combatant,
   onWoundsChange,
   onStrainChange,
+  onColorChange,
 }: CombatantCardProps) {
   const title = `${combatant.name} #${combatant.instanceNumber}`;
   return (
@@ -92,6 +109,30 @@ export function CombatantCard({
           onChange={onStrainChange}
         />
       )}
+      <fieldset
+        aria-label="Token color"
+        className="flex items-center gap-1.5 border-0 p-0 pt-1"
+      >
+        <button
+          type="button"
+          aria-label="No color"
+          aria-pressed={combatant.color === null}
+          onClick={() => onColorChange(null)}
+          className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
+        >
+          ×
+        </button>
+        {COMBATANT_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={color.charAt(0).toUpperCase() + color.slice(1)}
+            aria-pressed={combatant.color === color}
+            onClick={() => onColorChange(color)}
+            className={`h-5 w-5 rounded-full ${COLOR_SWATCHES[color]} ${combatant.color === color ? ACTIVE_RING : ""}`}
+          />
+        ))}
+      </fieldset>
     </article>
   );
 }

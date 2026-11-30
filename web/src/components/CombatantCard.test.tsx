@@ -1,6 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Combatant, CombatantColor } from "../utils/combatState";
+import {
+  COMBATANT_COLORS,
+  type Combatant,
+  type CombatantColor,
+} from "../utils/combatState";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 
 const BASE: Combatant = {
@@ -77,5 +81,29 @@ describe("CombatantCard", () => {
     expect(screen.getByText("/ 10")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
     expect(props.onStrainChange).toHaveBeenCalledWith(3);
+  });
+
+  it("renders token color swatches and notifies onColorChange", () => {
+    const { props, rerender } = renderCard({ color: null });
+    const group = screen.getByRole("group", { name: "Token color" });
+    expect(within(group).getAllByRole("button")).toHaveLength(
+      COMBATANT_COLORS.length + 1,
+    );
+    const noColor = within(group).getByRole("button", { name: "No color" });
+    const sky = within(group).getByRole("button", { name: "Sky" });
+    expect(noColor).toHaveAttribute("aria-pressed", "true");
+    expect(sky).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(sky);
+    expect(props.onColorChange).toHaveBeenCalledWith("sky");
+
+    rerender(
+      <CombatantCard {...props} combatant={{ ...BASE, color: "sky" }} />,
+    );
+    expect(within(group).getByRole("button", { name: "Sky" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(noColor);
+    expect(props.onColorChange).toHaveBeenCalledWith(null);
   });
 });
