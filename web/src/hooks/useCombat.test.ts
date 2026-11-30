@@ -87,4 +87,12 @@ describe("useCombat", () => {
     act(() => result.current.setColor(id, null));
     expect(result.current.combatants[0]?.color).toBeNull();
   });
+
+  it("removes a single combatant via removeCombatant", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(goblin, 2));
+    const [first, second] = result.current.combatants;
+    act(() => result.current.removeCombatant(first!.id));
+    expect(result.current.combatants).toEqual([second]);
+  });
 });
