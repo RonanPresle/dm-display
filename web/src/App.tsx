@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { CombatView } from "./components/CombatView";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { WarningBanner } from "./components/WarningBanner";
+import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
@@ -13,6 +15,7 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 
 export function App() {
   const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
+  const combat = useCombat(npcs);
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -38,6 +41,7 @@ export function App() {
         onWorldChange={setSelectedWorld}
         onRefresh={() => void refresh()}
         isLoading={isLoading}
+        combatCount={combat.combatants.length}
       />
       <WarningBanner warnings={warnings} />
       <main className="mx-auto max-w-6xl p-6">
@@ -67,6 +71,22 @@ export function App() {
                 showWorld={activeWorld === ALL_WORLDS}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
+                onPortraitClick={setZoomedPortrait}
+                onAddToCombat={combat.addCombatants}
+              />
+            )}
+            {activeTab === "combat" && (
+              <CombatView
+                npcs={scopedNpcs}
+                allNpcs={npcs}
+                showWorld={activeWorld === ALL_WORLDS}
+                combatants={combat.combatants}
+                onAdd={combat.addCombatants}
+                onWoundsChange={combat.setWounds}
+                onStrainChange={combat.setStrain}
+                onColorChange={combat.setColor}
+                onRemove={combat.removeCombatant}
+                onClear={combat.clearCombat}
                 onPortraitClick={setZoomedPortrait}
               />
             )}

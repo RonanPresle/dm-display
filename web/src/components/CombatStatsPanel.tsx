@@ -1,0 +1,96 @@
+import type { AdversaryType, NpcRecord } from "@dm-display/shared";
+import { useState } from "react";
+import type { Combatant } from "../utils/combatState";
+import { NpcStatDetails } from "./NpcStatDetails";
+
+export type CombatStatsPanelProps = {
+  combatant: Combatant;
+  npc?: NpcRecord;
+  onClose: () => void;
+  onPortraitClick?: (src: string) => void;
+};
+
+const PANEL =
+  "space-y-3 rounded-lg border border-slate-800 bg-slate-900/80 p-4 text-slate-100";
+const BADGE = "rounded border px-1.5 py-0.5 text-xs font-medium";
+const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
+  minion: ["Minion", "border-slate-700 bg-slate-800 text-slate-200"],
+  rival: ["Rival", "border-sky-800/70 bg-sky-950/80 text-sky-300"],
+  nemesis: ["Nemesis", "border-rose-800/70 bg-rose-950/80 text-rose-300"],
+};
+const CLOSE =
+  "shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-200";
+const PORTRAIT =
+  "h-12 w-12 shrink-0 rounded-md border border-slate-700 object-cover";
+const ZOOM =
+  "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+const MISSING =
+  "Full NPC stats are unavailable because this NPC is no longer in the loaded data.";
+const enc = encodeURIComponent;
+
+export function CombatStatsPanel(props: CombatStatsPanelProps) {
+  const { combatant, npc, onClose, onPortraitClick } = props;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [label, cls] = TYPE_BADGE[combatant.type];
+  const src = npc?.portrait
+    ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
+    : null;
+  const img = npc && src && failedSrc !== src && (
+    <img
+      src={src}
+      alt={`${npc.name} portrait`}
+      onError={() => setFailedSrc(src)}
+      className={PORTRAIT}
+    />
+  );
+  const st = npc?.strainThreshold;
+  return (
+    <aside aria-label="Combatant stats" className={PANEL}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {img && onPortraitClick && npc && src ? (
+            <button
+              type="button"
+              aria-label={`Zoom portrait of ${npc.name}`}
+              onClick={() => onPortraitClick(src)}
+              className={ZOOM}
+            >
+              {img}
+            </button>
+          ) : (
+            img
+          )}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="truncate text-base font-semibold">
+              {`${combatant.name} #${combatant.instanceNumber}`}
+            </h3>
+            <span className={`${BADGE} ${cls}`}>{label}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Close stats"
+          onClick={onClose}
+          className={CLOSE}
+        >
+          Close
+        </button>
+      </div>
+      {npc ? (
+        <>
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
+            <span>Soak {npc.soak}</span>
+            <span>Wounds {npc.woundThreshold}</span>
+            {st !== undefined && <span>Strain {st}</span>}
+            <span>{`Defense ${npc.defense.melee}/${npc.defense.ranged}`}</span>
+          </div>
+          <div className="border-t border-slate-800 pt-3">
+            <NpcStatDetails npc={npc} />
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-slate-400">{MISSING}</p>
+      )}
+    </aside>
+  );
+}

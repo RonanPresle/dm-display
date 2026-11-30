@@ -1,0 +1,191 @@
+import { useState } from "react";
+import {
+  COMBATANT_COLORS,
+  isCombatantIncapacitated,
+  type Combatant,
+  type CombatantColor,
+} from "../utils/combatState";
+
+export type CombatantCardProps = {
+  combatant: Combatant;
+  selected?: boolean;
+  onSelect?: () => void;
+  onWoundsChange: (wounds: number) => void;
+  onStrainChange: (strain: number) => void;
+  onColorChange: (color: CombatantColor | null) => void;
+  onRemove: () => void;
+};
+
+const COLOR_SWATCHES: Record<CombatantColor, string> = {
+  red: "bg-red-500",
+  orange: "bg-orange-500",
+  amber: "bg-amber-400",
+  emerald: "bg-emerald-500",
+  sky: "bg-sky-500",
+  indigo: "bg-indigo-500",
+  purple: "bg-purple-500",
+  pink: "bg-pink-500",
+};
+
+const STEP_BTN =
+  "h-7 w-7 rounded border border-slate-700 bg-slate-950 text-sm font-medium text-slate-100 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40";
+const NUM_INPUT =
+  "h-7 w-14 rounded border border-slate-700 bg-slate-950 px-1.5 text-center text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
+const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
+
+type StatTrackerProps = {
+  label: string;
+  value: number;
+  threshold: number;
+  onChange: (value: number) => void;
+};
+
+function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const handleInput = (raw: string) => {
+    setDraft(raw);
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) return;
+    const next = Number(trimmed);
+    if (Number.isSafeInteger(next)) onChange(next);
+  };
+  const step = (next: number) => {
+    setDraft(null);
+    onChange(next);
+  };
+  return (
+    <div className="flex items-center gap-2 text-xs text-slate-300">
+      <span className="w-14 font-medium">{label}</span>
+      <button
+        type="button"
+        aria-label={`Decrease ${label}`}
+        disabled={value <= 0}
+        onClick={() => step(Math.max(0, value - 1))}
+        className={STEP_BTN}
+      >
+        -
+      </button>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        aria-label={label}
+        value={draft ?? String(value)}
+        onChange={(e) => handleInput(e.target.value)}
+        onBlur={() => setDraft(null)}
+        className={NUM_INPUT}
+      />
+      <span className="text-slate-400">{`/ ${threshold}`}</span>
+      <button
+        type="button"
+        aria-label={`Increase ${label}`}
+        onClick={() => step(value + 1)}
+        className={STEP_BTN}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+export function CombatantCard({
+  combatant,
+  selected = false,
+  onSelect,
+  onWoundsChange,
+  onStrainChange,
+  onColorChange,
+  onRemove,
+}: CombatantCardProps) {
+  const title = `${combatant.name} #${combatant.instanceNumber}`;
+  const incapacitated = isCombatantIncapacitated(combatant);
+  const cardTone = incapacitated
+    ? "border-rose-700/70 bg-rose-950/20 opacity-80"
+    : "border-slate-800 bg-slate-900/80";
+  const ring = selected ? " ring-2 ring-amber-400/70" : "";
+  return (
+    <article
+      data-color={combatant.color ?? undefined}
+      data-incapacitated={incapacitated ? "true" : "false"}
+      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}${ring}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {combatant.color && (
+            <span
+              aria-hidden="true"
+              className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
+            />
+          )}
+          <h3
+            className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
+          >
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={onSelect}
+                className="max-w-full truncate text-left hover:text-amber-300 focus:outline-none focus-visible:underline"
+              >
+                {title}
+              </button>
+            ) : (
+              title
+            )}
+          </h3>
+          {incapacitated && (
+            <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
+              Incapacitated
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label={`Remove ${title}`}
+          onClick={onRemove}
+          className="shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
+        >
+          Remove
+        </button>
+      </div>
+      <StatTracker
+        label="Wounds"
+        value={combatant.wounds}
+        threshold={combatant.woundThreshold}
+        onChange={onWoundsChange}
+      />
+      {combatant.strainThreshold !== undefined && (
+        <StatTracker
+          label="Strain"
+          value={combatant.strain}
+          threshold={combatant.strainThreshold}
+          onChange={onStrainChange}
+        />
+      )}
+      <fieldset
+        aria-label="Token color"
+        className="flex items-center gap-1.5 border-0 p-0 pt-1"
+      >
+        <button
+          type="button"
+          aria-label="No color"
+          aria-pressed={combatant.color === null}
+          onClick={() => onColorChange(null)}
+          className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
+        >
+          ×
+        </button>
+        {COMBATANT_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={color.charAt(0).toUpperCase() + color.slice(1)}
+            aria-pressed={combatant.color === color}
+            onClick={() => onColorChange(color)}
+            className={`h-5 w-5 rounded-full ${COLOR_SWATCHES[color]} ${combatant.color === color ? ACTIVE_RING : ""}`}
+          />
+        ))}
+      </fieldset>
+    </article>
+  );
+}

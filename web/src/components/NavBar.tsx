@@ -11,6 +11,7 @@ export type NavBarProps = {
   onWorldChange: (world: string) => void;
   onRefresh: () => void;
   isLoading: boolean;
+  combatCount?: number;
 };
 
 const TABS: readonly [ScreenTab, string][] = [
@@ -21,8 +22,11 @@ const TABS: readonly [ScreenTab, string][] = [
 
 const TAB_CLS = "rounded-md px-3 py-1.5 text-sm font-medium";
 const CTRL_CLS = "rounded-md border border-slate-700 px-3 py-1.5 text-sm";
+const BADGE_CLS =
+  "ml-1.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-300";
 
 export function NavBar(p: NavBarProps) {
+  const combatCount = p.combatCount ?? 0;
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/90 px-6 py-3 text-slate-100 backdrop-blur">
       <div className="flex items-center gap-6">
@@ -42,6 +46,9 @@ export function NavBar(p: NavBarProps) {
               className={`${TAB_CLS} ${p.activeTab === id ? "bg-slate-800 text-amber-300" : "text-slate-400 hover:text-slate-100"}`}
             >
               {label}
+              {id === "combat" && combatCount > 0 && (
+                <span className={BADGE_CLS}>{combatCount}</span>
+              )}
             </button>
           ))}
         </div>

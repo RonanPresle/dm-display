@@ -8,6 +8,7 @@ export type NpcCardsViewProps = {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   onPortraitClick?: (src: string) => void;
+  onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
 
 const INPUT_CLS =
@@ -23,6 +24,7 @@ export function NpcCardsView({
   searchQuery = "",
   onSearchChange,
   onPortraitClick,
+  onAddToCombat,
 }: NpcCardsViewProps) {
   const trimmed = searchQuery.trim();
   const filtered = npcs.filter((npc) => matchesNpcQuery(npc, searchQuery));
@@ -66,6 +68,7 @@ export function NpcCardsView({
               npc={npc}
               showWorld={showWorld}
               onPortraitClick={onPortraitClick}
+              onAddToCombat={onAddToCombat}
             />
           ))}
         </div>

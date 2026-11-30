@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { NpcCard } from "./NpcCard";
 
@@ -126,5 +126,78 @@ describe("NpcCard", () => {
     );
     fireEvent.error(imgByName("City Guard portrait"));
     expect(zoom()).not.toBeInTheDocument();
+  });
+
+  it("submits default quantity 1 to onAddToCombat without expanding the card", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    expect(qty).toHaveValue(1);
+    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 1);
+    expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("submits custom quantity N and resets quantity input to 1", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    fireEvent.change(qty, { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 4);
+    expect(qty).toHaveValue(1);
+  });
+
+  it("disables Add to combat for invalid quantities", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    const btn = screen.getByRole("button", { name: "Add to combat" });
+    for (const bad of ["0", "", "-2", "1.5"]) {
+      fireEvent.change(qty, { target: { value: bad } });
+      expect(btn).toBeDisabled();
+      fireEvent.submit(btn.closest("form")!);
+    }
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("shows brief Added N status feedback for 1500ms and resets timer on re-add", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(
+        <NpcCard
+          npc={BASE_NPC}
+          onAddToCombat={vi.fn<(npc: NpcRecord, count: number) => void>()}
+        />,
+      );
+      const qty = screen.getByRole("spinbutton", {
+        name: "Quantity for City Guard",
+      });
+      const btn = screen.getByRole("button", { name: "Add to combat" });
+      fireEvent.change(qty, { target: { value: "2" } });
+      fireEvent.click(btn);
+      expect(screen.getByRole("status")).toHaveTextContent("Added 2");
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(btn);
+      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      fireEvent.click(btn);
+      unmount();
+      act(() => vi.advanceTimersByTime(1500));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

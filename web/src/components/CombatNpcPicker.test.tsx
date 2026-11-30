@@ -1,0 +1,107 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CombatNpcPicker } from "./CombatNpcPicker";
+
+const BASE = npcSchema.parse({
+  name: "x",
+  type: "minion",
+  characteristics: {
+    brawn: 3,
+    agility: 2,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 4,
+  woundThreshold: 5,
+  defense: { melee: 0, ranged: 0 },
+});
+
+const makeNpc = (id: string, name: string, world: string, skill: string) => ({
+  ...BASE,
+  id: `${world}/${id}`,
+  name,
+  world,
+  filename: `${id}.json`,
+  skills: [{ name: skill, rank: 2 }],
+});
+
+const guard = makeNpc("guard", "City Guard", "eldoria", "Melee");
+const archer = makeNpc("archer", "Town Archer", "frostholm", "Ranged");
+const role = (r: string, name: string) => screen.getByRole(r, { name });
+const setVal = (r: string, name: string, value: string) =>
+  fireEvent.change(role(r, name), { target: { value } });
+const optionLabels = () =>
+  screen.getAllByRole<HTMLOptionElement>("option").map((o) => o.textContent);
+const mount = (npcs: NpcRecord[] = [guard, archer], showWorld = false) => {
+  const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+  render(<CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />);
+  return onAdd;
+};
+
+describe("CombatNpcPicker", () => {
+  it("lists NPC options and adds 1 copy of the first NPC by default", () => {
+    const onAdd = mount();
+    expect(role("combobox", "Select NPC")).toHaveValue(guard.id);
+    expect(optionLabels()).toEqual(["City Guard", "Town Archer"]);
+    expect(role("spinbutton", "Quantity")).toHaveValue(1);
+    fireEvent.click(role("button", "Add"));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledWith(guard, 1);
+  });
+
+  it("appends world names to options when showWorld is true", () => {
+    mount([guard, archer], true);
+    expect(optionLabels()).toEqual([
+      "City Guard (eldoria)",
+      "Town Archer (frostholm)",
+    ]);
+  });
+
+  it("adds N copies of the chosen NPC and resets quantity to 1", () => {
+    const onAdd = mount();
+    setVal("combobox", "Select NPC", archer.id);
+    setVal("spinbutton", "Quantity", "3");
+    fireEvent.click(role("button", "Add"));
+    expect(onAdd).toHaveBeenCalledWith(archer, 3);
+    expect(role("combobox", "Select NPC")).toHaveValue(archer.id);
+    expect(role("spinbutton", "Quantity")).toHaveValue(1);
+  });
+
+  it("filters NPC options via matchesNpcQuery and falls back to first match", () => {
+    const onAdd = mount();
+    setVal("searchbox", "Filter combat NPCs", "ranged");
+    expect(role("combobox", "Select NPC")).toHaveValue(archer.id);
+    expect(optionLabels()).toEqual(["Town Archer"]);
+    fireEvent.click(role("button", "Add"));
+    expect(onAdd).toHaveBeenCalledWith(archer, 1);
+  });
+
+  it("disables controls with placeholder when npcs is empty", () => {
+    mount([]);
+    expect(role("combobox", "Select NPC")).toBeDisabled();
+    expect(role("option", "No NPCs available")).toBeDisabled();
+    expect(role("button", "Add")).toBeDisabled();
+  });
+
+  it("shows No matching NPCs and disables controls when filter matches none", () => {
+    mount([guard]);
+    setVal("searchbox", "Filter combat NPCs", "dragon");
+    expect(role("combobox", "Select NPC")).toBeDisabled();
+    expect(role("option", "No matching NPCs")).toBeDisabled();
+    expect(role("button", "Add")).toBeDisabled();
+  });
+
+  it.each(["0", "-2", "1.5", ""])(
+    "rejects invalid quantity %j and blocks submission",
+    (badQty) => {
+      const onAdd = mount([guard]);
+      setVal("spinbutton", "Quantity", badQty);
+      expect(role("button", "Add")).toBeDisabled();
+      fireEvent.submit(role("form", "Add combatants"));
+      expect(onAdd).not.toHaveBeenCalled();
+    },
+  );
+});

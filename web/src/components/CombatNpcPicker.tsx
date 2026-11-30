@@ -1,0 +1,86 @@
+import type { NpcRecord } from "@dm-display/shared";
+import { useState, type FormEvent } from "react";
+import { matchesNpcQuery } from "../utils/npcSearch";
+
+export type CombatNpcPickerProps = {
+  npcs: NpcRecord[];
+  showWorld?: boolean;
+  onAdd: (npc: NpcRecord, count: number) => void;
+};
+
+const CTRL_CLS =
+  "rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
+const ADD_CLS =
+  "rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50";
+
+export function CombatNpcPicker({
+  npcs,
+  showWorld = false,
+  onAdd,
+}: CombatNpcPickerProps) {
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [qty, setQty] = useState("1");
+
+  const filtered = npcs.filter((npc) => matchesNpcQuery(npc, query));
+  const selectedNpc = filtered.find((n) => n.id === selectedId) ?? filtered[0];
+  const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
+  const canAdd = Boolean(
+    selectedNpc && Number.isSafeInteger(parsedQty) && parsedQty >= 1,
+  );
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!canAdd || !selectedNpc) return;
+    onAdd(selectedNpc, parsedQty);
+    setQty("1");
+  };
+
+  return (
+    <form
+      aria-label="Add combatants"
+      onSubmit={handleSubmit}
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3"
+    >
+      <input
+        type="search"
+        aria-label="Filter combat NPCs"
+        placeholder="Filter NPCs…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className={`${CTRL_CLS} min-w-40 flex-1`}
+      />
+      <select
+        aria-label="Select NPC"
+        value={selectedNpc?.id ?? ""}
+        disabled={filtered.length === 0}
+        onChange={(e) => setSelectedId(e.target.value)}
+        className={`${CTRL_CLS} min-w-48 flex-1`}
+      >
+        {filtered.length === 0 ? (
+          <option value="" disabled>
+            {npcs.length === 0 ? "No NPCs available" : "No matching NPCs"}
+          </option>
+        ) : (
+          filtered.map((npc) => (
+            <option key={npc.id} value={npc.id}>
+              {showWorld ? `${npc.name} (${npc.world})` : npc.name}
+            </option>
+          ))
+        )}
+      </select>
+      <input
+        type="number"
+        aria-label="Quantity"
+        min={1}
+        step={1}
+        value={qty}
+        onChange={(e) => setQty(e.target.value)}
+        className={`${CTRL_CLS} w-20`}
+      />
+      <button type="submit" disabled={!canAdd} className={ADD_CLS}>
+        Add
+      </button>
+    </form>
+  );
+}

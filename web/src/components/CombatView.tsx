@@ -1,0 +1,114 @@
+import type { NpcRecord } from "@dm-display/shared";
+import { useState } from "react";
+import type { Combatant, CombatantColor } from "../utils/combatState";
+import { CombatNpcPicker } from "./CombatNpcPicker";
+import { CombatStatsPanel } from "./CombatStatsPanel";
+import { CombatantCard } from "./CombatantCard";
+
+export type CombatViewProps = {
+  npcs: NpcRecord[];
+  allNpcs?: NpcRecord[];
+  showWorld: boolean;
+  combatants: Combatant[];
+  onAdd: (npc: NpcRecord, count: number) => void;
+  onWoundsChange: (id: string, wounds: number) => void;
+  onStrainChange: (id: string, strain: number) => void;
+  onColorChange: (id: string, color: CombatantColor | null) => void;
+  onRemove: (id: string) => void;
+  onClear: () => void;
+  onPortraitClick?: (src: string) => void;
+};
+
+const EMPTY_CLS =
+  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+const BTN_MUTED =
+  "rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-500 hover:text-slate-100";
+const BTN_CLEAR = `${BTN_MUTED} hover:border-rose-500 hover:text-rose-200`;
+const BTN_DANGER =
+  "rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500";
+const SPLIT_CLS =
+  "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]";
+const Btn = (p: { label: string; onClick: () => void; cls: string }) => (
+  <button type="button" onClick={p.onClick} className={p.cls}>
+    {p.label}
+  </button>
+);
+
+export function CombatView({
+  npcs,
+  allNpcs,
+  showWorld,
+  combatants,
+  onAdd,
+  ...handlers
+}: CombatViewProps) {
+  const [confirming, setConfirming] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  if (combatants.length === 0 && confirming) setConfirming(false);
+  const selectedCombatant = combatants.find((c) => c.id === selectedId) ?? null;
+  const confirm = () => {
+    setConfirming(false);
+    handlers.onClear();
+  };
+  const ask = () => setConfirming(true);
+  const cancel = () => setConfirming(false);
+
+  return (
+    <div className="space-y-4">
+      <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
+      {combatants.length === 0 ? (
+        <p className={EMPTY_CLS}>
+          No combatants in the fight yet. Choose an NPC above to start combat.
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-300">
+              {`${combatants.length} ${combatants.length === 1 ? "combatant" : "combatants"}`}
+            </p>
+            {confirming ? (
+              <div className="flex items-center gap-2">
+                <Btn label="Confirm clear" onClick={confirm} cls={BTN_DANGER} />
+                <Btn label="Cancel" onClick={cancel} cls={BTN_MUTED} />
+              </div>
+            ) : (
+              <Btn label="Clear fight" onClick={ask} cls={BTN_CLEAR} />
+            )}
+          </div>
+          <div className={selectedCombatant ? SPLIT_CLS : undefined}>
+            <ul
+              aria-label="Active combatants"
+              className="grid gap-3 md:grid-cols-2"
+            >
+              {combatants.map((c) => (
+                <li key={c.id}>
+                  <CombatantCard
+                    combatant={c}
+                    selected={selectedCombatant?.id === c.id}
+                    onSelect={() =>
+                      setSelectedId((prev) => (prev === c.id ? null : c.id))
+                    }
+                    onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
+                    onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
+                    onColorChange={(col) => handlers.onColorChange(c.id, col)}
+                    onRemove={() => handlers.onRemove(c.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+            {selectedCombatant && (
+              <CombatStatsPanel
+                combatant={selectedCombatant}
+                npc={(allNpcs ?? npcs).find(
+                  (n) => n.id === selectedCombatant.npcId,
+                )}
+                onClose={() => setSelectedId(null)}
+                onPortraitClick={handlers.onPortraitClick}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
