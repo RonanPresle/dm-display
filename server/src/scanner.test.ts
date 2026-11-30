@@ -228,4 +228,18 @@ describe("scanDataDir", () => {
     });
     expect(data.warnings).toEqual([]);
   });
+
+  it("ignores non-json, hidden files, dirs, and symlinks in rules", async () => {
+    const root = await makeTempDir();
+    const ext = join(await makeTempDir(), "ext.json");
+    await writeFile(ext, JSON.stringify({ entries: [ruleEntry("x")] }));
+    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] });
+    await writeRule(root, "readme.txt", "hello");
+    await writeRule(root, ".hidden.json", { entries: [ruleEntry("h")] });
+    await mkdir(join(root, "rules", "sub.json"));
+    await symlink(ext, join(root, "rules", "link.json"));
+    const data = await scanOk(root);
+    expect(Object.keys(data.rules)).toEqual(["states"]);
+    expect(data.warnings).toEqual([]);
+  });
 });

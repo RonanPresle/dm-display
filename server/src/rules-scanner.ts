@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -6,6 +7,9 @@ import {
   type SharedRules,
   type ValidationWarning,
 } from "@dm-display/shared";
+
+const isRuleFile = (e: Dirent) =>
+  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
 export async function scanRulesDir(
   dataDir: string,
@@ -16,10 +20,10 @@ export async function scanRulesDir(
   const rulesDir = join(dataDir, rulesEntryName);
   const entries = await readdir(rulesDir, { withFileTypes: true });
 
-  for (const entry of entries) {
-    const type = entry.name.slice(0, -5).toLowerCase();
+  for (const filename of entries.filter(isRuleFile).map((e) => e.name)) {
+    const type = filename.slice(0, -5).toLowerCase();
     const rawJson: unknown = JSON.parse(
-      await readFile(join(rulesDir, entry.name), "utf8"),
+      await readFile(join(rulesDir, filename), "utf8"),
     );
     const parsed = ruleFileSchema.parse(rawJson);
     rules[type] = {
