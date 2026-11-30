@@ -242,4 +242,15 @@ describe("scanDataDir", () => {
     expect(Object.keys(data.rules)).toEqual(["states"]);
     expect(data.warnings).toEqual([]);
   });
+
+  it("warns when rules is a file or symlink instead of a directory", async () => {
+    const fileRoot = await makeTempDir();
+    await writeFile(join(fileRoot, "rules"), "not a dir");
+    const linkRoot = await makeTempDir();
+    const target = await makeTempDir();
+    await symlink(target, join(linkRoot, "rules"));
+    const expected = warn("rules", "rules", "rules is not a directory");
+    expect((await scanOk(fileRoot)).warnings).toEqual(expected);
+    expect((await scanOk(linkRoot)).warnings).toEqual(expected);
+  });
 });

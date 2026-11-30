@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   formatDefaultRuleLabel,
@@ -17,7 +17,13 @@ export async function scanRulesDir(
 ): Promise<{ rules: SharedRules; warnings: ValidationWarning[] }> {
   const rules: SharedRules = {};
   const warnings: ValidationWarning[] = [];
+  const warn = (filename: string, message: string) =>
+    warnings.push({ world: "rules", filename, message });
   const rulesDir = join(dataDir, rulesEntryName);
+  if (!(await lstat(rulesDir)).isDirectory()) {
+    warn("rules", "rules is not a directory");
+    return { rules, warnings };
+  }
   const entries = await readdir(rulesDir, { withFileTypes: true });
 
   for (const filename of entries.filter(isRuleFile).map((e) => e.name)) {
