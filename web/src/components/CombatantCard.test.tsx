@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Combatant } from "../utils/combatState";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
@@ -34,5 +34,19 @@ describe("CombatantCard", () => {
   it("renders combatant name with instance number", () => {
     renderCard();
     expect(screen.getByRole("article")).toHaveTextContent("City Guard #2");
+  });
+
+  it("displays wounds and adjusts them with + and - buttons", () => {
+    const { props, rerender } = renderCard({ wounds: 0, woundThreshold: 5 });
+    const dec = screen.getByRole("button", { name: "Decrease Wounds" });
+    const inc = screen.getByRole("button", { name: "Increase Wounds" });
+    expect(dec).toBeDisabled();
+    expect(screen.getByText("/ 5")).toBeVisible();
+    fireEvent.click(inc);
+    expect(props.onWoundsChange).toHaveBeenCalledWith(1);
+    rerender(<CombatantCard {...props} combatant={{ ...BASE, wounds: 3 }} />);
+    expect(dec).toBeEnabled();
+    fireEvent.click(dec);
+    expect(props.onWoundsChange).toHaveBeenCalledWith(2);
   });
 });
