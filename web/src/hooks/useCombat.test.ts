@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMBAT_STORAGE_KEY, addCombatants } from "../utils/combatState";
 import { useCombat } from "./useCombat";
@@ -30,6 +30,7 @@ const makeNpc = (
   filename: `${id}.yaml`,
 });
 
+const goblin = makeNpc("goblin", "Goblin");
 const warlord = makeNpc("warlord", "Warlord", {
   type: "nemesis",
   woundThreshold: 16,
@@ -48,5 +49,16 @@ describe("useCombat", () => {
 
     localStorage.setItem(COMBAT_STORAGE_KEY, "{not-json");
     expect(renderHook(() => useCombat()).result.current.combatants).toEqual([]);
+  });
+
+  it("adds combatants with default count 1 or explicit count", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(goblin));
+    act(() => result.current.addCombatants(warlord, 2));
+    expect(result.current.combatants.map((c) => `${c.npcId}#${c.instanceNumber}`)).toEqual([
+      "goblin#1",
+      "warlord#1",
+      "warlord#2",
+    ]);
   });
 });
