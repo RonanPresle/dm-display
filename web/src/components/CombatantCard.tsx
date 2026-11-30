@@ -91,6 +91,7 @@ export function CombatantCard({
   onWoundsChange,
   onStrainChange,
   onColorChange,
+  onRemove,
 }: CombatantCardProps) {
   const title = `${combatant.name} #${combatant.instanceNumber}`;
   const incapacitated = isCombatantIncapacitated(combatant);
@@ -103,23 +104,33 @@ export function CombatantCard({
       data-incapacitated={incapacitated ? "true" : "false"}
       className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}`}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        {combatant.color && (
-          <span
-            aria-hidden="true"
-            className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
-          />
-        )}
-        <h3
-          className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {combatant.color && (
+            <span
+              aria-hidden="true"
+              className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
+            />
+          )}
+          <h3
+            className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
+          >
+            {title}
+          </h3>
+          {incapacitated && (
+            <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
+              Incapacitated
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label={`Remove ${title}`}
+          onClick={onRemove}
+          className="shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
         >
-          {title}
-        </h3>
-        {incapacitated && (
-          <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
-            Incapacitated
-          </span>
-        )}
+          Remove
+        </button>
       </div>
       <StatTracker
         label="Wounds"

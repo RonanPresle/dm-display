@@ -163,4 +163,12 @@ describe("CombatantCard", () => {
       "text-slate-400",
     );
   });
+
+  it("calls onRemove when clicking the remove button", () => {
+    const { props } = renderCard();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove City Guard #2" }),
+    );
+    expect(props.onRemove).toHaveBeenCalledTimes(1);
+  });
 });
