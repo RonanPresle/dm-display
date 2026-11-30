@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  apiDataResponseSchema,
   formatDefaultRuleLabel,
   ruleCategorySchema,
   ruleEntrySchema,
@@ -97,5 +98,21 @@ describe("rule schemas", () => {
     expect(sharedRulesSchema.safeParse({ "bad:type": cat }).success).toBe(
       false,
     );
+  });
+
+  it("validates a valid /api/data payload with rules", () => {
+    const data = {
+      worlds: [{ name: "w", hasScenario: false }],
+      npcs: [],
+      rules: {
+        qualities: {
+          type: "qualities",
+          label: "Qualities",
+          entries: [{ id: "pierce", name: "Pierce", description: "Ignore." }],
+        },
+      },
+      warnings: [],
+    };
+    expect(apiDataResponseSchema.parse(data)).toEqual(data);
   });
 });
