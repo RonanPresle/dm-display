@@ -296,4 +296,17 @@ describe("scanDataDir", () => {
     const empty = { rules: {}, warnings: [] };
     expect(await scanRulesDir(await makeTempDir())).toEqual(empty);
   });
+
+  it("warns on unknown rule type when rules folder is missing without dropping NPC", async () => {
+    const root = await makeTempDir();
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      notes: "Applies [[states:staggered]]",
+    });
+    const d = await scanOk(root);
+    expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(d.warnings).toEqual(
+      warn("alpha", "guard.json", 'Unknown rule type "states" in "states:staggered"'),
+    );
+  });
 });

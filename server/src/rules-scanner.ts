@@ -2,9 +2,11 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  extractNpcRuleRefs,
   formatDefaultRuleLabel,
   ruleFileSchema,
   ruleTypeSchema,
+  type NpcRecord,
   type SharedRules,
   type ValidationWarning,
 } from "@dm-display/shared";
@@ -64,4 +66,21 @@ export async function scanRulesDir(
   const names = entries.filter(isRuleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
   return { rules, warnings };
+}
+
+export function validateNpcRuleRefs(
+  npcs: NpcRecord[],
+  _rules: SharedRules,
+): ValidationWarning[] {
+  const warnings: ValidationWarning[] = [];
+  for (const npc of npcs) {
+    for (const ref of extractNpcRuleRefs(npc)) {
+      warnings.push({
+        world: npc.world,
+        filename: npc.filename,
+        message: `Unknown rule type "${ref.type}" in "${ref.type}:${ref.id}"`,
+      });
+    }
+  }
+  return warnings;
 }

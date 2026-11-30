@@ -7,7 +7,7 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { scanRulesDir } from "./rules-scanner.ts";
+import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
@@ -117,14 +117,19 @@ export async function scanDataDir(
     }),
   );
   const rulesRes = await rulesPromise;
+  const npcs = scanned.flatMap((w) => w.npcs);
 
   return {
     ok: true,
     data: {
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
-      npcs: scanned.flatMap((w) => w.npcs),
+      npcs,
       rules: rulesRes.rules,
-      warnings: [...scanned.flatMap((w) => w.warnings), ...rulesRes.warnings],
+      warnings: [
+        ...scanned.flatMap((w) => w.warnings),
+        ...rulesRes.warnings,
+        ...validateNpcRuleRefs(npcs, rulesRes.rules),
+      ],
     },
   };
 }
