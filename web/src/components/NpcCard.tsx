@@ -1,5 +1,5 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 export type NpcCardProps = {
@@ -46,6 +46,14 @@ export function NpcCard({
   const [expanded, setExpanded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [qty, setQty] = useState("1");
+  const [addedCount, setAddedCount] = useState<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    },
+    [],
+  );
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   const src = npc.portrait
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
@@ -58,6 +66,9 @@ export function NpcCard({
     if (!validQty || !onAddToCombat) return;
     onAddToCombat(npc, parsedQty);
     setQty("1");
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    setAddedCount(parsedQty);
+    timerRef.current = setTimeout(() => setAddedCount(null), 1500);
   };
   const img = src && (
     <img
@@ -143,6 +154,14 @@ export function NpcCard({
           <button type="submit" disabled={!validQty} className={ADD_BTN}>
             Add to combat
           </button>
+          {addedCount !== null && (
+            <span
+              role="status"
+              className="text-xs font-medium text-emerald-300"
+            >
+              {`Added ${addedCount}`}
+            </span>
+          )}
         </form>
       )}
       {expanded && (

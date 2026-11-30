@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { NpcCard } from "./NpcCard";
 
@@ -168,5 +168,33 @@ describe("NpcCard", () => {
       fireEvent.submit(btn.closest("form")!);
     }
     expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("shows brief Added N status feedback for 1500ms and resets timer on re-add", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(
+        <NpcCard npc={BASE_NPC} onAddToCombat={vi.fn()} />,
+      );
+      const qty = screen.getByRole("spinbutton", {
+        name: "Quantity for City Guard",
+      });
+      const btn = screen.getByRole("button", { name: "Add to combat" });
+      fireEvent.change(qty, { target: { value: "2" } });
+      fireEvent.click(btn);
+      expect(screen.getByRole("status")).toHaveTextContent("Added 2");
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(btn);
+      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      fireEvent.click(btn);
+      unmount();
+      act(() => vi.advanceTimersByTime(1500));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
