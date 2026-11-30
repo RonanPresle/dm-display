@@ -58,7 +58,7 @@ export function useDmData(): DmDataState {
       }
       const next = (await res.json()) as ApiDataResponse;
       if (stale()) return;
-      setData(next);
+      setData({ ...next, rules: next.rules ?? {} });
       setError(null);
     } catch (err) {
       if (!stale())

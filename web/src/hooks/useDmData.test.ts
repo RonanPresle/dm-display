@@ -149,4 +149,15 @@ describe("useDmData", () => {
       result.current.ruleLookup.get("qualities", "missing"),
     ).toBeUndefined();
   });
+
+  it("falls back to empty rules when /api/data omits rules", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ worlds: [], npcs: [], warnings: [] }),
+    );
+    const { result } = await renderLoaded();
+    expect(result.current.rules).toEqual({});
+    expect(
+      result.current.ruleLookup.get("qualities", "pierce"),
+    ).toBeUndefined();
+  });
 });
