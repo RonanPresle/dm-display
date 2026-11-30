@@ -64,4 +64,16 @@ describe("validateNpcFile", () => {
       expect(res.filePath).toBe(filePath);
     }
   });
+
+  it("returns an error when the file is missing or not a regular file", async () => {
+    const dir = await makeTempDir();
+    expect(await validateNpcFile(join(dir, "missing.json"))).toEqual({
+      ok: false,
+      errors: [expect.stringMatching(/not found/i)],
+    });
+    expect(await validateNpcFile(dir)).toEqual({
+      ok: false,
+      errors: [expect.stringMatching(/not a file/i)],
+    });
+  });
 });
