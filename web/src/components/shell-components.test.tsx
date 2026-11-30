@@ -68,6 +68,17 @@ describe("NavBar", () => {
     expect(btn).toBeDisabled();
     expect(btn).toHaveAttribute("aria-busy", "true");
   });
+
+  it("shows a count badge on the Combat tab only when combatCount > 0", () => {
+    const { rerender, props } = renderNavBar({ combatCount: 0 });
+    expect(screen.getByRole("tab", { name: "Combat" })).toHaveTextContent(
+      /^Combat$/,
+    );
+    rerender(<NavBar {...props} combatCount={3} />);
+    expect(screen.getByRole("tab", { name: /Combat/ })).toHaveTextContent(
+      "Combat3",
+    );
+  });
 });
 
 describe("WarningBanner", () => {
