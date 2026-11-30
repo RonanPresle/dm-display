@@ -61,4 +61,18 @@ describe("CombatantCard", () => {
     fireEvent.change(input, { target: { value: "1.5" } });
     expect(props.onWoundsChange).toHaveBeenCalledTimes(1);
   });
+
+  it("renders strain tracker only when strainThreshold is defined", () => {
+    const { props, rerender } = renderCard();
+    expect(screen.queryByRole("spinbutton", { name: "Strain" })).toBeNull();
+    rerender(
+      <CombatantCard
+        {...props}
+        combatant={{ ...BASE, strain: 2, strainThreshold: 10 }}
+      />,
+    );
+    expect(screen.getByText("/ 10")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
+    expect(props.onStrainChange).toHaveBeenCalledWith(3);
+  });
 });

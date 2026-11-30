@@ -64,6 +64,7 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
 export function CombatantCard({
   combatant,
   onWoundsChange,
+  onStrainChange,
 }: CombatantCardProps) {
   const title = `${combatant.name} #${combatant.instanceNumber}`;
   return (
@@ -75,6 +76,14 @@ export function CombatantCard({
         threshold={combatant.woundThreshold}
         onChange={onWoundsChange}
       />
+      {combatant.strainThreshold !== undefined && (
+        <StatTracker
+          label="Strain"
+          value={combatant.strain}
+          threshold={combatant.strainThreshold}
+          onChange={onStrainChange}
+        />
+      )}
     </article>
   );
 }
