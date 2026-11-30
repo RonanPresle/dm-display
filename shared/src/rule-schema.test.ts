@@ -36,4 +36,15 @@ describe("rule schemas", () => {
       }),
     ).toEqual({ id: "pierce", name: "Pierce", description: "Ignore soak." });
   });
+
+  it("rejects blank or missing rule entry fields", () => {
+    const base = { id: "pierce", name: "Pierce", description: "Ignore soak." };
+    expect(ruleEntrySchema.safeParse({ ...base, name: "   " }).success).toBe(
+      false,
+    );
+    expect(
+      ruleEntrySchema.safeParse({ ...base, description: "  " }).success,
+    ).toBe(false);
+    expect(ruleEntrySchema.safeParse({ id: "pierce" }).success).toBe(false);
+  });
 });

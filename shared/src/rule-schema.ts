@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+const text = z.string().trim().min(1);
 const ruleSlugSchema = z
   .string()
   .trim()
@@ -10,8 +11,8 @@ export const ruleIdSchema = ruleSlugSchema;
 export const ruleTypeSchema = ruleSlugSchema;
 export const ruleEntrySchema = z.object({
   id: ruleIdSchema,
-  name: z.string().trim(),
-  description: z.string().trim(),
+  name: text,
+  description: text,
 });
 
 export type RuleId = z.infer<typeof ruleIdSchema>;
