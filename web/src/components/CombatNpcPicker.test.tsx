@@ -1,0 +1,58 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CombatNpcPicker } from "./CombatNpcPicker";
+
+const makeNpc = (
+  id: string,
+  name: string,
+  world: string,
+  extra: Record<string, unknown> = {},
+): NpcRecord => ({
+  ...npcSchema.parse({
+    name,
+    type: "minion",
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+    ...extra,
+  }),
+  id: `${world}/${id}`,
+  world,
+  filename: `${id}.json`,
+});
+
+const guard = makeNpc("guard", "City Guard", "eldoria", {
+  skills: [{ name: "Melee", rank: 2 }],
+});
+const archer = makeNpc("archer", "Town Archer", "frostholm", {
+  skills: [{ name: "Ranged", rank: 2 }],
+});
+
+describe("CombatNpcPicker", () => {
+  it("lists NPC options and adds 1 copy of the first NPC by default", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<CombatNpcPicker npcs={[guard, archer]} onAdd={onAdd} />);
+
+    const select = screen.getByRole("combobox", { name: "Select NPC" });
+    expect(select).toHaveValue(guard.id);
+    expect(
+      screen
+        .getAllByRole<HTMLOptionElement>("option")
+        .map((o) => o.textContent),
+    ).toEqual(["City Guard", "Town Archer"]);
+    expect(screen.getByRole("spinbutton", { name: "Quantity" })).toHaveValue(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledWith(guard, 1);
+  });
+});
