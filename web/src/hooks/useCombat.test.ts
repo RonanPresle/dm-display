@@ -102,4 +102,28 @@ describe("useCombat", () => {
     act(() => result.current.clearCombat());
     expect(result.current.combatants).toEqual([]);
   });
+
+  it("persists all mutations to localStorage and restores across remount", () => {
+    const first = renderHook(() => useCombat());
+    act(() => {
+      first.result.current.addCombatants(goblin);
+      first.result.current.addCombatants(warlord);
+    });
+    const [g, w] = first.result.current.combatants;
+    act(() => {
+      first.result.current.setWounds(w!.id, 5);
+      first.result.current.setStrain(w!.id, 2);
+      first.result.current.setColor(w!.id, "red");
+      first.result.current.removeCombatant(g!.id);
+    });
+    const snapshot = first.result.current.combatants;
+    first.unmount();
+
+    const second = renderHook(() => useCombat());
+    expect(second.result.current.combatants).toEqual(snapshot);
+    act(() => second.result.current.clearCombat());
+    second.unmount();
+
+    expect(renderHook(() => useCombat()).result.current.combatants).toEqual([]);
+  });
 });

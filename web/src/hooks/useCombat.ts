@@ -1,9 +1,10 @@
 import type { NpcRecord } from "@dm-display/shared";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   addCombatants as addCombatantsState,
   loadCombatState,
   removeCombatant as removeCombatantState,
+  saveCombatState,
   setCombatantColor,
   updateCombatantStrain,
   updateCombatantWounds,
@@ -25,6 +26,10 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
   const [rawCombatants, setRawCombatants] = useState<Combatant[]>(() =>
     loadCombatState(),
   );
+
+  useEffect(() => {
+    saveCombatState(rawCombatants);
+  }, [rawCombatants]);
 
   const addCombatants = useCallback((npc: NpcRecord, count = 1) => {
     setRawCombatants((prev) => addCombatantsState(prev, npc, count));
