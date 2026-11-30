@@ -81,11 +81,18 @@ export function validateNpcRuleRefs(
   const warnings: ValidationWarning[] = [];
   for (const npc of npcs) {
     for (const ref of extractNpcRuleRefs(npc)) {
-      if (!lookup.has(ref.type)) {
+      const ids = lookup.get(ref.type);
+      if (!ids) {
         warnings.push({
           world: npc.world,
           filename: npc.filename,
           message: `Unknown rule type "${ref.type}" in "${ref.type}:${ref.id}"`,
+        });
+      } else if (!ids.has(ref.id)) {
+        warnings.push({
+          world: npc.world,
+          filename: npc.filename,
+          message: `Unknown rule "${ref.type}:${ref.id}"`,
         });
       }
     }

@@ -348,4 +348,17 @@ describe("scanDataDir", () => {
       warn("alpha", "guard.json", 'Unknown rule type "bogus" in "bogus:foo"'),
     );
   });
+
+  it("warns on unknown rule ID within a known type without dropping the NPC", async () => {
+    const root = await mkRules({ "states.json": rf("staggered") });
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      notes: "Triggers [[states:missing]]",
+    });
+    const d = await scanOk(root);
+    expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(d.warnings).toEqual(
+      warn("alpha", "guard.json", 'Unknown rule "states:missing"'),
+    );
+  });
 });
