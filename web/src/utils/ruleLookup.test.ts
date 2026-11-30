@@ -25,4 +25,18 @@ describe("createRuleLookup", () => {
       entry: pierce,
     });
   });
+
+  it("resolves type and id case-insensitively with surrounding whitespace", () => {
+    const lookup = createRuleLookup(sampleRules);
+    expect(lookup.get("QUALITIES", "PIERCE")).toEqual({
+      type: "qualities",
+      typeLabel: "Weapon Qualities",
+      entry: pierce,
+    });
+    expect(lookup.get("  Qualities ", " pierce ")).toEqual({
+      type: "qualities",
+      typeLabel: "Weapon Qualities",
+      entry: pierce,
+    });
+  });
 });
