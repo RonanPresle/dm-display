@@ -290,4 +290,38 @@ describe("App", () => {
     );
     expect(dlg).toHaveTextContent("");
   });
+
+  it("adds 1 and N combatants from NPC cards, updates Combat tab badge, and lists them", async () => {
+    mountWith(json(sample()));
+    const npcsPanel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const [cardA, cardB] = within(npcsPanel).getAllByRole("article");
+    fireEvent.click(
+      within(cardA!).getByRole("button", { name: "Add to combat" }),
+    );
+    expect(within(cardA!).getByRole("status")).toHaveTextContent("Added 1");
+    expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: /Combat/ })).toHaveTextContent(
+      "Combat1",
+    );
+    fireEvent.change(
+      within(cardB!).getByRole("spinbutton", { name: "Quantity for b" }),
+      { target: { value: "2" } },
+    );
+    fireEvent.click(
+      within(cardB!).getByRole("button", { name: "Add to combat" }),
+    );
+    expect(within(cardB!).getByRole("status")).toHaveTextContent("Added 2");
+    const combatTab = screen.getByRole("tab", { name: /Combat/ });
+    expect(combatTab).toHaveTextContent("Combat3");
+    fireEvent.click(combatTab);
+    const list = screen.getByRole("list", { name: "Active combatants" });
+    expect(
+      within(list)
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
+    ).toEqual(["a #1", "b #1", "b #2"]);
+  });
 });

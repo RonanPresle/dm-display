@@ -41,6 +41,7 @@ export function App() {
         onWorldChange={setSelectedWorld}
         onRefresh={() => void refresh()}
         isLoading={isLoading}
+        combatCount={combat.combatants.length}
       />
       <WarningBanner warnings={warnings} />
       <main className="mx-auto max-w-6xl p-6">
@@ -71,6 +72,7 @@ export function App() {
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}
+                onAddToCombat={combat.addCombatants}
               />
             )}
             {activeTab === "combat" && (
