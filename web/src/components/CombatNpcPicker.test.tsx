@@ -95,4 +95,14 @@ describe("CombatNpcPicker", () => {
     ).toBeDisabled();
     expect(addBtn()).toBeDisabled();
   });
+
+  it("shows No matching NPCs and disables controls when filter matches none", () => {
+    render(<CombatNpcPicker npcs={[guard]} onAdd={spy()} />);
+    fireEvent.change(filterEl(), { target: { value: "dragon" } });
+    expect(selectEl()).toBeDisabled();
+    expect(
+      screen.getByRole("option", { name: "No matching NPCs" }),
+    ).toBeDisabled();
+    expect(addBtn()).toBeDisabled();
+  });
 });

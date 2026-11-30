@@ -58,7 +58,7 @@ export function CombatNpcPicker({
       >
         {filtered.length === 0 ? (
           <option value="" disabled>
-            No NPCs available
+            {npcs.length === 0 ? "No NPCs available" : "No matching NPCs"}
           </option>
         ) : (
           filtered.map((npc) => (
