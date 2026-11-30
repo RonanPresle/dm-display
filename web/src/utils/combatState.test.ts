@@ -1,0 +1,56 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { describe, expect, it } from "vitest";
+import { addCombatants } from "./combatState";
+
+function makeNpc(
+  overrides: Partial<NpcRecord> & { id: string; name: string },
+): NpcRecord {
+  const { id, world = "fantasy", filename = `${id}.yaml`, ...npc } = overrides;
+  const parsed = npcSchema.parse({
+    type: "minion",
+    characteristics: {
+      brawn: 2,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 2,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+    ...npc,
+  });
+  return { ...parsed, id, world, filename };
+}
+
+const goblin = makeNpc({ id: "goblin", name: "Goblin", woundThreshold: 5 });
+const warlord = makeNpc({
+  id: "warlord",
+  name: "Warlord",
+  type: "nemesis",
+  woundThreshold: 16,
+  strainThreshold: 12,
+});
+
+describe("addCombatants", () => {
+  it("adds N individual combatants with unique ids, snapshot fields, and 1-based numbering", () => {
+    const list = addCombatants([], warlord, 2);
+    expect(list).toHaveLength(2);
+    expect(list[0]?.id).not.toBe(list[1]?.id);
+    expect(list[0]).toMatchObject({
+      npcId: "warlord",
+      name: "Warlord",
+      type: "nemesis",
+      woundThreshold: 16,
+      strainThreshold: 12,
+      instanceNumber: 1,
+      wounds: 0,
+      strain: 0,
+      color: null,
+    });
+    expect(list[1]?.instanceNumber).toBe(2);
+    const minion = addCombatants([], goblin, 1)[0];
+    expect(minion).not.toHaveProperty("strainThreshold");
+  });
+});
