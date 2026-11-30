@@ -54,6 +54,7 @@ export function NpcCard({
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
     onAddToCombat?.(npc, Number(qty));
+    setQty("1");
   };
   const img = src && (
     <img

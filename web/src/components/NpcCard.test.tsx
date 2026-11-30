@@ -142,4 +142,16 @@ describe("NpcCard", () => {
       "false",
     );
   });
+
+  it("submits custom quantity N and resets quantity input to 1", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    fireEvent.change(qty, { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 4);
+    expect(qty).toHaveValue(1);
+  });
 });
