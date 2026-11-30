@@ -10,5 +10,5 @@ export type RuleMarkupSegment =
   | ({ kind: "ref" } & RuleReference);
 
 export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
-  return [{ kind: "text", text: input }];
+  return input ? [{ kind: "text", text: input }] : [];
 }

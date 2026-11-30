@@ -7,4 +7,8 @@ describe("rule markup parser", () => {
       { kind: "text", text: "Plain text" },
     ]);
   });
+
+  it("returns empty array for empty string", () => {
+    expect(parseRuleMarkup("")).toEqual([]);
+  });
 });
