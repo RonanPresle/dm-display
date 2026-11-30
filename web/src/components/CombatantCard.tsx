@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   COMBATANT_COLORS,
+  isCombatantIncapacitated,
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
@@ -92,10 +93,15 @@ export function CombatantCard({
   onColorChange,
 }: CombatantCardProps) {
   const title = `${combatant.name} #${combatant.instanceNumber}`;
+  const incapacitated = isCombatantIncapacitated(combatant);
+  const cardTone = incapacitated
+    ? "border-rose-700/70 bg-rose-950/20 opacity-80"
+    : "border-slate-800 bg-slate-900/80";
   return (
     <article
       data-color={combatant.color ?? undefined}
-      className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/80 p-3 text-slate-100"
+      data-incapacitated={incapacitated ? "true" : "false"}
+      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}`}
     >
       <div className="flex min-w-0 items-center gap-2">
         {combatant.color && (

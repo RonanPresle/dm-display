@@ -121,4 +121,28 @@ describe("CombatantCard", () => {
     expect(dot).not.toBeNull();
     expect(dot).toHaveClass("bg-emerald-500");
   });
+
+  it("marks card incapacitated with rose styling while keeping controls enabled", () => {
+    const { props, rerender } = renderCard({ wounds: 5, woundThreshold: 5 });
+    const article = screen.getByRole("article");
+    expect(article).toHaveAttribute("data-incapacitated", "false");
+    expect(article).toHaveClass("border-slate-800", "bg-slate-900/80");
+
+    rerender(
+      <CombatantCard
+        {...props}
+        combatant={{ ...BASE, wounds: 6, woundThreshold: 5 }}
+      />,
+    );
+    expect(article).toHaveAttribute("data-incapacitated", "true");
+    expect(article).toHaveClass(
+      "border-rose-700/70",
+      "bg-rose-950/20",
+      "opacity-80",
+    );
+    const dec = screen.getByRole("button", { name: "Decrease Wounds" });
+    expect(dec).toBeEnabled();
+    fireEvent.click(dec);
+    expect(props.onWoundsChange).toHaveBeenCalledWith(5);
+  });
 });
