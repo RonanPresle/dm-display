@@ -1,0 +1,52 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMBAT_STORAGE_KEY, addCombatants } from "../utils/combatState";
+import { useCombat } from "./useCombat";
+
+const makeNpc = (
+  id: string,
+  name: string,
+  extra: Partial<NpcRecord> = {},
+): NpcRecord => ({
+  ...npcSchema.parse({
+    name,
+    type: "minion",
+    characteristics: {
+      brawn: 2,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 2,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+    ...extra,
+  }),
+  id,
+  world: "fantasy",
+  filename: `${id}.yaml`,
+});
+
+const warlord = makeNpc("warlord", "Warlord", {
+  type: "nemesis",
+  woundThreshold: 16,
+  strainThreshold: 12,
+});
+
+describe("useCombat", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("hydrates from localStorage and falls back to [] on corrupted JSON", () => {
+    const stored = addCombatants([], warlord, 1);
+    localStorage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(stored));
+    expect(renderHook(() => useCombat()).result.current.combatants).toEqual(
+      stored,
+    );
+
+    localStorage.setItem(COMBAT_STORAGE_KEY, "{not-json");
+    expect(renderHook(() => useCombat()).result.current.combatants).toEqual([]);
+  });
+});
