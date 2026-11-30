@@ -14,10 +14,30 @@ export const ruleEntrySchema = z.object({
   name: text,
   description: text,
 });
-export const ruleFileSchema = z.object({
-  label: text.optional(),
-  entries: z.array(ruleEntrySchema),
-});
+function rejectDuplicateIds(
+  { entries }: { entries: RuleEntry[] },
+  ctx: z.RefinementCtx,
+) {
+  const seen = new Set<string>();
+  entries.forEach((entry, i) => {
+    if (seen.has(entry.id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["entries", i, "id"],
+        message: `Duplicate rule id "${entry.id}"`,
+      });
+    } else {
+      seen.add(entry.id);
+    }
+  });
+}
+
+export const ruleFileSchema = z
+  .object({
+    label: text.optional(),
+    entries: z.array(ruleEntrySchema),
+  })
+  .superRefine(rejectDuplicateIds);
 
 export function formatDefaultRuleLabel(type: string): string {
   return type
