@@ -75,8 +75,8 @@ export function App() {
             )}
             {activeTab === "combat" && (
               <CombatView
-                npcs={npcs}
-                showWorld={false}
+                npcs={scopedNpcs}
+                showWorld={activeWorld === ALL_WORLDS}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
               />

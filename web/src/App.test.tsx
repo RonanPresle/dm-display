@@ -233,4 +233,20 @@ describe("App", () => {
         .map((li) => li.textContent),
     ).toEqual(["b #1", "b #2", "b #3"]);
   });
+
+  it("scopes combat picker by world without wiping active combatants", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    const panel = screen.getByRole("tabpanel", { name: "Combat" });
+    const opts = () =>
+      within(panel)
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+    expect(opts()).toEqual(["a (faerun)", "b (faerun)", "c (eberron)"]);
+    fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+    pickWorld("eberron");
+    expect(opts()).toEqual(["c"]);
+    expect(within(panel).getByText("a #1")).toBeVisible();
+  });
 });
