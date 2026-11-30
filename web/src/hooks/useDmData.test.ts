@@ -160,4 +160,32 @@ describe("useDmData", () => {
       result.current.ruleLookup.get("qualities", "pierce"),
     ).toBeUndefined();
   });
+
+  it("memoizes ruleLookup until refresh loads updated rules", async () => {
+    const firstRules = makeRules("pierce", "Pierce");
+    const nextRules = makeRules("accurate", "Accurate");
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(
+      json(payload("Scout", undefined, firstRules)),
+    );
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r, rerender } = await renderLoaded();
+    const initialLookup = r.current.ruleLookup;
+    rerender();
+    expect(r.current.ruleLookup).toBe(initialLookup);
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.ruleLookup).toBe(initialLookup);
+    await act(async () => {
+      next.resolve(json(payload("Scout", undefined, nextRules)));
+      await pending;
+    });
+    expect(r.current.rules).toEqual(nextRules);
+    expect(r.current.ruleLookup).not.toBe(initialLookup);
+    expect(r.current.ruleLookup.get("qualities", "accurate")).toEqual({
+      type: "qualities",
+      typeLabel: "Qualities",
+      entry: nextRules.qualities!.entries[0],
+    });
+    expect(r.current.ruleLookup.get("qualities", "pierce")).toBeUndefined();
+  });
 });

@@ -6,7 +6,7 @@ import type {
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 
 export type DmDataState = {
@@ -81,7 +81,7 @@ export function useDmData(): DmDataState {
     };
   }, [runLoad]);
 
-  const ruleLookup = createRuleLookup(data.rules);
+  const ruleLookup = useMemo(() => createRuleLookup(data.rules), [data.rules]);
 
   return { ...data, ruleLookup, isLoading, error, refresh };
 }
