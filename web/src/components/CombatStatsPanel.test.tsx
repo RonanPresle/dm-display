@@ -76,4 +76,17 @@ describe("CombatStatsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close stats" }));
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("renders summary stats with optional strain and NpcStatDetails when npc is present", () => {
+    const { props, rerender } = renderPanel({
+      npc: { ...BASE_NPC, strainThreshold: 12 },
+    });
+    expect(screen.getByText("Soak 4")).toBeVisible();
+    expect(screen.getByText("Wounds 5")).toBeVisible();
+    expect(screen.getByText("Strain 12")).toBeVisible();
+    expect(screen.getByText("Defense 1/2")).toBeVisible();
+    expect(screen.getByLabelText("Characteristics")).toBeVisible();
+    rerender(<CombatStatsPanel {...props} npc={BASE_NPC} />);
+    expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
+  });
 });

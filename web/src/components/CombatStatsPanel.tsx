@@ -1,5 +1,6 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import type { Combatant } from "../utils/combatState";
+import { NpcStatDetails } from "./NpcStatDetails";
 
 export type CombatStatsPanelProps = {
   combatant: Combatant;
@@ -22,6 +23,7 @@ const CLOSE_BTN =
 
 export function CombatStatsPanel({
   combatant,
+  npc,
   onClose,
 }: CombatStatsPanelProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[combatant.type];
@@ -47,6 +49,21 @@ export function CombatStatsPanel({
           Close
         </button>
       </div>
+      {npc && (
+        <>
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
+            <span>Soak {npc.soak}</span>
+            <span>Wounds {npc.woundThreshold}</span>
+            {npc.strainThreshold !== undefined && (
+              <span>Strain {npc.strainThreshold}</span>
+            )}
+            <span>{`Defense ${npc.defense.melee}/${npc.defense.ranged}`}</span>
+          </div>
+          <div className="border-t border-slate-800 pt-3">
+            <NpcStatDetails npc={npc} />
+          </div>
+        </>
+      )}
     </aside>
   );
 }
