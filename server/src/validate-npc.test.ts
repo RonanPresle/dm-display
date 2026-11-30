@@ -88,4 +88,24 @@ describe("validateNpcFile", () => {
       errors: [expect.stringMatching(/^Invalid JSON: /)],
     });
   });
+
+  it("returns field-level errors on Zod schema violations", async () => {
+    const filePath = await writeNpc(
+      await makeTempDir(),
+      "bad.json",
+      validNpc({
+        characteristics: { ...validNpc().characteristics, brawn: 9 },
+        woundThreshold: 0,
+        portrait: "../secret.png",
+      }),
+    );
+    expect(await validateNpcFile(filePath)).toEqual({
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.stringMatching(/^characteristics\.brawn: /),
+        expect.stringMatching(/^woundThreshold: /),
+        expect.stringMatching(/^portrait: /),
+      ]),
+    });
+  });
 });

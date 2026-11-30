@@ -7,6 +7,8 @@ export type ValidateNpcResult =
   | { ok: false; errors: string[] };
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
+  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
 export async function validateNpcFile(
   filePath: string,
@@ -33,6 +35,8 @@ export async function validateNpcFile(
     return { ok: false, errors: [`Invalid JSON: ${errMsg(err)}`] };
   }
   const parsed = npcSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, errors: ["Invalid NPC"] };
+  if (!parsed.success) {
+    return { ok: false, errors: parsed.error.issues.map(fmtIssue) };
+  }
   return { ok: true, npc: parsed.data, filePath: resolved };
 }
