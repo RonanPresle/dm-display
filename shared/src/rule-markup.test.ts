@@ -24,4 +24,16 @@ describe("rule markup parser", () => {
       { kind: "text", text: " here" },
     ]);
   });
+
+  it("parses [[type:id|display]] preserving display verbatim", () => {
+    expect(parseRuleMarkup("[[Qualities:Pierce|Pierce 2]]")).toEqual([
+      {
+        kind: "ref",
+        type: "qualities",
+        id: "pierce",
+        display: "Pierce 2",
+        raw: "[[Qualities:Pierce|Pierce 2]]",
+      },
+    ]);
+  });
 });
