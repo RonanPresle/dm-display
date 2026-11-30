@@ -10,6 +10,8 @@ export type CombatantCardProps = {
 
 const STEP_BTN =
   "h-7 w-7 rounded border border-slate-700 bg-slate-950 text-sm font-medium text-slate-100 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40";
+const NUM_INPUT =
+  "h-7 w-14 rounded border border-slate-700 bg-slate-950 px-1.5 text-center text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
 
 type StatTrackerProps = {
   label: string;
@@ -19,6 +21,12 @@ type StatTrackerProps = {
 };
 
 function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
+  const handleInput = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!/^\d+$/.test(trimmed)) return;
+    const next = Number(trimmed);
+    if (Number.isSafeInteger(next)) onChange(next);
+  };
   return (
     <div className="flex items-center gap-2 text-xs text-slate-300">
       <span className="w-14 font-medium">{label}</span>
@@ -31,7 +39,15 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
       >
         -
       </button>
-      <span className="w-12 text-center text-slate-100">{value}</span>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        aria-label={label}
+        value={value}
+        onChange={(e) => handleInput(e.target.value)}
+        className={NUM_INPUT}
+      />
       <span className="text-slate-400">{`/ ${threshold}`}</span>
       <button
         type="button"
