@@ -7,6 +7,7 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { scanRulesDir } from "./rules-scanner.ts";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
@@ -104,24 +105,28 @@ export async function scanDataDir(
     .map((entry) => entry.name)
     .sort(compareNames);
 
-  const scanned = await Promise.all(
-    worldNames.map(async (name) => {
-      const worldDir = join(dir, name);
-      const [hasScenario, res] = await Promise.all([
-        hasScenarioFile(worldDir),
-        scanWorldNpcs(worldDir, name),
-      ]);
-      return { name, hasScenario, ...res };
-    }),
-  );
+  const hasRules = entries.some((e) => e.name === "rules");
+  const [scanned, rulesRes] = await Promise.all([
+    Promise.all(
+      worldNames.map(async (name) => {
+        const worldDir = join(dir, name);
+        const [hasScenario, res] = await Promise.all([
+          hasScenarioFile(worldDir),
+          scanWorldNpcs(worldDir, name),
+        ]);
+        return { name, hasScenario, ...res };
+      }),
+    ),
+    hasRules ? scanRulesDir(dir) : Promise.resolve({ rules: {}, warnings: [] }),
+  ]);
 
   return {
     ok: true,
     data: {
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs: scanned.flatMap((w) => w.npcs),
-      rules: {},
-      warnings: scanned.flatMap((w) => w.warnings),
+      rules: rulesRes.rules,
+      warnings: [...scanned.flatMap((w) => w.warnings), ...rulesRes.warnings],
     },
   };
 }
