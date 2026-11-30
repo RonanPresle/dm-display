@@ -7,11 +7,13 @@ import type {
   WorldSummary,
 } from "@dm-display/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 
 export type DmDataState = {
   worlds: WorldSummary[];
   npcs: NpcRecord[];
   rules: SharedRules;
+  ruleLookup: RuleLookup;
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
@@ -79,5 +81,7 @@ export function useDmData(): DmDataState {
     };
   }, [runLoad]);
 
-  return { ...data, isLoading, error, refresh };
+  const ruleLookup = createRuleLookup(data.rules);
+
+  return { ...data, ruleLookup, isLoading, error, refresh };
 }

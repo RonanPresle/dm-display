@@ -1,14 +1,30 @@
-import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
+import type {
+  ApiDataResponse,
+  NpcRecord,
+  SharedRules,
+} from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDmData } from "./useDmData";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-const payload = (name: string, warn?: string): ApiDataResponse => ({
+const makeRules = (id: string, name: string): SharedRules => ({
+  qualities: {
+    type: "qualities",
+    label: "Qualities",
+    entries: [{ id, name, description: `${name} effect.` }],
+  },
+});
+
+const payload = (
+  name: string,
+  warn?: string,
+  rules: SharedRules = {},
+): ApiDataResponse => ({
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
-  rules: {},
+  rules,
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 
@@ -117,5 +133,20 @@ describe("useDmData", () => {
     unmount();
     expect(signal?.aborted).toBe(true);
     pending.resolve(json(payload("Late")));
+  });
+
+  it("hydrates rules and exposes ruleLookup on mount", async () => {
+    const rules = makeRules("pierce", "Pierce");
+    fetchMock.mockResolvedValueOnce(json(payload("Trooper", undefined, rules)));
+    const { result } = await renderLoaded();
+    expect(result.current.rules).toEqual(rules);
+    expect(result.current.ruleLookup.get("QUALITIES", "PIERCE")).toEqual({
+      type: "qualities",
+      typeLabel: "Qualities",
+      entry: rules.qualities!.entries[0],
+    });
+    expect(
+      result.current.ruleLookup.get("qualities", "missing"),
+    ).toBeUndefined();
   });
 });
