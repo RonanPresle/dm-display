@@ -23,15 +23,16 @@ export function CombatNpcPicker({
   const [qty, setQty] = useState("1");
 
   const filtered = npcs.filter((npc) => matchesNpcQuery(npc, query));
-  const activeId = filtered.some((n) => n.id === selectedId)
-    ? selectedId
-    : (filtered[0]?.id ?? "");
-  const selectedNpc = filtered.find((n) => n.id === activeId);
+  const selectedNpc = filtered.find((n) => n.id === selectedId) ?? filtered[0];
+  const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
+  const canAdd = Boolean(
+    selectedNpc && Number.isSafeInteger(parsedQty) && parsedQty >= 1,
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedNpc) return;
-    onAdd(selectedNpc, Number(qty));
+    if (!canAdd || !selectedNpc) return;
+    onAdd(selectedNpc, parsedQty);
     setQty("1");
   };
 
@@ -51,7 +52,7 @@ export function CombatNpcPicker({
       />
       <select
         aria-label="Select NPC"
-        value={activeId}
+        value={selectedNpc?.id ?? ""}
         disabled={filtered.length === 0}
         onChange={(e) => setSelectedId(e.target.value)}
         className={`${CTRL_CLS} min-w-48 flex-1`}
@@ -77,7 +78,7 @@ export function CombatNpcPicker({
         onChange={(e) => setQty(e.target.value)}
         className={`${CTRL_CLS} w-20`}
       />
-      <button type="submit" disabled={!selectedNpc} className={ADD_CLS}>
+      <button type="submit" disabled={!canAdd} className={ADD_CLS}>
         Add
       </button>
     </form>
