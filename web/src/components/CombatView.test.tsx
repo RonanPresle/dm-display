@@ -28,15 +28,17 @@ const guard: NpcRecord = {
 const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
   const onWoundsChange = vi.fn<(id: string, wounds: number) => void>();
+  const onStrainChange = vi.fn<(id: string, strain: number) => void>();
   const props = {
     npcs: [guard],
     showWorld,
     combatants,
     onAdd,
     onWoundsChange,
+    onStrainChange,
   };
   const result = render(<CombatView {...props} />);
-  return { ...result, onAdd, onWoundsChange };
+  return { ...result, onAdd, onWoundsChange, onStrainChange };
 };
 
 describe("CombatView", () => {
@@ -92,5 +94,12 @@ describe("CombatView", () => {
       within(secondCard).getByRole("button", { name: "Increase Wounds" }),
     );
     expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
+  });
+
+  it("forwards strain changes with combatant id", () => {
+    const nemesis = { ...addCombatants([], guard, 1)[0]!, strainThreshold: 10 };
+    const { onStrainChange } = mount([nemesis]);
+    fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
+    expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
   });
 });
