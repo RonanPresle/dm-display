@@ -141,7 +141,13 @@ function parseCombatant(r: Record<string, unknown>): Combatant {
 export function loadCombatState(
   storage: Pick<Storage, "getItem"> = localStorage,
 ): Combatant[] {
-  const raw = storage.getItem(COMBAT_STORAGE_KEY);
-  if (!raw) return [];
-  return (JSON.parse(raw) as Record<string, unknown>[]).map(parseCombatant);
+  try {
+    const raw = storage.getItem(COMBAT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as Record<string, unknown>[]).map(parseCombatant);
+  } catch {
+    return [];
+  }
 }

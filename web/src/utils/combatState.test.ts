@@ -185,4 +185,16 @@ describe("loadCombatState", () => {
     const getItem = (k: string) => (k === COMBAT_STORAGE_KEY ? stored : null);
     expect(loadCombatState({ getItem })).toEqual(valid);
   });
+
+  it("returns [] on missing key, malformed JSON, non-array, or read error", () => {
+    for (const raw of [null, "{bad", "{}", "42"]) {
+      expect(loadCombatState({ getItem: () => raw })).toEqual([]);
+    }
+    const failing = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+    };
+    expect(loadCombatState(failing)).toEqual([]);
+  });
 });
