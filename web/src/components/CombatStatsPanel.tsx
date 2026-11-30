@@ -17,7 +17,13 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
   nemesis: ["Nemesis", "border-rose-800/70 bg-rose-950/80 text-rose-300"],
 };
 
-export function CombatStatsPanel({ combatant }: CombatStatsPanelProps) {
+const CLOSE_BTN =
+  "shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-200";
+
+export function CombatStatsPanel({
+  combatant,
+  onClose,
+}: CombatStatsPanelProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[combatant.type];
   return (
     <aside aria-label="Combatant stats" className={PANEL}>
@@ -32,6 +38,14 @@ export function CombatStatsPanel({ combatant }: CombatStatsPanelProps) {
             </div>
           </div>
         </div>
+        <button
+          type="button"
+          aria-label="Close stats"
+          onClick={onClose}
+          className={CLOSE_BTN}
+        >
+          Close
+        </button>
       </div>
     </aside>
   );

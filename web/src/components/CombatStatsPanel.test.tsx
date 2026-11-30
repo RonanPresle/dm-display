@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Combatant } from "../utils/combatState";
 import {
@@ -69,5 +69,11 @@ describe("CombatStatsPanel", () => {
       return cls;
     });
     expect(new Set(classes).size).toBe(3);
+  });
+
+  it("calls onClose when clicking the close button", () => {
+    const { props } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Close stats" }));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 });
