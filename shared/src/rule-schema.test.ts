@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDefaultRuleLabel,
+  ruleCategorySchema,
   ruleEntrySchema,
   ruleFileSchema,
   ruleIdSchema,
   ruleTypeSchema,
+  sharedRulesSchema,
 } from "./index.ts";
 
 describe("rule schemas", () => {
@@ -83,5 +85,17 @@ describe("rule schemas", () => {
     expect(res.success).toBe(false);
     expect(res.error?.issues[0]?.path).toEqual(["entries", 1, "id"]);
     expect(res.error?.issues[0]?.message).toMatch(/duplicate/i);
+  });
+
+  it("validates ruleCategorySchema and sharedRulesSchema records", () => {
+    const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
+    const cat = { type: "qualities", label: "Qualities", entries: [entry] };
+    expect(ruleCategorySchema.parse(cat)).toEqual(cat);
+    expect(sharedRulesSchema.parse({ qualities: cat })).toEqual({
+      qualities: cat,
+    });
+    expect(sharedRulesSchema.safeParse({ "bad:type": cat }).success).toBe(
+      false,
+    );
   });
 });

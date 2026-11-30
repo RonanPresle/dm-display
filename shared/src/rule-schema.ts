@@ -38,6 +38,14 @@ export const ruleFileSchema = z
     entries: z.array(ruleEntrySchema),
   })
   .superRefine(rejectDuplicateIds);
+export const ruleCategorySchema = z
+  .object({
+    type: ruleTypeSchema,
+    label: text,
+    entries: z.array(ruleEntrySchema),
+  })
+  .superRefine(rejectDuplicateIds);
+export const sharedRulesSchema = z.record(ruleTypeSchema, ruleCategorySchema);
 
 export function formatDefaultRuleLabel(type: string): string {
   return type
@@ -52,3 +60,5 @@ export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
 export type RuleEntry = z.infer<typeof ruleEntrySchema>;
 export type RuleFile = z.infer<typeof ruleFileSchema>;
+export type RuleCategory = z.infer<typeof ruleCategorySchema>;
+export type SharedRules = z.infer<typeof sharedRulesSchema>;
