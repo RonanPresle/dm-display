@@ -124,4 +124,19 @@ describe("validateNpcFile", () => {
     await writeFile(join(root, "eldoria", "assets", "guard.png"), "png");
     expect((await validateNpcFile(npcPath)).ok).toBe(true);
   });
+
+  it("rejects portraits with unsupported image extensions", async () => {
+    const root = await makeTempDir();
+    await mkdir(join(root, "eldoria", "assets"), { recursive: true });
+    await writeFile(join(root, "eldoria", "assets", "guard.svg"), "<svg/>");
+    const npcPath = await writeNpc(
+      root,
+      "guard.json",
+      validNpc({ portrait: "guard.svg" }),
+    );
+    expect(await validateNpcFile(npcPath)).toEqual({
+      ok: false,
+      errors: [expect.stringMatching(/^portrait: .*unsupported/i)],
+    });
+  });
 });

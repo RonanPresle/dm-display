@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 import { npcSchema, type Npc } from "@dm-display/shared";
+import { IMAGE_TYPES } from "./app.ts";
 import { resolveSafeFile } from "./paths.ts";
 
 export type ValidateNpcResult =
@@ -41,6 +42,13 @@ export async function validateNpcFile(
   }
   const { portrait } = parsed.data;
   if (portrait) {
+    const ext = extname(portrait).toLowerCase();
+    if (!IMAGE_TYPES[ext]) {
+      return {
+        ok: false,
+        errors: [`portrait: Unsupported image extension: ${ext || "(none)"}`],
+      };
+    }
     const assetsDir = resolve(dirname(resolved), "..", "assets");
     const asset = await resolveSafeFile(assetsDir, [
       encodeURIComponent(portrait),
