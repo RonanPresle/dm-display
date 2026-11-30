@@ -40,31 +40,16 @@ export function CombatView({
   ...handlers
 }: CombatViewProps) {
   const [confirming, setConfirming] = useState(false);
-  const [selected, setSelected] = useState<Combatant | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   if (combatants.length === 0 && confirming) setConfirming(false);
+  const selectedCombatant =
+    combatants.find((c) => c.id === selectedId) ?? null;
   const confirm = () => {
     setConfirming(false);
     handlers.onClear();
   };
   const ask = () => setConfirming(true);
   const cancel = () => setConfirming(false);
-  const list = (
-    <ul aria-label="Active combatants" className="grid gap-3 md:grid-cols-2">
-      {combatants.map((c) => (
-        <li key={c.id}>
-          <CombatantCard
-            combatant={c}
-            selected={selected?.id === c.id}
-            onSelect={() => setSelected((prev) => (prev?.id === c.id ? null : c))}
-            onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
-            onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
-            onColorChange={(col) => handlers.onColorChange(c.id, col)}
-            onRemove={() => handlers.onRemove(c.id)}
-          />
-        </li>
-      ))}
-    </ul>
-  );
 
   return (
     <div className="space-y-4">
@@ -88,18 +73,35 @@ export function CombatView({
               <Btn label="Clear fight" onClick={ask} cls={BTN_CLEAR} />
             )}
           </div>
-          {selected ? (
-            <div className={SPLIT_CLS}>
-              {list}
+          <div className={selectedCombatant ? SPLIT_CLS : undefined}>
+            <ul
+              aria-label="Active combatants"
+              className="grid gap-3 md:grid-cols-2"
+            >
+              {combatants.map((c) => (
+                <li key={c.id}>
+                  <CombatantCard
+                    combatant={c}
+                    selected={selectedCombatant?.id === c.id}
+                    onSelect={() =>
+                      setSelectedId((prev) => (prev === c.id ? null : c.id))
+                    }
+                    onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
+                    onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
+                    onColorChange={(col) => handlers.onColorChange(c.id, col)}
+                    onRemove={() => handlers.onRemove(c.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+            {selectedCombatant && (
               <CombatStatsPanel
-                combatant={selected}
-                npc={npcs.find((n) => n.id === selected.npcId)}
-                onClose={() => setSelected(null)}
+                combatant={selectedCombatant}
+                npc={npcs.find((n) => n.id === selectedCombatant.npcId)}
+                onClose={() => setSelectedId(null)}
               />
-            </div>
-          ) : (
-            list
-          )}
+            )}
+          </div>
         </>
       )}
     </div>

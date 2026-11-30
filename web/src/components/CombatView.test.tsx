@@ -192,4 +192,14 @@ describe("CombatView", () => {
       screen.queryByRole("complementary", { name: "Combatant stats" }),
     ).toBeNull();
   });
+
+  it("hides stats panel when the selected combatant is removed", () => {
+    const combatants = addCombatants([], guard, 2);
+    const { update } = mount(combatants);
+    fireEvent.click(btn("City Guard #1"));
+    update([combatants[1]!]);
+    expect(
+      screen.queryByRole("complementary", { name: "Combatant stats" }),
+    ).toBeNull();
+  });
 });
