@@ -29,32 +29,26 @@ const guard: NpcRecord = {
   filename: "guard.json",
 };
 
+const makeHandlers = () => ({
+  onAdd: vi.fn<(npc: NpcRecord, count: number) => void>(),
+  onWoundsChange: vi.fn<(id: string, wounds: number) => void>(),
+  onStrainChange: vi.fn<(id: string, strain: number) => void>(),
+  onColorChange: vi.fn<(id: string, color: CombatantColor | null) => void>(),
+  onRemove: vi.fn<(id: string) => void>(),
+  onClear: vi.fn<() => void>(),
+});
+
 const mount = (combatants: Combatant[] = [], showWorld = false) => {
-  const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-  const onWoundsChange = vi.fn<(id: string, wounds: number) => void>();
-  const onStrainChange = vi.fn<(id: string, strain: number) => void>();
-  const onColorChange =
-    vi.fn<(id: string, color: CombatantColor | null) => void>();
-  const onRemove = vi.fn<(id: string) => void>();
-  const props = {
-    npcs: [guard],
-    showWorld,
-    combatants,
-    onAdd,
-    onWoundsChange,
-    onStrainChange,
-    onColorChange,
-    onRemove,
-  };
-  const result = render(<CombatView {...props} />);
-  return {
-    ...result,
-    onAdd,
-    onWoundsChange,
-    onStrainChange,
-    onColorChange,
-    onRemove,
-  };
+  const handlers = makeHandlers();
+  const view = render(
+    <CombatView
+      npcs={[guard]}
+      showWorld={showWorld}
+      combatants={combatants}
+      {...handlers}
+    />,
+  );
+  return { ...view, ...handlers };
 };
 
 describe("CombatView", () => {
@@ -133,5 +127,20 @@ describe("CombatView", () => {
       screen.getByRole("button", { name: "Remove City Guard #2" }),
     );
     expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
+  });
+
+  it("shows Clear fight when active and swaps to Confirm clear and Cancel", () => {
+    const { unmount } = mount([]);
+    expect(
+      screen.queryByRole("button", { name: "Clear fight" }),
+    ).not.toBeInTheDocument();
+    unmount();
+    mount(addCombatants([], guard, 1));
+    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
+    expect(
+      screen.queryByRole("button", { name: "Clear fight" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm clear" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
   });
 });
