@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+const GUARD_PORTRAIT = "/api/worlds/eldoria/assets/city-guard.png";
 const combatTab = (page: Page) => page.getByRole("tab", { name: /^Combat/ });
 const combatPanel = (page: Page) =>
   page.getByRole("tabpanel", { name: "Combat" });
@@ -87,4 +88,57 @@ test("tracks wounds, strain, incapacitation, and token colors", async ({
   await mage.getByRole("button", { name: "Sky", exact: true }).click();
   await expect(guard).toHaveAttribute("data-color", "red");
   await expect(mage).toHaveAttribute("data-color", "sky");
+});
+
+test("views combatant stats panel and zooms portrait modal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  await addViaPicker(page, "Frost Mage (frostholm)");
+
+  const guardBtn = combatantCard(page, "City Guard #1").getByRole("button", {
+    name: "City Guard #1",
+    exact: true,
+  });
+  await guardBtn.click();
+
+  const stats = page.getByRole("complementary", { name: "Combatant stats" });
+  await expect(stats).toBeVisible();
+  await expect(stats.getByLabel("Characteristics")).toContainText("Brawn");
+  await expect(stats.getByRole("definition").first()).toHaveText("3");
+  for (const [name, text] of [
+    ["Abilities", "Shield Wall"],
+    ["Weapons", "Shortsword"],
+    ["DM Notes", "Watches the eastern gate."],
+  ]) {
+    await expect(stats.getByRole("region", { name })).toContainText(text);
+  }
+
+  await combatantCard(page, "Frost Mage #1")
+    .getByRole("button", { name: "Frost Mage #1", exact: true })
+    .click();
+  await expect(stats).toContainText("Frost Mage #1");
+  await expect(stats.getByRole("region", { name: "Abilities" })).toContainText(
+    "Frostbite Aura",
+  );
+
+  await guardBtn.click();
+  await stats
+    .getByRole("button", { name: "Zoom portrait of City Guard" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Portrait preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
+  await expect(dialog.locator("*")).toHaveCount(1);
+  await expect(dialog).toHaveText("");
+  await expect(
+    dialog.getByRole("img", { name: "NPC portrait" }),
+  ).toHaveAttribute("src", GUARD_PORTRAIT);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await stats.getByRole("button", { name: "Close stats" }).click();
+  await expect(stats).toBeHidden();
 });
