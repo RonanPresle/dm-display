@@ -169,3 +169,27 @@ test("persists combat state across browser reload", async ({ page }) => {
   await expect(mage).toHaveAttribute("data-incapacitated", "false");
   await expect(mage).toHaveAttribute("data-color", "sky");
 });
+
+test("removes combatants individually and clears the fight", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  const panel = combatPanel(page);
+  await addViaPicker(page, "City Guard (eldoria)", 2);
+  await addViaPicker(page, "Frost Mage (frostholm)");
+
+  await panel.getByRole("button", { name: "Remove City Guard #1" }).click();
+  await expect(combatantCard(page, "City Guard #1")).toHaveCount(0);
+  await expect(combatTab(page)).toHaveText(/^Combat\s*2$/);
+
+  await panel.getByRole("button", { name: "Clear fight" }).click();
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(combatantCard(page, "City Guard #2")).toBeVisible();
+  await expect(combatantCard(page, "Frost Mage #1")).toBeVisible();
+
+  await panel.getByRole("button", { name: "Clear fight" }).click();
+  await panel.getByRole("button", { name: "Confirm clear" }).click();
+  await expect(panel).toContainText("No combatants in the fight yet.");
+  await expect(combatTab(page)).toHaveText("Combat");
+});
