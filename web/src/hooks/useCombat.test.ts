@@ -77,4 +77,14 @@ describe("useCombat", () => {
     act(() => result.current.setStrain(targetId, 3));
     expect(result.current.combatants.map((c) => c.strain)).toEqual([3, 0]);
   });
+
+  it("sets and clears combatant color via setColor", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(goblin));
+    const id = result.current.combatants[0]!.id;
+    act(() => result.current.setColor(id, "sky"));
+    expect(result.current.combatants[0]?.color).toBe("sky");
+    act(() => result.current.setColor(id, null));
+    expect(result.current.combatants[0]?.color).toBeNull();
+  });
 });
