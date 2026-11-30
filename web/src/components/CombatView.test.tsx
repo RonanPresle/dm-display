@@ -28,7 +28,11 @@ const guard: NpcRecord = {
 const btn = (name: string) => screen.getByRole("button", { name });
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
 
-const mount = (combatants: Combatant[] = [], showWorld = false) => {
+const mount = (
+  combatants: Combatant[] = [],
+  showWorld = false,
+  extra: Partial<CombatViewProps> = {},
+) => {
   const spies = {
     onAdd: vi.fn<CombatViewProps["onAdd"]>(),
     onWoundsChange: vi.fn<CombatViewProps["onWoundsChange"]>(),
@@ -37,7 +41,7 @@ const mount = (combatants: Combatant[] = [], showWorld = false) => {
     onRemove: vi.fn<CombatViewProps["onRemove"]>(),
     onClear: vi.fn<CombatViewProps["onClear"]>(),
   };
-  const props = { npcs: [guard], showWorld, ...spies };
+  const props = { npcs: [guard], showWorld, ...spies, ...extra };
   const ui = (c: Combatant[]) => <CombatView {...props} combatants={c} />;
   const view = render(ui(combatants));
   const update = (list: Combatant[]) => view.rerender(ui(list));
@@ -201,5 +205,12 @@ describe("CombatView", () => {
     expect(
       screen.queryByRole("complementary", { name: "Combatant stats" }),
     ).toBeNull();
+  });
+
+  it("looks up stats from allNpcs when npcs is world-scoped", () => {
+    mount(addCombatants([], guard, 1), false, { npcs: [], allNpcs: [guard] });
+    fireEvent.click(btn("City Guard #1"));
+    const panel = screen.getByRole("complementary", { name: "Combatant stats" });
+    expect(within(panel).getByText("Soak 4")).toBeVisible();
   });
 });

@@ -7,6 +7,7 @@ import { CombatantCard } from "./CombatantCard";
 
 export type CombatViewProps = {
   npcs: NpcRecord[];
+  allNpcs?: NpcRecord[];
   showWorld: boolean;
   combatants: Combatant[];
   onAdd: (npc: NpcRecord, count: number) => void;
@@ -34,6 +35,7 @@ const Btn = (p: { label: string; onClick: () => void; cls: string }) => (
 
 export function CombatView({
   npcs,
+  allNpcs,
   showWorld,
   combatants,
   onAdd,
@@ -97,7 +99,9 @@ export function CombatView({
             {selectedCombatant && (
               <CombatStatsPanel
                 combatant={selectedCombatant}
-                npc={npcs.find((n) => n.id === selectedCombatant.npcId)}
+                npc={(allNpcs ?? npcs).find(
+                  (n) => n.id === selectedCombatant.npcId,
+                )}
                 onClose={() => setSelectedId(null)}
               />
             )}
