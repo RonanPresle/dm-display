@@ -99,4 +99,21 @@ describe("CombatStatsPanel", () => {
     ).toBeVisible();
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
   });
+
+  it("renders URL-encoded portrait when present without zoom button by default", () => {
+    const { props, rerender } = renderPanel();
+    expect(screen.queryByRole("img")).toBeNull();
+    rerender(
+      <CombatStatsPanel
+        {...props}
+        npc={{ ...BASE_NPC, world: "old world", portrait: "city guard.png" }}
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "City Guard portrait" }),
+    ).toHaveAttribute("src", "/api/worlds/old%20world/assets/city%20guard.png");
+    expect(
+      screen.queryByRole("button", { name: "Zoom portrait of City Guard" }),
+    ).toBeNull();
+  });
 });

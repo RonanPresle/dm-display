@@ -20,6 +20,9 @@ const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
 
 const CLOSE_BTN =
   "shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-200";
+const PORTRAIT =
+  "h-12 w-12 shrink-0 rounded-md border border-slate-700 object-cover";
+const enc = encodeURIComponent;
 
 export function CombatStatsPanel({
   combatant,
@@ -27,17 +30,21 @@ export function CombatStatsPanel({
   onClose,
 }: CombatStatsPanelProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[combatant.type];
+  const src = npc?.portrait
+    ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
+    : null;
   return (
     <aside aria-label="Combatant stats" className={PANEL}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-base font-semibold">
-                {`${combatant.name} #${combatant.instanceNumber}`}
-              </h3>
-              <span className={`${BADGE} ${typeCls}`}>{typeLabel}</span>
-            </div>
+          {npc && src && (
+            <img src={src} alt={`${npc.name} portrait`} className={PORTRAIT} />
+          )}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="truncate text-base font-semibold">
+              {`${combatant.name} #${combatant.instanceNumber}`}
+            </h3>
+            <span className={`${BADGE} ${typeCls}`}>{typeLabel}</span>
           </div>
         </div>
         <button
