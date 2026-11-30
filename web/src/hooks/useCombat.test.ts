@@ -69,4 +69,12 @@ describe("useCombat", () => {
     act(() => result.current.setWounds(targetId, 4));
     expect(result.current.combatants.map((c) => c.wounds)).toEqual([4, 0]);
   });
+
+  it("updates strain for a combatant via setStrain", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(warlord, 2));
+    const targetId = result.current.combatants[0]!.id;
+    act(() => result.current.setStrain(targetId, 3));
+    expect(result.current.combatants.map((c) => c.strain)).toEqual([3, 0]);
+  });
 });
