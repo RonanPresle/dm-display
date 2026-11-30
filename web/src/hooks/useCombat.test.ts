@@ -1,0 +1,125 @@
+import type { NpcRecord } from "@dm-display/shared";
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMBAT_STORAGE_KEY, addCombatants } from "../utils/combatState";
+import { useCombat } from "./useCombat";
+
+const npc = (id: string, name: string, extra: Partial<NpcRecord> = {}) =>
+  ({ id, name, type: "minion", woundThreshold: 5, ...extra }) as NpcRecord;
+
+const goblin = npc("goblin", "Goblin");
+const warlord = npc("warlord", "Warlord", {
+  type: "nemesis",
+  woundThreshold: 16,
+  strainThreshold: 12,
+});
+const mount = () => renderHook(() => useCombat());
+
+describe("useCombat", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("hydrates from localStorage and falls back to [] on corrupted JSON", () => {
+    const stored = addCombatants([], warlord, 1);
+    localStorage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(stored));
+    expect(mount().result.current.combatants).toEqual(stored);
+    localStorage.setItem(COMBAT_STORAGE_KEY, "{not-json");
+    expect(mount().result.current.combatants).toEqual([]);
+  });
+
+  it("adds combatants with default count 1 or explicit count", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin));
+    act(() => r.current.addCombatants(warlord, 2));
+    expect(
+      r.current.combatants.map((c) => `${c.npcId}#${c.instanceNumber}`),
+    ).toEqual(["goblin#1", "warlord#1", "warlord#2"]);
+  });
+
+  it("updates wounds for a combatant via setWounds", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(warlord, 2));
+    act(() => r.current.setWounds(r.current.combatants[0]!.id, 4));
+    expect(r.current.combatants.map((c) => c.wounds)).toEqual([4, 0]);
+  });
+
+  it("updates strain for a combatant via setStrain", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(warlord, 2));
+    act(() => r.current.setStrain(r.current.combatants[0]!.id, 3));
+    expect(r.current.combatants.map((c) => c.strain)).toEqual([3, 0]);
+  });
+
+  it("sets and clears combatant color via setColor", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin));
+    const id = r.current.combatants[0]!.id;
+    act(() => r.current.setColor(id, "sky"));
+    expect(r.current.combatants[0]?.color).toBe("sky");
+    act(() => r.current.setColor(id, null));
+    expect(r.current.combatants[0]?.color).toBeNull();
+  });
+
+  it("removes a single combatant via removeCombatant", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin, 2));
+    const [first, second] = r.current.combatants;
+    act(() => r.current.removeCombatant(first!.id));
+    expect(r.current.combatants).toEqual([second]);
+  });
+
+  it("clears all combatants via clearCombat", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin, 2));
+    act(() => r.current.clearCombat());
+    expect(r.current.combatants).toEqual([]);
+  });
+
+  it("persists all mutations to localStorage and restores across remount", () => {
+    const { result: r1, unmount: u1 } = mount();
+    act(() => {
+      r1.current.addCombatants(goblin);
+      r1.current.addCombatants(warlord);
+    });
+    const [g, w] = r1.current.combatants;
+    act(() => {
+      r1.current.setWounds(w!.id, 5);
+      r1.current.setStrain(w!.id, 2);
+      r1.current.setColor(w!.id, "red");
+      r1.current.removeCombatant(g!.id);
+    });
+    const snapshot = r1.current.combatants;
+    u1();
+
+    const { result: r2, unmount: u2 } = mount();
+    expect(r2.current.combatants).toEqual(snapshot);
+    act(() => r2.current.clearCombat());
+    u2();
+    expect(mount().result.current.combatants).toEqual([]);
+  });
+
+  it("resolves live NPC edits while keeping deleted NPC fallback snapshots", () => {
+    const edited = {
+      ...warlord,
+      name: "High Warlord",
+      woundThreshold: 20,
+      strainThreshold: 15,
+    };
+    const { result: r, rerender } = renderHook(({ npcs }) => useCombat(npcs), {
+      initialProps: { npcs: [goblin, warlord] },
+    });
+    act(() => {
+      r.current.addCombatants(goblin);
+      r.current.addCombatants(warlord);
+    });
+    rerender({ npcs: [edited] });
+    expect(r.current.combatants).toMatchObject([
+      { npcId: "goblin", name: "Goblin", woundThreshold: 5 },
+      {
+        npcId: "warlord",
+        name: "High Warlord",
+        woundThreshold: 20,
+        strainThreshold: 15,
+      },
+    ]);
+  });
+});
