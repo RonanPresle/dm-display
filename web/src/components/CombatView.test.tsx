@@ -1,7 +1,11 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { addCombatants, type Combatant } from "../utils/combatState";
+import {
+  addCombatants,
+  type Combatant,
+  type CombatantColor,
+} from "../utils/combatState";
 import { CombatView } from "./CombatView";
 
 const guard: NpcRecord = {
@@ -29,6 +33,8 @@ const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
   const onWoundsChange = vi.fn<(id: string, wounds: number) => void>();
   const onStrainChange = vi.fn<(id: string, strain: number) => void>();
+  const onColorChange =
+    vi.fn<(id: string, color: CombatantColor | null) => void>();
   const props = {
     npcs: [guard],
     showWorld,
@@ -36,9 +42,10 @@ const mount = (combatants: Combatant[] = [], showWorld = false) => {
     onAdd,
     onWoundsChange,
     onStrainChange,
+    onColorChange,
   };
   const result = render(<CombatView {...props} />);
-  return { ...result, onAdd, onWoundsChange, onStrainChange };
+  return { ...result, onAdd, onWoundsChange, onStrainChange, onColorChange };
 };
 
 describe("CombatView", () => {
@@ -101,5 +108,12 @@ describe("CombatView", () => {
     const { onStrainChange } = mount([nemesis]);
     fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
     expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
+  });
+
+  it("forwards token color changes with combatant id", () => {
+    const combatants = addCombatants([], guard, 1);
+    const { onColorChange } = mount(combatants);
+    fireEvent.click(screen.getByRole("button", { name: "Sky" }));
+    expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "sky");
   });
 });

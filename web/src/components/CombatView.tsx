@@ -1,5 +1,5 @@
 import type { NpcRecord } from "@dm-display/shared";
-import type { Combatant } from "../utils/combatState";
+import type { Combatant, CombatantColor } from "../utils/combatState";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatantCard } from "./CombatantCard";
 
@@ -10,6 +10,7 @@ export type CombatViewProps = {
   onAdd: (npc: NpcRecord, count: number) => void;
   onWoundsChange?: (id: string, wounds: number) => void;
   onStrainChange?: (id: string, strain: number) => void;
+  onColorChange?: (id: string, color: CombatantColor | null) => void;
 };
 
 const EMPTY_CLS =
@@ -23,6 +24,7 @@ export function CombatView({
   onAdd,
   onWoundsChange,
   onStrainChange,
+  onColorChange,
 }: CombatViewProps) {
   return (
     <div className="space-y-4">
@@ -46,7 +48,7 @@ export function CombatView({
                   combatant={c}
                   onWoundsChange={(w) => onWoundsChange?.(c.id, w)}
                   onStrainChange={(s) => onStrainChange?.(c.id, s)}
-                  onColorChange={noop}
+                  onColorChange={(color) => onColorChange?.(c.id, color)}
                   onRemove={noop}
                 />
               </li>
