@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { scanRulesDir } from "./rules-scanner.ts";
 import { scanDataDir } from "./scanner.ts";
 
 const tempDirs: string[] = [];
@@ -39,12 +40,22 @@ async function writeNpc(root: string, world: string, file: string, v: unknown) {
     typeof v === "string" ? v : JSON.stringify(v),
   );
 }
-const ruleEntry = (id: string, name = id) => ({ id, name, description: "D" });
-async function writeRule(root: string, file: string, v: unknown, dir = "rules") {
-  const full = join(root, dir);
-  await mkdir(full, { recursive: true });
-  await writeFile(join(full, file), typeof v === "string" ? v : JSON.stringify(v));
+const rEntry = (id: string, name = id) => ({ id, name, description: "D" });
+const rf = (...ids: string[]) => ({ entries: ids.map((i) => rEntry(i)) });
+const has = (s: string) => expect.stringContaining(s);
+const rWarn = (f: string, m: unknown) => warn("rules", f, m);
+async function mkRules(files: Record<string, unknown>, dir = "rules") {
+  const root = await makeTempDir();
+  await mkdir(join(root, dir), { recursive: true });
+  for (const [f, v] of Object.entries(files))
+    await writeFile(
+      join(root, dir, f),
+      typeof v === "string" ? v : JSON.stringify(v),
+    );
+  return root;
 }
+const scanRules = async (files: Record<string, unknown>, dir = "rules") =>
+  scanOk(await mkRules(files, dir));
 async function scanOk(root: string) {
   const res = await scanDataDir(root);
   expect(res.ok).toBe(true);
@@ -211,102 +222,78 @@ describe("scanDataDir", () => {
 
   it("excludes rules directories from discovered worlds case-insensitively", async () => {
     const root = await makeTempDir();
-    await mkdir(join(root, "alpha"));
-    await mkdir(join(root, "rules"));
-    await mkdir(join(root, "Rules"));
-    const data = await scanOk(root);
-    expect(data.worlds).toEqual([{ name: "alpha", hasScenario: false }]);
+    for (const d of ["alpha", "rules", "Rules"]) await mkdir(join(root, d));
+    const { worlds } = await scanOk(root);
+    expect(worlds).toEqual([{ name: "alpha", hasScenario: false }]);
   });
 
   it("defaults rule category label from type when omitted", async () => {
-    const root = await makeTempDir();
-    const e = ruleEntry("accurate", "Précis");
-    await writeRule(root, "item-qualities.json", { entries: [e] });
-    const data = await scanOk(root);
-    expect(data.rules).toEqual({
-      "item-qualities": { type: "item-qualities", label: "Item Qualities", entries: [e] },
-    });
-    expect(data.warnings).toEqual([]);
+    const [type, e] = ["item-qualities", rEntry("accurate", "Précis")];
+    const d = await scanRules({ [`${type}.json`]: { entries: [e] } });
+    const cat = { type, label: "Item Qualities", entries: [e] };
+    expect([d.rules, d.warnings]).toEqual([{ [type]: cat }, []]);
   });
 
   it("ignores non-json, hidden files, dirs, and symlinks in rules", async () => {
-    const root = await makeTempDir();
     const ext = join(await makeTempDir(), "ext.json");
-    await writeFile(ext, JSON.stringify({ entries: [ruleEntry("x")] }));
-    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] });
-    await writeRule(root, "readme.txt", "hello");
-    await writeRule(root, ".hidden.json", { entries: [ruleEntry("h")] });
+    await writeFile(ext, JSON.stringify(rf("x")));
+    const f = { "states.json": rf("a"), "a.txt": "hi", ".h.json": rf("h") };
+    const root = await mkRules(f);
     await mkdir(join(root, "rules", "sub.json"));
     await symlink(ext, join(root, "rules", "link.json"));
-    const data = await scanOk(root);
-    expect(Object.keys(data.rules)).toEqual(["states"]);
-    expect(data.warnings).toEqual([]);
+    const d = await scanOk(root);
+    expect([Object.keys(d.rules), d.warnings]).toEqual([["states"], []]);
   });
 
   it("warns when rules is a file or symlink instead of a directory", async () => {
-    const fileRoot = await makeTempDir();
+    const [fileRoot, linkRoot] = [await makeTempDir(), await makeTempDir()];
     await writeFile(join(fileRoot, "rules"), "not a dir");
-    const linkRoot = await makeTempDir();
-    const target = await makeTempDir();
-    await symlink(target, join(linkRoot, "rules"));
-    const expected = warn("rules", "rules", "rules is not a directory");
+    await symlink(await makeTempDir(), join(linkRoot, "rules"));
+    const expected = rWarn("rules", "rules is not a directory");
     expect((await scanOk(fileRoot)).warnings).toEqual(expected);
     expect((await scanOk(linkRoot)).warnings).toEqual(expected);
   });
 
   it("warns on malformed rule JSON without dropping valid rules", async () => {
-    const root = await makeTempDir();
-    await writeRule(root, "broken.json", "{ bad");
-    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] });
-    const data = await scanOk(root);
-    expect(Object.keys(data.rules)).toEqual(["states"]);
-    expect(data.warnings).toEqual(
-      warn("rules", "broken.json", expect.stringMatching(/invalid json/i)),
-    );
+    const d = await scanRules({ "broken.json": "{", "s.json": rf("a") });
+    const msg = expect.stringMatching(/invalid json/i);
+    expect(Object.keys(d.rules)).toEqual(["s"]);
+    expect(d.warnings).toEqual(rWarn("broken.json", msg));
   });
 
   it("warns on rule schema violations and duplicate entry IDs", async () => {
-    const root = await makeTempDir();
-    await writeRule(root, "bad.json", { entries: [{ id: "a", name: "" }] });
-    await writeRule(root, "dup.json", {
-      entries: [ruleEntry("stunned"), ruleEntry("stunned")],
-    });
-    await writeRule(root, "ok.json", { entries: [ruleEntry("ok")] });
-    const data = await scanOk(root);
-    expect(Object.keys(data.rules)).toEqual(["ok"]);
-    expect(data.warnings).toEqual([
-      { world: "rules", filename: "bad.json", message: expect.stringContaining("entries.0.") },
-      { world: "rules", filename: "dup.json", message: expect.stringContaining("Duplicate rule id") },
+    const bad = { entries: [{ id: "a", name: "" }] };
+    const f = { "bad.json": bad, "dup.json": rf("a", "a"), "ok.json": rf("a") };
+    const d = await scanRules(f);
+    expect(Object.keys(d.rules)).toEqual(["ok"]);
+    expect(d.warnings).toEqual([
+      ...rWarn("bad.json", has("entries.0.")),
+      ...rWarn("dup.json", has("Duplicate rule id")),
     ]);
   });
 
   it("warns on invalid rule filename stem and skips it", async () => {
-    const root = await makeTempDir();
-    await writeRule(root, "bad name.json", { entries: [ruleEntry("a")] });
-    await writeRule(root, "states.json", { entries: [ruleEntry("b")] });
-    const data = await scanOk(root);
-    expect(Object.keys(data.rules)).toEqual(["states"]);
-    expect(data.warnings).toEqual(
-      warn("rules", "bad name.json", expect.stringContaining("lowercase slug")),
-    );
+    const d = await scanRules({ "bad name.json": rf("a"), "s.json": rf("b") });
+    expect(Object.keys(d.rules)).toEqual(["s"]);
+    expect(d.warnings).toEqual(rWarn("bad name.json", has("lowercase slug")));
   });
 
   it("keeps first file and warns on case-colliding rule filenames", async () => {
-    const root = await makeTempDir();
-    await writeRule(root, "States.json", { entries: [ruleEntry("first")] });
-    await writeRule(root, "states.json", { entries: [ruleEntry("second")] });
-    const data = await scanOk(root);
-    expect(data.rules.states?.entries.map((e) => e.id)).toEqual(["first"]);
-    expect(data.warnings).toEqual(
-      warn("rules", "states.json", expect.stringContaining("Duplicate rule type")),
+    const f = { "States.json": rf("1"), "states.json": rf("2") };
+    const d = await scanRules(f);
+    expect(d.rules.states?.entries.map((e) => e.id)).toEqual(["1"]);
+    expect(d.warnings).toEqual(
+      rWarn("states.json", has("Duplicate rule type")),
     );
   });
 
   it("scans rules from a case-insensitive Rules directory", async () => {
-    const root = await makeTempDir();
-    await writeRule(root, "states.json", { entries: [ruleEntry("stunned")] }, "Rules");
-    const data = await scanOk(root);
-    expect(Object.keys(data.rules)).toEqual(["states"]);
-    expect(data.worlds).toEqual([]);
+    const d = await scanRules({ "states.json": rf("stunned") }, "Rules");
+    expect([Object.keys(d.rules), d.worlds]).toEqual([["states"], []]);
+  });
+
+  it("returns empty rules and warnings when rules folder is missing", async () => {
+    const empty = { rules: {}, warnings: [] };
+    expect(await scanRulesDir(await makeTempDir())).toEqual(empty);
   });
 });

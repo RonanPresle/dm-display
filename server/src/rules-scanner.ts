@@ -9,12 +9,15 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 
-const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+type Issue = { path: PropertyKey[]; message: string };
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
+const fmtIssue = (i: Issue) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
+const fmt = ({ issues }: { issues: Issue[] }) =>
+  issues.map(fmtIssue).join("; ");
 
 export async function scanRulesDir(
   dataDir: string,
@@ -22,47 +25,43 @@ export async function scanRulesDir(
 ): Promise<{ rules: SharedRules; warnings: ValidationWarning[] }> {
   const rules: SharedRules = {};
   const warnings: ValidationWarning[] = [];
-  const warn = (filename: string, message: string) =>
-    warnings.push({ world: "rules", filename, message });
+  const warn = (f: string, message: string) => {
+    warnings.push({ world: "rules", filename: f, message });
+  };
   const rulesDir = join(dataDir, rulesEntryName);
-  if (!(await lstat(rulesDir)).isDirectory()) {
-    warn("rules", "rules is not a directory");
+  let entries: Dirent[];
+  try {
+    if (!(await lstat(rulesDir)).isDirectory()) {
+      warn("rules", "rules is not a directory");
+      return { rules, warnings };
+    }
+    entries = await readdir(rulesDir, { withFileTypes: true });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT")
+      warn("rules", `Read error: ${errMsg(err)}`);
     return { rules, warnings };
   }
-  const entries = await readdir(rulesDir, { withFileTypes: true });
 
-  for (const filename of entries
-    .filter(isRuleFile)
-    .map((e) => e.name)
-    .sort(compareNames)) {
+  const scanFile = async (filename: string) => {
     const typeRes = ruleTypeSchema.safeParse(filename.slice(0, -5));
-    if (!typeRes.success) {
-      warn(filename, typeRes.error.issues.map(fmtIssue).join("; "));
-      continue;
-    }
+    if (!typeRes.success) return warn(filename, fmt(typeRes.error));
     const type = typeRes.data;
-    if (Object.hasOwn(rules, type)) {
-      warn(filename, `Duplicate rule type "${type}"`);
-      continue;
-    }
-    let rawJson: unknown;
+    if (Object.hasOwn(rules, type))
+      return warn(filename, `Duplicate rule type "${type}"`);
+    let raw: unknown;
     try {
-      rawJson = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
+      raw = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
     } catch (err) {
-      const prefix = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      warn(filename, `${prefix}: ${errMsg(err)}`);
-      continue;
+      const p = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
+      return warn(filename, `${p}: ${errMsg(err)}`);
     }
-    const parsed = ruleFileSchema.safeParse(rawJson);
-    if (!parsed.success) {
-      warn(filename, parsed.error.issues.map(fmtIssue).join("; "));
-      continue;
-    }
-    rules[type] = {
-      type,
-      label: parsed.data.label ?? formatDefaultRuleLabel(type),
-      entries: parsed.data.entries,
-    };
-  }
+    const parsed = ruleFileSchema.safeParse(raw);
+    if (!parsed.success) return warn(filename, fmt(parsed.error));
+    const label = parsed.data.label ?? formatDefaultRuleLabel(type);
+    rules[type] = { type, label, entries: parsed.data.entries };
+  };
+
+  const names = entries.filter(isRuleFile).map((e) => e.name);
+  for (const filename of names.sort(cmp)) await scanFile(filename);
   return { rules, warnings };
 }

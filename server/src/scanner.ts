@@ -95,35 +95,28 @@ export async function scanDataDir(
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
 
+  const isRules = (e: Dirent) => e.name.toLowerCase() === "rules";
   const worldNames = entries
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        !entry.name.startsWith(".") &&
-        entry.name.toLowerCase() !== "rules",
-    )
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !isRules(e))
     .map((entry) => entry.name)
     .sort(compareNames);
-
   const rulesEntry = entries
-    .filter((e) => e.name.toLowerCase() === "rules")
+    .filter(isRules)
     .map((e) => e.name)
     .sort(compareNames)[0];
-  const [scanned, rulesRes] = await Promise.all([
-    Promise.all(
-      worldNames.map(async (name) => {
-        const worldDir = join(dir, name);
-        const [hasScenario, res] = await Promise.all([
-          hasScenarioFile(worldDir),
-          scanWorldNpcs(worldDir, name),
-        ]);
-        return { name, hasScenario, ...res };
-      }),
-    ),
-    rulesEntry
-      ? scanRulesDir(dir, rulesEntry)
-      : Promise.resolve({ rules: {}, warnings: [] }),
-  ]);
+  const rulesPromise = scanRulesDir(dir, rulesEntry);
+
+  const scanned = await Promise.all(
+    worldNames.map(async (name) => {
+      const worldDir = join(dir, name);
+      const [hasScenario, res] = await Promise.all([
+        hasScenarioFile(worldDir),
+        scanWorldNpcs(worldDir, name),
+      ]);
+      return { name, hasScenario, ...res };
+    }),
+  );
+  const rulesRes = await rulesPromise;
 
   return {
     ok: true,
