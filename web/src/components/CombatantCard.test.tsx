@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Combatant } from "../utils/combatState";
+import type { Combatant, CombatantColor } from "../utils/combatState";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 
 const BASE: Combatant = {
@@ -21,10 +21,10 @@ function renderCard(
 ) {
   const props: CombatantCardProps = {
     combatant: { ...BASE, ...overrides },
-    onWoundsChange: vi.fn(),
-    onStrainChange: vi.fn(),
-    onColorChange: vi.fn(),
-    onRemove: vi.fn(),
+    onWoundsChange: vi.fn<(wounds: number) => void>(),
+    onStrainChange: vi.fn<(strain: number) => void>(),
+    onColorChange: vi.fn<(color: CombatantColor | null) => void>(),
+    onRemove: vi.fn<() => void>(),
     ...handlers,
   };
   return { ...render(<CombatantCard {...props} />), props };
