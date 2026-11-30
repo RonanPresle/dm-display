@@ -10,7 +10,8 @@
     "test:e2e": "playwright test",
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "validate:npc": "node server/src/validate-npc.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

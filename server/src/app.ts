@@ -7,7 +7,7 @@ import { scanDataDir } from "./scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const ASSET_RE = /^\/api\/worlds\/([^/]*)\/assets\/([^/]*)$/;
-const IMAGE_TYPES: Record<string, string> = {
+export const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
