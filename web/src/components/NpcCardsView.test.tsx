@@ -103,4 +103,17 @@ describe("NpcCardsView", () => {
     fireEvent.click(btn("Clear search")!);
     expect(onChange).toHaveBeenCalledWith("");
   });
+
+  it("forwards onAddToCombat to rendered NpcCard instances", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(
+      <NpcCardsView npcs={[guard]} showWorld={false} onAddToCombat={onAdd} />,
+    );
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Quantity for City Guard" }),
+      { target: { value: "3" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    expect(onAdd).toHaveBeenCalledWith(guard, 3);
+  });
 });
