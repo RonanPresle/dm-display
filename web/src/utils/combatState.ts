@@ -77,3 +77,11 @@ export function updateCombatantWounds(
 ): Combatant[] {
   return updateTracker(combatants, id, "wounds", wounds);
 }
+
+export function updateCombatantStrain(
+  combatants: Combatant[],
+  id: string,
+  strain: number,
+): Combatant[] {
+  return updateTracker(combatants, id, "strain", strain);
+}
