@@ -151,4 +151,10 @@ describe("resolveCombatant", () => {
     });
     expect(resolveCombatant(base)).toBe(base);
   });
+
+  it("clears strainThreshold when liveNpc omits it", () => {
+    const base = addCombatants([], warlord, 1)[0]!;
+    const resolved = resolveCombatant(base, goblin);
+    expect(resolved).not.toHaveProperty("strainThreshold");
+  });
 });

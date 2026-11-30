@@ -106,5 +106,7 @@ export function resolveCombatant(
   liveNpc?: NpcRecord,
 ): Combatant {
   if (!liveNpc) return combatant;
-  return { ...combatant, ...npcSnapshot(liveNpc) };
+  const next: Combatant = { ...combatant, ...npcSnapshot(liveNpc) };
+  if (liveNpc.strainThreshold === undefined) delete next.strainThreshold;
+  return next;
 }
