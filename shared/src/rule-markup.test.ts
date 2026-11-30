@@ -36,4 +36,22 @@ describe("rule markup parser", () => {
       },
     ]);
   });
+
+  it("keeps malformed or unmatched brackets as merged plain text", () => {
+    const cases = [
+      "[[foo]]",
+      "[[:id]]",
+      "[[type:]]",
+      "[[type:id|]]",
+      "[[type:id|   ]]",
+      "[[type:id|a|b]]",
+      "[[unclosed",
+      "a]b",
+      "[[bad space:id]]",
+      "a [[type:id|   ]] b",
+    ];
+    for (const input of cases) {
+      expect(parseRuleMarkup(input)).toEqual([{ kind: "text", text: input }]);
+    }
+  });
 });

@@ -10,7 +10,7 @@ export type RuleMarkupSegment =
   | ({ kind: "ref" } & RuleReference);
 
 const TOKEN_RE =
-  /\[\[([a-zA-Z0-9][a-zA-Z0-9_-]*):([a-zA-Z0-9][a-zA-Z0-9_-]*)(?:\|([^\]]+))?\]\]/g;
+  /\[\[([a-zA-Z0-9][a-zA-Z0-9_-]*):([a-zA-Z0-9][a-zA-Z0-9_-]*)(?:\|([^|\]]+))?\]\]/g;
 
 export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
   const segments: RuleMarkupSegment[] = [];
@@ -18,6 +18,7 @@ export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
   for (const match of input.matchAll(TOKEN_RE)) {
     const index = match.index;
     const [raw, type, id, display] = match;
+    if (display !== undefined && display.trim().length === 0) continue;
     if (index > cursor) {
       segments.push({ kind: "text", text: input.slice(cursor, index) });
     }
