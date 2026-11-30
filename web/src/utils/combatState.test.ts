@@ -228,4 +228,13 @@ describe("saveCombatState", () => {
     saveCombatState(list, { setItem: (k, v) => saved.set(k, v) });
     expect(saved.get(COMBAT_STORAGE_KEY)).toBe(JSON.stringify(list));
   });
+
+  it("ignores storage write errors without throwing", () => {
+    const failing = {
+      setItem: () => {
+        throw new Error("quota");
+      },
+    };
+    expect(() => saveCombatState([], failing)).not.toThrow();
+  });
 });

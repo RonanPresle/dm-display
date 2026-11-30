@@ -181,5 +181,9 @@ export function saveCombatState(
   combatants: Combatant[],
   storage: Pick<Storage, "setItem"> = localStorage,
 ): void {
-  storage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+  try {
+    storage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+  } catch {
+    // Ignore storage quota or security errors
+  }
 }
