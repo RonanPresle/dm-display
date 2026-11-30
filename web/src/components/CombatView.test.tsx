@@ -151,4 +151,12 @@ describe("CombatView", () => {
     expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
     expect(onClear).not.toHaveBeenCalled();
   });
+
+  it("calls onClear and resets confirmation state on Confirm clear", () => {
+    const { onClear } = mount(addCombatants([], guard, 1));
+    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm clear" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+  });
 });

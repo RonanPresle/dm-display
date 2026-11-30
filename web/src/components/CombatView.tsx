@@ -32,6 +32,7 @@ export function CombatView({
   onStrainChange,
   onColorChange,
   onRemove,
+  onClear,
 }: CombatViewProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
 
@@ -50,7 +51,14 @@ export function CombatView({
             </p>
             {confirmingClear ? (
               <div className="flex items-center gap-2">
-                <button type="button" className={BTN_DANGER}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingClear(false);
+                    onClear?.();
+                  }}
+                  className={BTN_DANGER}
+                >
                   Confirm clear
                 </button>
                 <button
