@@ -21,8 +21,6 @@ export type CombatStore = {
   clearCombat: () => void;
 };
 
-const noop = () => {};
-
 export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
   const [rawCombatants, setRawCombatants] = useState<Combatant[]>(() =>
     loadCombatState(),
@@ -48,6 +46,10 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
     setRawCombatants((prev) => removeCombatantState(prev, id));
   }, []);
 
+  const clearCombat = useCallback(() => {
+    setRawCombatants([]);
+  }, []);
+
   return {
     combatants: rawCombatants,
     addCombatants,
@@ -55,6 +57,6 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
     setStrain,
     setColor,
     removeCombatant,
-    clearCombat: noop,
+    clearCombat,
   };
 }

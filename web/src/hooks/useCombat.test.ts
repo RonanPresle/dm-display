@@ -95,4 +95,11 @@ describe("useCombat", () => {
     act(() => result.current.removeCombatant(first!.id));
     expect(result.current.combatants).toEqual([second]);
   });
+
+  it("clears all combatants via clearCombat", () => {
+    const { result } = renderHook(() => useCombat());
+    act(() => result.current.addCombatants(goblin, 2));
+    act(() => result.current.clearCombat());
+    expect(result.current.combatants).toEqual([]);
+  });
 });
