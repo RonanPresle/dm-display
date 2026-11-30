@@ -1,0 +1,10 @@
+import { describe, expect, it } from "vitest";
+import { parseRuleMarkup } from "./index.ts";
+
+describe("rule markup parser", () => {
+  it("returns a single text segment for plain text", () => {
+    expect(parseRuleMarkup("Plain text")).toEqual([
+      { kind: "text", text: "Plain text" },
+    ]);
+  });
+});
