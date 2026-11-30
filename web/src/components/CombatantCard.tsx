@@ -93,8 +93,19 @@ export function CombatantCard({
 }: CombatantCardProps) {
   const title = `${combatant.name} #${combatant.instanceNumber}`;
   return (
-    <article className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/80 p-3 text-slate-100">
-      <h3 className="truncate text-base font-semibold">{title}</h3>
+    <article
+      data-color={combatant.color ?? undefined}
+      className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/80 p-3 text-slate-100"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        {combatant.color && (
+          <span
+            aria-hidden="true"
+            className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
+          />
+        )}
+        <h3 className="truncate text-base font-semibold">{title}</h3>
+      </div>
       <StatTracker
         label="Wounds"
         value={combatant.wounds}

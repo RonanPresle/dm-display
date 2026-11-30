@@ -106,4 +106,19 @@ describe("CombatantCard", () => {
     fireEvent.click(noColor);
     expect(props.onColorChange).toHaveBeenCalledWith(null);
   });
+
+  it("shows color indicator dot and data-color attribute only when color is set", () => {
+    const { props, rerender } = renderCard({ color: null });
+    const article = screen.getByRole("article");
+    expect(article).not.toHaveAttribute("data-color");
+    expect(article.querySelector('[aria-hidden="true"]')).toBeNull();
+
+    rerender(
+      <CombatantCard {...props} combatant={{ ...BASE, color: "emerald" }} />,
+    );
+    expect(article).toHaveAttribute("data-color", "emerald");
+    const dot = article.querySelector('[aria-hidden="true"]');
+    expect(dot).not.toBeNull();
+    expect(dot).toHaveClass("bg-emerald-500");
+  });
 });
