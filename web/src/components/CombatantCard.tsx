@@ -110,7 +110,16 @@ export function CombatantCard({
             className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
           />
         )}
-        <h3 className="truncate text-base font-semibold">{title}</h3>
+        <h3
+          className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
+        >
+          {title}
+        </h3>
+        {incapacitated && (
+          <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
+            Incapacitated
+          </span>
+        )}
       </div>
       <StatTracker
         label="Wounds"

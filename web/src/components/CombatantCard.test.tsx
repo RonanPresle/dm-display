@@ -145,4 +145,22 @@ describe("CombatantCard", () => {
     fireEvent.click(dec);
     expect(props.onWoundsChange).toHaveBeenCalledWith(5);
   });
+
+  it("shows incapacitated badge and strikes through title when incapacitated", () => {
+    const { props, rerender } = renderCard({ strain: 10, strainThreshold: 10 });
+    expect(screen.queryByText("Incapacitated")).toBeNull();
+    expect(screen.getByRole("heading")).not.toHaveClass("line-through");
+
+    rerender(
+      <CombatantCard
+        {...props}
+        combatant={{ ...BASE, strain: 11, strainThreshold: 10 }}
+      />,
+    );
+    expect(screen.getByText("Incapacitated")).toBeVisible();
+    expect(screen.getByRole("heading")).toHaveClass(
+      "line-through",
+      "text-slate-400",
+    );
+  });
 });
