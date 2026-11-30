@@ -309,4 +309,30 @@ describe("scanDataDir", () => {
       warn("alpha", "guard.json", 'Unknown rule type "states" in "states:staggered"'),
     );
   });
+
+  it("produces zero warnings for valid NPC rule references across fields", async () => {
+    const root = await mkRules({
+      "states.json": rf("staggered", "prone"),
+      "qualities.json": rf("pierce", "accurate"),
+    });
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      talents: [{ name: "[[states:prone]]", description: "Inflicts [[STATES:STAGGERED]]" }],
+      abilities: [{ name: "[[qualities:accurate]]", description: "Uses [[states:prone|Prone]]" }],
+      weapons: [
+        {
+          name: "Blade",
+          skill: "Melee",
+          damage: 5,
+          range: "Engaged",
+          qualities: ["[[Qualities:Pierce|Pierce 2]]"],
+        },
+      ],
+      equipment: ["Shield ([[qualities:accurate]])"],
+      notes: "Applies [[STATES:STAGGERED]]",
+    });
+    const d = await scanOk(root);
+    expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(d.warnings).toEqual([]);
+  });
 });

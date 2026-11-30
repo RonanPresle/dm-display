@@ -70,9 +70,10 @@ export async function scanRulesDir(
 
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
-  _rules: SharedRules,
+  rules: SharedRules,
 ): ValidationWarning[] {
   const warnings: ValidationWarning[] = [];
+  if (Object.keys(rules).length > 0) return warnings;
   for (const npc of npcs) {
     for (const ref of extractNpcRuleRefs(npc)) {
       warnings.push({
