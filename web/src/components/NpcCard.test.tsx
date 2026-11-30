@@ -174,7 +174,10 @@ describe("NpcCard", () => {
     vi.useFakeTimers();
     try {
       const { unmount } = render(
-        <NpcCard npc={BASE_NPC} onAddToCombat={vi.fn()} />,
+        <NpcCard
+          npc={BASE_NPC}
+          onAddToCombat={vi.fn<(npc: NpcRecord, count: number) => void>()}
+        />,
       );
       const qty = screen.getByRole("spinbutton", {
         name: "Quantity for City Guard",

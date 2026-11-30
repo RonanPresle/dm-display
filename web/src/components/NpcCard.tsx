@@ -155,12 +155,9 @@ export function NpcCard({
             Add to combat
           </button>
           {addedCount !== null && (
-            <span
-              role="status"
-              className="text-xs font-medium text-emerald-300"
-            >
+            <output className="text-xs font-medium text-emerald-300">
               {`Added ${addedCount}`}
-            </span>
+            </output>
           )}
         </form>
       )}
