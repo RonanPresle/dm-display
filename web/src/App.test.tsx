@@ -271,4 +271,23 @@ describe("App", () => {
     click(panel, "Confirm clear");
     expect(within(panel).getByText(/No combatants/)).toBeVisible();
   });
+
+  it("opens combatant stats across worlds and zooms portrait", async () => {
+    const spy = { ...npc("Spy", "faerun"), portrait: "s.png", notes: "Secret" };
+    mountWith(json(sample({ npcs: [spy, npc("c", "eberron")] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    pickWorld("eberron");
+    fireEvent.click(screen.getByRole("button", { name: "Spy #1" }));
+    const stats = screen.getByRole("complementary");
+    expect(within(stats).getByText("Secret")).toBeVisible();
+    fireEvent.click(within(stats).getByRole("button", { name: /Zoom/ }));
+    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
+    expect(within(dlg).getByRole("img")).toHaveAttribute(
+      "src",
+      "/api/worlds/faerun/assets/s.png",
+    );
+    expect(dlg).toHaveTextContent("");
+  });
 });

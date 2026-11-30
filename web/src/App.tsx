@@ -76,6 +76,7 @@ export function App() {
             {activeTab === "combat" && (
               <CombatView
                 npcs={scopedNpcs}
+                allNpcs={npcs}
                 showWorld={activeWorld === ALL_WORLDS}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
@@ -84,6 +85,7 @@ export function App() {
                 onColorChange={combat.setColor}
                 onRemove={combat.removeCombatant}
                 onClear={combat.clearCombat}
+                onPortraitClick={setZoomedPortrait}
               />
             )}
           </section>
