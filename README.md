@@ -38,11 +38,26 @@ pnpm dev
 
 ## Quality checks
 
-| Command             | Description                     |
-| ------------------- | ------------------------------- |
-| `pnpm lint`         | Run oxlint across workspaces    |
-| `pnpm format`       | Format files with Prettier      |
-| `pnpm format:check` | Check formatting with Prettier  |
-| `pnpm typecheck`    | Run TypeScript type checking    |
-| `pnpm test`         | Run tests with Vitest           |
-| `pnpm build`        | Type-check and build workspaces |
+| Command                    | Description                                              |
+| -------------------------- | -------------------------------------------------------- |
+| `pnpm lint`                | Run oxlint across workspaces                             |
+| `pnpm format`              | Format files with Prettier                               |
+| `pnpm format:check`        | Check formatting with Prettier                           |
+| `pnpm typecheck`           | Run TypeScript type checking                             |
+| `pnpm test`                | Run tests with Vitest                                    |
+| `pnpm build`               | Type-check and build workspaces                          |
+| `pnpm validate:npc <path>` | Validate an NPC JSON file against `npcSchema` and assets |
+
+## RPG authoring skills
+
+Repo-local agent skills live in `.agents/skills/`. They default to French unless
+another language is requested (`rpg-chatgpt-image-prompt` runs Q&A in French and
+outputs English image prompts by default) and read `DATA_DIR` from `.env` (or
+the `DATA_DIR` environment variable; optional for standalone image prompts):
+
+| Skill                      | Purpose                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `rpg-new-world`            | Scaffold `<DATA_DIR>/<world>/` with `npcs/`, `assets/`, and a French GFM `scenario.md`               |
+| `rpg-scenario-template`    | Generate `<DATA_DIR>/<world>/scenario.md` from the colocated GFM template                            |
+| `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (with optional rules/talents markup) and validate it    |
+| `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context |
