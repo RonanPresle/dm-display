@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRuleMarkup } from "./index.ts";
+import { extractRuleRefs, parseRuleMarkup } from "./index.ts";
 
 describe("rule markup parser", () => {
   it("returns a single text segment for plain text", () => {
@@ -74,6 +74,20 @@ describe("rule markup parser", () => {
         type: "qualities",
         id: "pierce",
         raw: "[[qualities:pierce]]",
+      },
+    ]);
+  });
+
+  it("extracts only rule references without segment kind", () => {
+    expect(
+      extractRuleRefs("Uses [[qualities:pierce]] and [[states:stun|Stun 2]]."),
+    ).toEqual([
+      { type: "qualities", id: "pierce", raw: "[[qualities:pierce]]" },
+      {
+        type: "states",
+        id: "stun",
+        display: "Stun 2",
+        raw: "[[states:stun|Stun 2]]",
       },
     ]);
   });

@@ -36,3 +36,18 @@ export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
   }
   return segments;
 }
+
+export function extractRuleRefs(input: string): RuleReference[] {
+  return parseRuleMarkup(input).flatMap((s) =>
+    s.kind === "ref"
+      ? [
+          {
+            type: s.type,
+            id: s.id,
+            ...(s.display !== undefined ? { display: s.display } : {}),
+            raw: s.raw,
+          },
+        ]
+      : [],
+  );
+}
