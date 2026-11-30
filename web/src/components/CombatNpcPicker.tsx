@@ -1,5 +1,5 @@
 import type { NpcRecord } from "@dm-display/shared";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 export type CombatNpcPickerProps = {
   npcs: NpcRecord[];
@@ -17,11 +17,19 @@ export function CombatNpcPicker({
   showWorld = false,
   onAdd,
 }: CombatNpcPickerProps) {
-  const selectedNpc = npcs[0];
+  const [selectedId, setSelectedId] = useState("");
+  const [qty, setQty] = useState("1");
+
+  const activeId = npcs.some((n) => n.id === selectedId)
+    ? selectedId
+    : (npcs[0]?.id ?? "");
+  const selectedNpc = npcs.find((n) => n.id === activeId);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (selectedNpc) onAdd(selectedNpc, 1);
+    if (!selectedNpc) return;
+    onAdd(selectedNpc, Number(qty));
+    setQty("1");
   };
 
   return (
@@ -32,8 +40,8 @@ export function CombatNpcPicker({
     >
       <select
         aria-label="Select NPC"
-        value={selectedNpc?.id ?? ""}
-        onChange={() => {}}
+        value={activeId}
+        onChange={(e) => setSelectedId(e.target.value)}
         className={`${CTRL_CLS} min-w-48 flex-1`}
       >
         {npcs.map((npc) => (
@@ -47,8 +55,8 @@ export function CombatNpcPicker({
         aria-label="Quantity"
         min={1}
         step={1}
-        value="1"
-        onChange={() => {}}
+        value={qty}
+        onChange={(e) => setQty(e.target.value)}
         className={`${CTRL_CLS} w-20`}
       />
       <button type="submit" className={ADD_CLS}>

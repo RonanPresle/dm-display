@@ -66,4 +66,19 @@ describe("CombatNpcPicker", () => {
         .map((o) => o.textContent),
     ).toEqual(["City Guard (eldoria)", "Town Archer (frostholm)"]);
   });
+
+  it("adds N copies of the chosen NPC and resets quantity to 1", () => {
+    const onAdd = spy();
+    render(<CombatNpcPicker npcs={[guard, archer]} onAdd={onAdd} />);
+    const select = screen.getByRole("combobox", { name: "Select NPC" });
+    const qty = screen.getByRole("spinbutton", { name: "Quantity" });
+
+    fireEvent.change(select, { target: { value: archer.id } });
+    fireEvent.change(qty, { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(onAdd).toHaveBeenCalledWith(archer, 3);
+    expect(select).toHaveValue(archer.id);
+    expect(qty).toHaveValue(1);
+  });
 });
