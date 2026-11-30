@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { CombatView } from "./components/CombatView";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { WarningBanner } from "./components/WarningBanner";
+import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
@@ -13,6 +15,7 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 
 export function App() {
   const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
+  const combat = useCombat(npcs);
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -68,6 +71,14 @@ export function App() {
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}
+              />
+            )}
+            {activeTab === "combat" && (
+              <CombatView
+                npcs={npcs}
+                showWorld={false}
+                combatants={combat.combatants}
+                onAdd={combat.addCombatants}
               />
             )}
           </section>

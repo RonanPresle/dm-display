@@ -44,7 +44,10 @@ const pickWorld = (value: string) =>
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("fetch", fetchMock.mockReset());
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   const mountWith = (...responses: Response[]) => {
@@ -199,5 +202,35 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("dialog", { name: "Portrait preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(btn).toHaveFocus();
+  });
+
+  it("shows empty combat state and adds multiple independent combatants", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    const panel = screen.getByRole("tabpanel", { name: "Combat" });
+    expect(
+      within(panel).getByText(/No combatants in the fight yet/),
+    ).toBeVisible();
+    fireEvent.change(
+      within(panel).getByRole("combobox", { name: "Select NPC" }),
+      {
+        target: { value: "faerun/b" },
+      },
+    );
+    fireEvent.change(
+      within(panel).getByRole("spinbutton", { name: "Quantity" }),
+      {
+        target: { value: "3" },
+      },
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
+    expect(within(panel).getByText("3 combatants")).toBeVisible();
+    const list = within(panel).getByRole("list", { name: "Active combatants" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["b #1", "b #2", "b #3"]);
   });
 });
