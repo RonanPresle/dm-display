@@ -53,4 +53,17 @@ describe("addCombatants", () => {
     const minion = addCombatants([], goblin, 1)[0];
     expect(minion).not.toHaveProperty("strainThreshold");
   });
+
+  it("increments instanceNumber per npcId from the highest existing number", () => {
+    const first = addCombatants([], goblin, 2);
+    const afterGap = first.slice(1);
+    const withMore = addCombatants(afterGap, goblin, 2);
+    const withOther = addCombatants(withMore, warlord, 1);
+    expect(withOther.map((c) => `${c.npcId}#${c.instanceNumber}`)).toEqual([
+      "goblin#2",
+      "goblin#3",
+      "goblin#4",
+      "warlord#1",
+    ]);
+  });
 });
