@@ -1,9 +1,10 @@
 import type { NpcRecord } from "@dm-display/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   addCombatants as addCombatantsState,
   loadCombatState,
   removeCombatant as removeCombatantState,
+  resolveCombatant,
   saveCombatState,
   setCombatantColor,
   updateCombatantStrain,
@@ -22,7 +23,9 @@ export type CombatStore = {
   clearCombat: () => void;
 };
 
-export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
+const EMPTY_NPCS: NpcRecord[] = [];
+
+export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   const [rawCombatants, setRawCombatants] = useState<Combatant[]>(() =>
     loadCombatState(),
   );
@@ -30,6 +33,11 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
   useEffect(() => {
     saveCombatState(rawCombatants);
   }, [rawCombatants]);
+
+  const combatants = useMemo(() => {
+    const npcMap = new Map(npcs.map((npc) => [npc.id, npc]));
+    return rawCombatants.map((c) => resolveCombatant(c, npcMap.get(c.npcId)));
+  }, [rawCombatants, npcs]);
 
   const addCombatants = useCallback((npc: NpcRecord, count = 1) => {
     setRawCombatants((prev) => addCombatantsState(prev, npc, count));
@@ -56,7 +64,7 @@ export function useCombat(_npcs: NpcRecord[] = []): CombatStore {
   }, []);
 
   return {
-    combatants: rawCombatants,
+    combatants,
     addCombatants,
     setWounds,
     setStrain,

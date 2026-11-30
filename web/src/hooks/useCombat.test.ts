@@ -55,11 +55,9 @@ describe("useCombat", () => {
     const { result } = renderHook(() => useCombat());
     act(() => result.current.addCombatants(goblin));
     act(() => result.current.addCombatants(warlord, 2));
-    expect(result.current.combatants.map((c) => `${c.npcId}#${c.instanceNumber}`)).toEqual([
-      "goblin#1",
-      "warlord#1",
-      "warlord#2",
-    ]);
+    expect(
+      result.current.combatants.map((c) => `${c.npcId}#${c.instanceNumber}`),
+    ).toEqual(["goblin#1", "warlord#1", "warlord#2"]);
   });
 
   it("updates wounds for a combatant via setWounds", () => {
@@ -125,5 +123,31 @@ describe("useCombat", () => {
     second.unmount();
 
     expect(renderHook(() => useCombat()).result.current.combatants).toEqual([]);
+  });
+
+  it("resolves live NPC edits while keeping deleted NPC fallback snapshots", () => {
+    const edited = {
+      ...warlord,
+      name: "High Warlord",
+      woundThreshold: 20,
+      strainThreshold: 15,
+    };
+    const { result, rerender } = renderHook(({ npcs }) => useCombat(npcs), {
+      initialProps: { npcs: [goblin, warlord] },
+    });
+    act(() => {
+      result.current.addCombatants(goblin);
+      result.current.addCombatants(warlord);
+    });
+    rerender({ npcs: [edited] });
+    expect(result.current.combatants).toMatchObject([
+      { npcId: "goblin", name: "Goblin", woundThreshold: 5 },
+      {
+        npcId: "warlord",
+        name: "High Warlord",
+        woundThreshold: 20,
+        strainThreshold: 15,
+      },
+    ]);
   });
 });
