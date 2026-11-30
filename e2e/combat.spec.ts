@@ -44,3 +44,47 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   ).toHaveCount(4);
   await expect(combatantCard(page, "Frost Mage #1")).toBeVisible();
 });
+
+test("tracks wounds, strain, incapacitation, and token colors", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  await addViaPicker(page, "Frost Mage (frostholm)");
+
+  const guard = combatantCard(page, "City Guard #1");
+  const mage = combatantCard(page, "Frost Mage #1");
+  await expect(guard.getByLabel("Strain", { exact: true })).toHaveCount(0);
+  await expect(mage.getByLabel("Strain", { exact: true })).toBeVisible();
+  await expect(mage).toContainText("/ 16");
+
+  const guardWounds = guard.getByLabel("Wounds", { exact: true });
+  await guard.getByRole("button", { name: "Increase Wounds" }).click();
+  await guard.getByRole("button", { name: "Increase Wounds" }).click();
+  await expect(guardWounds).toHaveValue("2");
+  await guard.getByRole("button", { name: "Decrease Wounds" }).click();
+  await expect(guardWounds).toHaveValue("1");
+
+  await guardWounds.fill("12");
+  await expect(guard).toHaveAttribute("data-incapacitated", "false");
+  await guard.getByRole("button", { name: "Increase Wounds" }).click();
+  await expect(guard).toHaveAttribute("data-incapacitated", "true");
+  await expect(guard.getByText("Incapacitated")).toBeVisible();
+  await guard.getByRole("button", { name: "Decrease Wounds" }).click();
+  await expect(guard).toHaveAttribute("data-incapacitated", "false");
+  await expect(guard.getByText("Incapacitated")).toBeHidden();
+
+  const mageStrain = mage.getByLabel("Strain", { exact: true });
+  await mageStrain.fill("16");
+  await mage.getByRole("button", { name: "Increase Strain" }).click();
+  await expect(mageStrain).toHaveValue("17");
+  await expect(mage).toHaveAttribute("data-incapacitated", "true");
+  await mage.getByRole("button", { name: "Decrease Strain" }).click();
+  await expect(mage).toHaveAttribute("data-incapacitated", "false");
+
+  await guard.getByRole("button", { name: "Red", exact: true }).click();
+  await mage.getByRole("button", { name: "Sky", exact: true }).click();
+  await expect(guard).toHaveAttribute("data-color", "red");
+  await expect(mage).toHaveAttribute("data-color", "sky");
+});
