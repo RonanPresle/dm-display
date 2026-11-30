@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   formatDefaultRuleLabel,
   ruleFileSchema,
+  ruleTypeSchema,
   type SharedRules,
   type ValidationWarning,
 } from "@dm-display/shared";
@@ -34,7 +35,12 @@ export async function scanRulesDir(
     .filter(isRuleFile)
     .map((e) => e.name)
     .sort(compareNames)) {
-    const type = filename.slice(0, -5).toLowerCase();
+    const typeRes = ruleTypeSchema.safeParse(filename.slice(0, -5));
+    if (!typeRes.success) {
+      warn(filename, typeRes.error.issues.map(fmtIssue).join("; "));
+      continue;
+    }
+    const type = typeRes.data;
     let rawJson: unknown;
     try {
       rawJson = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));

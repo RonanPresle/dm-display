@@ -279,4 +279,15 @@ describe("scanDataDir", () => {
       { world: "rules", filename: "dup.json", message: expect.stringContaining("Duplicate rule id") },
     ]);
   });
+
+  it("warns on invalid rule filename stem and skips it", async () => {
+    const root = await makeTempDir();
+    await writeRule(root, "bad name.json", { entries: [ruleEntry("a")] });
+    await writeRule(root, "states.json", { entries: [ruleEntry("b")] });
+    const data = await scanOk(root);
+    expect(Object.keys(data.rules)).toEqual(["states"]);
+    expect(data.warnings).toEqual(
+      warn("rules", "bad name.json", expect.stringContaining("lowercase slug")),
+    );
+  });
 });
