@@ -72,15 +72,22 @@ export function validateNpcRuleRefs(
   npcs: NpcRecord[],
   rules: SharedRules,
 ): ValidationWarning[] {
+  const lookup = new Map<string, Set<string>>(
+    Object.entries(rules).map(([type, cat]) => [
+      type,
+      new Set(cat.entries.map((e) => e.id)),
+    ]),
+  );
   const warnings: ValidationWarning[] = [];
-  if (Object.keys(rules).length > 0) return warnings;
   for (const npc of npcs) {
     for (const ref of extractNpcRuleRefs(npc)) {
-      warnings.push({
-        world: npc.world,
-        filename: npc.filename,
-        message: `Unknown rule type "${ref.type}" in "${ref.type}:${ref.id}"`,
-      });
+      if (!lookup.has(ref.type)) {
+        warnings.push({
+          world: npc.world,
+          filename: npc.filename,
+          message: `Unknown rule type "${ref.type}" in "${ref.type}:${ref.id}"`,
+        });
+      }
     }
   }
   return warnings;
