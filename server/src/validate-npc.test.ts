@@ -33,12 +33,10 @@ async function put(sub: string, file: string, data: unknown) {
   await writeFile(p, typeof data === "string" ? data : JSON.stringify(data));
   return p;
 }
-async function expectFail(p: string, re: RegExp) {
-  expect(await validateNpcFile(p)).toEqual({
-    ok: false,
-    errors: [expect.stringMatching(re)],
-  });
-}
+const fail = (re: RegExp) => ({
+  ok: false,
+  errors: [expect.stringMatching(re)],
+});
 
 describe("validateNpcFile", () => {
   it("succeeds for a valid NPC JSON file without a portrait", async () => {
@@ -49,13 +47,14 @@ describe("validateNpcFile", () => {
   });
 
   it("returns an error when the file is missing or not a regular file", async () => {
-    await expectFail(join(root, "missing.json"), /not found/i);
-    await expectFail(root, /not a file/i);
+    const missing = join(root, "missing.json");
+    expect(await validateNpcFile(missing)).toEqual(fail(/not found/i));
+    expect(await validateNpcFile(root)).toEqual(fail(/not a file/i));
   });
 
   it("returns an Invalid JSON error for malformed JSON", async () => {
     const p = await put("npcs", "broken.json", "{ bad");
-    await expectFail(p, /^Invalid JSON: /);
+    expect(await validateNpcFile(p)).toEqual(fail(/^Invalid JSON: /));
   });
 
   it("returns field-level errors on Zod schema violations", async () => {
@@ -77,32 +76,33 @@ describe("validateNpcFile", () => {
 
   it("verifies portrait exists in sibling assets dir and blocks symlink escape", async () => {
     const p = await put("npcs", "g.json", npc({ portrait: "guard.png" }));
-    await expectFail(p, /^portrait: .*not found/i);
+    expect(await validateNpcFile(p)).toEqual(fail(/^portrait: .*not found/i));
     await put("assets", "guard.png", "png");
     expect((await validateNpcFile(p)).ok).toBe(true);
     const outside = await put("", "scenario.md", "# Secret");
     await symlink(outside, join(root, "eldoria", "assets", "escape.png"));
     const esc = await put("npcs", "e.json", npc({ portrait: "escape.png" }));
-    await expectFail(esc, /^portrait: .*escapes/i);
+    expect(await validateNpcFile(esc)).toEqual(fail(/^portrait: .*escapes/i));
   });
 
   it("rejects portraits with unsupported image extensions", async () => {
     await put("assets", "guard.svg", "<svg/>");
     const p = await put("npcs", "g.json", npc({ portrait: "guard.svg" }));
-    await expectFail(p, /^portrait: .*unsupported/i);
+    expect(await validateNpcFile(p)).toEqual(fail(/^portrait: .*unsupported/i));
   });
 
   it("exits 0 on valid NPC and 1 with diagnostics on missing arg or invalid file", async () => {
     const entry = fileURLToPath(new URL("./validate-npc.ts", import.meta.url));
-    const check = (args: string[], code: number, re: RegExp) => {
-      const r = spawnSync(process.execPath, [entry, ...args], {
-        encoding: "utf8",
-      });
-      expect(r.status).toBe(code);
-      expect(code ? r.stderr : r.stdout).toMatch(re);
-    };
-    check([], 1, /usage/i);
-    check([await put("npcs", "ok.json", npc())], 0, /City Guard/);
-    check([await put("npcs", "bad.json", "{")], 1, /Invalid JSON/);
+    const run = (args: string[]) =>
+      spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" });
+    const noArg = run([]);
+    expect(noArg.status).toBe(1);
+    expect(noArg.stderr).toMatch(/usage/i);
+    const ok = run([await put("npcs", "ok.json", npc())]);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toMatch(/City Guard/);
+    const bad = run([await put("npcs", "bad.json", "{")]);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toMatch(/Invalid JSON/);
   });
 });
