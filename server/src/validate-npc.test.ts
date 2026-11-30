@@ -108,4 +108,20 @@ describe("validateNpcFile", () => {
       ]),
     });
   });
+
+  it("verifies portrait exists in sibling assets directory", async () => {
+    const root = await makeTempDir();
+    const npcPath = await writeNpc(
+      root,
+      "guard.json",
+      validNpc({ portrait: "guard.png" }),
+    );
+    expect(await validateNpcFile(npcPath)).toEqual({
+      ok: false,
+      errors: [expect.stringMatching(/^portrait: .*not found/i)],
+    });
+    await mkdir(join(root, "eldoria", "assets"), { recursive: true });
+    await writeFile(join(root, "eldoria", "assets", "guard.png"), "png");
+    expect((await validateNpcFile(npcPath)).ok).toBe(true);
+  });
 });

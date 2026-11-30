@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { npcSchema, type Npc } from "@dm-display/shared";
+import { resolveSafeFile } from "./paths.ts";
 
 export type ValidateNpcResult =
   | { ok: true; npc: Npc; filePath: string }
@@ -37,6 +38,20 @@ export async function validateNpcFile(
   const parsed = npcSchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, errors: parsed.error.issues.map(fmtIssue) };
+  }
+  const { portrait } = parsed.data;
+  if (portrait) {
+    const assetsDir = resolve(dirname(resolved), "..", "assets");
+    const asset = await resolveSafeFile(assetsDir, [
+      encodeURIComponent(portrait),
+    ]);
+    if (!asset.ok) {
+      const msg =
+        asset.status === 403
+          ? `portrait: Portrait escapes assets directory: ${portrait}`
+          : `portrait: Portrait file not found in ${assetsDir}: ${portrait}`;
+      return { ok: false, errors: [msg] };
+    }
   }
   return { ok: true, npc: parsed.data, filePath: resolved };
 }
