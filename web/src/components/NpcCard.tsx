@@ -1,11 +1,12 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 export type NpcCardProps = {
   npc: NpcRecord;
   showWorld?: boolean;
   onPortraitClick?: (src: string) => void;
+  onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
 
 const CARD =
@@ -24,6 +25,10 @@ const ZOOM_BTN =
   "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const PLACEHOLDER = `${PORTRAIT} bg-slate-800 text-sm font-semibold text-slate-300`;
 const CHEV = "shrink-0 text-xs text-slate-400";
+const QTY_CLS =
+  "w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
+const ADD_BTN =
+  "rounded bg-amber-500 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50";
 const enc = encodeURIComponent;
 const initials = (name: string) =>
   name
@@ -36,14 +41,20 @@ export function NpcCard({
   npc,
   showWorld = false,
   onPortraitClick,
+  onAddToCombat,
 }: NpcCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [qty, setQty] = useState("1");
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   const src = npc.portrait
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
     : null;
   const { melee, ranged } = npc.defense;
+  const handleAdd = (e: FormEvent) => {
+    e.preventDefault();
+    onAddToCombat?.(npc, Number(qty));
+  };
   const img = src && (
     <img
       src={src}
@@ -111,6 +122,25 @@ export function NpcCard({
           </button>
         </h3>
       </div>
+      {onAddToCombat && (
+        <form
+          onSubmit={handleAdd}
+          className="flex items-center gap-2 border-t border-slate-800/80 px-3 py-2"
+        >
+          <input
+            type="number"
+            min={1}
+            step={1}
+            aria-label={`Quantity for ${npc.name}`}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+            className={QTY_CLS}
+          />
+          <button type="submit" className={ADD_BTN}>
+            Add to combat
+          </button>
+        </form>
+      )}
       {expanded && (
         <div className="border-t border-slate-800 px-3 py-3">
           <NpcStatDetails npc={npc} />

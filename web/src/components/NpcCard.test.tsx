@@ -127,4 +127,19 @@ describe("NpcCard", () => {
     fireEvent.error(imgByName("City Guard portrait"));
     expect(zoom()).not.toBeInTheDocument();
   });
+
+  it("submits default quantity 1 to onAddToCombat without expanding the card", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const qty = screen.getByRole("spinbutton", {
+      name: "Quantity for City Guard",
+    });
+    expect(qty).toHaveValue(1);
+    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 1);
+    expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
 });
