@@ -22,24 +22,40 @@ const CLOSE_BTN =
   "shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-200";
 const PORTRAIT =
   "h-12 w-12 shrink-0 rounded-md border border-slate-700 object-cover";
+const ZOOM_BTN =
+  "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const enc = encodeURIComponent;
 
 export function CombatStatsPanel({
   combatant,
   npc,
   onClose,
+  onPortraitClick,
 }: CombatStatsPanelProps) {
   const [typeLabel, typeCls] = TYPE_BADGE[combatant.type];
   const src = npc?.portrait
     ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
     : null;
+  const img = npc && src && (
+    <img src={src} alt={`${npc.name} portrait`} className={PORTRAIT} />
+  );
   return (
     <aside aria-label="Combatant stats" className={PANEL}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {npc && src && (
-            <img src={src} alt={`${npc.name} portrait`} className={PORTRAIT} />
-          )}
+          {img &&
+            (onPortraitClick && npc && src ? (
+              <button
+                type="button"
+                aria-label={`Zoom portrait of ${npc.name}`}
+                onClick={() => onPortraitClick(src)}
+                className={ZOOM_BTN}
+              >
+                {img}
+              </button>
+            ) : (
+              img
+            ))}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="truncate text-base font-semibold">
               {`${combatant.name} #${combatant.instanceNumber}`}

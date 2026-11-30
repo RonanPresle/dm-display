@@ -116,4 +116,15 @@ describe("CombatStatsPanel", () => {
       screen.queryByRole("button", { name: "Zoom portrait of City Guard" }),
     ).toBeNull();
   });
+
+  it("wraps portrait in zoom button invoking onPortraitClick", () => {
+    const onPortraitClick = vi.fn<(src: string) => void>();
+    renderPanel({ npc: { ...BASE_NPC, portrait: "g.png" }, onPortraitClick });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Zoom portrait of City Guard" }),
+    );
+    expect(onPortraitClick).toHaveBeenCalledWith(
+      "/api/worlds/eldoria/assets/g.png",
+    );
+  });
 });
