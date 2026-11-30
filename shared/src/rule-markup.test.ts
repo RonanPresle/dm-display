@@ -11,4 +11,17 @@ describe("rule markup parser", () => {
   it("returns empty array for empty string", () => {
     expect(parseRuleMarkup("")).toEqual([]);
   });
+
+  it("parses [[type:id]] refs with lowercase normalized slugs", () => {
+    expect(parseRuleMarkup("Has [[Qualities:Pierce_1-A]] here")).toEqual([
+      { kind: "text", text: "Has " },
+      {
+        kind: "ref",
+        type: "qualities",
+        id: "pierce_1-a",
+        raw: "[[Qualities:Pierce_1-A]]",
+      },
+      { kind: "text", text: " here" },
+    ]);
+  });
 });
