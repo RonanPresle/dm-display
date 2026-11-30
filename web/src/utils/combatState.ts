@@ -176,3 +176,10 @@ export function loadCombatState(
     return [];
   }
 }
+
+export function saveCombatState(
+  combatants: Combatant[],
+  storage: Pick<Storage, "setItem"> = localStorage,
+): void {
+  storage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+}

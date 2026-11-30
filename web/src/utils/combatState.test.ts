@@ -7,6 +7,7 @@ import {
   loadCombatState,
   removeCombatant,
   resolveCombatant,
+  saveCombatState,
   setCombatantColor,
   updateCombatantStrain,
   updateCombatantWounds,
@@ -217,5 +218,14 @@ describe("loadCombatState", () => {
       const stored = JSON.stringify([ok, bad]);
       expect(loadCombatState({ getItem: () => stored })).toEqual([]);
     }
+  });
+});
+
+describe("saveCombatState", () => {
+  it("serializes combatants to COMBAT_STORAGE_KEY", () => {
+    const list = addCombatants([], goblin, 1);
+    const saved = new Map<string, string>();
+    saveCombatState(list, { setItem: (k, v) => saved.set(k, v) });
+    expect(saved.get(COMBAT_STORAGE_KEY)).toBe(JSON.stringify(list));
   });
 });
