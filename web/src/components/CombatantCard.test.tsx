@@ -171,4 +171,22 @@ describe("CombatantCard", () => {
     );
     expect(props.onRemove).toHaveBeenCalledTimes(1);
   });
+
+  it("renders selectable title button and highlights card when selected", () => {
+    const onSelect = vi.fn<() => void>();
+    const { props, rerender } = renderCard({}, { onSelect, selected: false });
+    const article = screen.getByRole("article");
+    const heading = screen.getByRole("heading", { name: "City Guard #2" });
+    const titleBtn = within(heading).getByRole("button", {
+      name: "City Guard #2",
+    });
+    expect(titleBtn).toHaveAttribute("aria-pressed", "false");
+    expect(article).not.toHaveClass("ring-2");
+    fireEvent.click(titleBtn);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+
+    rerender(<CombatantCard {...props} selected />);
+    expect(titleBtn).toHaveAttribute("aria-pressed", "true");
+    expect(article).toHaveClass("ring-2", "ring-amber-400/70");
+  });
 });

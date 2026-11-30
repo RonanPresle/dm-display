@@ -8,6 +8,8 @@ import {
 
 export type CombatantCardProps = {
   combatant: Combatant;
+  selected?: boolean;
+  onSelect?: () => void;
   onWoundsChange: (wounds: number) => void;
   onStrainChange: (strain: number) => void;
   onColorChange: (color: CombatantColor | null) => void;
@@ -88,6 +90,8 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
 
 export function CombatantCard({
   combatant,
+  selected = false,
+  onSelect,
   onWoundsChange,
   onStrainChange,
   onColorChange,
@@ -98,11 +102,12 @@ export function CombatantCard({
   const cardTone = incapacitated
     ? "border-rose-700/70 bg-rose-950/20 opacity-80"
     : "border-slate-800 bg-slate-900/80";
+  const ring = selected ? " ring-2 ring-amber-400/70" : "";
   return (
     <article
       data-color={combatant.color ?? undefined}
       data-incapacitated={incapacitated ? "true" : "false"}
-      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}`}
+      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}${ring}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -115,7 +120,18 @@ export function CombatantCard({
           <h3
             className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
           >
-            {title}
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={onSelect}
+                className="max-w-full truncate text-left hover:text-amber-300 focus:outline-none focus-visible:underline"
+              >
+                {title}
+              </button>
+            ) : (
+              title
+            )}
           </h3>
           {incapacitated && (
             <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
