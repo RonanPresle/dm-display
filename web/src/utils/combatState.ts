@@ -93,3 +93,10 @@ export function setCombatantColor(
 ): Combatant[] {
   return combatants.map((c) => (c.id === id ? { ...c, color } : c));
 }
+
+export function removeCombatant(
+  combatants: Combatant[],
+  id: string,
+): Combatant[] {
+  return combatants.filter((c) => c.id !== id);
+}

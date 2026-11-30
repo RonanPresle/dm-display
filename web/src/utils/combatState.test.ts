@@ -2,6 +2,7 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   addCombatants,
+  removeCombatant,
   setCombatantColor,
   updateCombatantStrain,
   updateCombatantWounds,
@@ -113,5 +114,14 @@ describe("setCombatantColor", () => {
     expect(colored.map((c) => c.color)).toEqual(["red", null]);
     const cleared = setCombatantColor(colored, a!.id, null);
     expect(cleared.map((c) => c.color)).toEqual([null, null]);
+  });
+});
+
+describe("removeCombatant", () => {
+  it("removes only the combatant with the matching id", () => {
+    const [a, b] = addCombatants([], goblin, 2);
+    const list = [a!, b!];
+    expect(removeCombatant(list, a!.id).map((c) => c.id)).toEqual([b!.id]);
+    expect(removeCombatant(list, "missing")).toHaveLength(2);
   });
 });
