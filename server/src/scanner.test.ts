@@ -290,4 +290,15 @@ describe("scanDataDir", () => {
       warn("rules", "bad name.json", expect.stringContaining("lowercase slug")),
     );
   });
+
+  it("keeps first file and warns on case-colliding rule filenames", async () => {
+    const root = await makeTempDir();
+    await writeRule(root, "States.json", { entries: [ruleEntry("first")] });
+    await writeRule(root, "states.json", { entries: [ruleEntry("second")] });
+    const data = await scanOk(root);
+    expect(data.rules.states?.entries.map((e) => e.id)).toEqual(["first"]);
+    expect(data.warnings).toEqual(
+      warn("rules", "states.json", expect.stringContaining("Duplicate rule type")),
+    );
+  });
 });

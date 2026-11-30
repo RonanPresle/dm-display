@@ -41,6 +41,10 @@ export async function scanRulesDir(
       continue;
     }
     const type = typeRes.data;
+    if (Object.hasOwn(rules, type)) {
+      warn(filename, `Duplicate rule type "${type}"`);
+      continue;
+    }
     let rawJson: unknown;
     try {
       rawJson = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
