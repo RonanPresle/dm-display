@@ -143,10 +143,10 @@ function parseCombatant(raw: unknown): Combatant | null {
 }
 
 export function loadCombatState(
-  storage: Pick<Storage, "getItem"> = localStorage,
+  storage?: Pick<Storage, "getItem">,
 ): Combatant[] {
   try {
-    const raw = storage.getItem(COMBAT_STORAGE_KEY);
+    const raw = (storage ?? localStorage).getItem(COMBAT_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     const items = Array.isArray(parsed) ? parsed.map(parseCombatant) : null;
     return items?.every((c): c is Combatant => c !== null) ? items : [];
@@ -157,10 +157,11 @@ export function loadCombatState(
 
 export function saveCombatState(
   combatants: Combatant[],
-  storage: Pick<Storage, "setItem"> = localStorage,
+  storage?: Pick<Storage, "setItem">,
 ): void {
   try {
-    storage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+    const target = storage ?? localStorage;
+    target.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
   } catch {
     // Ignore storage quota or security errors
   }

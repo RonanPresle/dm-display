@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   COMBAT_STORAGE_KEY,
   addCombatants,
@@ -111,34 +111,29 @@ describe("updateCombatantStrain", () => {
   });
 });
 
-describe("setCombatantColor", () => {
-  it("sets or clears color on the matching combatant only", () => {
-    const list = addCombatants([], goblin, 2);
-    const colored = setCombatantColor(list, list[0]!.id, "red");
-    expect(colored.map((c) => c.color)).toEqual(["red", null]);
-    const cleared = setCombatantColor(colored, list[0]!.id, null);
-    expect(cleared.map((c) => c.color)).toEqual([null, null]);
-  });
-});
-
-describe("removeCombatant", () => {
-  it("removes only the combatant with the matching id", () => {
-    const list = addCombatants([], goblin, 2);
-    expect(removeCombatant(list, list[0]!.id)).toEqual([list[1]]);
-    expect(removeCombatant(list, "missing")).toHaveLength(2);
-  });
-});
-
 const throwStorageError = (): never => {
   throw new Error("storage error");
 };
 
-describe("resolveCombatant", () => {
-  it("overrides snapshot from liveNpc while preserving instance state", () => {
-    const [raw] = addCombatants([], goblin, 1);
-    const base = { ...raw!, wounds: 3, strain: 2, color: "sky" as const };
-    const live = { ...warlord, id: "goblin" };
-    expect(resolveCombatant(base, live)).toEqual({
+describe("combatant operations", () => {
+  it("sets/clears color and removes only the matching combatant", () => {
+    const list = addCombatants([], goblin, 2);
+    const colored = setCombatantColor(list, list[0]!.id, "red");
+    expect(colored.map((c) => c.color)).toEqual(["red", null]);
+    expect(setCombatantColor(colored, list[0]!.id, null)[0]?.color).toBeNull();
+    expect(removeCombatant(list, list[0]!.id)).toEqual([list[1]]);
+    expect(removeCombatant(list, "missing")).toHaveLength(2);
+  });
+
+  it("resolves liveNpc overrides while keeping state and clearing absent strain", () => {
+    const base = {
+      ...addCombatants([], goblin, 1)[0]!,
+      wounds: 3,
+      strain: 2,
+      color: "sky" as const,
+    };
+    const resolved = resolveCombatant(base, { ...warlord, id: "goblin" });
+    expect(resolved).toEqual({
       ...base,
       name: "Warlord",
       type: "nemesis",
@@ -146,31 +141,26 @@ describe("resolveCombatant", () => {
       strainThreshold: 12,
     });
     expect(resolveCombatant(base)).toBe(base);
+    expect(
+      resolveCombatant(addCombatants([], warlord, 1)[0]!, goblin),
+    ).not.toHaveProperty("strainThreshold");
   });
 
-  it("clears strainThreshold when liveNpc omits it", () => {
-    const [c] = addCombatants([], warlord, 1);
-    expect(resolveCombatant(c!, goblin)).not.toHaveProperty("strainThreshold");
-  });
-});
-
-describe("isCombatantIncapacitated", () => {
-  it("returns true only when wounds exceed woundThreshold", () => {
-    const base = { strain: 0, woundThreshold: 5 };
+  it("marks incapacitated only when wounds or defined strain exceed threshold", () => {
+    const base = { wounds: 0, strain: 0, woundThreshold: 5 };
     expect(isCombatantIncapacitated({ ...base, wounds: 5 })).toBe(false);
     expect(isCombatantIncapacitated({ ...base, wounds: 6 })).toBe(true);
-  });
-
-  it("checks strainThreshold only when defined", () => {
-    const base = { wounds: 0, woundThreshold: 5 };
     expect(isCombatantIncapacitated({ ...base, strain: 5 })).toBe(false);
-    const s = { ...base, strainThreshold: 4 };
-    expect(isCombatantIncapacitated({ ...s, strain: 4 })).toBe(false);
-    expect(isCombatantIncapacitated({ ...s, strain: 5 })).toBe(true);
+    expect(
+      isCombatantIncapacitated({ ...base, strainThreshold: 4, strain: 4 }),
+    ).toBe(false);
+    expect(
+      isCombatantIncapacitated({ ...base, strainThreshold: 4, strain: 5 }),
+    ).toBe(true);
   });
 });
 
-describe("loadCombatState", () => {
+describe("combat storage", () => {
   it("loads valid combatants from storage and strips unknown fields", () => {
     const a = { ...addCombatants([], warlord, 1)[0]!, color: "amber" as const };
     const b = addCombatants([], goblin, 1)[0]!;
@@ -188,36 +178,44 @@ describe("loadCombatState", () => {
 
   it("returns [] when any stored item fails validation", () => {
     const ok = addCombatants([], warlord, 1)[0]!;
-    const badItems: unknown[] = [
+    const bad = {
+      id: " ",
+      npcId: "",
+      name: "",
+      type: "boss",
+      woundThreshold: 0,
+      strainThreshold: 1.5,
+      instanceNumber: 0,
+      wounds: -1,
+      strain: 0.5,
+      color: "chartreuse",
+    };
+    const items = [
       null,
-      { ...ok, id: " " },
-      { ...ok, npcId: "" },
-      { ...ok, name: "" },
-      { ...ok, type: "boss" },
-      { ...ok, woundThreshold: 0 },
-      { ...ok, strainThreshold: 1.5 },
-      { ...ok, instanceNumber: 0 },
-      { ...ok, wounds: -1 },
-      { ...ok, strain: 0.5 },
-      { ...ok, color: "chartreuse" },
+      ...Object.entries(bad).map(([k, v]) => ({ ...ok, [k]: v })),
     ];
-    for (const bad of badItems) {
-      const s = JSON.stringify([ok, bad]);
-      expect(loadCombatState({ getItem: () => s })).toEqual([]);
+    for (const item of items) {
+      expect(
+        loadCombatState({ getItem: () => JSON.stringify([ok, item]) }),
+      ).toEqual([]);
     }
   });
-});
-
-describe("saveCombatState", () => {
-  it("serializes combatants to COMBAT_STORAGE_KEY", () => {
+  it("serializes combatants and ignores storage or localStorage errors", () => {
     const list = addCombatants([], goblin, 1);
     const saved = new Map<string, string>();
     saveCombatState(list, { setItem: (k, v) => saved.set(k, v) });
     expect(saved.get(COMBAT_STORAGE_KEY)).toBe(JSON.stringify(list));
-  });
-
-  it("ignores storage write errors without throwing", () => {
-    const storage = { setItem: throwStorageError };
-    expect(() => saveCombatState([], storage)).not.toThrow();
+    expect(() =>
+      saveCombatState([], { setItem: throwStorageError }),
+    ).not.toThrow();
+    const spy = vi
+      .spyOn(window, "localStorage", "get")
+      .mockImplementation(throwStorageError);
+    try {
+      expect(loadCombatState()).toEqual([]);
+      expect(() => saveCombatState([])).not.toThrow();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
