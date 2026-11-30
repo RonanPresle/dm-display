@@ -81,4 +81,24 @@ describe("CombatNpcPicker", () => {
     expect(select).toHaveValue(archer.id);
     expect(qty).toHaveValue(1);
   });
+
+  it("filters NPC options via matchesNpcQuery and falls back to first match", () => {
+    const onAdd = spy();
+    render(<CombatNpcPicker npcs={[guard, archer]} onAdd={onAdd} />);
+    const filter = screen.getByRole("searchbox", {
+      name: "Filter combat NPCs",
+    });
+    fireEvent.change(filter, { target: { value: "ranged" } });
+
+    expect(screen.getByRole("combobox", { name: "Select NPC" })).toHaveValue(
+      archer.id,
+    );
+    expect(
+      screen
+        .getAllByRole<HTMLOptionElement>("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Town Archer"]);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(onAdd).toHaveBeenCalledWith(archer, 1);
+  });
 });

@@ -1,5 +1,6 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState, type FormEvent } from "react";
+import { matchesNpcQuery } from "../utils/npcSearch";
 
 export type CombatNpcPickerProps = {
   npcs: NpcRecord[];
@@ -17,13 +18,15 @@ export function CombatNpcPicker({
   showWorld = false,
   onAdd,
 }: CombatNpcPickerProps) {
+  const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [qty, setQty] = useState("1");
 
-  const activeId = npcs.some((n) => n.id === selectedId)
+  const filtered = npcs.filter((npc) => matchesNpcQuery(npc, query));
+  const activeId = filtered.some((n) => n.id === selectedId)
     ? selectedId
-    : (npcs[0]?.id ?? "");
-  const selectedNpc = npcs.find((n) => n.id === activeId);
+    : (filtered[0]?.id ?? "");
+  const selectedNpc = filtered.find((n) => n.id === activeId);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -38,13 +41,21 @@ export function CombatNpcPicker({
       onSubmit={handleSubmit}
       className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3"
     >
+      <input
+        type="search"
+        aria-label="Filter combat NPCs"
+        placeholder="Filter NPCs…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className={`${CTRL_CLS} min-w-40 flex-1`}
+      />
       <select
         aria-label="Select NPC"
         value={activeId}
         onChange={(e) => setSelectedId(e.target.value)}
         className={`${CTRL_CLS} min-w-48 flex-1`}
       >
-        {npcs.map((npc) => (
+        {filtered.map((npc) => (
           <option key={npc.id} value={npc.id}>
             {showWorld ? `${npc.name} (${npc.world})` : npc.name}
           </option>
