@@ -94,25 +94,22 @@ export function setCombatantColor(
   return combatants.map((c) => (c.id === id ? { ...c, color } : c));
 }
 
-export function removeCombatant(
-  combatants: Combatant[],
-  id: string,
-): Combatant[] {
-  return combatants.filter((c) => c.id !== id);
+export function removeCombatant(list: Combatant[], id: string): Combatant[] {
+  return list.filter((c) => c.id !== id);
 }
 
-export function resolveCombatant(
-  combatant: Combatant,
-  liveNpc?: NpcRecord,
-): Combatant {
-  if (!liveNpc) return combatant;
-  const next: Combatant = { ...combatant, ...npcSnapshot(liveNpc) };
+export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {
+  if (!liveNpc) return c;
+  const next: Combatant = { ...c, ...npcSnapshot(liveNpc) };
   if (liveNpc.strainThreshold === undefined) delete next.strainThreshold;
   return next;
 }
 
 export function isCombatantIncapacitated(
-  c: Pick<Combatant, "wounds" | "strain" | "woundThreshold" | "strainThreshold">,
+  c: Pick<
+    Combatant,
+    "wounds" | "strain" | "woundThreshold" | "strainThreshold"
+  >,
 ): boolean {
   return (
     c.wounds > c.woundThreshold ||
@@ -122,44 +119,27 @@ export function isCombatantIncapacitated(
 
 const TYPES = new Set<string>(["minion", "rival", "nemesis"]);
 const COLORS = new Set<string>(COMBATANT_COLORS);
-const isText = (v: unknown): v is string =>
-  typeof v === "string" && v.trim().length > 0;
-const isIntMin = (v: unknown, min: number): v is number =>
+const isText = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+const isIn = (s: Set<string>, v: unknown) => typeof v === "string" && s.has(v);
+const isInt = (v: unknown, min: number) =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= min;
 
 function parseCombatant(raw: unknown): Combatant | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const { id, npcId, name, type, woundThreshold, strainThreshold } = r;
-  const { instanceNumber, wounds, strain, color } = r;
-  if (
-    !isText(id) ||
-    !isText(npcId) ||
-    !isText(name) ||
-    typeof type !== "string" ||
-    !TYPES.has(type) ||
-    !isIntMin(woundThreshold, 1) ||
-    !isIntMin(instanceNumber, 1) ||
-    !isIntMin(wounds, 0) ||
-    !isIntMin(strain, 0) ||
-    (strainThreshold !== undefined && !isIntMin(strainThreshold, 1)) ||
-    (color !== null && (typeof color !== "string" || !COLORS.has(color)))
-  ) {
-    return null;
-  }
-  const c: Combatant = {
-    id,
-    npcId,
-    name,
-    type: type as AdversaryType,
-    woundThreshold,
-    instanceNumber,
-    wounds,
-    strain,
-    color: color as CombatantColor | null,
-  };
-  if (strainThreshold !== undefined) c.strainThreshold = strainThreshold;
-  return c;
+  const { id, npcId, name, type, woundThreshold: wt, strainThreshold: st } = r;
+  const { instanceNumber: n, wounds, strain, color } = r;
+  const ok =
+    [id, npcId, name].every(isText) &&
+    isIn(TYPES, type) &&
+    [wt, n].every((v) => isInt(v, 1)) &&
+    [wounds, strain].every((v) => isInt(v, 0)) &&
+    (st === undefined || isInt(st, 1)) &&
+    (color === null || isIn(COLORS, color));
+  if (!ok) return null;
+  const head = { id, npcId, name, type, woundThreshold: wt, instanceNumber: n };
+  const opt = st !== undefined ? { strainThreshold: st } : {};
+  return { ...head, ...opt, wounds, strain, color } as Combatant;
 }
 
 export function loadCombatState(
@@ -167,11 +147,9 @@ export function loadCombatState(
 ): Combatant[] {
   try {
     const raw = storage.getItem(COMBAT_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const items = parsed.map(parseCombatant);
-    return items.every((c): c is Combatant => c !== null) ? items : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    const items = Array.isArray(parsed) ? parsed.map(parseCombatant) : null;
+    return items?.every((c): c is Combatant => c !== null) ? items : [];
   } catch {
     return [];
   }

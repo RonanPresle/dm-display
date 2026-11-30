@@ -112,91 +112,78 @@ describe("updateCombatantStrain", () => {
 });
 
 describe("setCombatantColor", () => {
-  it("sets a color or clears it to null on the matching combatant only", () => {
-    const [a, b] = addCombatants([], goblin, 2);
-    const list = [a!, b!];
-    const colored = setCombatantColor(list, a!.id, "red");
+  it("sets or clears color on the matching combatant only", () => {
+    const list = addCombatants([], goblin, 2);
+    const colored = setCombatantColor(list, list[0]!.id, "red");
     expect(colored.map((c) => c.color)).toEqual(["red", null]);
-    const cleared = setCombatantColor(colored, a!.id, null);
+    const cleared = setCombatantColor(colored, list[0]!.id, null);
     expect(cleared.map((c) => c.color)).toEqual([null, null]);
   });
 });
 
 describe("removeCombatant", () => {
   it("removes only the combatant with the matching id", () => {
-    const [a, b] = addCombatants([], goblin, 2);
-    const list = [a!, b!];
-    expect(removeCombatant(list, a!.id).map((c) => c.id)).toEqual([b!.id]);
+    const list = addCombatants([], goblin, 2);
+    expect(removeCombatant(list, list[0]!.id)).toEqual([list[1]]);
     expect(removeCombatant(list, "missing")).toHaveLength(2);
   });
 });
 
+const throwStorageError = (): never => {
+  throw new Error("storage error");
+};
+
 describe("resolveCombatant", () => {
-  it("overrides snapshot fields from liveNpc while preserving instance state", () => {
-    const base = {
-      ...addCombatants([], goblin, 1)[0]!,
-      wounds: 3,
-      strain: 2,
-      color: "sky" as const,
-    };
-    const updated = makeNpc({
-      id: "goblin",
-      name: "Goblin Chief",
-      type: "rival",
-      woundThreshold: 10,
-      strainThreshold: 8,
-    });
-    expect(resolveCombatant(base, updated)).toEqual({
+  it("overrides snapshot from liveNpc while preserving instance state", () => {
+    const [raw] = addCombatants([], goblin, 1);
+    const base = { ...raw!, wounds: 3, strain: 2, color: "sky" as const };
+    const live = { ...warlord, id: "goblin" };
+    expect(resolveCombatant(base, live)).toEqual({
       ...base,
-      name: "Goblin Chief",
-      type: "rival",
-      woundThreshold: 10,
-      strainThreshold: 8,
+      name: "Warlord",
+      type: "nemesis",
+      woundThreshold: 16,
+      strainThreshold: 12,
     });
     expect(resolveCombatant(base)).toBe(base);
   });
 
   it("clears strainThreshold when liveNpc omits it", () => {
-    const base = addCombatants([], warlord, 1)[0]!;
-    const resolved = resolveCombatant(base, goblin);
-    expect(resolved).not.toHaveProperty("strainThreshold");
+    const [c] = addCombatants([], warlord, 1);
+    expect(resolveCombatant(c!, goblin)).not.toHaveProperty("strainThreshold");
   });
 });
 
 describe("isCombatantIncapacitated", () => {
   it("returns true only when wounds exceed woundThreshold", () => {
-    expect(isCombatantIncapacitated({ wounds: 5, strain: 0, woundThreshold: 5 })).toBe(false);
-    expect(isCombatantIncapacitated({ wounds: 6, strain: 0, woundThreshold: 5 })).toBe(true);
+    const base = { strain: 0, woundThreshold: 5 };
+    expect(isCombatantIncapacitated({ ...base, wounds: 5 })).toBe(false);
+    expect(isCombatantIncapacitated({ ...base, wounds: 6 })).toBe(true);
   });
 
   it("checks strainThreshold only when defined", () => {
-    expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5 })).toBe(false);
-    expect(isCombatantIncapacitated({ wounds: 0, strain: 4, woundThreshold: 5, strainThreshold: 4 })).toBe(false);
-    expect(isCombatantIncapacitated({ wounds: 0, strain: 5, woundThreshold: 5, strainThreshold: 4 })).toBe(true);
+    const base = { wounds: 0, woundThreshold: 5 };
+    expect(isCombatantIncapacitated({ ...base, strain: 5 })).toBe(false);
+    const s = { ...base, strainThreshold: 4 };
+    expect(isCombatantIncapacitated({ ...s, strain: 4 })).toBe(false);
+    expect(isCombatantIncapacitated({ ...s, strain: 5 })).toBe(true);
   });
 });
 
 describe("loadCombatState", () => {
   it("loads valid combatants from storage and strips unknown fields", () => {
-    const valid = [
-      { ...addCombatants([], warlord, 1)[0]!, color: "amber" as const },
-      addCombatants([], goblin, 1)[0]!,
-    ];
-    const stored = JSON.stringify([{ ...valid[0], extra: 1 }, valid[1]]);
+    const a = { ...addCombatants([], warlord, 1)[0]!, color: "amber" as const };
+    const b = addCombatants([], goblin, 1)[0]!;
+    const stored = JSON.stringify([{ ...a, extra: 1 }, b]);
     const getItem = (k: string) => (k === COMBAT_STORAGE_KEY ? stored : null);
-    expect(loadCombatState({ getItem })).toEqual(valid);
+    expect(loadCombatState({ getItem })).toEqual([a, b]);
   });
 
-  it("returns [] on missing key, malformed JSON, non-array, or read error", () => {
+  it("returns [] on missing, malformed, non-array, or read error", () => {
     for (const raw of [null, "{bad", "{}", "42"]) {
       expect(loadCombatState({ getItem: () => raw })).toEqual([]);
     }
-    const failing = {
-      getItem: () => {
-        throw new Error("denied");
-      },
-    };
-    expect(loadCombatState(failing)).toEqual([]);
+    expect(loadCombatState({ getItem: throwStorageError })).toEqual([]);
   });
 
   it("returns [] when any stored item fails validation", () => {
@@ -215,8 +202,8 @@ describe("loadCombatState", () => {
       { ...ok, color: "chartreuse" },
     ];
     for (const bad of badItems) {
-      const stored = JSON.stringify([ok, bad]);
-      expect(loadCombatState({ getItem: () => stored })).toEqual([]);
+      const s = JSON.stringify([ok, bad]);
+      expect(loadCombatState({ getItem: () => s })).toEqual([]);
     }
   });
 });
@@ -230,11 +217,7 @@ describe("saveCombatState", () => {
   });
 
   it("ignores storage write errors without throwing", () => {
-    const failing = {
-      setItem: () => {
-        throw new Error("quota");
-      },
-    };
-    expect(() => saveCombatState([], failing)).not.toThrow();
+    const storage = { setItem: throwStorageError };
+    expect(() => saveCombatState([], storage)).not.toThrow();
   });
 });
