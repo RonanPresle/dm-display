@@ -143,4 +143,12 @@ describe("CombatView", () => {
     expect(screen.getByRole("button", { name: "Confirm clear" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
   });
+
+  it("cancels clear confirmation without calling onClear", () => {
+    const { onClear } = mount(addCombatants([], guard, 1));
+    fireEvent.click(screen.getByRole("button", { name: "Clear fight" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Clear fight" })).toBeVisible();
+    expect(onClear).not.toHaveBeenCalled();
+  });
 });

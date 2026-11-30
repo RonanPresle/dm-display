@@ -53,7 +53,11 @@ export function CombatView({
                 <button type="button" className={BTN_DANGER}>
                   Confirm clear
                 </button>
-                <button type="button" className={BTN_MUTED}>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(false)}
+                  className={BTN_MUTED}
+                >
                   Cancel
                 </button>
               </div>
