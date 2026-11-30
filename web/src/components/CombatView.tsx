@@ -11,11 +11,11 @@ export type CombatViewProps = {
   onWoundsChange?: (id: string, wounds: number) => void;
   onStrainChange?: (id: string, strain: number) => void;
   onColorChange?: (id: string, color: CombatantColor | null) => void;
+  onRemove?: (id: string) => void;
 };
 
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
-const noop = () => {};
 
 export function CombatView({
   npcs,
@@ -25,6 +25,7 @@ export function CombatView({
   onWoundsChange,
   onStrainChange,
   onColorChange,
+  onRemove,
 }: CombatViewProps) {
   return (
     <div className="space-y-4">
@@ -49,7 +50,7 @@ export function CombatView({
                   onWoundsChange={(w) => onWoundsChange?.(c.id, w)}
                   onStrainChange={(s) => onStrainChange?.(c.id, s)}
                   onColorChange={(color) => onColorChange?.(c.id, color)}
-                  onRemove={noop}
+                  onRemove={() => onRemove?.(c.id)}
                 />
               </li>
             ))}

@@ -35,6 +35,7 @@ const mount = (combatants: Combatant[] = [], showWorld = false) => {
   const onStrainChange = vi.fn<(id: string, strain: number) => void>();
   const onColorChange =
     vi.fn<(id: string, color: CombatantColor | null) => void>();
+  const onRemove = vi.fn<(id: string) => void>();
   const props = {
     npcs: [guard],
     showWorld,
@@ -43,9 +44,17 @@ const mount = (combatants: Combatant[] = [], showWorld = false) => {
     onWoundsChange,
     onStrainChange,
     onColorChange,
+    onRemove,
   };
   const result = render(<CombatView {...props} />);
-  return { ...result, onAdd, onWoundsChange, onStrainChange, onColorChange };
+  return {
+    ...result,
+    onAdd,
+    onWoundsChange,
+    onStrainChange,
+    onColorChange,
+    onRemove,
+  };
 };
 
 describe("CombatView", () => {
@@ -115,5 +124,14 @@ describe("CombatView", () => {
     const { onColorChange } = mount(combatants);
     fireEvent.click(screen.getByRole("button", { name: "Sky" }));
     expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "sky");
+  });
+
+  it("forwards individual combatant removal with id", () => {
+    const combatants = addCombatants([], guard, 2);
+    const { onRemove } = mount(combatants);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove City Guard #2" }),
+    );
+    expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
   });
 });
