@@ -11,12 +11,16 @@ export function RuleMarkupText({
   text,
   ruleLookup = EMPTY_RULE_LOOKUP,
 }: RuleMarkupTextProps) {
-  void ruleLookup;
   return (
     <>
-      {parseRuleMarkup(text).map((seg, i) => (
-        <Fragment key={i}>{seg.kind === "text" ? seg.text : seg.raw}</Fragment>
-      ))}
+      {parseRuleMarkup(text).map((seg, i) => {
+        if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
+        const resolved = ruleLookup.get(seg.type, seg.id);
+        if (!resolved) {
+          return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
+        }
+        return <Fragment key={i}>{seg.display ?? resolved.entry.name}</Fragment>;
+      })}
     </>
   );
 }
