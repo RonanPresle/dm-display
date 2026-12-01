@@ -1,8 +1,15 @@
 import { renderRuleMarkupPlainText, type Npc } from "@dm-display/shared";
+import type { RuleLookup } from "./ruleLookup";
 
-export function matchesNpcQuery(npc: Npc, query: string): boolean {
+export function matchesNpcQuery(
+  npc: Npc,
+  query: string,
+  ruleLookup?: RuleLookup,
+): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
+  const resolve = (type: string, id: string) =>
+    ruleLookup?.get(type, id)?.entry.name;
   const fields = [
     npc.name,
     npc.type,
@@ -12,6 +19,6 @@ export function matchesNpcQuery(npc: Npc, query: string): boolean {
     ...npc.weapons.flatMap((w) => [w.name, w.skill, ...w.qualities]),
   ];
   return fields.some((field) =>
-    renderRuleMarkupPlainText(field).toLowerCase().includes(needle),
+    renderRuleMarkupPlainText(field, resolve).toLowerCase().includes(needle),
   );
 }

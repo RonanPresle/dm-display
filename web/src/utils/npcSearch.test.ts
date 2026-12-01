@@ -1,6 +1,7 @@
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { matchesNpcQuery } from "./npcSearch";
+import { createRuleLookup } from "./ruleLookup";
 
 const npc: Npc = npcSchema.parse({
   name: "Frost Mage",
@@ -60,5 +61,21 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(marked, "pierce 2")).toBe(true);
     expect(matchesNpcQuery(marked, "[[")).toBe(false);
     expect(matchesNpcQuery(marked, "qualities:")).toBe(false);
+  });
+
+  it("matches resolved rule names using ruleLookup without brackets", () => {
+    const lookup = createRuleLookup({
+      states: {
+        type: "states",
+        label: "States",
+        entries: [{ id: "staggered", name: "Chancelant", description: "Skip action." }],
+      },
+    });
+    const marked: Npc = {
+      ...npc,
+      talents: [{ name: "Strike", description: "Inflicts [[states:staggered]]." }],
+    };
+    expect(matchesNpcQuery(marked, "chancelant", lookup)).toBe(true);
+    expect(matchesNpcQuery(marked, "states:", lookup)).toBe(false);
   });
 });
