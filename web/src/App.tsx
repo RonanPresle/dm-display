@@ -82,6 +82,7 @@ export function App() {
                 npcs={scopedNpcs}
                 allNpcs={npcs}
                 showWorld={activeWorld === ALL_WORLDS}
+                ruleLookup={ruleLookup}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
                 onWoundsChange={combat.setWounds}

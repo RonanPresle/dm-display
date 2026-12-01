@@ -360,4 +360,17 @@ describe("App", () => {
     fireEvent.change(searchBox(), { target: { value: "chancelant" } });
     expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
   });
+
+  it("renders interactive rule popups in Combat quick stats panel", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    const stats = screen.getByRole("complementary", { name: "Combatant stats" });
+    fireEvent.mouseEnter(within(stats).getByRole("button", { name: "Chancelant" }));
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toHaveTextContent(
+      "Cannot act.",
+    );
+  });
 });

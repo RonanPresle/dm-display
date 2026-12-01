@@ -1,6 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import type { Combatant, CombatantColor } from "../utils/combatState";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 import { CombatantCard } from "./CombatantCard";
@@ -9,6 +10,7 @@ export type CombatViewProps = {
   npcs: NpcRecord[];
   allNpcs?: NpcRecord[];
   showWorld: boolean;
+  ruleLookup?: RuleLookup;
   combatants: Combatant[];
   onAdd: (npc: NpcRecord, count: number) => void;
   onWoundsChange: (id: string, wounds: number) => void;
@@ -102,6 +104,7 @@ export function CombatView({
                 npc={(allNpcs ?? npcs).find(
                   (n) => n.id === selectedCombatant.npcId,
                 )}
+                ruleLookup={handlers.ruleLookup}
                 onClose={() => setSelectedId(null)}
                 onPortraitClick={handlers.onPortraitClick}
               />
