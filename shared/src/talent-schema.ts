@@ -27,8 +27,8 @@ export const talentSchema = z.object({
   activation: talentActivationSchema,
   ranked: z.boolean(),
   source: text.optional(),
-  fr: localizedTalentTextSchema,
-  en: localizedTalentTextSchema,
+  fr: localizedTalentTextSchema.optional(),
+  en: localizedTalentTextSchema.optional(),
 });
 
 export type TalentId = z.infer<typeof talentIdSchema>;

@@ -69,4 +69,9 @@ describe("talent schemas", () => {
       source: "CRB p.73",
     });
   });
+
+  it("accepts FR-only and EN-only talents", () => {
+    expect(talentSchema.parse({ ...base, fr })).toEqual({ ...base, fr });
+    expect(talentSchema.parse({ ...base, en })).toEqual({ ...base, en });
+  });
 });
