@@ -91,4 +91,16 @@ describe("RulesDrawer", () => {
     fireEvent.change(input, { target: { value: "FIRE" } });
     expect(ruleNames()).toEqual(["Burn"]);
   });
+
+  it("shows and applies the Clear search button when query is non-empty", () => {
+    render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+    const input = screen.getByRole("searchbox", { name: "Search rules" });
+    fireEvent.change(input, { target: { value: "burn" } });
+    const clear = screen.getByRole("button", { name: "Clear search" });
+    expect(clear).toHaveTextContent("Clear");
+    fireEvent.click(clear);
+    expect(input).toHaveValue("");
+    expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
+  });
 });

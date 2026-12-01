@@ -18,6 +18,8 @@ const PILL_OFF =
   "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700";
 const INPUT =
   "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+const BTN =
+  "shrink-0 cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700";
 const EMPTY =
   "rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm text-slate-400";
 const NO_RULES =
@@ -68,6 +70,16 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 className={INPUT}
               />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className={BTN}
+                >
+                  Clear
+                </button>
+              )}
             </div>
             <fieldset
               aria-label="Filter by rule type"
