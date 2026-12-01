@@ -12,4 +12,16 @@ describe("SafeMarkdown", () => {
     expect(container).toHaveTextContent("<script>alert(1)</script>");
     expect(container).toHaveTextContent('<img src="x" onerror="alert(1)" />');
   });
+
+  it("renders paragraphs with styled bold and italic emphasis", () => {
+    const md = "First **bold** and *italic*.\n\nSecond paragraph.";
+    const { container } = render(<SafeMarkdown content={md} />);
+    const paragraphs = container.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]).toHaveClass("leading-relaxed");
+    expect(container.querySelector("strong")).toHaveTextContent("bold");
+    expect(container.querySelector("strong")).toHaveClass("text-slate-100");
+    expect(container.querySelector("em")).toHaveTextContent("italic");
+    expect(container.querySelector("em")).toHaveClass("italic");
+  });
 });
