@@ -42,4 +42,12 @@ describe("talent schemas", () => {
       }),
     ).toEqual(fr);
   });
+
+  it("rejects blank or missing localized talent text fields", () => {
+    expect(ok(localizedTalentTextSchema, { ...fr, name: "   " })).toBe(false);
+    expect(ok(localizedTalentTextSchema, { ...fr, description: "  " })).toBe(
+      false,
+    );
+    expect(ok(localizedTalentTextSchema, { name: "Endurci" })).toBe(false);
+  });
 });

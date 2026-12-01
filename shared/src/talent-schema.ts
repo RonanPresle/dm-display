@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const text = z.string().trim().min(1);
+
 export const talentIdSchema = z
   .string()
   .trim()
@@ -15,8 +17,8 @@ export const talentActivationSchema = z.enum([
 ]);
 
 export const localizedTalentTextSchema = z.object({
-  name: z.string().trim(),
-  description: z.string().trim(),
+  name: text,
+  description: text,
 });
 
 export type TalentId = z.infer<typeof talentIdSchema>;
