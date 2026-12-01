@@ -2,91 +2,65 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { validateTalentFile } from "./validate-talent.ts";
+import { runCli, validateTalentFile as val } from "./validate-talent.ts";
 
 let root = "";
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "dm-validate-talent-"));
+  root = await mkdtemp(join(tmpdir(), "dm-vt-"));
 });
-afterEach(async () => {
+afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  await rm(root, { recursive: true, force: true });
+  return rm(root, { recursive: true, force: true });
 });
-
-const tal = (id: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  tier: 1,
-  activation: "passive",
-  ranked: true,
-  fr: { name: `FR ${id}`, description: `Desc ${id}` },
-  ...extra,
-});
+const fr = { name: "N", description: "D" };
+const b = { tier: 1, activation: "passive", ranked: true, fr };
+const tal = (id: string, x = {}) => ({ ...b, id, ...x });
 async function put(rel: string, data: unknown) {
   const p = join(root, rel);
   await mkdir(join(p, ".."), { recursive: true });
   await writeFile(p, typeof data === "string" ? data : JSON.stringify(data));
   return p;
 }
-const fail = (re: RegExp) => ({
-  ok: false,
-  errors: [expect.stringMatching(re)],
-});
+const tp = (f: string, d: unknown) => put(`talents/${f}`, d);
+const m = (r: RegExp) => expect.stringMatching(r);
+const bad = (r: RegExp) => ({ ok: false, errors: [m(r)] });
 
 describe("validateTalentFile", () => {
   it("validates FR-only and bilingual custom talent files", async () => {
-    const p = await put("talents/custom/camp.json", [
-      tal("grit"),
-      tal("parry", { en: { name: "Parry", description: "Reduce dmg." } }),
-    ]);
-    const res = await validateTalentFile(p);
+    const en = { name: "Parry", description: "Reduce dmg." };
+    const p = await tp("custom/c.json", [tal("grit"), tal("parry", { en })]);
+    const res = await val(p);
     expect(res.ok && res.filePath).toBe(p);
     expect(res.ok && res.talents.map((t) => t.id)).toEqual(["grit", "parry"]);
   });
-
   it("rejects missing file and non-regular file", async () => {
-    expect(await validateTalentFile(join(root, "nope.json"))).toEqual(
-      fail(/^File not found: /),
-    );
-    expect(await validateTalentFile(root)).toEqual(fail(/^Not a file: /));
+    const miss = await val(join(root, "nope.json"));
+    expect(miss).toEqual(bad(/^File not found: /));
+    expect(await val(root)).toEqual(bad(/^Not a file: /));
   });
-
   it("rejects invalid JSON", async () => {
-    const p = await put("talents/custom/bad.json", "{ bad");
-    expect(await validateTalentFile(p)).toEqual(fail(/^Invalid JSON: /));
+    const p = await tp("custom/b.json", "{ bad");
+    expect(await val(p)).toEqual(bad(/^Invalid JSON: /));
   });
-
-  it("reports formatted Zod errors for bad tier, missing locales, and non-array", async () => {
-    const bad = [tal("a", { tier: 6 }), tal("b", { fr: undefined })];
-    const r1 = await validateTalentFile(
-      await put("talents/custom/z.json", bad),
-    );
-    expect(r1).toEqual({
+  it("reports Zod errors for bad tier, missing locales, and non-array", async () => {
+    const xs = [tal("a", { tier: 6 }), tal("b", { fr: undefined })];
+    expect(await val(await tp("custom/z.json", xs))).toEqual({
       ok: false,
-      errors: expect.arrayContaining([
-        expect.stringMatching(/^0\.tier: /),
-        expect.stringMatching(/^1: .*fr or en/i),
-      ]),
+      errors: expect.arrayContaining([m(/^0\.tier: /), m(/^1: .*fr or en/i)]),
     });
-    const r2 = await validateTalentFile(await put("talents/custom/o.json", {}));
-    expect(r2).toEqual(fail(/array/i));
+    expect(await val(await tp("custom/o.json", {}))).toEqual(bad(/array/i));
   });
-
   it("rejects intra-file case-insensitive duplicate IDs", async () => {
-    const p = await put("talents/custom/dup.json", [tal("grit"), tal("GRIT")]);
-    expect(await validateTalentFile(p)).toEqual(
-      fail(/^Duplicate talent id "grit" within file$/),
-    );
+    const r = await val(await tp("custom/d.json", [tal("grit"), tal("GRIT")]));
+    expect(r).toEqual(bad(/^Duplicate talent id "grit" within file$/));
   });
-
-  it("detects cross-file duplicates in core and peer custom files while skipping self", async () => {
-    const core = await put("talents/core.json", [tal("grit")]);
-    await put("talents/custom/other.json", [{ bad: 1 }, { id: "PARRY" }]);
-    expect((await validateTalentFile(core)).ok).toBe(true);
-    const camp = await put("talents/custom/camp.json", [
-      tal("grit"),
-      tal("parry"),
-    ]);
-    expect(await validateTalentFile(camp)).toEqual({
+  it("detects cross-file duplicates in core and peer custom while skipping self", async () => {
+    const core = await tp("core.json", [tal("grit")]);
+    await tp("custom/other.json", [{ bad: 1 }, { id: "PARRY" }]);
+    expect((await val(core)).ok).toBe(true);
+    const r = await val(await tp("custom/c.json", [tal("grit"), tal("parry")]));
+    expect(r).toEqual({
       ok: false,
       errors: [
         'Duplicate talent id "grit" already defined in core.json',
@@ -94,19 +68,25 @@ describe("validateTalentFile", () => {
       ],
     });
   });
-
-  it("falls back to DATA_DIR from env or .env when file is outside talents/", async () => {
+  it("falls back to DATA_DIR from env or .env outside talents/", async () => {
     const data = join(root, "data");
     await put("data/talents/core.json", [tal("grit")]);
-    const out = await put("outside/camp.json", [tal("grit")]);
+    const out = await put("out/c.json", [tal("grit")]);
     const envFile = await put(".env", `DATA_DIR="${data}"\n`);
     vi.stubEnv("DATA_DIR", "");
-    expect(await validateTalentFile(out, { envFile })).toEqual(
-      fail(/already defined in core\.json/),
-    );
+    expect(await val(out, { envFile })).toEqual(bad(/defined in core\.json/));
     vi.stubEnv("DATA_DIR", data);
-    expect(await validateTalentFile(out)).toEqual(
-      fail(/already defined in core\.json/),
-    );
+    expect(await val(out)).toEqual(bad(/defined in core\.json/));
+  });
+  it("runCli returns 0 on valid file and 1 with usage/errors otherwise", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await runCli([])).toBe(1);
+    expect(err).toHaveBeenCalledWith("Usage: pnpm validate:talent <path>");
+    const ok = await tp("custom/ok.json", [tal("grit")]);
+    expect(await runCli([ok])).toBe(0);
+    expect(log).toHaveBeenCalledWith(`Valid talents (1): ${ok}`);
+    expect(await runCli([await tp("custom/bad.json", "{")])).toBe(1);
+    expect(err).toHaveBeenCalledWith(m(/^Invalid JSON: /));
   });
 });

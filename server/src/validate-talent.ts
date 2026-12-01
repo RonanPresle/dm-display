@@ -1,39 +1,33 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import {
-  talentFileSchema,
-  talentIdSchema,
-  type Talent,
-} from "@dm-display/shared";
+import type { Talent } from "@dm-display/shared";
+import { talentFileSchema, talentIdSchema } from "@dm-display/shared";
 import { cmp, errMsg, isRuleFile as isJson } from "./rules-scanner.ts";
 
 export type ValidateTalentResult =
   | { ok: true; talents: Talent[]; filePath: string }
   | { ok: false; errors: string[] };
-
+type Opts = { talentsDir?: string; envFile?: string };
 const fail = (...errors: string[]) => ({ ok: false as const, errors });
 const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 const canon = (p: string) => realpath(p).catch(() => resolve(p));
+const names = (es: { name: string }[]) => es.map((e) => e.name).sort(cmp);
+const readTxt = (p: string) => readFile(p, "utf8");
 
-async function resolveTalentsDir(
-  p: string,
-  opts?: { talentsDir?: string; envFile?: string },
-): Promise<string | undefined> {
-  if (opts?.talentsDir) return resolve(opts.talentsDir);
-  const par = dirname(p);
-  const low = basename(par).toLowerCase();
-  if (low === "talents") return par;
-  const gp = dirname(par);
-  if (low === "custom" && basename(gp).toLowerCase() === "talents") return gp;
-  const envDir = process.env.DATA_DIR?.trim();
-  if (envDir) return resolve(envDir, "talents");
-  const envPath = opts?.envFile ?? resolve(".env");
-  const val = await readFile(envPath, "utf8")
-    .then((t) => parseEnv(t).DATA_DIR?.trim())
-    .catch(() => "");
-  return val ? resolve(dirname(envPath), val, "talents") : undefined;
+async function resolveTalentsDir(p: string, o?: Opts) {
+  if (o?.talentsDir) return resolve(o.talentsDir);
+  const d1 = dirname(p);
+  const low = basename(d1).toLowerCase();
+  if (low === "talents") return d1;
+  if (low === "custom" && basename(dirname(d1)).toLowerCase() === "talents")
+    return dirname(d1);
+  const dd = process.env.DATA_DIR?.trim();
+  const ef = o?.envFile ?? resolve(".env");
+  const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
+  return v ? resolve(dd ? "." : dirname(ef), v, "talents") : undefined;
 }
 
 async function collectPeerIds(tDir: string, selfPath: string) {
@@ -41,74 +35,69 @@ async function collectPeerIds(tDir: string, selfPath: string) {
   const self = await canon(selfPath);
   const scan = async (dir: string, pre: string) => {
     const es = await readdir(dir, { withFileTypes: true }).catch(() => []);
-    const files = es
-      .filter(isJson)
-      .map((e) => e.name)
-      .sort(cmp);
-    for (const f of files) {
+    for (const f of names(es.filter(isJson))) {
       const full = join(dir, f);
       if ((await canon(full)) === self) continue;
-      const raw: unknown = await readFile(full, "utf8")
-        .then(JSON.parse)
-        .catch(() => null);
-      if (!Array.isArray(raw)) continue;
-      for (const item of raw) {
-        if (!item || typeof item !== "object" || !("id" in item)) continue;
-        const p = talentIdSchema.safeParse(item.id);
+      const raw: unknown = await readTxt(full).then(JSON.parse, () => 0);
+      for (const x of Array.isArray(raw) ? raw : []) {
+        const p = talentIdSchema.safeParse((x as { id?: unknown } | null)?.id);
         if (p.success && !peers.has(p.data)) peers.set(p.data, pre + f);
       }
     }
     return es;
   };
   const top = await scan(tDir, "");
-  const cus = top
-    .filter((e) => e.isDirectory() && e.name.toLowerCase() === "custom")
-    .map((e) => e.name)
-    .sort(cmp)[0];
+  const cus = names(
+    top.filter((e) => e.isDirectory() && /^custom$/i.test(e.name)),
+  )[0];
   if (cus) await scan(join(tDir, cus), "custom/");
   return peers;
 }
-
-export async function validateTalentFile(
-  filePath: string,
-  opts?: { talentsDir?: string; envFile?: string },
-): Promise<ValidateTalentResult> {
-  const resolved = resolve(filePath);
-  let text: string;
-  try {
-    if (!(await stat(resolved)).isFile())
-      return fail(`Not a file: ${resolved}`);
-    text = await readFile(resolved, "utf8");
-  } catch (e) {
-    const miss = (e as NodeJS.ErrnoException).code === "ENOENT";
-    return fail(
-      miss ? `File not found: ${resolved}` : `Cannot read file: ${errMsg(e)}`,
-    );
-  }
+export async function validateTalentFile(filePath: string, opts?: Opts) {
+  const r = resolve(filePath);
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    if (!(await stat(r)).isFile()) return fail(`Not a file: ${r}`);
+    raw = JSON.parse(await readTxt(r));
   } catch (e) {
-    return fail(`Invalid JSON: ${errMsg(e)}`);
+    if (e instanceof SyntaxError) return fail(`Invalid JSON: ${errMsg(e)}`);
+    const m = (e as NodeJS.ErrnoException).code === "ENOENT";
+    return fail(m ? `File not found: ${r}` : `Cannot read file: ${errMsg(e)}`);
   }
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
-  const tDir = await resolveTalentsDir(resolved, opts);
-  const peers = tDir
-    ? await collectPeerIds(tDir, resolved)
-    : new Map<string, string>();
-  const errors: string[] = [];
+  const tDir = await resolveTalentsDir(r, opts);
+  const peers = tDir ? await collectPeerIds(tDir, r) : new Map();
+  const errs: string[] = [];
   const seen = new Set<string>();
   for (const { id } of parsed.data) {
-    if (seen.has(id)) errors.push(`Duplicate talent id "${id}" within file`);
-    else {
-      seen.add(id);
-      const peer = peers.get(id);
-      if (peer)
-        errors.push(`Duplicate talent id "${id}" already defined in ${peer}`);
-    }
+    const p = peers.get(id);
+    const d = seen.has(id) ? "within file" : p && `already defined in ${p}`;
+    if (d) errs.push(`Duplicate talent id "${id}" ${d}`);
+    seen.add(id);
   }
-  return errors.length
-    ? fail(...errors)
-    : { ok: true, talents: parsed.data, filePath: resolved };
+  if (errs.length) return fail(...errs);
+  return { ok: true as const, talents: parsed.data, filePath: r };
 }
+export async function runCli(argv: string[]): Promise<number> {
+  const target = argv.length === 1 ? argv[0]?.trim() : "";
+  const res = target
+    ? await validateTalentFile(target)
+    : fail("Usage: pnpm validate:talent <path>");
+  if (res.ok) {
+    console.log(`Valid talents (${res.talents.length}): ${res.filePath}`);
+    return 0;
+  }
+  for (const err of res.errors) console.error(err);
+  return 1;
+}
+
+const arg1 = process.argv[1];
+if (arg1 && resolve(arg1) === fileURLToPath(import.meta.url))
+  void runCli(process.argv.slice(2)).then(
+    (code) => (process.exitCode = code),
+    (err: unknown) => {
+      console.error(err);
+      process.exitCode = 1;
+    },
+  );
