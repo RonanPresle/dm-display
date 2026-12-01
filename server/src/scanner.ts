@@ -96,8 +96,15 @@ export async function scanDataDir(
   }
 
   const isRules = (e: Dirent) => e.name.toLowerCase() === "rules";
+  const isTalents = (e: Dirent) => e.name.toLowerCase() === "talents";
   const worldNames = entries
-    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !isRules(e))
+    .filter(
+      (e) =>
+        e.isDirectory() &&
+        !e.name.startsWith(".") &&
+        !isRules(e) &&
+        !isTalents(e),
+    )
     .map((entry) => entry.name)
     .sort(compareNames);
   const rulesEntry = entries

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { scanRulesDir } from "./rules-scanner.ts";
+import { scanDataDir } from "./scanner.ts";
 
 const dirs: string[] = [];
 async function mkDir() {
@@ -43,6 +44,15 @@ describe("talents scanner", () => {
         message:
           'Reserved rule type "talents"; place talents in DATA_DIR/talents/',
       },
+    ]);
+  });
+
+  it("excludes talents directories from discovered worlds case-insensitively", async () => {
+    const root = await mkDir();
+    for (const d of ["alpha", "talents", "Talents"]) await mkdir(join(root, d));
+    const res = await scanDataDir(root);
+    expect(res.ok && res.data.worlds).toEqual([
+      { name: "alpha", hasScenario: false },
     ]);
   });
 });
