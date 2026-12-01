@@ -51,4 +51,14 @@ describe("matchesNpcQuery", () => {
   it("returns false when no searchable field matches", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
   });
+
+  it("matches custom rule display text without matching raw markup syntax", () => {
+    const marked: Npc = {
+      ...npc,
+      weapons: [{ ...npc.weapons[0]!, qualities: ["[[qualities:pierce|Pierce 2]]"] }],
+    };
+    expect(matchesNpcQuery(marked, "pierce 2")).toBe(true);
+    expect(matchesNpcQuery(marked, "[[")).toBe(false);
+    expect(matchesNpcQuery(marked, "qualities:")).toBe(false);
+  });
 });

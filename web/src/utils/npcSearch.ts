@@ -1,4 +1,4 @@
-import type { Npc } from "@dm-display/shared";
+import { renderRuleMarkupPlainText, type Npc } from "@dm-display/shared";
 
 export function matchesNpcQuery(npc: Npc, query: string): boolean {
   const needle = query.trim().toLowerCase();
@@ -11,5 +11,7 @@ export function matchesNpcQuery(npc: Npc, query: string): boolean {
     ...npc.abilities.flatMap((a) => [a.name, a.description]),
     ...npc.weapons.flatMap((w) => [w.name, w.skill, ...w.qualities]),
   ];
-  return fields.some((field) => field.toLowerCase().includes(needle));
+  return fields.some((field) =>
+    renderRuleMarkupPlainText(field).toLowerCase().includes(needle),
+  );
 }
