@@ -103,4 +103,22 @@ describe("RulesDrawer", () => {
     expect(input).toHaveValue("");
     expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("shows no-match state and resets filters on Clear filters", () => {
+    render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    fireEvent.click(screen.getByRole("button", { name: "States" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search rules" }), {
+      target: { value: "pierce" },
+    });
+    expect(dlg()).toHaveTextContent("No rules match the current filter.");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("searchbox", { name: "Search rules" })).toHaveValue(
+      "",
+    );
+    expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
+  });
 });

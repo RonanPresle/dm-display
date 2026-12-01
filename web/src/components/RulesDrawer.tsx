@@ -102,6 +102,20 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {allItems.length === 0 ? (
             <p className={EMPTY}>{NO_RULES}</p>
+          ) : filtered.length === 0 ? (
+            <div className={`${EMPTY} space-y-2`}>
+              <p>No rules match the current filter.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedType("all");
+                }}
+                className={BTN}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             filtered.map(({ type, label, entry }) => (
               <article key={`${type}:${entry.id}`} className={CARD}>
