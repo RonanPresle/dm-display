@@ -31,4 +31,15 @@ describe("SafeMarkdown", () => {
     );
     expect(container.firstElementChild).toHaveClass("text-xs", "custom-class");
   });
+
+  it("renders unordered and ordered lists with list markers", () => {
+    const md = "- Alpha\n- Beta\n\n1. First\n2. Second";
+    const { container } = render(<SafeMarkdown content={md} />);
+    expect(container.querySelector("ul")).toHaveClass("list-disc");
+    expect(container.querySelector("ol")).toHaveClass("list-decimal");
+    const items = [...container.querySelectorAll("li")].map(
+      (el) => el.textContent,
+    );
+    expect(items).toEqual(["Alpha", "Beta", "First", "Second"]);
+  });
 });

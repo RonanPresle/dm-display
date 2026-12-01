@@ -11,6 +11,13 @@ const COMPONENTS: Components = {
     <strong className="font-semibold text-slate-100">{children}</strong>
   ),
   em: ({ children }) => <em className="italic text-slate-200">{children}</em>,
+  ul: ({ children }) => (
+    <ul className="list-disc space-y-1 pl-5">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal space-y-1 pl-5">{children}</ol>
+  ),
+  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
 };
 
 export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
