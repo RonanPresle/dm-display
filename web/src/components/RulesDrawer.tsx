@@ -31,10 +31,13 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
       .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((entry) => ({ type: c.type, label: c.label, entry })),
   );
+  const activeType = categories.some((c) => c.type === selectedType)
+    ? selectedType
+    : "all";
   const filtered =
-    selectedType === "all"
+    activeType === "all"
       ? allItems
-      : allItems.filter((item) => item.type === selectedType);
+      : allItems.filter((item) => item.type === activeType);
 
   return (
     <dialog
@@ -57,9 +60,9 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
                 <button
                   key={c.type}
                   type="button"
-                  aria-pressed={selectedType === c.type}
+                  aria-pressed={activeType === c.type}
                   onClick={() => setSelectedType(c.type)}
-                  className={`${PILL} ${selectedType === c.type ? PILL_ON : PILL_OFF}`}
+                  className={`${PILL} ${activeType === c.type ? PILL_ON : PILL_OFF}`}
                 >
                   {c.label}
                 </button>

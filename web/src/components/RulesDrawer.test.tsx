@@ -68,4 +68,18 @@ describe("RulesDrawer", () => {
     fireEvent.click(pill("All"));
     expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("falls back to All when the selected category disappears on refresh", () => {
+    const { rerender } = render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    fireEvent.click(screen.getByRole("button", { name: "States" }));
+    expect(ruleNames()).toEqual(["Stunned"]);
+    rerender(
+      <RulesDrawer rules={{ quality: RULES.quality! }} onClose={spy()} />,
+    );
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(ruleNames()).toEqual(["Burn", "Pierce"]);
+  });
 });
