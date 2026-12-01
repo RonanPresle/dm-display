@@ -137,4 +137,13 @@ describe("RulesDrawer", () => {
     fireEvent.click(dlg());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("closes on Escape key press and ignores other keys", () => {
+    const onClose = spy();
+    render(<RulesDrawer rules={RULES} onClose={onClose} />);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

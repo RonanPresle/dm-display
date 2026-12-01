@@ -1,5 +1,5 @@
 import type { SharedRules } from "@dm-display/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
@@ -28,6 +28,11 @@ const NO_RULES =
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState("all");
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const categories = Object.values(rules).toSorted(
     (a, b) => a.label.localeCompare(b.label) || a.type.localeCompare(b.type),
   );
