@@ -1,71 +1,45 @@
 import { parseRuleMarkup } from "@dm-display/shared";
-import {
-  FloatingPortal,
-  autoUpdate,
-  flip,
-  offset,
-  safePolygon,
-  shift,
-  useDismiss,
-  useFloating,
-  useFocus,
-  useHover,
-  useInteractions,
-} from "@floating-ui/react";
-import { Fragment, useState } from "react";
-import {
-  EMPTY_RULE_LOOKUP,
-  type ResolvedRule,
-  type RuleLookup,
-} from "../utils/ruleLookup";
+import * as F from "@floating-ui/react";
+import { Fragment, useState, type MouseEvent } from "react";
+import * as RL from "../utils/ruleLookup";
 import { SafeMarkdown } from "./SafeMarkdown";
 
-export type RuleMarkupTextProps = {
-  text: string;
-  ruleLookup?: RuleLookup;
-};
+export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
+type Mode = "closed" | "hover" | "pinned";
 
+const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
 const TRIGGER_CLS =
   "cursor-pointer rounded-xs text-amber-200 underline decoration-dotted decoration-amber-400/80 underline-offset-2 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const POPOVER_CLS =
-  "z-50 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
+  "z-50 m-0 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
 const BADGE_CLS =
   "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
 const CLOSE_CLS =
   "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
 
-function RuleTrigger({
-  resolved,
-  label,
-}: {
-  resolved: ResolvedRule;
-  label: string;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const isOpen = pinned || hovered;
-  const { refs, floatingStyles, context } = useFloating({
+function RuleTrigger(p: { rule: RL.ResolvedRule; label: string }) {
+  const [mode, setMode] = useState<Mode>("closed");
+  const isOpen = mode !== "closed";
+  const pinned = mode === "pinned";
+  const { refs, floatingStyles, context } = F.useFloating({
     open: isOpen,
-    onOpenChange: (next) => {
-      setHovered(next);
-      if (!next) setPinned(false);
-    },
+    onOpenChange: (next) => setMode(next ? "hover" : "closed"),
     placement: "top",
-    whileElementsMounted: autoUpdate,
-    middleware: [offset(8), flip(), shift({ padding: 8 })],
+    whileElementsMounted: F.autoUpdate,
+    middleware: MW,
   });
-  const hover = useHover(context, {
-    enabled: !pinned,
-    handleClose: safePolygon(),
-  });
-  const focus = useFocus(context, { enabled: !pinned });
-  const dismiss = useDismiss(context, { enabled: isOpen });
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    hover,
-    focus,
-    dismiss,
+  const ui = F.useInteractions([
+    F.useHover(context, { enabled: !pinned, handleClose: F.safePolygon() }),
+    F.useFocus(context, { enabled: !pinned }),
+    F.useDismiss(context, { enabled: isOpen }),
   ]);
-
+  const stop = (next?: Mode) => (e: MouseEvent) => {
+    e.stopPropagation();
+    if (next) setMode(next);
+  };
+  const onToggle = stop(pinned ? "closed" : "pinned");
+  const { name, description } = p.rule.entry;
   return (
     <>
       <button
@@ -74,84 +48,50 @@ function RuleTrigger({
         aria-expanded={isOpen}
         aria-pressed={pinned}
         className={TRIGGER_CLS}
-        {...getReferenceProps({
-          onClick: (e) => {
-            e.stopPropagation();
-            if (pinned) {
-              setPinned(false);
-              setHovered(false);
-            } else {
-              setPinned(true);
-            }
-          },
-        })}
+        {...ui.getReferenceProps({ onClick: onToggle })}
       >
-        {label}
+        {p.label}
       </button>
       {isOpen && (
-        <FloatingPortal>
-          <div
+        <F.FloatingPortal>
+          <dialog
             ref={refs.setFloating}
+            open
             style={floatingStyles}
-            role="dialog"
-            aria-label={resolved.entry.name}
-            data-pinned={pinned ? "true" : "false"}
+            aria-label={name}
+            data-pinned={String(pinned)}
             className={POPOVER_CLS}
-            {...getFloatingProps({ onClick: (e) => e.stopPropagation() })}
+            {...ui.getFloatingProps({ onClick: stop() })}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-semibold text-slate-100">
-                  {resolved.entry.name}
-                </span>
-                <span className={BADGE_CLS}>{resolved.typeLabel}</span>
+                <span className="text-sm font-semibold">{name}</span>
+                <span className={BADGE_CLS}>{p.rule.typeLabel}</span>
               </div>
               <button
                 type="button"
                 aria-label="Close rule"
                 className={CLOSE_CLS}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPinned(false);
-                  setHovered(false);
-                }}
+                onClick={stop("closed")}
               >
                 ×
               </button>
             </div>
-            <div className="mt-2 max-h-64 overflow-y-auto">
-              <SafeMarkdown
-                content={resolved.entry.description}
-                className="text-xs"
-              />
-            </div>
-          </div>
-        </FloatingPortal>
+            <SafeMarkdown content={description} className={BODY_CLS} />
+          </dialog>
+        </F.FloatingPortal>
       )}
     </>
   );
 }
 
-export function RuleMarkupText({
-  text,
-  ruleLookup = EMPTY_RULE_LOOKUP,
-}: RuleMarkupTextProps) {
-  return (
-    <>
-      {parseRuleMarkup(text).map((seg, i) => {
-        if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
-        const resolved = ruleLookup.get(seg.type, seg.id);
-        if (!resolved) {
-          return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
-        }
-        return (
-          <RuleTrigger
-            key={i}
-            resolved={resolved}
-            label={seg.display ?? resolved.entry.name}
-          />
-        );
-      })}
-    </>
-  );
+export function RuleMarkupText(props: RuleMarkupTextProps) {
+  const lookup = props.ruleLookup ?? RL.EMPTY_RULE_LOOKUP;
+  return parseRuleMarkup(props.text).map((seg, i) => {
+    if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
+    const rule = lookup.get(seg.type, seg.id);
+    if (!rule) return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
+    const label = seg.display ?? rule.entry.name;
+    return <RuleTrigger key={i} rule={rule} label={label} />;
+  });
 }
