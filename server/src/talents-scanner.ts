@@ -30,10 +30,10 @@ export async function scanTalentsDir(
     return { talents, warnings };
   }
   const seen = new Set<string>();
-  const scanFile = async (f: string) => {
+  const scanFile = async (fileDir: string, f: string, isCustom: boolean) => {
     let raw: unknown;
     try {
-      raw = JSON.parse(await readFile(join(dir, f), "utf8"));
+      raw = JSON.parse(await readFile(join(fileDir, f), "utf8"));
     } catch (e) {
       const k = e instanceof SyntaxError ? "Invalid JSON" : "Read error";
       return warn(f, `${k}: ${errMsg(e)}`);
@@ -46,12 +46,19 @@ export async function scanTalentsDir(
         warn(f, `Duplicate talent id "${p.data.id}"`);
       else {
         seen.add(p.data.id);
-        talents.push({ ...p.data, isCustom: false });
+        talents.push({ ...p.data, isCustom });
       }
     }
   };
   const names = entries.filter(isJson).map((e) => e.name);
-  for (const f of names.sort(cmp)) await scanFile(f);
+  for (const f of names.sort(cmp)) await scanFile(dir, f, false);
+  const custom = entries.find((e) => e.name === "custom" && e.isDirectory());
+  if (custom) {
+    const cDir = join(dir, custom.name);
+    const cEntries = await readdir(cDir, { withFileTypes: true });
+    for (const f of cEntries.map((e) => e.name).sort(cmp))
+      await scanFile(cDir, f, true);
+  }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings };
 }

@@ -111,4 +111,11 @@ describe("talents scanner", () => {
       [],
     ]);
   });
+  it("loads custom talents with isCustom: true merged and sorted with official", async () => {
+    const root = await mk({ "core.json": [tal("off", 2)] });
+    await mk({ "hb.json": [tal("hb", 1)] }, "talents/custom", root);
+    const r = await scanTalentsDir(root);
+    const got = r.talents.map((t) => `${t.tier}:${t.id}:${t.isCustom}`);
+    expect([got, r.warnings]).toEqual([["1:hb:true", "2:off:false"], []]);
+  });
 });
