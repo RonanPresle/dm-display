@@ -24,6 +24,10 @@ async function put(rel: string, data: unknown) {
   await writeFile(p, typeof data === "string" ? data : JSON.stringify(data));
   return p;
 }
+const fail = (re: RegExp) => ({
+  ok: false,
+  errors: [expect.stringMatching(re)],
+});
 
 describe("validateTalentFile", () => {
   it("validates FR-only and bilingual custom talent files", async () => {
@@ -34,5 +38,12 @@ describe("validateTalentFile", () => {
     const res = await validateTalentFile(p);
     expect(res.ok && res.filePath).toBe(p);
     expect(res.ok && res.talents.map((t) => t.id)).toEqual(["grit", "parry"]);
+  });
+
+  it("rejects missing file and non-regular file", async () => {
+    expect(await validateTalentFile(join(root, "nope.json"))).toEqual(
+      fail(/^File not found: /),
+    );
+    expect(await validateTalentFile(root)).toEqual(fail(/^Not a file: /));
   });
 });

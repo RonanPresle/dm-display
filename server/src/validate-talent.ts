@@ -1,18 +1,34 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { talentFileSchema, type Talent } from "@dm-display/shared";
+import { errMsg } from "./rules-scanner.ts";
 
 export type ValidateTalentResult =
   | { ok: true; talents: Talent[]; filePath: string }
   | { ok: false; errors: string[] };
+
+const fail = (...errors: string[]) => ({ ok: false as const, errors });
 
 export async function validateTalentFile(
   filePath: string,
   _opts?: { talentsDir?: string; envFile?: string },
 ): Promise<ValidateTalentResult> {
   const resolved = resolve(filePath);
-  const raw: unknown = JSON.parse(await readFile(resolved, "utf8"));
+  let text: string;
+  try {
+    if (!(await stat(resolved)).isFile())
+      return fail(`Not a file: ${resolved}`);
+    text = await readFile(resolved, "utf8");
+  } catch (e) {
+    const missing = (e as NodeJS.ErrnoException).code === "ENOENT";
+    return fail(
+      missing
+        ? `File not found: ${resolved}`
+        : `Cannot read file: ${errMsg(e)}`,
+    );
+  }
+  const raw: unknown = JSON.parse(text);
   const parsed = talentFileSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, errors: ["invalid"] };
+  if (!parsed.success) return fail("invalid");
   return { ok: true, talents: parsed.data, filePath: resolved };
 }
