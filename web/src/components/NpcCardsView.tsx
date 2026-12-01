@@ -30,7 +30,9 @@ export function NpcCardsView({
   onAddToCombat,
 }: NpcCardsViewProps) {
   const trimmed = searchQuery.trim();
-  const filtered = npcs.filter((npc) => matchesNpcQuery(npc, searchQuery));
+  const filtered = npcs.filter((npc) =>
+    matchesNpcQuery(npc, searchQuery, ruleLookup),
+  );
   const count = trimmed ? `${filtered.length} of ${npcs.length}` : npcs.length;
   const clearBtn = (label: string) => (
     <button

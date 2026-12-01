@@ -353,4 +353,11 @@ describe("App", () => {
       "Cannot act.",
     );
   });
+
+  it("matches resolved rule names in NPC live search", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.change(searchBox(), { target: { value: "chancelant" } });
+    expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
+  });
 });
