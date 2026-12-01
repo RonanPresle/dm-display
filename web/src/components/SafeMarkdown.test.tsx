@@ -69,4 +69,9 @@ describe("SafeMarkdown", () => {
     expect(quote).toHaveTextContent("Optional rule.");
     expect(quote).toHaveClass("border-l-2");
   });
+
+  it("renders GFM strikethrough text", () => {
+    const { container } = render(<SafeMarkdown content="~~outdated~~" />);
+    expect(container.querySelector("del")).toHaveTextContent("outdated");
+  });
 });

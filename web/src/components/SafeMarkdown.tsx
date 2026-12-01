@@ -1,9 +1,12 @@
 import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export type SafeMarkdownProps = {
   content: string;
   className?: string;
 };
+
+const REMARK_PLUGINS = [remarkGfm];
 
 const COMPONENTS: Components = {
   h1: ({ children }) => (
@@ -55,7 +58,9 @@ export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
     : "space-y-2 text-sm text-slate-200";
   return (
     <div className={rootClass}>
-      <Markdown components={COMPONENTS}>{content}</Markdown>
+      <Markdown remarkPlugins={REMARK_PLUGINS} components={COMPONENTS}>
+        {content}
+      </Markdown>
     </div>
   );
 }
