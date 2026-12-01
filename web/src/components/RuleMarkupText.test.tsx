@@ -136,4 +136,19 @@ describe("RuleMarkupText", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("closes and unpins popover via close button without bubbling", () => {
+    const onParentClick = vi.fn();
+    render(
+      <div onClick={onParentClick}>
+        <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
+      </div>,
+    );
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Close rule" }));
+    expect(onParentClick).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveAttribute("aria-pressed", "false");
+  });
 });

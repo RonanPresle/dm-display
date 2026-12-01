@@ -31,6 +31,8 @@ const POPOVER_CLS =
   "z-50 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
 const BADGE_CLS =
   "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
+const CLOSE_CLS =
+  "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 
 function RuleTrigger({
   resolved,
@@ -95,7 +97,7 @@ function RuleTrigger({
             aria-label={resolved.entry.name}
             data-pinned={pinned ? "true" : "false"}
             className={POPOVER_CLS}
-            {...getFloatingProps()}
+            {...getFloatingProps({ onClick: (e) => e.stopPropagation() })}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -104,6 +106,18 @@ function RuleTrigger({
                 </span>
                 <span className={BADGE_CLS}>{resolved.typeLabel}</span>
               </div>
+              <button
+                type="button"
+                aria-label="Close rule"
+                className={CLOSE_CLS}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPinned(false);
+                  setHovered(false);
+                }}
+              >
+                ×
+              </button>
             </div>
             <div className="mt-2 max-h-64 overflow-y-auto">
               <SafeMarkdown
