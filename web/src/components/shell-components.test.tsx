@@ -79,6 +79,17 @@ describe("NavBar", () => {
       "Combat3",
     );
   });
+
+  it("renders a Rules button when onOpenRules is provided and invokes it on click", () => {
+    const { rerender, props } = renderNavBar();
+    expect(screen.queryByRole("button", { name: "Rules" })).toBeNull();
+    const onOpenRules = vi.fn<() => void>();
+    rerender(<NavBar {...props} onOpenRules={onOpenRules} />);
+    const btn = screen.getByRole("button", { name: "Rules" });
+    expect(btn).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(btn);
+    expect(onOpenRules).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("WarningBanner", () => {
