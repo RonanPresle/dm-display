@@ -74,4 +74,14 @@ describe("SafeMarkdown", () => {
     const { container } = render(<SafeMarkdown content="~~outdated~~" />);
     expect(container.querySelector("del")).toHaveTextContent("outdated");
   });
+
+  it("renders GFM tables with styled headers and cells", () => {
+    const tableMd = "| Die | Effect |\n| --- | --- |\n| Triumph | Bonus |";
+    render(<SafeMarkdown content={tableMd} />);
+    expect(screen.getByRole("table")).toHaveClass("border-collapse");
+    expect(screen.getByRole("columnheader", { name: "Die" })).toHaveClass(
+      "text-left",
+    );
+    expect(screen.getByRole("cell", { name: "Bonus" })).toHaveClass("border-t");
+  });
 });

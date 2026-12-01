@@ -50,6 +50,21 @@ const COMPONENTS: Components = {
       {children}
     </blockquote>
   ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-xs">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border-b border-slate-700 bg-slate-900/70 px-2 py-1.5 text-left font-semibold text-slate-100">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="border-t border-slate-800 px-2 py-1.5 text-slate-200">
+      {children}
+    </td>
+  ),
 };
 
 export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
