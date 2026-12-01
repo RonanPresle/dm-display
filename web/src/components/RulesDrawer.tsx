@@ -16,6 +16,8 @@ const PILL =
 const PILL_ON = "border-amber-400 bg-amber-500/20 text-amber-200";
 const PILL_OFF =
   "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700";
+const INPUT =
+  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
 const EMPTY =
   "rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm text-slate-400";
 const NO_RULES =
@@ -23,6 +25,7 @@ const NO_RULES =
 
 export function RulesDrawer({ rules }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState("all");
+  const [query, setQuery] = useState("");
   const categories = Object.values(rules).toSorted(
     (a, b) => a.label.localeCompare(b.label) || a.type.localeCompare(b.type),
   );
@@ -34,10 +37,14 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
   const activeType = categories.some((c) => c.type === selectedType)
     ? selectedType
     : "all";
-  const filtered =
-    activeType === "all"
-      ? allItems
-      : allItems.filter((item) => item.type === activeType);
+  const needle = query.trim().toLowerCase();
+  const filtered = allItems.filter(
+    ({ type, entry }) =>
+      (activeType === "all" || type === activeType) &&
+      (!needle ||
+        entry.name.toLowerCase().includes(needle) ||
+        entry.description.toLowerCase().includes(needle)),
+  );
 
   return (
     <dialog
@@ -52,6 +59,16 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
         </div>
         {allItems.length > 0 && (
           <div className="space-y-2 border-b border-slate-800 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <input
+                type="search"
+                aria-label="Search rules"
+                placeholder="Search rules by name or description…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className={INPUT}
+              />
+            </div>
             <fieldset
               aria-label="Filter by rule type"
               className="m-0 flex flex-wrap gap-1.5 border-0 p-0"

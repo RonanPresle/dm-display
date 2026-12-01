@@ -82,4 +82,13 @@ describe("RulesDrawer", () => {
     );
     expect(ruleNames()).toEqual(["Burn", "Pierce"]);
   });
+
+  it("filters rules case-insensitively by name or description", () => {
+    render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    const input = screen.getByRole("searchbox", { name: "Search rules" });
+    fireEvent.change(input, { target: { value: "PIER" } });
+    expect(ruleNames()).toEqual(["Pierce"]);
+    fireEvent.change(input, { target: { value: "FIRE" } });
+    expect(ruleNames()).toEqual(["Burn"]);
+  });
 });
