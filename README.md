@@ -19,6 +19,8 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 
 ```text
 <DATA_DIR>/
+  rules/
+    <type>.json
   <world>/
     npcs/
       *.json
@@ -26,6 +28,9 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
       <portrait>
     scenario.md
 ```
+
+See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
+file format and `[[type:id]]` NPC markup syntax.
 
 ## Development
 
