@@ -69,4 +69,14 @@ describe("RulesDrawer", () => {
     close();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("filters rules live by name and description case-insensitively", () => {
+    renderDrawer();
+    fireEvent.change(searchBox(), { target: { value: "  PIER " } });
+    expect(ruleTitles()).toEqual(["Pierce"]);
+    fireEvent.change(searchBox(), { target: { value: "FIRE" } });
+    expect(ruleTitles()).toEqual(["Burn"]);
+    fireEvent.change(searchBox(), { target: { value: "" } });
+    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+  });
 });

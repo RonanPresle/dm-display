@@ -1,5 +1,5 @@
 import type { SharedRules } from "@dm-display/shared";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
@@ -23,6 +23,7 @@ const byName = (a: { name: string }, b: { name: string }) =>
   cmp(a.name, b.name);
 
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
+  const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +48,13 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
     cat.entries
       .toSorted(byName)
       .map((entry) => ({ ...entry, type: cat.type, typeLabel: cat.label })),
+  );
+  const needle = query.trim().toLowerCase();
+  const visible = allRules.filter(
+    (rule) =>
+      needle === "" ||
+      rule.name.toLowerCase().includes(needle) ||
+      rule.description.toLowerCase().includes(needle),
   );
 
   return (
@@ -80,6 +88,8 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
                 type="search"
                 aria-label="Search rules"
                 placeholder="Search rules by name or description…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
                 className={INPUT}
               />
             </div>
@@ -87,7 +97,7 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
         )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {allRules.length > 0 ? (
-            allRules.map((rule) => (
+            visible.map((rule) => (
               <article
                 key={`${rule.type}:${rule.id}`}
                 className={`${CARD} p-3`}
