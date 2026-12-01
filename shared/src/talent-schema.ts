@@ -14,5 +14,11 @@ export const talentActivationSchema = z.enum([
   "active-incidental-out-of-turn",
 ]);
 
+export const localizedTalentTextSchema = z.object({
+  name: z.string().trim(),
+  description: z.string().trim(),
+});
+
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;
+export type LocalizedTalentText = z.infer<typeof localizedTalentTextSchema>;

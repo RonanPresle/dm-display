@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { talentActivationSchema, talentIdSchema } from "./index.ts";
+import {
+  localizedTalentTextSchema,
+  talentActivationSchema,
+  talentIdSchema,
+} from "./index.ts";
 
+const fr = { name: "Endurci", description: "Augmente le seuil de blessures." };
 const ok = (
   s: { safeParse: (v: unknown) => { success: boolean } },
   v: unknown,
@@ -27,5 +32,14 @@ describe("talent schemas", () => {
     for (const a of valid) expect(talentActivationSchema.parse(a)).toBe(a);
     expect(ok(talentActivationSchema, "active")).toBe(false);
     expect(ok(talentActivationSchema, "Passive")).toBe(false);
+  });
+
+  it("parses and trims localized talent text", () => {
+    expect(
+      localizedTalentTextSchema.parse({
+        name: " Endurci ",
+        description: " Augmente le seuil de blessures. ",
+      }),
+    ).toEqual(fr);
   });
 });
