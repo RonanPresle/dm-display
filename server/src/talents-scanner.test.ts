@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRulesDir } from "./rules-scanner.ts";
+import { scanRulesDir, validateTalentRuleRefs } from "./rules-scanner.ts";
 import { scanDataDir } from "./scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
@@ -211,5 +211,18 @@ describe("talents scanner", () => {
     const r = await scanDataDir(root);
     const exp = w("g.json", 'Unknown talent "talents:missing"', "alpha");
     expect(r.ok && [r.data.npcs.length, r.data.warnings]).toEqual([1, exp]);
+  });
+  it("validates talent descriptions and deduplicates missing refs per talent", () => {
+    const t = {
+      ...tal("grit"),
+      isCustom: false,
+      fr: { name: "N", description: "[[bogus:x]] [[states:bad]]" },
+      en: { name: "N", description: "[[STATES:Bad|Bad]]" },
+    };
+    const rules = { states: { type: "states", label: "States", entries: [] } };
+    expect(validateTalentRuleRefs([t], rules)).toEqual([
+      ...w("talents", 'Talent "grit": Unknown rule type "bogus" in "bogus:x"'),
+      ...w("talents", 'Talent "grit": Unknown rule "states:bad"'),
+    ]);
   });
 });

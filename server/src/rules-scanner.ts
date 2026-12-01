@@ -3,10 +3,12 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   extractNpcRuleRefs,
+  extractTalentRuleRefs,
   formatDefaultRuleLabel,
   ruleFileSchema,
   ruleTypeSchema,
   type NpcRecord,
+  type RuleReference,
   type SharedRules,
   type TalentRecord,
   type ValidationWarning,
@@ -86,35 +88,49 @@ const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
   return lookup;
 };
 
+const collectRefErrors = (
+  refs: RuleReference[],
+  lookup: Map<string, Set<string>>,
+): string[] => {
+  const seen = new Set<string>();
+  const errs: string[] = [];
+  for (const r of refs) {
+    const k = `${r.type}:${r.id}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const ids = lookup.get(r.type);
+    if (!ids) errs.push(`Unknown rule type "${r.type}" in "${k}"`);
+    else if (!ids.has(r.id))
+      errs.push(`Unknown ${r.type === "talents" ? "talent" : "rule"} "${k}"`);
+  }
+  return errs;
+};
+
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
   rules: SharedRules,
   talents: TalentRecord[] = [],
 ): ValidationWarning[] {
   const lookup = buildRefLookup(rules, talents);
-  const warnings: ValidationWarning[] = [];
-  for (const npc of npcs) {
-    const seen = new Set<string>();
-    for (const ref of extractNpcRuleRefs(npc)) {
-      const key = `${ref.type}:${ref.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const ids = lookup.get(ref.type);
-      if (!ids) {
-        warnings.push({
-          world: npc.world,
-          filename: npc.filename,
-          message: `Unknown rule type "${ref.type}" in "${key}"`,
-        });
-      } else if (!ids.has(ref.id)) {
-        const kind = ref.type === "talents" ? "talent" : "rule";
-        warnings.push({
-          world: npc.world,
-          filename: npc.filename,
-          message: `Unknown ${kind} "${key}"`,
-        });
-      }
-    }
-  }
-  return warnings;
+  return npcs.flatMap((npc) =>
+    collectRefErrors(extractNpcRuleRefs(npc), lookup).map((message) => ({
+      world: npc.world,
+      filename: npc.filename,
+      message,
+    })),
+  );
+}
+
+export function validateTalentRuleRefs(
+  talents: TalentRecord[],
+  rules: SharedRules,
+): ValidationWarning[] {
+  const lookup = buildRefLookup(rules);
+  return talents.flatMap((t) =>
+    collectRefErrors(extractTalentRuleRefs(t), lookup).map((m) => ({
+      world: "talents",
+      filename: "talents",
+      message: `Talent "${t.id}": ${m}`,
+    })),
+  );
 }
