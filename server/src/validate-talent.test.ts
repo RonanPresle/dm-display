@@ -67,4 +67,11 @@ describe("validateTalentFile", () => {
     const r2 = await validateTalentFile(await put("talents/custom/o.json", {}));
     expect(r2).toEqual(fail(/array/i));
   });
+
+  it("rejects intra-file case-insensitive duplicate IDs", async () => {
+    const p = await put("talents/custom/dup.json", [tal("grit"), tal("GRIT")]);
+    expect(await validateTalentFile(p)).toEqual(
+      fail(/^Duplicate talent id "grit" within file$/),
+    );
+  });
 });

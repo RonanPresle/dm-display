@@ -37,5 +37,12 @@ export async function validateTalentFile(
   }
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const { id } of parsed.data) {
+    if (seen.has(id)) errors.push(`Duplicate talent id "${id}" within file`);
+    else seen.add(id);
+  }
+  if (errors.length) return fail(...errors);
   return { ok: true, talents: parsed.data, filePath: resolved };
 }
