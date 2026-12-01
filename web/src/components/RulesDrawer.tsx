@@ -1,4 +1,5 @@
 import type { SharedRules } from "@dm-display/shared";
+import { useState } from "react";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
@@ -10,20 +11,30 @@ const PANEL =
 const CARD = "rounded-lg border border-slate-800 bg-slate-950/60 p-3";
 const BADGE =
   "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
+const PILL =
+  "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition";
+const PILL_ON = "border-amber-400 bg-amber-500/20 text-amber-200";
+const PILL_OFF =
+  "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700";
 const EMPTY =
   "rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm text-slate-400";
 const NO_RULES =
   "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.";
 
 export function RulesDrawer({ rules }: RulesDrawerProps) {
+  const [selectedType, setSelectedType] = useState("all");
   const categories = Object.values(rules).toSorted(
     (a, b) => a.label.localeCompare(b.label) || a.type.localeCompare(b.type),
   );
-  const items = categories.flatMap((c) =>
+  const allItems = categories.flatMap((c) =>
     c.entries
       .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((entry) => ({ type: c.type, label: c.label, entry })),
   );
+  const filtered =
+    selectedType === "all"
+      ? allItems
+      : allItems.filter((item) => item.type === selectedType);
 
   return (
     <dialog
@@ -36,11 +47,31 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
         <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <h2 className="text-base font-semibold">Rules</h2>
         </div>
+        {allItems.length > 0 && (
+          <div className="space-y-2 border-b border-slate-800 px-4 py-3">
+            <fieldset
+              aria-label="Filter by rule type"
+              className="m-0 flex flex-wrap gap-1.5 border-0 p-0"
+            >
+              {[{ type: "all", label: "All" }, ...categories].map((c) => (
+                <button
+                  key={c.type}
+                  type="button"
+                  aria-pressed={selectedType === c.type}
+                  onClick={() => setSelectedType(c.type)}
+                  className={`${PILL} ${selectedType === c.type ? PILL_ON : PILL_OFF}`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </fieldset>
+          </div>
+        )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {items.length === 0 ? (
+          {allItems.length === 0 ? (
             <p className={EMPTY}>{NO_RULES}</p>
           ) : (
-            items.map(({ type, label, entry }) => (
+            filtered.map(({ type, label, entry }) => (
               <article key={`${type}:${entry.id}`} className={CARD}>
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-100">

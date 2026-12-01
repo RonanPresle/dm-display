@@ -1,5 +1,5 @@
 import type { SharedRules } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RulesDrawer } from "./RulesDrawer";
 
@@ -27,16 +27,17 @@ const RULES: SharedRules = {
 
 const spy = () => vi.fn<() => void>();
 const dlg = () => screen.getByRole("dialog", { name: "Rules reference" });
+const ruleNames = () =>
+  within(dlg())
+    .queryAllByRole("heading", { level: 3 })
+    .map((h) => h.textContent);
 
 describe("RulesDrawer", () => {
   it("renders all rules sorted by category and name with safe markdown", () => {
     render(<RulesDrawer rules={RULES} onClose={spy()} />);
     const d = dlg();
     expect(d).toHaveAttribute("aria-modal", "true");
-    const names = within(d)
-      .getAllByRole("heading", { level: 3 })
-      .map((h) => h.textContent);
-    expect(names).toEqual(["Burn", "Pierce", "Stunned"]);
+    expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
     expect(d.querySelector("strong")).toHaveTextContent("actions");
     expect(d.querySelector("script")).toBeNull();
     expect(d).toHaveTextContent("<script>alert(1)</script>");
@@ -49,5 +50,22 @@ describe("RulesDrawer", () => {
     expect(dlg()).toHaveTextContent(
       "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.",
     );
+  });
+
+  it("filters rules by rule-type pill", () => {
+    render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    const group = within(dlg()).getByRole("group", {
+      name: "Filter by rule type",
+    });
+    const pill = (name: string) => within(group).getByRole("button", { name });
+    expect(pill("All")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(pill("States"));
+    expect(pill("States")).toHaveAttribute("aria-pressed", "true");
+    expect(pill("All")).toHaveAttribute("aria-pressed", "false");
+    expect(ruleNames()).toEqual(["Stunned"]);
+    fireEvent.click(pill("Qualities"));
+    expect(ruleNames()).toEqual(["Burn", "Pierce"]);
+    fireEvent.click(pill("All"));
+    expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
 });
