@@ -18,6 +18,13 @@ afterEach(async () => {
   );
 });
 
+const tal = (id: string, tier = 1, name = id) => ({
+  id,
+  tier,
+  activation: "passive",
+  ranked: false,
+  en: { name, description: "D" },
+});
 const writeFiles = async (
   root: string,
   sub: string,
@@ -62,5 +69,14 @@ describe("talents scanner", () => {
       talents: [],
       warnings: [],
     });
+  });
+
+  it("scans talents from a case-insensitive Talents directory", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "Talents", { "core.json": [tal("grit")] });
+    const res = await scanDataDir(root);
+    expect(
+      res.ok && [res.data.talents.map((t) => t.id), res.data.worlds],
+    ).toEqual([["grit"], []]);
   });
 });

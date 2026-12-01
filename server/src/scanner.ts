@@ -108,12 +108,13 @@ export async function scanDataDir(
     )
     .map((entry) => entry.name)
     .sort(compareNames);
-  const rulesEntry = entries
-    .filter(isRules)
-    .map((e) => e.name)
-    .sort(compareNames)[0];
-  const rulesPromise = scanRulesDir(dir, rulesEntry);
-  const talentsPromise = scanTalentsDir(dir);
+  const firstName = (fn: (e: Dirent) => boolean) =>
+    entries
+      .filter(fn)
+      .map((e) => e.name)
+      .sort(compareNames)[0];
+  const rulesPromise = scanRulesDir(dir, firstName(isRules));
+  const talentsPromise = scanTalentsDir(dir, firstName(isTalents));
 
   const scanned = await Promise.all(
     worldNames.map(async (name) => {
