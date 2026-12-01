@@ -84,4 +84,12 @@ describe("SafeMarkdown", () => {
     );
     expect(screen.getByRole("cell", { name: "Bonus" })).toHaveClass("border-t");
   });
+
+  it("renders https links with target _blank and rel noopener noreferrer", () => {
+    render(<SafeMarkdown content="[Reference](https://example.com/rules)" />);
+    const link = screen.getByRole("link", { name: "Reference" });
+    expect(link).toHaveAttribute("href", "https://example.com/rules");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
 });
