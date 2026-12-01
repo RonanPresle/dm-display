@@ -49,10 +49,12 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- keyboard dismiss is handled via window Escape listener
     <dialog
       open
       aria-modal="true"
       aria-label="Rules reference"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
       className={BACKDROP}
     >
       <div className={PANEL}>

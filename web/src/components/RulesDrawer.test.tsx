@@ -128,4 +128,13 @@ describe("RulesDrawer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("closes on backdrop click but not when clicking inside the panel", () => {
+    const onClose = spy();
+    render(<RulesDrawer rules={RULES} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("heading", { name: "Rules" }));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(dlg());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
