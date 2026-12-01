@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   extractNpcRuleRefs,
   extractRuleRefs,
+  extractTalentRuleRefs,
   parseRuleMarkup,
   renderRuleMarkupPlainText,
   type Npc,
@@ -121,5 +122,18 @@ describe("rule markup parser", () => {
       "A Pierce 2, Stun Damage, and unknown.",
     );
     expect(renderRuleMarkupPlainText("[[q:stun]]")).toBe("stun");
+  });
+  it("extracts rule refs from talent fr and en descriptions only", () => {
+    const refs = extractTalentRuleRefs({
+      fr: { name: "[[ignore:fr]]", description: "Applique [[states:prone]]" },
+      en: { name: "[[ignore:en]]", description: "See [[talents:grit|Grit]]" },
+    });
+    expect(refs.map((r) => `${r.type}:${r.id}`)).toEqual([
+      "states:prone",
+      "talents:grit",
+    ]);
+    expect(
+      extractTalentRuleRefs({ en: { name: "N", description: "Plain" } }),
+    ).toEqual([]);
   });
 });
