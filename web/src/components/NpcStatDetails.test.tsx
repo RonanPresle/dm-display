@@ -1,6 +1,7 @@
 import { npcSchema, type Npc, type NpcWeapon } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 const BASE_NPC: Npc = npcSchema.parse({
@@ -25,8 +26,30 @@ const CLUB: NpcWeapon = {
   range: "Engaged",
   qualities: [],
 };
-const renderDetails = (overrides: Partial<Npc> = {}) =>
-  render(<NpcStatDetails npc={{ ...BASE_NPC, ...overrides }} />);
+const LOOKUP = createRuleLookup({
+  qualities: {
+    type: "qualities",
+    label: "Qualities",
+    entries: [
+      { id: "pierce", name: "Pierce", description: "Ignores soak." },
+      { id: "vicious", name: "Vicious", description: "Boosts crits." },
+    ],
+  },
+  states: {
+    type: "states",
+    label: "States",
+    entries: [
+      { id: "staggered", name: "Staggered", description: "Cannot perform actions." },
+    ],
+  },
+});
+const renderDetails = (overrides: Partial<Npc> = {}, ruleLookup?: RuleLookup) =>
+  render(
+    <NpcStatDetails
+      npc={{ ...BASE_NPC, ...overrides }}
+      ruleLookup={ruleLookup}
+    />,
+  );
 const regionItems = (name: string) =>
   within(screen.getByRole("region", { name }))
     .getAllByRole("listitem")
@@ -98,5 +121,28 @@ describe("NpcStatDetails", () => {
     renderDetails({ notes: "   \n\t  " });
     expect(screen.queryAllByRole("region")).toEqual([]);
     expect(screen.queryAllByRole("heading")).toEqual([]);
+  });
+
+  it("renders weapon qualities as hoverable and pinnable rule popups", () => {
+    const qualities = [
+      "[[qualities:pierce|Pierce 2]]",
+      "[[qualities:vicious|Vicious 1]]",
+    ];
+    renderDetails({ weapons: [{ ...CLUB, qualities }] }, LOOKUP);
+    expect(regionItems("Weapons")).toEqual([
+      "Club · Melee · Dmg 4 · Engaged (Pierce 2, Vicious 1)",
+    ]);
+    const pierce = screen.getByRole("button", { name: "Pierce 2" });
+    expect(screen.getByRole("button", { name: "Vicious 1" })).toBeVisible();
+    fireEvent.mouseEnter(pierce);
+    const dialog = screen.getByRole("dialog", { name: "Pierce" });
+    expect(dialog).toHaveAttribute("data-pinned", "false");
+    expect(dialog).toHaveTextContent("Ignores soak.");
+    fireEvent.click(pierce);
+    fireEvent.mouseLeave(pierce);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveAttribute(
+      "data-pinned",
+      "true",
+    );
   });
 });

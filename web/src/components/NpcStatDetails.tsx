@@ -1,7 +1,9 @@
 import type { Npc, NpcNamedDescription, NpcWeapon } from "@dm-display/shared";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import { RuleMarkupText } from "./RuleMarkupText";
 
-export type NpcStatDetailsProps = { npc: Npc };
+export type NpcStatDetailsProps = { npc: Npc; ruleLookup?: RuleLookup };
 
 const STATS: (keyof Npc["characteristics"])[] = [
   "brawn",
@@ -52,19 +54,31 @@ const named = (item: NpcNamedDescription, i: number) => (
     {item.description}
   </li>
 );
-const weapon = (w: NpcWeapon, i: number) => (
+const weapon = (ruleLookup: RuleLookup) => (w: NpcWeapon, i: number) => (
   <li key={`${w.name}-${i}`} className={WPN}>
     <span className="font-semibold text-slate-100">{w.name}</span>
     {` · ${w.skill} · Dmg ${w.damage}`}
     {w.critical !== undefined && ` · Crit ${w.critical}`}
     {` · ${w.range}`}
     {w.qualities.length > 0 && (
-      <span className="text-slate-400">{` (${w.qualities.join(", ")})`}</span>
+      <span className="text-slate-400">
+        {" ("}
+        {w.qualities.map((q, qi) => (
+          <Fragment key={`${q}-${qi}`}>
+            {qi > 0 && ", "}
+            <RuleMarkupText text={q} ruleLookup={ruleLookup} />
+          </Fragment>
+        ))}
+        {")"}
+      </span>
     )}
   </li>
 );
 
-export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
+export function NpcStatDetails({
+  npc,
+  ruleLookup = EMPTY_RULE_LOOKUP,
+}: NpcStatDetailsProps) {
   const skills = npc.skills.map((s) =>
     s.rank !== undefined ? `${s.name} ${s.rank}` : s.name,
   );
@@ -82,7 +96,7 @@ export function NpcStatDetails({ npc }: NpcStatDetailsProps) {
       {section("Skills", skills, CHIPS, chip)}
       {section("Talents", npc.talents, STACK, named)}
       {section("Abilities", npc.abilities, STACK, named)}
-      {section("Weapons", npc.weapons, STACK, weapon)}
+      {section("Weapons", npc.weapons, STACK, weapon(ruleLookup))}
       {section("Equipment", npc.equipment, CHIPS, chip)}
       {notes && (
         <section aria-label="DM Notes" className={NOTES}>
