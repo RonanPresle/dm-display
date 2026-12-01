@@ -102,7 +102,9 @@ describe("createAppServer", () => {
     const body = (name: string) => [{ ...t, en: { name, description: "D" } }];
     await write(file, JSON.stringify(body("G1")));
     const get = await serve(root);
-    expect(asJson(await get("/api/data"))[1].talents).toEqual(body("G1"));
+    expect(asJson(await get("/api/data"))[1].talents).toEqual([
+      { ...body("G1")[0], isCustom: false },
+    ]);
     await write(file, JSON.stringify(body("G2")));
     expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
   });

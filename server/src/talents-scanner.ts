@@ -3,7 +3,7 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   talentSchema,
-  type Talent,
+  type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { cmp, errMsg, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
@@ -11,8 +11,8 @@ import { cmp, errMsg, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
 export async function scanTalentsDir(
   dataDir: string,
   talentsEntryName = "talents",
-): Promise<{ talents: Talent[]; warnings: ValidationWarning[] }> {
-  const talents: Talent[] = [];
+): Promise<{ talents: TalentRecord[]; warnings: ValidationWarning[] }> {
+  const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const warn = (filename: string, message: string) =>
     warnings.push({ world: "talents", filename, message });
@@ -46,7 +46,7 @@ export async function scanTalentsDir(
         warn(f, `Duplicate talent id "${p.data.id}"`);
       else {
         seen.add(p.data.id);
-        talents.push(p.data);
+        talents.push({ ...p.data, isCustom: false });
       }
     }
   };

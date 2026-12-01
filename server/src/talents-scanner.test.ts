@@ -104,4 +104,11 @@ describe("talents scanner", () => {
     expect(r.talents.map((t) => `${t.id}:${t.en?.name}`)).toEqual(["g:1"]);
     expect(r.warnings).toEqual([...w("a.json", m), ...w("b.json", m)]);
   });
+  it("tags official talents with isCustom: false when talents/custom is missing", async () => {
+    const r = await scanT({ "core.json": [tal("grit")] });
+    expect([r.talents, r.warnings]).toEqual([
+      [{ ...tal("grit"), isCustom: false }],
+      [],
+    ]);
+  });
 });
