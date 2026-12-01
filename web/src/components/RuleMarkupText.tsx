@@ -1,10 +1,22 @@
 import { parseRuleMarkup } from "@dm-display/shared";
-import { Fragment } from "react";
+import {
+  FloatingPortal,
+  autoUpdate,
+  flip,
+  offset,
+  safePolygon,
+  shift,
+  useFloating,
+  useHover,
+  useInteractions,
+} from "@floating-ui/react";
+import { Fragment, useState } from "react";
 import {
   EMPTY_RULE_LOOKUP,
   type ResolvedRule,
   type RuleLookup,
 } from "../utils/ruleLookup";
+import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RuleMarkupTextProps = {
   text: string;
@@ -13,22 +25,72 @@ export type RuleMarkupTextProps = {
 
 const TRIGGER_CLS =
   "cursor-pointer rounded-xs text-amber-200 underline decoration-dotted decoration-amber-400/80 underline-offset-2 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+const POPOVER_CLS =
+  "z-50 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
+const BADGE_CLS =
+  "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
 
 function RuleTrigger({
+  resolved,
   label,
 }: {
   resolved: ResolvedRule;
   label: string;
 }) {
+  const [hovered, setHovered] = useState(false);
+  const { refs, floatingStyles, context } = useFloating({
+    open: hovered,
+    onOpenChange: (next) => {
+      if (next) setHovered(true);
+    },
+    placement: "top",
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(8), flip(), shift({ padding: 8 })],
+  });
+  const hover = useHover(context, { handleClose: safePolygon() });
+  const { getReferenceProps, getFloatingProps } = useInteractions([hover]);
+
   return (
-    <button
-      type="button"
-      aria-expanded={false}
-      aria-pressed={false}
-      className={TRIGGER_CLS}
-    >
-      {label}
-    </button>
+    <>
+      <button
+        ref={refs.setReference}
+        type="button"
+        aria-expanded={hovered}
+        aria-pressed={false}
+        className={TRIGGER_CLS}
+        {...getReferenceProps()}
+      >
+        {label}
+      </button>
+      {hovered && (
+        <FloatingPortal>
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            role="dialog"
+            aria-label={resolved.entry.name}
+            data-pinned="false"
+            className={POPOVER_CLS}
+            {...getFloatingProps()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-sm font-semibold text-slate-100">
+                  {resolved.entry.name}
+                </span>
+                <span className={BADGE_CLS}>{resolved.typeLabel}</span>
+              </div>
+            </div>
+            <div className="mt-2 max-h-64 overflow-y-auto">
+              <SafeMarkdown
+                content={resolved.entry.description}
+                className="text-xs"
+              />
+            </div>
+          </div>
+        </FloatingPortal>
+      )}
+    </>
   );
 }
 

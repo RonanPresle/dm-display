@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createRuleLookup } from "../utils/ruleLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
@@ -49,5 +49,24 @@ describe("RuleMarkupText", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Pierce 2" })).toBeInTheDocument();
+  });
+
+  it("opens popover on hover with title, type badge, and safe markdown", () => {
+    render(
+      <RuleMarkupText
+        text="Applies [[quality:pierce|Pierce 2]]."
+        ruleLookup={LOOKUP}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Pierce 2" });
+    fireEvent.mouseEnter(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Pierce" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(dialog).toHaveAttribute("data-pinned", "false");
+    expect(dialog).toHaveTextContent("Pierce");
+    expect(dialog).toHaveTextContent("Weapon Qualities");
+    expect(dialog.querySelector("strong")).toHaveTextContent("soak");
+    expect(dialog.querySelector("script")).toBeNull();
+    expect(dialog).toHaveTextContent("<script>alert(1)</script>");
   });
 });
