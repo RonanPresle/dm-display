@@ -134,4 +134,20 @@ describe("RulesDrawer", () => {
     expect(button("All")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Stunned"]);
   });
+
+  it("supports a category with type slug 'all' without colliding with All pill", () => {
+    const allCat = category("all", "All-purpose", [["Shared", "Common rule"]]);
+    renderDrawer({ all: allCat, state: STATES });
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "false");
+    expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
+    fireEvent.click(button("All-purpose"));
+    expect(button("All")).toHaveAttribute("aria-pressed", "false");
+    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "true");
+    expect(ruleTitles()).toEqual(["Shared"]);
+    fireEvent.click(button("All"));
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "false");
+    expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
+  });
 });

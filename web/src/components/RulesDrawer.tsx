@@ -26,7 +26,7 @@ const byName = (a: { name: string }, b: { name: string }) =>
   cmp(a.name, b.name);
 
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
-  const [selectedType, setSelectedType] = useState("all");
+  const [selectedType, setSelectedType] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -55,11 +55,11 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   );
   const activeType = categories.some((c) => c.type === selectedType)
     ? selectedType
-    : "all";
+    : null;
   const needle = query.trim().toLowerCase();
   const visible = allRules.filter(
     (rule) =>
-      (activeType === "all" || rule.type === activeType) &&
+      (activeType === null || rule.type === activeType) &&
       (needle === "" ||
         rule.name.toLowerCase().includes(needle) ||
         rule.description.toLowerCase().includes(needle)),
@@ -118,9 +118,9 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
               <button
                 type="button"
                 key="__all__"
-                aria-pressed={activeType === "all"}
-                onClick={() => setSelectedType("all")}
-                className={activeType === "all" ? PILL_ON : PILL_OFF}
+                aria-pressed={activeType === null}
+                onClick={() => setSelectedType(null)}
+                className={activeType === null ? PILL_ON : PILL_OFF}
               >
                 All
               </button>
@@ -147,7 +147,7 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedType("all");
+                  setSelectedType(null);
                   setQuery("");
                 }}
                 className={BTN}
