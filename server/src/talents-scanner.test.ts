@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { scanDataDir } from "./scanner.ts";
+import { scanTalentsDir } from "./talents-scanner.ts";
 
 const dirs: string[] = [];
 async function mkDir() {
@@ -54,5 +55,12 @@ describe("talents scanner", () => {
     expect(res.ok && res.data.worlds).toEqual([
       { name: "alpha", hasScenario: false },
     ]);
+  });
+
+  it("returns empty talents and warnings when talents folder is missing", async () => {
+    expect(await scanTalentsDir(await mkDir())).toEqual({
+      talents: [],
+      warnings: [],
+    });
   });
 });

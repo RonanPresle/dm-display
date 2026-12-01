@@ -113,9 +113,7 @@ export async function scanDataDir(
     .map((e) => e.name)
     .sort(compareNames)[0];
   const rulesPromise = scanRulesDir(dir, rulesEntry);
-  const talentsPromise = entries.some((e) => e.name === "talents")
-    ? scanTalentsDir(dir)
-    : Promise.resolve({ talents: [], warnings: [] });
+  const talentsPromise = scanTalentsDir(dir);
 
   const scanned = await Promise.all(
     worldNames.map(async (name) => {
