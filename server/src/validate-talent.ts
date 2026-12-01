@@ -8,6 +8,8 @@ export type ValidateTalentResult =
   | { ok: false; errors: string[] };
 
 const fail = (...errors: string[]) => ({ ok: false as const, errors });
+const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
+  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
 export async function validateTalentFile(
   filePath: string,
@@ -34,6 +36,6 @@ export async function validateTalentFile(
     return fail(`Invalid JSON: ${errMsg(e)}`);
   }
   const parsed = talentFileSchema.safeParse(raw);
-  if (!parsed.success) return fail("invalid");
+  if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
   return { ok: true, talents: parsed.data, filePath: resolved };
 }

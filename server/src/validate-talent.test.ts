@@ -51,4 +51,20 @@ describe("validateTalentFile", () => {
     const p = await put("talents/custom/bad.json", "{ bad");
     expect(await validateTalentFile(p)).toEqual(fail(/^Invalid JSON: /));
   });
+
+  it("reports formatted Zod errors for bad tier, missing locales, and non-array", async () => {
+    const bad = [tal("a", { tier: 6 }), tal("b", { fr: undefined })];
+    const r1 = await validateTalentFile(
+      await put("talents/custom/z.json", bad),
+    );
+    expect(r1).toEqual({
+      ok: false,
+      errors: expect.arrayContaining([
+        expect.stringMatching(/^0\.tier: /),
+        expect.stringMatching(/^1: .*fr or en/i),
+      ]),
+    });
+    const r2 = await validateTalentFile(await put("talents/custom/o.json", {}));
+    expect(r2).toEqual(fail(/array/i));
+  });
 });
