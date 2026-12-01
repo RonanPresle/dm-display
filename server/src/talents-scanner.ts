@@ -34,16 +34,22 @@ export async function scanTalentsDir(
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings };
   }
-  const names = entries.filter(isTalentFile).map((e) => e.name);
-  for (const filename of names.sort(cmp)) {
-    const raw = JSON.parse(
-      await readFile(join(talentsDir, filename), "utf8"),
-    ) as unknown[];
-    for (const item of raw) {
+  const scanFile = async (filename: string) => {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await readFile(join(talentsDir, filename), "utf8"));
+    } catch (err) {
+      const p = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
+      return warn(filename, `${p}: ${errMsg(err)}`);
+    }
+    for (const item of raw as unknown[]) {
       const parsed = talentSchema.safeParse(item);
       if (parsed.success) talents.push(parsed.data);
     }
-  }
+  };
+
+  const names = entries.filter(isTalentFile).map((e) => e.name);
+  for (const filename of names.sort(cmp)) await scanFile(filename);
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings };
 }

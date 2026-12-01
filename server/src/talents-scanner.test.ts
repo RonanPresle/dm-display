@@ -127,4 +127,21 @@ describe("talents scanner", () => {
     expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
     expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
   });
+
+  it("warns on malformed JSON without dropping valid talent files", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "talents", {
+      "bad.json": "{",
+      "ok.json": [tal("ok")],
+    });
+    const res = await scanTalentsDir(root);
+    expect(res.talents.map((t) => t.id)).toEqual(["ok"]);
+    expect(res.warnings).toEqual([
+      {
+        world: "talents",
+        filename: "bad.json",
+        message: expect.stringMatching(/invalid json/i),
+      },
+    ]);
+  });
 });
