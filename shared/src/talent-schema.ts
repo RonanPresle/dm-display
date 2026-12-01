@@ -24,7 +24,7 @@ export const localizedTalentTextSchema = z.object({
 export const talentSchema = z
   .object({
     id: talentIdSchema,
-    tier: z.number(),
+    tier: z.number().int().min(1).max(5),
     activation: talentActivationSchema,
     ranked: z.boolean(),
     source: text.optional(),

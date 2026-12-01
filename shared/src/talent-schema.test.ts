@@ -80,4 +80,12 @@ describe("talent schemas", () => {
     expect(res.success).toBe(false);
     expect(res.error?.issues[0]?.message).toMatch(/fr|en/i);
   });
+
+  it("rejects invalid tier, activation, id, or blank source", () => {
+    for (const tier of [0, 6, 1.5])
+      expect(ok(talentSchema, { ...talent, tier })).toBe(false);
+    expect(ok(talentSchema, { ...talent, activation: "instant" })).toBe(false);
+    expect(ok(talentSchema, { ...talent, id: "bad id" })).toBe(false);
+    expect(ok(talentSchema, { ...talent, source: "   " })).toBe(false);
+  });
 });
