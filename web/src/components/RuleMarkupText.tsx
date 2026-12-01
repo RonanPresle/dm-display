@@ -6,6 +6,7 @@ import {
   offset,
   safePolygon,
   shift,
+  useDismiss,
   useFloating,
   useFocus,
   useHover,
@@ -45,6 +46,7 @@ function RuleTrigger({
     open: isOpen,
     onOpenChange: (next) => {
       setHovered(next);
+      if (!next) setPinned(false);
     },
     placement: "top",
     whileElementsMounted: autoUpdate,
@@ -55,9 +57,11 @@ function RuleTrigger({
     handleClose: safePolygon(),
   });
   const focus = useFocus(context, { enabled: !pinned });
+  const dismiss = useDismiss(context, { enabled: isOpen, outsidePress: false });
   const { getReferenceProps, getFloatingProps } = useInteractions([
     hover,
     focus,
+    dismiss,
   ]);
 
   return (
