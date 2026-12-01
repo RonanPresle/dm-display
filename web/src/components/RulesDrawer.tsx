@@ -1,165 +1,108 @@
 import type { SharedRules } from "@dm-display/shared";
-import { useEffect, useRef, useState } from "react";
+import { createElement as h, useEffect, useRef, useState } from "react";
 import { SafeMarkdown } from "./SafeMarkdown";
-
 export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
-
-const BACKDROP =
+const BG =
   "fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-slate-950/70 p-0 backdrop-blur-xs";
 const PANEL =
   "flex h-full w-full max-w-lg flex-col border-l border-slate-800 bg-slate-900 text-slate-100 shadow-2xl";
-const CARD = "rounded-lg border border-slate-800 bg-slate-950/60 p-3";
-const BADGE =
-  "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
-const PILL =
-  "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition";
-const PILL_ON = "border-amber-400 bg-amber-500/20 text-amber-200";
-const PILL_OFF =
-  "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700";
-const INPUT =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
-const BTN =
-  "shrink-0 cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700";
-const EMPTY =
-  "rounded-lg border border-slate-800 bg-slate-950/50 p-4 text-sm text-slate-400";
+const BOX = "rounded-lg border border-slate-800 bg-slate-950/60";
+const BAR = "border-b border-slate-800 px-4 py-3";
+const BADGE = "rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300";
+const P = "cursor-pointer rounded-full border px-2.5 py-1 text-xs";
+const ON = `${P} border-amber-400 bg-amber-500/20 text-amber-200`;
+const OFF = `${P} border-slate-700 bg-slate-800 text-slate-300`;
+const IN = "w-full rounded border border-slate-700 bg-slate-950 p-1.5 text-sm";
+const B = "rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs";
+const W = "flex flex-wrap gap-1.5";
+const FG = { "aria-label": "Filter by rule type", className: W };
+const DLG = { open: true, "aria-modal": true, tabIndex: -1, className: BG };
+const SEARCH = { type: "search", "aria-label": "Search rules", className: IN };
+const P0 = { type: "button", "aria-pressed": false, className: OFF } as const;
+const P1 = { type: "button", "aria-pressed": true, className: ON } as const;
 const NO_RULES =
   "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.";
-
+const INIT = { type: "all", query: "" };
+const cmp = (a: string, b: string) => a.localeCompare(b);
+const byN = (a: { name: string }, b: { name: string }) => cmp(a.name, b.name);
+const btn = (t: string, onClick: () => void, a?: string) =>
+  h("button", { type: "button", "aria-label": a, onClick, className: B }, t);
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
-  const [selectedType, setSelectedType] = useState("all");
-  const [query, setQuery] = useState("");
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const [{ type, query }, setF] = useState(INIT);
+  const dRef = useRef<HTMLDialogElement>(null);
+  const sRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const prev = document.activeElement;
-    (searchRef.current ?? dialogRef.current)?.focus();
-    return () => {
-      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
-    };
+    const p = document.activeElement;
+    (sRef.current ?? dRef.current)?.focus();
+    return () => void (p instanceof HTMLElement && p.isConnected && p.focus());
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  const categories = Object.values(rules).toSorted(
-    (a, b) => a.label.localeCompare(b.label) || a.type.localeCompare(b.type),
+  const cats = Object.values(rules).toSorted(
+    (a, b) => cmp(a.label, b.label) || cmp(a.type, b.type),
   );
-  const allItems = categories.flatMap((c) =>
-    c.entries
-      .toSorted((a, b) => a.name.localeCompare(b.name))
-      .map((entry) => ({ type: c.type, label: c.label, entry })),
+  const act = cats.some((c) => c.type === type) ? type : "all";
+  const q = query.trim().toLowerCase();
+  const all = cats.flatMap((c) =>
+    c.entries.toSorted(byN).map((e) => ({ ...e, t: c.type, l: c.label })),
   );
-  const activeType = categories.some((c) => c.type === selectedType)
-    ? selectedType
-    : "all";
-  const needle = query.trim().toLowerCase();
-  const filtered = allItems.filter(
-    ({ type, entry }) =>
-      (activeType === "all" || type === activeType) &&
-      (!needle ||
-        entry.name.toLowerCase().includes(needle) ||
-        entry.description.toLowerCase().includes(needle)),
+  const shown = all.filter((r) => {
+    const s = `${r.name}\0${r.description}`.toLowerCase();
+    return (act === "all" || r.t === act) && (!q || s.includes(q));
+  });
+  const set = (p: Partial<typeof INIT>) => setF((f) => ({ ...f, ...p }));
+  const pills = [{ type: "all", label: "All" }, ...cats].map((c) => {
+    const p = { key: c.type, ...(act === c.type ? P1 : P0) };
+    return h("button", { ...p, onClick: () => set({ type: c.type }) }, c.label);
+  });
+  const body = shown.length ? (
+    shown.map((r) => (
+      <article key={`${r.t}:${r.id}`} className={`${BOX} p-3`}>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-semibold">{r.name}</h3>
+          <span className={BADGE}>{r.l}</span>
+        </div>
+        <SafeMarkdown content={r.description} className="mt-2 text-xs" />
+      </article>
+    ))
+  ) : (
+    <div className={`${BOX} space-y-2 p-4 text-sm text-slate-400`}>
+      <p>{all.length ? "No rules match the current filter." : NO_RULES}</p>
+      {all.length > 0 && btn("Clear filters", () => setF(INIT))}
+    </div>
   );
-
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- keyboard dismiss is handled via window Escape listener
     <dialog
-      ref={dialogRef}
-      open
-      aria-modal="true"
+      ref={dRef}
       aria-label="Rules reference"
-      tabIndex={-1}
+      {...DLG}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className={BACKDROP}
     >
       <div className={PANEL}>
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+        <div className={`${BAR} flex items-center justify-between`}>
           <h2 className="text-base font-semibold">Rules</h2>
-          <button
-            type="button"
-            aria-label="Close rules"
-            onClick={onClose}
-            className={BTN}
-          >
-            ×
-          </button>
+          {btn("×", onClose, "Close rules")}
         </div>
-        {allItems.length > 0 && (
-          <div className="space-y-2 border-b border-slate-800 px-4 py-3">
+        {all.length > 0 && (
+          <div className={`${BAR} space-y-2`}>
             <div className="flex items-center gap-2">
               <input
-                ref={searchRef}
-                type="search"
-                aria-label="Search rules"
+                ref={sRef}
+                {...SEARCH}
                 placeholder="Search rules by name or description…"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className={INPUT}
+                onChange={(e) => set({ query: e.target.value })}
               />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setQuery("")}
-                  className={BTN}
-                >
-                  Clear
-                </button>
-              )}
+              {query && btn("Clear", () => set({ query: "" }), "Clear search")}
             </div>
-            <fieldset
-              aria-label="Filter by rule type"
-              className="m-0 flex flex-wrap gap-1.5 border-0 p-0"
-            >
-              {[{ type: "all", label: "All" }, ...categories].map((c) => (
-                <button
-                  key={c.type}
-                  type="button"
-                  aria-pressed={activeType === c.type}
-                  onClick={() => setSelectedType(c.type)}
-                  className={`${PILL} ${activeType === c.type ? PILL_ON : PILL_OFF}`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </fieldset>
+            <fieldset {...FG}>{pills}</fieldset>
           </div>
         )}
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {allItems.length === 0 ? (
-            <p className={EMPTY}>{NO_RULES}</p>
-          ) : filtered.length === 0 ? (
-            <div className={`${EMPTY} space-y-2`}>
-              <p>No rules match the current filter.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setSelectedType("all");
-                }}
-                className={BTN}
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            filtered.map(({ type, label, entry }) => (
-              <article key={`${type}:${entry.id}`} className={CARD}>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-100">
-                    {entry.name}
-                  </h3>
-                  <span className={BADGE}>{label}</span>
-                </div>
-                <SafeMarkdown
-                  content={entry.description}
-                  className="mt-2 text-xs"
-                />
-              </article>
-            ))
-          )}
-        </div>
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">{body}</div>
       </div>
     </dialog>
   );
