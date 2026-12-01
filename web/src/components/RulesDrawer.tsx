@@ -28,10 +28,11 @@ const NO_RULES =
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState("all");
   const [query, setQuery] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const prev = document.activeElement;
-    searchRef.current?.focus();
+    (searchRef.current ?? dialogRef.current)?.focus();
     return () => {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
@@ -64,9 +65,11 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- keyboard dismiss is handled via window Escape listener
     <dialog
+      ref={dialogRef}
       open
       aria-modal="true"
       aria-label="Rules reference"
+      tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className={BACKDROP}
     >

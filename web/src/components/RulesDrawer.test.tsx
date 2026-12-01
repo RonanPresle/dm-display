@@ -158,4 +158,9 @@ describe("RulesDrawer", () => {
     unmount();
     expect(trigger).toHaveFocus();
   });
+
+  it("focuses the dialog on mount when no rules exist", () => {
+    render(<RulesDrawer rules={{}} onClose={spy()} />);
+    expect(dlg()).toHaveFocus();
+  });
 });
