@@ -69,4 +69,13 @@ describe("RuleMarkupText", () => {
     expect(dialog.querySelector("script")).toBeNull();
     expect(dialog).toHaveTextContent("<script>alert(1)</script>");
   });
+
+  it("closes unpinned popover on mouseleave", () => {
+    render(<RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />);
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.mouseEnter(trigger);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toBeInTheDocument();
+    fireEvent.mouseLeave(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

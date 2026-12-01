@@ -40,9 +40,7 @@ function RuleTrigger({
   const [hovered, setHovered] = useState(false);
   const { refs, floatingStyles, context } = useFloating({
     open: hovered,
-    onOpenChange: (next) => {
-      if (next) setHovered(true);
-    },
+    onOpenChange: setHovered,
     placement: "top",
     whileElementsMounted: autoUpdate,
     middleware: [offset(8), flip(), shift({ padding: 8 })],
