@@ -56,7 +56,10 @@ export async function scanTalentsDir(
   if (custom) {
     const cDir = join(dir, custom.name);
     const cEntries = await readdir(cDir, { withFileTypes: true });
-    for (const f of cEntries.map((e) => e.name).sort(cmp))
+    for (const f of cEntries
+      .filter(isJson)
+      .map((e) => e.name)
+      .sort(cmp))
       await scanFile(cDir, f, true);
   }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
