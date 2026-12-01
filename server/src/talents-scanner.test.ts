@@ -128,4 +128,9 @@ describe("talents scanner", () => {
     const r = await scanTalentsDir(root);
     expect([ids(r), r.warnings]).toEqual([["ok"], []]);
   });
+  it("matches the custom subfolder case-insensitively", async () => {
+    const root = await mk({ "hb.json": [tal("hb")] }, "talents/Custom");
+    const r = await scanTalentsDir(root);
+    expect(r.talents).toEqual([{ ...tal("hb"), isCustom: true }]);
+  });
 });

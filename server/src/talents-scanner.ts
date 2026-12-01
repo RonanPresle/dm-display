@@ -52,9 +52,12 @@ export async function scanTalentsDir(
   };
   const names = entries.filter(isJson).map((e) => e.name);
   for (const f of names.sort(cmp)) await scanFile(dir, f, false);
-  const custom = entries.find((e) => e.name === "custom" && e.isDirectory());
+  const custom = entries
+    .filter((e) => e.name.toLowerCase() === "custom" && e.isDirectory())
+    .map((e) => e.name)
+    .sort(cmp)[0];
   if (custom) {
-    const cDir = join(dir, custom.name);
+    const cDir = join(dir, custom);
     const cEntries = await readdir(cDir, { withFileTypes: true });
     for (const f of cEntries
       .filter(isJson)
