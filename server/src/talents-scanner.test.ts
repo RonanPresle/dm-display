@@ -203,4 +203,13 @@ describe("talents scanner", () => {
     const r = await scanDataDir(root);
     expect(r.ok && r.data.warnings).toEqual([]);
   });
+  it("warns Unknown talent for unresolved [[talents:missing]] in NPC", async () => {
+    const root = await mk(
+      { "g.json": npc("Has [[talents:missing]]") },
+      "alpha/npcs",
+    );
+    const r = await scanDataDir(root);
+    const exp = w("g.json", 'Unknown talent "talents:missing"', "alpha");
+    expect(r.ok && [r.data.npcs.length, r.data.warnings]).toEqual([1, exp]);
+  });
 });

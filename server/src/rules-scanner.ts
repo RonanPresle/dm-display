@@ -107,10 +107,11 @@ export function validateNpcRuleRefs(
           message: `Unknown rule type "${ref.type}" in "${key}"`,
         });
       } else if (!ids.has(ref.id)) {
+        const kind = ref.type === "talents" ? "talent" : "rule";
         warnings.push({
           world: npc.world,
           filename: npc.filename,
-          message: `Unknown rule "${key}"`,
+          message: `Unknown ${kind} "${key}"`,
         });
       }
     }
