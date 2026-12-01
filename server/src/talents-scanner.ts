@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   talentSchema,
@@ -24,6 +24,10 @@ export async function scanTalentsDir(
   const talentsDir = join(dataDir, talentsEntryName);
   let entries: Dirent[];
   try {
+    if (!(await lstat(talentsDir)).isDirectory()) {
+      warn("talents", "talents is not a directory");
+      return { talents, warnings };
+    }
     entries = await readdir(talentsDir, { withFileTypes: true });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT")

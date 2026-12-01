@@ -112,4 +112,19 @@ describe("talents scanner", () => {
     const res = await scanTalentsDir(root);
     expect([res.talents.map((t) => t.id), res.warnings]).toEqual([["ok"], []]);
   });
+
+  it("warns when talents is a file or symlink instead of a directory", async () => {
+    const [fRoot, lRoot] = [await mkDir(), await mkDir()];
+    await writeFile(join(fRoot, "talents"), "x");
+    await symlink(await mkDir(), join(lRoot, "talents"));
+    const exp = [
+      {
+        world: "talents",
+        filename: "talents",
+        message: "talents is not a directory",
+      },
+    ];
+    expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
+    expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
+  });
 });
