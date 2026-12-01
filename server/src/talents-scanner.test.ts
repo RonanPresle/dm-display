@@ -161,4 +161,20 @@ describe("talents scanner", () => {
       },
     ]);
   });
+
+  it("warns with entry index on schema errors while keeping valid siblings", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "talents", {
+      "mix.json": [tal("ok1"), tal("bad", 9), tal("ok2")],
+    });
+    const res = await scanTalentsDir(root);
+    expect(res.talents.map((t) => t.id)).toEqual(["ok1", "ok2"]);
+    expect(res.warnings).toEqual([
+      {
+        world: "talents",
+        filename: "mix.json",
+        message: expect.stringMatching(/1.*tier:/),
+      },
+    ]);
+  });
 });

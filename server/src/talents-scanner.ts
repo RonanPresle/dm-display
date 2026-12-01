@@ -7,10 +7,15 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 
+type Issue = { path: PropertyKey[]; message: string };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isTalentFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
+const fmtIssue = (i: Issue) =>
+  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
+const fmt = ({ issues }: { issues: Issue[] }) =>
+  issues.map(fmtIssue).join("; ");
 
 export async function scanTalentsDir(
   dataDir: string,
@@ -44,9 +49,13 @@ export async function scanTalentsDir(
     }
     if (!Array.isArray(raw))
       return warn(filename, "Expected a JSON array of talents");
-    for (const item of raw) {
+    for (const [i, item] of raw.entries()) {
       const parsed = talentSchema.safeParse(item);
-      if (parsed.success) talents.push(parsed.data);
+      if (!parsed.success) {
+        warn(filename, `Entry ${i}: ${fmt(parsed.error)}`);
+        continue;
+      }
+      talents.push(parsed.data);
     }
   };
 
