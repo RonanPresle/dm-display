@@ -27,7 +27,12 @@ export async function validateTalentFile(
         : `Cannot read file: ${errMsg(e)}`,
     );
   }
-  const raw: unknown = JSON.parse(text);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (e) {
+    return fail(`Invalid JSON: ${errMsg(e)}`);
+  }
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail("invalid");
   return { ok: true, talents: parsed.data, filePath: resolved };

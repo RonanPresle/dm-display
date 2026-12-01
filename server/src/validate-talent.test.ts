@@ -46,4 +46,9 @@ describe("validateTalentFile", () => {
     );
     expect(await validateTalentFile(root)).toEqual(fail(/^Not a file: /));
   });
+
+  it("rejects invalid JSON", async () => {
+    const p = await put("talents/custom/bad.json", "{ bad");
+    expect(await validateTalentFile(p)).toEqual(fail(/^Invalid JSON: /));
+  });
 });
