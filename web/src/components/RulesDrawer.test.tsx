@@ -79,4 +79,19 @@ describe("RulesDrawer", () => {
     fireEvent.change(searchBox(), { target: { value: "" } });
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("shows Clear search button while query is non-empty and resets search", () => {
+    renderDrawer();
+    expect(
+      screen.queryByRole("button", { name: "Clear search" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(searchBox(), { target: { value: "fire" } });
+    expect(button("Clear search")).toHaveTextContent("Clear");
+    fireEvent.click(button("Clear search"));
+    expect(searchBox()).toHaveValue("");
+    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+    expect(
+      screen.queryByRole("button", { name: "Clear search" }),
+    ).not.toBeInTheDocument();
+  });
 });

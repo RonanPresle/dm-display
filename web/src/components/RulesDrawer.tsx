@@ -92,6 +92,16 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 className={INPUT}
               />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className={BTN}
+                >
+                  Clear
+                </button>
+              )}
             </div>
           </div>
         )}
