@@ -6,4 +6,13 @@ export const talentIdSchema = z
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9_-]*$/, "Must be a lowercase slug");
 
+export const talentActivationSchema = z.enum([
+  "passive",
+  "active-action",
+  "active-maneuver",
+  "active-incidental",
+  "active-incidental-out-of-turn",
+]);
+
 export type TalentId = z.infer<typeof talentIdSchema>;
+export type TalentActivation = z.infer<typeof talentActivationSchema>;
