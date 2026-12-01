@@ -53,10 +53,13 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
       .toSorted(byName)
       .map((entry) => ({ ...entry, type: cat.type, typeLabel: cat.label })),
   );
+  const activeType = categories.some((c) => c.type === selectedType)
+    ? selectedType
+    : "all";
   const needle = query.trim().toLowerCase();
   const visible = allRules.filter(
     (rule) =>
-      (selectedType === "all" || rule.type === selectedType) &&
+      (activeType === "all" || rule.type === activeType) &&
       (needle === "" ||
         rule.name.toLowerCase().includes(needle) ||
         rule.description.toLowerCase().includes(needle)),
@@ -115,9 +118,9 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
               <button
                 type="button"
                 key="__all__"
-                aria-pressed={selectedType === "all"}
+                aria-pressed={activeType === "all"}
                 onClick={() => setSelectedType("all")}
-                className={selectedType === "all" ? PILL_ON : PILL_OFF}
+                className={activeType === "all" ? PILL_ON : PILL_OFF}
               >
                 All
               </button>
@@ -125,9 +128,9 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
                 <button
                   type="button"
                   key={`cat:${cat.type}`}
-                  aria-pressed={selectedType === cat.type}
+                  aria-pressed={activeType === cat.type}
                   onClick={() => setSelectedType(cat.type)}
-                  className={selectedType === cat.type ? PILL_ON : PILL_OFF}
+                  className={activeType === cat.type ? PILL_ON : PILL_OFF}
                 >
                   {cat.label}
                 </button>

@@ -124,4 +124,14 @@ describe("RulesDrawer", () => {
     expect(searchBox()).toHaveValue("");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("falls back to All when selected category disappears on refresh", () => {
+    const onClose = vi.fn<() => void>();
+    const { rerender } = renderDrawer(RULES, onClose);
+    fireEvent.click(button("Qualities"));
+    expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
+    rerender(<RulesDrawer rules={{ state: STATES }} onClose={onClose} />);
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(ruleTitles()).toEqual(["Stunned"]);
+  });
 });
