@@ -1,5 +1,5 @@
 import type { SharedRules } from "@dm-display/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
@@ -28,6 +28,14 @@ const NO_RULES =
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState("all");
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    searchRef.current?.focus();
+    return () => {
+      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -78,6 +86,7 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
           <div className="space-y-2 border-b border-slate-800 px-4 py-3">
             <div className="flex items-center gap-2">
               <input
+                ref={searchRef}
                 type="search"
                 aria-label="Search rules"
                 placeholder="Search rules by name or description…"

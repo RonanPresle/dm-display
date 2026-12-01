@@ -146,4 +146,16 @@ describe("RulesDrawer", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("focuses the search input on mount and restores focus on unmount", () => {
+    render(<button type="button">Trigger</button>);
+    const trigger = screen.getByRole("button", { name: "Trigger" });
+    trigger.focus();
+    const { unmount } = render(<RulesDrawer rules={RULES} onClose={spy()} />);
+    expect(
+      screen.getByRole("searchbox", { name: "Search rules" }),
+    ).toHaveFocus();
+    unmount();
+    expect(trigger).toHaveFocus();
+  });
 });
