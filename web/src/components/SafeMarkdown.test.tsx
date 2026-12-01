@@ -62,4 +62,11 @@ describe("SafeMarkdown", () => {
     expect(code).toHaveTextContent("2d6 + 1");
     expect(code).toHaveClass("font-mono");
   });
+
+  it("renders blockquotes with left border styling", () => {
+    const { container } = render(<SafeMarkdown content="> Optional rule." />);
+    const quote = container.querySelector("blockquote");
+    expect(quote).toHaveTextContent("Optional rule.");
+    expect(quote).toHaveClass("border-l-2");
+  });
 });

@@ -42,6 +42,11 @@ const COMPONENTS: Components = {
       {children}
     </pre>
   ),
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-amber-500/50 pl-3 text-slate-300 italic">
+      {children}
+    </blockquote>
+  ),
 };
 
 export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
