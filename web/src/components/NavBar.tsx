@@ -13,6 +13,7 @@ export type NavBarProps = {
   isLoading: boolean;
   combatCount?: number;
   onOpenRules?: () => void;
+  rulesOpen?: boolean;
 };
 
 const TABS: readonly [ScreenTab, string][] = [
@@ -71,6 +72,7 @@ export function NavBar(p: NavBarProps) {
         {p.onOpenRules && (
           <button
             type="button"
+            aria-expanded={p.rulesOpen ?? false}
             aria-haspopup="dialog"
             onClick={p.onOpenRules}
             className={`${CTRL_CLS} bg-slate-800 font-medium hover:bg-slate-700`}
