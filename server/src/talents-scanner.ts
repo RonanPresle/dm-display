@@ -11,9 +11,14 @@ import { cmp, errMsg, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
 export async function scanTalentsDir(
   dataDir: string,
   talentsEntryName = "talents",
-): Promise<{ talents: TalentRecord[]; warnings: ValidationWarning[] }> {
+): Promise<{
+  talents: TalentRecord[];
+  warnings: ValidationWarning[];
+  sources: Map<string, string>;
+}> {
   const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
+  const sources = new Map<string, string>();
   const warn = (filename: string, message: string) =>
     warnings.push({ world: "talents", filename, message });
   const dir = join(dataDir, talentsEntryName);
@@ -21,15 +26,14 @@ export async function scanTalentsDir(
   try {
     if (!(await lstat(dir)).isDirectory()) {
       warn("talents", "talents is not a directory");
-      return { talents, warnings };
+      return { talents, warnings, sources };
     }
     entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT")
       warn("talents", `Read error: ${errMsg(err)}`);
-    return { talents, warnings };
+    return { talents, warnings, sources };
   }
-  const seen = new Set<string>();
   const scanFile = async (fileDir: string, f: string, isCustom: boolean) => {
     const wf = isCustom ? `custom/${f}` : f;
     let raw: unknown;
@@ -44,10 +48,10 @@ export async function scanTalentsDir(
     for (const [i, item] of raw.entries()) {
       const p = talentSchema.safeParse(item);
       if (!p.success) warn(wf, `Entry ${i}: ${fmt(p.error)}`);
-      else if (seen.has(p.data.id))
+      else if (sources.has(p.data.id))
         warn(wf, `Duplicate talent id "${p.data.id}"`);
       else {
-        seen.add(p.data.id);
+        sources.set(p.data.id, wf);
         talents.push({ ...p.data, isCustom });
       }
     }
@@ -77,5 +81,5 @@ export async function scanTalentsDir(
     }
   }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
-  return { talents, warnings };
+  return { talents, warnings, sources };
 }

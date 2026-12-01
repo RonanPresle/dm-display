@@ -53,7 +53,7 @@ describe("talents scanner", () => {
   });
   it("returns empty talents and warnings when talents folder is missing", async () => {
     const r = await scanTalentsDir(await mkDir());
-    expect(r).toEqual({ talents: [], warnings: [] });
+    expect(r).toEqual({ talents: [], warnings: [], sources: new Map() });
   });
   it("scans talents from a case-insensitive Talents directory", async () => {
     const r = await scanDataDir(await mk({ "c.json": [tal("g")] }, "Talents"));
@@ -169,5 +169,16 @@ describe("talents scanner", () => {
       ...w("custom/mix.json", expect.stringMatching(/1.*tier:/)),
       ...w("custom/obj.json", "Expected a JSON array of talents"),
     ]);
+  });
+  it("returns sources map of talent ids to official and custom filenames", async () => {
+    const root = await mk({ "core.json": [tal("Grit")] });
+    await mk({ "hb.json": [tal("HB")] }, "talents/custom", root);
+    const r = await scanTalentsDir(root);
+    expect(r.sources).toEqual(
+      new Map([
+        ["grit", "core.json"],
+        ["hb", "custom/hb.json"],
+      ]),
+    );
   });
 });
