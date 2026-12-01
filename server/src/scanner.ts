@@ -98,23 +98,22 @@ export async function scanDataDir(
 
   const isRules = (e: Dirent) => e.name.toLowerCase() === "rules";
   const isTalents = (e: Dirent) => e.name.toLowerCase() === "talents";
+  const skip = (e: Dirent) =>
+    e.name.startsWith(".") || isRules(e) || isTalents(e);
   const worldNames = entries
-    .filter(
-      (e) =>
-        e.isDirectory() &&
-        !e.name.startsWith(".") &&
-        !isRules(e) &&
-        !isTalents(e),
-    )
+    .filter((e) => e.isDirectory() && !skip(e))
     .map((entry) => entry.name)
     .sort(compareNames);
-  const firstName = (fn: (e: Dirent) => boolean) =>
-    entries
-      .filter(fn)
-      .map((e) => e.name)
-      .sort(compareNames)[0];
-  const rulesPromise = scanRulesDir(dir, firstName(isRules));
-  const talentsPromise = scanTalentsDir(dir, firstName(isTalents));
+  const rulesEntry = entries
+    .filter(isRules)
+    .map((e) => e.name)
+    .sort(compareNames)[0];
+  const talentsEntry = entries
+    .filter(isTalents)
+    .map((e) => e.name)
+    .sort(compareNames)[0];
+  const rulesPromise = scanRulesDir(dir, rulesEntry);
+  const talentsPromise = scanTalentsDir(dir, talentsEntry);
 
   const scanned = await Promise.all(
     worldNames.map(async (name) => {
@@ -126,10 +125,8 @@ export async function scanDataDir(
       return { name, hasScenario, ...res };
     }),
   );
-  const [rulesRes, talentsRes] = await Promise.all([
-    rulesPromise,
-    talentsPromise,
-  ]);
+  const rulesRes = await rulesPromise;
+  const talentsRes = await talentsPromise;
   const npcs = scanned.flatMap((w) => w.npcs);
 
   return {

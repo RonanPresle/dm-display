@@ -20,6 +20,7 @@ const fmtIssue = (i: Issue) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 const fmt = ({ issues }: { issues: Issue[] }) =>
   issues.map(fmtIssue).join("; ");
+export { cmp, errMsg, fmt, isRuleFile };
 
 export async function scanRulesDir(
   dataDir: string,

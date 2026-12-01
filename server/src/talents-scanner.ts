@@ -6,16 +6,7 @@ import {
   type Talent,
   type ValidationWarning,
 } from "@dm-display/shared";
-
-type Issue = { path: PropertyKey[]; message: string };
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isTalentFile = (e: Dirent) =>
-  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-const fmtIssue = (i: Issue) =>
-  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
-const fmt = ({ issues }: { issues: Issue[] }) =>
-  issues.map(fmtIssue).join("; ");
+import { cmp, errMsg, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
 
 export async function scanTalentsDir(
   dataDir: string,
@@ -23,50 +14,44 @@ export async function scanTalentsDir(
 ): Promise<{ talents: Talent[]; warnings: ValidationWarning[] }> {
   const talents: Talent[] = [];
   const warnings: ValidationWarning[] = [];
-  const warn = (filename: string, message: string) => {
+  const warn = (filename: string, message: string) =>
     warnings.push({ world: "talents", filename, message });
-  };
-  const talentsDir = join(dataDir, talentsEntryName);
+  const dir = join(dataDir, talentsEntryName);
   let entries: Dirent[];
   try {
-    if (!(await lstat(talentsDir)).isDirectory()) {
+    if (!(await lstat(dir)).isDirectory()) {
       warn("talents", "talents is not a directory");
       return { talents, warnings };
     }
-    entries = await readdir(talentsDir, { withFileTypes: true });
+    entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT")
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings };
   }
   const seen = new Set<string>();
-  const scanFile = async (filename: string) => {
+  const scanFile = async (f: string) => {
     let raw: unknown;
     try {
-      raw = JSON.parse(await readFile(join(talentsDir, filename), "utf8"));
-    } catch (err) {
-      const p = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      return warn(filename, `${p}: ${errMsg(err)}`);
+      raw = JSON.parse(await readFile(join(dir, f), "utf8"));
+    } catch (e) {
+      const k = e instanceof SyntaxError ? "Invalid JSON" : "Read error";
+      return warn(f, `${k}: ${errMsg(e)}`);
     }
-    if (!Array.isArray(raw))
-      return warn(filename, "Expected a JSON array of talents");
+    if (!Array.isArray(raw)) return warn(f, "Expected a JSON array of talents");
     for (const [i, item] of raw.entries()) {
-      const parsed = talentSchema.safeParse(item);
-      if (!parsed.success) {
-        warn(filename, `Entry ${i}: ${fmt(parsed.error)}`);
-        continue;
+      const p = talentSchema.safeParse(item);
+      if (!p.success) warn(f, `Entry ${i}: ${fmt(p.error)}`);
+      else if (seen.has(p.data.id))
+        warn(f, `Duplicate talent id "${p.data.id}"`);
+      else {
+        seen.add(p.data.id);
+        talents.push(p.data);
       }
-      if (seen.has(parsed.data.id)) {
-        warn(filename, `Duplicate talent id "${parsed.data.id}"`);
-        continue;
-      }
-      seen.add(parsed.data.id);
-      talents.push(parsed.data);
     }
   };
-
-  const names = entries.filter(isTalentFile).map((e) => e.name);
-  for (const filename of names.sort(cmp)) await scanFile(filename);
+  const names = entries.filter(isJson).map((e) => e.name);
+  for (const f of names.sort(cmp)) await scanFile(f);
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings };
 }

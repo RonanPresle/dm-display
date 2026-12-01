@@ -98,20 +98,13 @@ describe("createAppServer", () => {
   it("GET /api/data returns talents and reflects disk edits without restart", async () => {
     const root = await mkDir();
     const file = join(root, "talents", "core.json");
-    const t = (name: string) => ({
-      id: "toughened",
-      tier: 1,
-      activation: "passive",
-      ranked: true,
-      en: { name, description: "D" },
-    });
-    const put = (n: string) => write(file, JSON.stringify([t(n)]));
-    await put("Toughened");
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const body = (name: string) => [{ ...t, en: { name, description: "D" } }];
+    await write(file, JSON.stringify(body("G1")));
     const get = await serve(root);
-    expect(asJson(await get("/api/data"))[1].talents).toEqual([t("Toughened")]);
-    await put("Toughened II");
-    const [, second] = asJson(await get("/api/data"));
-    expect(second.talents[0].en.name).toBe("Toughened II");
+    expect(asJson(await get("/api/data"))[1].talents).toEqual(body("G1"));
+    await write(file, JSON.stringify(body("G2")));
+    expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
   });
 
   it("GET /api/data returns 503 when DATA_DIR is missing", async () => {
