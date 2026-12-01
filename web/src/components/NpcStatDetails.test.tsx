@@ -167,4 +167,11 @@ describe("NpcStatDetails", () => {
       "Cannot perform actions.",
     );
   });
+
+  it("renders rule popups in equipment items", () => {
+    renderDetails({ equipment: ["Rune blade ([[qualities:pierce|Pierce 2]])"] }, LOOKUP);
+    expect(regionItems("Equipment")).toEqual(["Rune blade (Pierce 2)"]);
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Pierce 2" }));
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toBeVisible();
+  });
 });
