@@ -21,20 +21,24 @@ export const localizedTalentTextSchema = z.object({
   description: text,
 });
 
-export const talentSchema = z
-  .object({
-    id: talentIdSchema,
-    tier: z.number().int().min(1).max(5),
-    activation: talentActivationSchema,
-    ranked: z.boolean(),
-    source: text.optional(),
-    fr: localizedTalentTextSchema.optional(),
-    en: localizedTalentTextSchema.optional(),
-  })
-  .refine(
-    (t) => Boolean(t.fr || t.en),
-    "Talent must include at least one of fr or en",
-  );
+const hasLocale = (t: { fr?: unknown; en?: unknown }) => Boolean(t.fr || t.en);
+const localeMsg = "Talent must include at least one of fr or en";
+
+const talentBaseSchema = z.object({
+  id: talentIdSchema,
+  tier: z.number().int().min(1).max(5),
+  activation: talentActivationSchema,
+  ranked: z.boolean(),
+  source: text.optional(),
+  fr: localizedTalentTextSchema.optional(),
+  en: localizedTalentTextSchema.optional(),
+});
+
+export const talentSchema = talentBaseSchema.refine(hasLocale, localeMsg);
+
+export const talentRecordSchema = talentBaseSchema
+  .extend({ isCustom: z.boolean() })
+  .refine(hasLocale, localeMsg);
 
 export const talentFileSchema = z.array(talentSchema);
 
@@ -42,4 +46,5 @@ export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;
 export type LocalizedTalentText = z.infer<typeof localizedTalentTextSchema>;
 export type Talent = z.infer<typeof talentSchema>;
+export type TalentRecord = z.infer<typeof talentRecordSchema>;
 export type TalentFile = z.infer<typeof talentFileSchema>;

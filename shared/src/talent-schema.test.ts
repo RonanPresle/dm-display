@@ -5,6 +5,7 @@ import {
   talentActivationSchema,
   talentFileSchema,
   talentIdSchema,
+  talentRecordSchema,
   talentSchema,
 } from "./index.ts";
 
@@ -95,6 +96,16 @@ describe("talent schemas", () => {
     expect(talentFileSchema.parse([talent])).toEqual([talent]);
     expect(ok(talentFileSchema, { talents: [talent] })).toBe(false);
     expect(ok(talentFileSchema, talent)).toBe(false);
+  });
+
+  it("requires boolean isCustom and locale in talentRecordSchema without changing talentSchema", () => {
+    expect(talentSchema.parse(talent)).toEqual(talent);
+    expect(talentRecordSchema.parse({ ...talent, isCustom: true })).toEqual({
+      ...talent,
+      isCustom: true,
+    });
+    expect(ok(talentRecordSchema, talent)).toBe(false);
+    expect(ok(talentRecordSchema, { ...base, isCustom: false })).toBe(false);
   });
 
   it("requires valid talents in apiDataResponseSchema", () => {
