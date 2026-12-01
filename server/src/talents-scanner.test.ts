@@ -144,4 +144,21 @@ describe("talents scanner", () => {
       },
     ]);
   });
+
+  it("warns when a talent file root is not a JSON array", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "talents", {
+      "obj.json": {},
+      "ok.json": [tal("ok")],
+    });
+    const res = await scanTalentsDir(root);
+    expect(res.talents.map((t) => t.id)).toEqual(["ok"]);
+    expect(res.warnings).toEqual([
+      {
+        world: "talents",
+        filename: "obj.json",
+        message: "Expected a JSON array of talents",
+      },
+    ]);
+  });
 });

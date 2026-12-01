@@ -42,7 +42,9 @@ export async function scanTalentsDir(
       const p = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
       return warn(filename, `${p}: ${errMsg(err)}`);
     }
-    for (const item of raw as unknown[]) {
+    if (!Array.isArray(raw))
+      return warn(filename, "Expected a JSON array of talents");
+    for (const item of raw) {
       const parsed = talentSchema.safeParse(item);
       if (parsed.success) talents.push(parsed.data);
     }
