@@ -43,4 +43,11 @@ describe("RulesDrawer", () => {
     expect(d).toHaveTextContent("Qualities");
     expect(d).toHaveTextContent("States");
   });
+
+  it("shows empty state when no rules exist", () => {
+    render(<RulesDrawer rules={{}} onClose={spy()} />);
+    expect(dlg()).toHaveTextContent(
+      "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.",
+    );
+  });
 });
