@@ -174,4 +174,13 @@ describe("NpcStatDetails", () => {
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Pierce 2" }));
     expect(screen.getByRole("dialog", { name: "Pierce" })).toBeVisible();
   });
+
+  it("renders rule popups in DM notes", () => {
+    renderDetails({ notes: "Starts [[states:staggered]] in round 1." }, LOOKUP);
+    expect(screen.getByRole("region", { name: "DM Notes" })).toHaveTextContent(
+      "Starts Staggered in round 1.",
+    );
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Staggered" }));
+    expect(screen.getByRole("dialog", { name: "Staggered" })).toBeVisible();
+  });
 });

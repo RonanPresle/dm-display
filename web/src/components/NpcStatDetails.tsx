@@ -108,7 +108,9 @@ export function NpcStatDetails({
       {notes && (
         <section aria-label="DM Notes" className={NOTES}>
           <h4 className={`${H4_BASE} text-amber-300`}>DM Notes</h4>
-          <p className="mt-1 whitespace-pre-line">{notes}</p>
+          <p className="mt-1 whitespace-pre-line">
+            <RuleMarkupText text={notes} ruleLookup={ruleLookup} />
+          </p>
         </section>
       )}
     </div>
