@@ -225,4 +225,37 @@ describe("talents scanner", () => {
       ...w("talents", 'Talent "grit": Unknown rule "states:bad"'),
     ]);
   });
+  it("warns on unresolved rule and talent refs in official and custom talents", async () => {
+    const td = (id: string, fr: string, en: string) => ({
+      ...b,
+      id,
+      tier: 1,
+      fr: { name: id, description: fr },
+      en: { name: id, description: en },
+    });
+    const rf = { entries: [{ id: "staggered", name: "S", description: "D" }] };
+    const root = await mk({ "states.json": rf }, "rules");
+    await mk(
+      { "core.json": [td("grit", "[[bogus:x]]", "[[states:bad]]")] },
+      "talents",
+      root,
+    );
+    await mk(
+      { "hb.json": [td("hb", "[[talents:nope]]", "D")] },
+      "talents/custom",
+      root,
+    );
+    const r = await scanDataDir(root);
+    expect(r.ok && [ids(r.data), r.data.warnings]).toEqual([
+      ["grit", "hb"],
+      [
+        ...w(
+          "core.json",
+          'Talent "grit": Unknown rule type "bogus" in "bogus:x"',
+        ),
+        ...w("core.json", 'Talent "grit": Unknown rule "states:bad"'),
+        ...w("custom/hb.json", 'Talent "hb": Unknown talent "talents:nope"'),
+      ],
+    ]);
+  });
 });

@@ -7,7 +7,11 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import {
+  scanRulesDir,
+  validateNpcRuleRefs,
+  validateTalentRuleRefs,
+} from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
 export type ScanResult =
@@ -141,6 +145,11 @@ export async function scanDataDir(
         ...rulesRes.warnings,
         ...talentsRes.warnings,
         ...validateNpcRuleRefs(npcs, rulesRes.rules, talentsRes.talents),
+        ...validateTalentRuleRefs(
+          talentsRes.talents,
+          rulesRes.rules,
+          talentsRes.sources,
+        ),
       ],
     },
   };

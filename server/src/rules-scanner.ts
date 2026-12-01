@@ -124,12 +124,13 @@ export function validateNpcRuleRefs(
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
   rules: SharedRules,
+  sources?: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
   const lookup = buildRefLookup(rules);
   return talents.flatMap((t) =>
     collectRefErrors(extractTalentRuleRefs(t), lookup).map((m) => ({
       world: "talents",
-      filename: "talents",
+      filename: sources?.get(t.id) ?? "talents",
       message: `Talent "${t.id}": ${m}`,
     })),
   );
