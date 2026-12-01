@@ -8,6 +8,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import { scanTalentsDir } from "./talents-scanner.ts";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
@@ -112,6 +113,9 @@ export async function scanDataDir(
     .map((e) => e.name)
     .sort(compareNames)[0];
   const rulesPromise = scanRulesDir(dir, rulesEntry);
+  const talentsPromise = entries.some((e) => e.name === "talents")
+    ? scanTalentsDir(dir)
+    : Promise.resolve({ talents: [], warnings: [] });
 
   const scanned = await Promise.all(
     worldNames.map(async (name) => {
@@ -123,7 +127,10 @@ export async function scanDataDir(
       return { name, hasScenario, ...res };
     }),
   );
-  const rulesRes = await rulesPromise;
+  const [rulesRes, talentsRes] = await Promise.all([
+    rulesPromise,
+    talentsPromise,
+  ]);
   const npcs = scanned.flatMap((w) => w.npcs);
 
   return {
@@ -132,10 +139,11 @@ export async function scanDataDir(
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs,
       rules: rulesRes.rules,
-      talents: [],
+      talents: talentsRes.talents,
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
+        ...talentsRes.warnings,
         ...validateNpcRuleRefs(npcs, rulesRes.rules),
       ],
     },
