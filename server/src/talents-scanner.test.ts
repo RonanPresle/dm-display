@@ -1,0 +1,48 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { scanRulesDir } from "./rules-scanner.ts";
+
+const dirs: string[] = [];
+async function mkDir() {
+  const d = await mkdtemp(join(tmpdir(), "dm-talents-"));
+  dirs.push(d);
+  return d;
+}
+afterEach(async () => {
+  await Promise.all(
+    dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
+  );
+});
+
+const writeFiles = async (
+  root: string,
+  sub: string,
+  files: Record<string, unknown>,
+) => {
+  await mkdir(join(root, sub), { recursive: true });
+  for (const [f, v] of Object.entries(files))
+    await writeFile(
+      join(root, sub, f),
+      typeof v === "string" ? v : JSON.stringify(v),
+    );
+};
+
+describe("talents scanner", () => {
+  it("skips rules/talents.json as a reserved rule type with warning", async () => {
+    const root = await mkDir();
+    const rf = { entries: [{ id: "a", name: "A", description: "D" }] };
+    await writeFiles(root, "rules", { "talents.json": rf, "states.json": rf });
+    const res = await scanRulesDir(root);
+    expect(Object.keys(res.rules)).toEqual(["states"]);
+    expect(res.warnings).toEqual([
+      {
+        world: "rules",
+        filename: "talents.json",
+        message:
+          'Reserved rule type "talents"; place talents in DATA_DIR/talents/',
+      },
+    ]);
+  });
+});

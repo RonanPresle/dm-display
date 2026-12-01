@@ -48,6 +48,11 @@ export async function scanRulesDir(
     const typeRes = ruleTypeSchema.safeParse(filename.slice(0, -5));
     if (!typeRes.success) return warn(filename, fmt(typeRes.error));
     const type = typeRes.data;
+    if (type === "talents")
+      return warn(
+        filename,
+        'Reserved rule type "talents"; place talents in DATA_DIR/talents/',
+      );
     if (Object.hasOwn(rules, type))
       return warn(filename, `Duplicate rule type "${type}"`);
     let raw: unknown;
