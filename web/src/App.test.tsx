@@ -34,6 +34,7 @@ const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
   npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
   rules: {},
+  talents: [],
   warnings: [],
   ...overrides,
 });
@@ -138,7 +139,9 @@ describe("App", () => {
   });
 
   it("displays an empty prompt when zero worlds are returned", async () => {
-    mountWith(json({ worlds: [], npcs: [], rules: {}, warnings: [] }));
+    mountWith(
+      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
+    );
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });
@@ -364,7 +367,7 @@ describe("App", () => {
 
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
     const { rules } = ruleSample();
-    mountWith(json({ worlds: [], npcs: [], rules, warnings: [] }));
+    mountWith(json({ worlds: [], npcs: [], rules, talents: [], warnings: [] }));
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     const rulesBtn = screen.getByRole("button", { name: "Rules" });
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");

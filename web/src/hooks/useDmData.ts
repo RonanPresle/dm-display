@@ -3,6 +3,7 @@ import type {
   ApiErrorResponse,
   NpcRecord,
   SharedRules,
+  Talent,
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
@@ -14,6 +15,7 @@ export type DmDataState = {
   npcs: NpcRecord[];
   rules: SharedRules;
   ruleLookup: RuleLookup;
+  talents: Talent[];
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
@@ -24,6 +26,7 @@ const EMPTY: ApiDataResponse = {
   worlds: [],
   npcs: [],
   rules: {},
+  talents: [],
   warnings: [],
 };
 
@@ -58,7 +61,11 @@ export function useDmData(): DmDataState {
       }
       const next = (await res.json()) as ApiDataResponse;
       if (stale()) return;
-      setData({ ...next, rules: next.rules ?? {} });
+      setData({
+        ...next,
+        rules: next.rules ?? {},
+        talents: next.talents ?? [],
+      });
       setError(null);
     } catch (err) {
       if (!stale())

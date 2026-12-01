@@ -108,6 +108,7 @@ describe("scanDataDir", () => {
         ],
         npcs: [],
         rules: {},
+        talents: [],
         warnings: [],
       },
     });
@@ -135,6 +136,7 @@ describe("scanDataDir", () => {
         ],
         npcs: [],
         rules: {},
+        talents: [],
         warnings: [],
       },
     });

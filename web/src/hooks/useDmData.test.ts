@@ -25,6 +25,7 @@ const payload = (
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
   rules,
+  talents: [],
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 

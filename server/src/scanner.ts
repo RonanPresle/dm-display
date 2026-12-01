@@ -125,6 +125,7 @@ export async function scanDataDir(
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs,
       rules: rulesRes.rules,
+      talents: [],
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
