@@ -1,14 +1,17 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validateTalentFile } from "./validate-talent.ts";
 
 let root = "";
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "dm-validate-talent-"));
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true });
+});
 
 const tal = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -90,5 +93,20 @@ describe("validateTalentFile", () => {
         'Duplicate talent id "parry" already defined in custom/other.json',
       ],
     });
+  });
+
+  it("falls back to DATA_DIR from env or .env when file is outside talents/", async () => {
+    const data = join(root, "data");
+    await put("data/talents/core.json", [tal("grit")]);
+    const out = await put("outside/camp.json", [tal("grit")]);
+    const envFile = await put(".env", `DATA_DIR="${data}"\n`);
+    vi.stubEnv("DATA_DIR", "");
+    expect(await validateTalentFile(out, { envFile })).toEqual(
+      fail(/already defined in core\.json/),
+    );
+    vi.stubEnv("DATA_DIR", data);
+    expect(await validateTalentFile(out)).toEqual(
+      fail(/already defined in core\.json/),
+    );
   });
 });

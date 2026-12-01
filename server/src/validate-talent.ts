@@ -1,5 +1,6 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { parseEnv } from "node:util";
 import {
   talentFileSchema,
   talentIdSchema,
@@ -16,15 +17,23 @@ const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 const canon = (p: string) => realpath(p).catch(() => resolve(p));
 
-function inferTalentsDir(p: string, dir?: string): string | undefined {
-  if (dir) return resolve(dir);
+async function resolveTalentsDir(
+  p: string,
+  opts?: { talentsDir?: string; envFile?: string },
+): Promise<string | undefined> {
+  if (opts?.talentsDir) return resolve(opts.talentsDir);
   const par = dirname(p);
   const low = basename(par).toLowerCase();
   if (low === "talents") return par;
   const gp = dirname(par);
-  return low === "custom" && basename(gp).toLowerCase() === "talents"
-    ? gp
-    : undefined;
+  if (low === "custom" && basename(gp).toLowerCase() === "talents") return gp;
+  const envDir = process.env.DATA_DIR?.trim();
+  if (envDir) return resolve(envDir, "talents");
+  const envPath = opts?.envFile ?? resolve(".env");
+  const val = await readFile(envPath, "utf8")
+    .then((t) => parseEnv(t).DATA_DIR?.trim())
+    .catch(() => "");
+  return val ? resolve(dirname(envPath), val, "talents") : undefined;
 }
 
 async function collectPeerIds(tDir: string, selfPath: string) {
@@ -84,7 +93,7 @@ export async function validateTalentFile(
   }
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
-  const tDir = inferTalentsDir(resolved, opts?.talentsDir);
+  const tDir = await resolveTalentsDir(resolved, opts);
   const peers = tDir
     ? await collectPeerIds(tDir, resolved)
     : new Map<string, string>();
