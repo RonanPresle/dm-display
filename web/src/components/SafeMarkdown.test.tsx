@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SafeMarkdown } from "./SafeMarkdown";
 
@@ -41,5 +41,18 @@ describe("SafeMarkdown", () => {
       (el) => el.textContent,
     );
     expect(items).toEqual(["Alpha", "Beta", "First", "Second"]);
+  });
+
+  it("renders headings with dark-theme typography", () => {
+    render(<SafeMarkdown content={"# Title\n\n## Section\n\n### Detail"} />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Title" }),
+    ).toHaveClass("font-semibold", "text-slate-100");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Section" }),
+    ).toHaveClass("font-semibold", "text-slate-100");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Detail" }),
+    ).toHaveClass("font-semibold", "text-slate-100");
   });
 });

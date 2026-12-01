@@ -6,6 +6,20 @@ export type SafeMarkdownProps = {
 };
 
 const COMPONENTS: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-base font-semibold text-slate-100">{children}</h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-sm font-semibold text-slate-100">{children}</h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-100">
+      {children}
+    </h3>
+  ),
+  h4: ({ children }) => (
+    <h4 className="text-xs font-semibold text-slate-200">{children}</h4>
+  ),
   p: ({ children }) => <p className="leading-relaxed">{children}</p>,
   strong: ({ children }) => (
     <strong className="font-semibold text-slate-100">{children}</strong>
