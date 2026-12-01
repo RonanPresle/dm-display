@@ -9,6 +9,8 @@ import {
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isTalentFile = (e: Dirent) =>
+  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
 export async function scanTalentsDir(
   dataDir: string,
@@ -28,7 +30,8 @@ export async function scanTalentsDir(
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings };
   }
-  for (const filename of entries.map((e) => e.name).sort(cmp)) {
+  const names = entries.filter(isTalentFile).map((e) => e.name);
+  for (const filename of names.sort(cmp)) {
     const raw = JSON.parse(
       await readFile(join(talentsDir, filename), "utf8"),
     ) as unknown[];

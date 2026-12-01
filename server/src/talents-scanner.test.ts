@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -96,5 +96,20 @@ describe("talents scanner", () => {
       ],
       [],
     ]);
+  });
+
+  it("ignores non-json, hidden files, subdirectories, and symlinks", async () => {
+    const root = await mkDir();
+    const ext = join(await mkDir(), "ext.json");
+    await writeFile(ext, JSON.stringify([tal("ext")]));
+    await writeFiles(root, "talents", {
+      "ok.json": [tal("ok")],
+      "notes.txt": "hi",
+      ".hidden.json": [tal("hid")],
+    });
+    await writeFiles(root, "talents/sub.json", { "nested.json": [tal("sub")] });
+    await symlink(ext, join(root, "talents", "link.json"));
+    const res = await scanTalentsDir(root);
+    expect([res.talents.map((t) => t.id), res.warnings]).toEqual([["ok"], []]);
   });
 });
