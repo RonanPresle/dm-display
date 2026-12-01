@@ -126,7 +126,7 @@ export function validateTalentRuleRefs(
   rules: SharedRules,
   sources?: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
-  const lookup = buildRefLookup(rules);
+  const lookup = buildRefLookup(rules, talents);
   return talents.flatMap((t) =>
     collectRefErrors(extractTalentRuleRefs(t), lookup).map((m) => ({
       world: "talents",

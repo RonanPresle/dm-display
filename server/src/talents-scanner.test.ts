@@ -258,4 +258,31 @@ describe("talents scanner", () => {
       ],
     ]);
   });
+  it("produces zero warnings for valid rule and talent refs in talent descriptions", async () => {
+    const rf = (id: string) => ({
+      entries: [{ id, name: id, description: "D" }],
+    });
+    const root = await mk(
+      { "states.json": rf("prone"), "qualities.json": rf("pierce") },
+      "rules",
+    );
+    const off = {
+      ...b,
+      id: "grit",
+      tier: 1,
+      fr: { name: "G", description: "[[states:prone]]" },
+      en: { name: "G", description: "[[talents:hb|HB]]" },
+    };
+    const cus = {
+      ...b,
+      id: "hb",
+      tier: 1,
+      fr: { name: "H", description: "[[qualities:pierce]]" },
+      en: { name: "H", description: "[[TALENTS:Grit]]" },
+    };
+    await mk({ "core.json": [off] }, "talents", root);
+    await mk({ "hb.json": [cus] }, "talents/custom", root);
+    const r = await scanDataDir(root);
+    expect(r.ok && r.data.warnings).toEqual([]);
+  });
 });
