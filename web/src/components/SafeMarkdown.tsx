@@ -13,9 +13,12 @@ const COMPONENTS: Components = {
   em: ({ children }) => <em className="italic text-slate-200">{children}</em>,
 };
 
-export function SafeMarkdown({ content }: SafeMarkdownProps) {
+export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
+  const rootClass = className
+    ? `space-y-2 text-sm text-slate-200 ${className}`
+    : "space-y-2 text-sm text-slate-200";
   return (
-    <div className="space-y-2 text-sm text-slate-200">
+    <div className={rootClass}>
       <Markdown components={COMPONENTS}>{content}</Markdown>
     </div>
   );

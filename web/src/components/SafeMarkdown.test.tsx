@@ -24,4 +24,11 @@ describe("SafeMarkdown", () => {
     expect(container.querySelector("em")).toHaveTextContent("italic");
     expect(container.querySelector("em")).toHaveClass("italic");
   });
+
+  it("applies optional className to the root container", () => {
+    const { container } = render(
+      <SafeMarkdown content="Hello" className="text-xs custom-class" />,
+    );
+    expect(container.firstElementChild).toHaveClass("text-xs", "custom-class");
+  });
 });
