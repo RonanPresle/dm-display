@@ -1,13 +1,30 @@
-import type { ApiDataResponse, NpcRecord } from "@dm-display/shared";
+import type {
+  ApiDataResponse,
+  NpcRecord,
+  SharedRules,
+} from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDmData } from "./useDmData";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-const payload = (name: string, warn?: string): ApiDataResponse => ({
+const makeRules = (id: string, name: string): SharedRules => ({
+  qualities: {
+    type: "qualities",
+    label: "Qualities",
+    entries: [{ id, name, description: `${name} effect.` }],
+  },
+});
+
+const payload = (
+  name: string,
+  warn?: string,
+  rules: SharedRules = {},
+): ApiDataResponse => ({
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
+  rules,
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 
@@ -116,5 +133,59 @@ describe("useDmData", () => {
     unmount();
     expect(signal?.aborted).toBe(true);
     pending.resolve(json(payload("Late")));
+  });
+
+  it("hydrates rules and exposes ruleLookup on mount", async () => {
+    const rules = makeRules("pierce", "Pierce");
+    fetchMock.mockResolvedValueOnce(json(payload("Trooper", undefined, rules)));
+    const { result } = await renderLoaded();
+    expect(result.current.rules).toEqual(rules);
+    expect(result.current.ruleLookup.get("QUALITIES", "PIERCE")).toEqual({
+      type: "qualities",
+      typeLabel: "Qualities",
+      entry: rules.qualities!.entries[0],
+    });
+    expect(
+      result.current.ruleLookup.get("qualities", "missing"),
+    ).toBeUndefined();
+  });
+
+  it("falls back to empty rules when /api/data omits rules", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ worlds: [], npcs: [], warnings: [] }),
+    );
+    const { result } = await renderLoaded();
+    expect(result.current.rules).toEqual({});
+    expect(
+      result.current.ruleLookup.get("qualities", "pierce"),
+    ).toBeUndefined();
+  });
+
+  it("memoizes ruleLookup until refresh loads updated rules", async () => {
+    const firstRules = makeRules("pierce", "Pierce");
+    const nextRules = makeRules("accurate", "Accurate");
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(
+      json(payload("Scout", undefined, firstRules)),
+    );
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r, rerender } = await renderLoaded();
+    const initialLookup = r.current.ruleLookup;
+    rerender();
+    expect(r.current.ruleLookup).toBe(initialLookup);
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.ruleLookup).toBe(initialLookup);
+    await act(async () => {
+      next.resolve(json(payload("Scout", undefined, nextRules)));
+      await pending;
+    });
+    expect(r.current.rules).toEqual(nextRules);
+    expect(r.current.ruleLookup).not.toBe(initialLookup);
+    expect(r.current.ruleLookup.get("qualities", "accurate")).toEqual({
+      type: "qualities",
+      typeLabel: "Qualities",
+      entry: nextRules.qualities!.entries[0],
+    });
+    expect(r.current.ruleLookup.get("qualities", "pierce")).toBeUndefined();
   });
 });

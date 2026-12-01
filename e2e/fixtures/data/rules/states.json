@@ -1,0 +1,6 @@
+{
+  "entries": [
+    { "id": "staggered", "name": "Staggered", "description": "Cannot perform **actions** next turn." },
+    { "id": "disoriented", "name": "Disoriented", "description": "Adds 1 setback die." }
+  ]
+}

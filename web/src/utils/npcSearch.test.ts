@@ -1,6 +1,7 @@
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { matchesNpcQuery } from "./npcSearch";
+import { createRuleLookup } from "./ruleLookup";
 
 const npc: Npc = npcSchema.parse({
   name: "Frost Mage",
@@ -50,5 +51,23 @@ describe("matchesNpcQuery", () => {
 
   it("returns false when no searchable field matches", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
+  });
+
+  it("matches custom rule display text without raw markup syntax", () => {
+    const qualities = ["[[qualities:pierce|Pierce 2]]"];
+    const marked = { ...npc, weapons: [{ ...npc.weapons[0]!, qualities }] };
+    expect(matchesNpcQuery(marked, "pierce 2")).toBe(true);
+    expect(matchesNpcQuery(marked, "[[")).toBe(false);
+    expect(matchesNpcQuery(marked, "qualities:")).toBe(false);
+  });
+
+  it("matches resolved rule names using ruleLookup without brackets", () => {
+    const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
+    const rl = createRuleLookup({
+      states: { type: "states", label: "States", entries },
+    });
+    const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
+    expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
+    expect(matchesNpcQuery({ ...npc, talents }, "states:", rl)).toBe(false);
   });
 });

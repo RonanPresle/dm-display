@@ -3,6 +3,7 @@ import { CombatView } from "./components/CombatView";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
+import { RulesDrawer } from "./components/RulesDrawer";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
@@ -14,12 +15,22 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 };
 
 export function App() {
-  const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
+  const {
+    worlds,
+    npcs,
+    rules,
+    ruleLookup,
+    warnings,
+    isLoading,
+    error,
+    refresh,
+  } = useDmData();
   const combat = useCombat(npcs);
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const activeWorld =
     selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
       ? selectedWorld
@@ -42,6 +53,8 @@ export function App() {
         onRefresh={() => void refresh()}
         isLoading={isLoading}
         combatCount={combat.combatants.length}
+        onOpenRules={() => setRulesOpen(true)}
+        rulesOpen={rulesOpen}
       />
       <WarningBanner warnings={warnings} />
       <main className="mx-auto max-w-6xl p-6">
@@ -69,6 +82,7 @@ export function App() {
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
+                ruleLookup={ruleLookup}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}
@@ -80,6 +94,7 @@ export function App() {
                 npcs={scopedNpcs}
                 allNpcs={npcs}
                 showWorld={activeWorld === ALL_WORLDS}
+                ruleLookup={ruleLookup}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
                 onWoundsChange={combat.setWounds}
@@ -98,6 +113,9 @@ export function App() {
           src={zoomedPortrait}
           onClose={() => setZoomedPortrait(null)}
         />
+      )}
+      {rulesOpen && (
+        <RulesDrawer rules={rules} onClose={() => setRulesOpen(false)} />
       )}
     </div>
   );

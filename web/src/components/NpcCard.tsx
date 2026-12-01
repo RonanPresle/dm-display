@@ -1,10 +1,12 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 export type NpcCardProps = {
   npc: NpcRecord;
   showWorld?: boolean;
+  ruleLookup?: RuleLookup;
   onPortraitClick?: (src: string) => void;
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
@@ -40,6 +42,7 @@ const initials = (name: string) =>
 export function NpcCard({
   npc,
   showWorld = false,
+  ruleLookup,
   onPortraitClick,
   onAddToCombat,
 }: NpcCardProps) {
@@ -163,7 +166,7 @@ export function NpcCard({
       )}
       {expanded && (
         <div className="border-t border-slate-800 px-3 py-3">
-          <NpcStatDetails npc={npc} />
+          <NpcStatDetails npc={npc} ruleLookup={ruleLookup} />
         </div>
       )}
     </article>

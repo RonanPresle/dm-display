@@ -2,21 +2,30 @@ import type {
   ApiDataResponse,
   ApiErrorResponse,
   NpcRecord,
+  SharedRules,
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 
 export type DmDataState = {
   worlds: WorldSummary[];
   npcs: NpcRecord[];
+  rules: SharedRules;
+  ruleLookup: RuleLookup;
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
 };
 
-const EMPTY: ApiDataResponse = { worlds: [], npcs: [], warnings: [] };
+const EMPTY: ApiDataResponse = {
+  worlds: [],
+  npcs: [],
+  rules: {},
+  warnings: [],
+};
 
 async function readError(res: Response): Promise<string> {
   const body = (await res
@@ -49,7 +58,7 @@ export function useDmData(): DmDataState {
       }
       const next = (await res.json()) as ApiDataResponse;
       if (stale()) return;
-      setData(next);
+      setData({ ...next, rules: next.rules ?? {} });
       setError(null);
     } catch (err) {
       if (!stale())
@@ -72,5 +81,7 @@ export function useDmData(): DmDataState {
     };
   }, [runLoad]);
 
-  return { ...data, isLoading, error, refresh };
+  const ruleLookup = useMemo(() => createRuleLookup(data.rules), [data.rules]);
+
+  return { ...data, ruleLookup, isLoading, error, refresh };
 }

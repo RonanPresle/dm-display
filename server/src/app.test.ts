@@ -80,6 +80,21 @@ describe("createAppServer", () => {
     expect(d.warnings).toHaveLength(1);
   });
 
+  it("GET /api/data returns rules and reflects disk edits without restart", async () => {
+    const root = await mkDir();
+    const file = join(root, "rules", "states.json");
+    const e = (name: string) => ({ id: "stunned", name, description: "D" });
+    const put = (n: string) =>
+      write(file, JSON.stringify({ label: "États", entries: [e(n)] }));
+    await put("S1");
+    const get = await serve(root);
+    const cat = { type: "states", label: "États", entries: [e("S1")] };
+    expect(asJson(await get("/api/data"))[1].rules).toEqual({ states: cat });
+    await put("S2");
+    const [, second] = asJson(await get("/api/data"));
+    expect(second.rules.states.entries[0].name).toBe("S2");
+  });
+
   it("GET /api/data returns 503 when DATA_DIR is missing", async () => {
     const get = await serve(join(await mkDir(), "missing"));
     expect(asJson(await get("/api/data"))).toEqual([503, anyErr]);

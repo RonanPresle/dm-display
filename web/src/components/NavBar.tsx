@@ -12,6 +12,8 @@ export type NavBarProps = {
   onRefresh: () => void;
   isLoading: boolean;
   combatCount?: number;
+  onOpenRules?: () => void;
+  rulesOpen?: boolean;
 };
 
 const TABS: readonly [ScreenTab, string][] = [
@@ -67,6 +69,17 @@ export function NavBar(p: NavBarProps) {
             </option>
           ))}
         </select>
+        {p.onOpenRules && (
+          <button
+            type="button"
+            aria-expanded={p.rulesOpen ?? false}
+            aria-haspopup="dialog"
+            onClick={p.onOpenRules}
+            className={`${CTRL_CLS} bg-slate-800 font-medium hover:bg-slate-700`}
+          >
+            Rules
+          </button>
+        )}
         <button
           type="button"
           onClick={p.onRefresh}

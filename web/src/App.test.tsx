@@ -33,6 +33,7 @@ const npc = (id: string, world: string): NpcRecord => ({
 const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
   npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
+  rules: {},
   warnings: [],
   ...overrides,
 });
@@ -137,7 +138,7 @@ describe("App", () => {
   });
 
   it("displays an empty prompt when zero worlds are returned", async () => {
-    mountWith(json({ worlds: [], npcs: [], warnings: [] }));
+    mountWith(json({ worlds: [], npcs: [], rules: {}, warnings: [] }));
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });
@@ -323,5 +324,73 @@ describe("App", () => {
         .getAllByRole("heading")
         .map((h) => h.textContent),
     ).toEqual(["a #1", "b #1", "b #2"]);
+  });
+
+  const ruleSample = () => {
+    const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
+    const talents = [{ name: "Blow", description: "[[states:staggered]]" }];
+    return sample({
+      npcs: [{ ...npc("Knight", "faerun"), talents }],
+      rules: { states: { type: "states", label: "States", entries } },
+    });
+  };
+  const openRule = (el = document.body) => {
+    const t = within(el).getByRole("button", { name: "Chancelant" });
+    fireEvent.mouseEnter(t);
+    return screen.getByRole("dialog", { name: "Chancelant" });
+  };
+
+  it("renders interactive rule popups in expanded NPC cards", async () => {
+    mountWith(json(ruleSample()));
+    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    expect(openRule()).toHaveTextContent("X");
+  });
+
+  it("matches resolved rule names in NPC live search", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.change(searchBox(), { target: { value: "chancelant" } });
+    expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
+  });
+
+  it("renders interactive rule popups in Combat quick stats panel", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    expect(openRule(screen.getByRole("complementary"))).toHaveTextContent("X");
+  });
+
+  it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
+    const { rules } = ruleSample();
+    mountWith(json({ worlds: [], npcs: [], rules, warnings: [] }));
+    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(rulesBtn);
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
+    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    expect(within(dlg).getByText("Chancelant")).toBeVisible();
+  });
+
+  it("opens Rules drawer from Combat without losing state and restores focus on Escape", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    pickWorld("eberron");
+    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    rulesBtn.focus();
+    fireEvent.click(rulesBtn);
+    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    expect(within(dlg).getByText("Chancelant")).toBeVisible();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(rulesBtn).toHaveFocus();
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+    expect(worldSelect()).toHaveValue("eberron");
+    const panel = screen.getByRole("tabpanel", { name: "Combat" });
+    expect(within(panel).getByText("Knight #1")).toBeVisible();
   });
 });

@@ -1,6 +1,7 @@
 import { npcSchema, type Npc, type NpcWeapon } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 const BASE_NPC: Npc = npcSchema.parse({
@@ -25,8 +26,28 @@ const CLUB: NpcWeapon = {
   range: "Engaged",
   qualities: [],
 };
-const renderDetails = (overrides: Partial<Npc> = {}) =>
-  render(<NpcStatDetails npc={{ ...BASE_NPC, ...overrides }} />);
+const P = "[[qualities:pierce|Pierce 2]]";
+const S = "[[states:staggered]]";
+const nd = (name: string, description: string) => [{ name, description }];
+const LOOKUP = createRuleLookup({
+  qualities: {
+    type: "qualities",
+    label: "Qualities",
+    entries: [
+      { id: "pierce", name: "Pierce", description: "No soak." },
+      { id: "vicious", name: "Vicious", description: "Crits." },
+    ],
+  },
+  states: {
+    type: "states",
+    label: "States",
+    entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
+  },
+});
+const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
+  render(<NpcStatDetails npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
+const btn = (name: string) => screen.getByRole("button", { name });
+const dlg = (name: string) => screen.getByRole("dialog", { name });
 const regionItems = (name: string) =>
   within(screen.getByRole("region", { name }))
     .getAllByRole("listitem")
@@ -98,5 +119,34 @@ describe("NpcStatDetails", () => {
     renderDetails({ notes: "   \n\t  " });
     expect(screen.queryAllByRole("region")).toEqual([]);
     expect(screen.queryAllByRole("heading")).toEqual([]);
+  });
+
+  it("renders weapon qualities as hoverable and pinnable rule popups", () => {
+    const q = [P, "[[qualities:vicious|Vicious 1]]"];
+    renderDetails({ weapons: [{ ...CLUB, qualities: q }] }, LOOKUP);
+    expect(regionItems("Weapons")).toEqual([
+      "Club · Melee · Dmg 4 · Engaged (Pierce 2, Vicious 1)",
+    ]);
+    const pierce = btn("Pierce 2");
+    expect(btn("Vicious 1")).toBeVisible();
+    fireEvent.mouseEnter(pierce);
+    expect(dlg("Pierce")).toHaveAttribute("data-pinned", "false");
+    expect(dlg("Pierce")).toHaveTextContent("No soak.");
+    fireEvent.click(pierce);
+    fireEvent.mouseLeave(pierce);
+    expect(dlg("Pierce")).toHaveAttribute("data-pinned", "true");
+  });
+
+  it.each<[string, Partial<Npc>, string, string]>([
+    ["talent name", { talents: nd(S, "X") }, "Staggered", "No act."],
+    ["talent desc", { talents: nd("Hit", S) }, "Staggered", "No act."],
+    ["ability name", { abilities: nd(S, "X") }, "Staggered", "No act."],
+    ["ability desc", { abilities: nd("A", P) }, "Pierce 2", "No soak."],
+    ["equipment", { equipment: [`Item ${P}`] }, "Pierce 2", "No soak."],
+    ["DM notes", { notes: `Starts ${S}.` }, "Staggered", "No act."],
+  ])("renders rule popup in %s", (_f, overrides, trigger, body) => {
+    renderDetails(overrides, LOOKUP);
+    fireEvent.mouseEnter(btn(trigger));
+    expect(screen.getByRole("dialog")).toHaveTextContent(body);
   });
 });

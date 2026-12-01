@@ -1,11 +1,13 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import type { Combatant } from "../utils/combatState";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 export type CombatStatsPanelProps = {
   combatant: Combatant;
   npc?: NpcRecord;
+  ruleLookup?: RuleLookup;
   onClose: () => void;
   onPortraitClick?: (src: string) => void;
 };
@@ -29,7 +31,7 @@ const MISSING =
 const enc = encodeURIComponent;
 
 export function CombatStatsPanel(props: CombatStatsPanelProps) {
-  const { combatant, npc, onClose, onPortraitClick } = props;
+  const { combatant, npc, ruleLookup, onClose, onPortraitClick } = props;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [label, cls] = TYPE_BADGE[combatant.type];
   const src = npc?.portrait
@@ -85,7 +87,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
             <span>{`Defense ${npc.defense.melee}/${npc.defense.ranged}`}</span>
           </div>
           <div className="border-t border-slate-800 pt-3">
-            <NpcStatDetails npc={npc} />
+            <NpcStatDetails npc={npc} ruleLookup={ruleLookup} />
           </div>
         </>
       ) : (
