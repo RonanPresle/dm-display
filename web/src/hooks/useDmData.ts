@@ -3,7 +3,7 @@ import type {
   ApiErrorResponse,
   NpcRecord,
   SharedRules,
-  Talent,
+  TalentRecord,
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
@@ -15,7 +15,7 @@ export type DmDataState = {
   npcs: NpcRecord[];
   rules: SharedRules;
   ruleLookup: RuleLookup;
-  talents: Talent[];
+  talents: TalentRecord[];
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;

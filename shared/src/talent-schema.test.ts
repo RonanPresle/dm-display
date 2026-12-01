@@ -108,10 +108,13 @@ describe("talent schemas", () => {
     expect(ok(talentRecordSchema, { ...base, isCustom: false })).toBe(false);
   });
 
-  it("requires valid talents in apiDataResponseSchema", () => {
+  it("requires valid talent records with isCustom in apiDataResponseSchema", () => {
     const api = { worlds: [], npcs: [], rules: {}, warnings: [] };
-    const withTalents = { ...api, talents: [talent] };
+    const withTalents = { ...api, talents: [{ ...talent, isCustom: false }] };
     expect(apiDataResponseSchema.parse(withTalents)).toEqual(withTalents);
+    expect(ok(apiDataResponseSchema, { ...api, talents: [talent] })).toBe(
+      false,
+    );
     expect(ok(apiDataResponseSchema, api)).toBe(false);
   });
 });
