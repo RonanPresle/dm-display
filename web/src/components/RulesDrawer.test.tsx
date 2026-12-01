@@ -25,15 +25,20 @@ const renderDrawer = (rules = RULES, onClose = vi.fn<() => void>()) =>
   render(<RulesDrawer rules={rules} onClose={onClose} />);
 const dialog = () => screen.getByRole("dialog", { name: "Rules reference" });
 const button = (name: string) => screen.getByRole("button", { name });
+const searchBox = () => screen.getByRole("searchbox", { name: "Search rules" });
 const ruleTitles = () =>
   screen.queryAllByRole("heading", { level: 3 }).map((el) => el.textContent);
 
 describe("RulesDrawer", () => {
-  it("renders sorted rules, safe markdown, and restores focus on unmount", () => {
+  it("renders sorted rules, safe markdown, and focuses search on mount", () => {
     render(<button type="button">Open</button>);
     button("Open").focus();
     const { unmount } = renderDrawer();
-    expect(dialog()).toHaveFocus();
+    expect(searchBox()).toHaveFocus();
+    expect(searchBox()).toHaveAttribute(
+      "placeholder",
+      "Search rules by name or description…",
+    );
     expect(dialog()).toHaveAttribute("aria-modal", "true");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
     expect(dialog().querySelector("strong")).toHaveTextContent("hit");

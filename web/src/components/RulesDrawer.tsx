@@ -13,6 +13,8 @@ const HEADER =
   "flex items-center justify-between border-b border-slate-800 px-4 py-3";
 const BADGE = "rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300";
 const BTN = "rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs";
+const INPUT =
+  "flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500";
 const NO_RULES =
   "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.";
 
@@ -22,10 +24,11 @@ const byName = (a: { name: string }, b: { name: string }) =>
 
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const prev = document.activeElement;
-    dialogRef.current?.focus();
+    (searchRef.current ?? dialogRef.current)?.focus();
     return () => {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
@@ -69,6 +72,19 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
             ×
           </button>
         </div>
+        {allRules.length > 0 && (
+          <div className="space-y-2 border-b border-slate-800 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <input
+                ref={searchRef}
+                type="search"
+                aria-label="Search rules"
+                placeholder="Search rules by name or description…"
+                className={INPUT}
+              />
+            </div>
+          </div>
+        )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {allRules.length > 0 ? (
             allRules.map((rule) => (
