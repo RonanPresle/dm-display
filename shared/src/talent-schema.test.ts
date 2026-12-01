@@ -3,9 +3,18 @@ import {
   localizedTalentTextSchema,
   talentActivationSchema,
   talentIdSchema,
+  talentSchema,
 } from "./index.ts";
 
 const fr = { name: "Endurci", description: "Augmente le seuil de blessures." };
+const en = { name: "Toughened", description: "Increase wound threshold." };
+const base = {
+  id: "toughened",
+  tier: 1,
+  activation: "passive" as const,
+  ranked: true,
+};
+const talent = { ...base, fr, en };
 const ok = (
   s: { safeParse: (v: unknown) => { success: boolean } },
   v: unknown,
@@ -49,5 +58,15 @@ describe("talent schemas", () => {
       false,
     );
     expect(ok(localizedTalentTextSchema, { name: "Endurci" })).toBe(false);
+  });
+
+  it("parses a valid bilingual talent with and without source and normalizes id", () => {
+    expect(talentSchema.parse({ ...talent, id: "  Toughened  " })).toEqual(
+      talent,
+    );
+    expect(talentSchema.parse({ ...talent, source: "  CRB p.73  " })).toEqual({
+      ...talent,
+      source: "CRB p.73",
+    });
   });
 });

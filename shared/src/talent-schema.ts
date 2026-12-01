@@ -21,6 +21,17 @@ export const localizedTalentTextSchema = z.object({
   description: text,
 });
 
+export const talentSchema = z.object({
+  id: talentIdSchema,
+  tier: z.number(),
+  activation: talentActivationSchema,
+  ranked: z.boolean(),
+  source: text.optional(),
+  fr: localizedTalentTextSchema,
+  en: localizedTalentTextSchema,
+});
+
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;
 export type LocalizedTalentText = z.infer<typeof localizedTalentTextSchema>;
+export type Talent = z.infer<typeof talentSchema>;
