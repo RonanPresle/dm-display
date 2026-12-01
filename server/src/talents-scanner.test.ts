@@ -79,4 +79,22 @@ describe("talents scanner", () => {
       res.ok && [res.data.talents.map((t) => t.id), res.data.worlds],
     ).toEqual([["grit"], []]);
   });
+
+  it("loads multiple files sorted by tier ascending then id ascending", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "talents", {
+      "z.json": [tal("alpha", 3), tal("zeta", 1)],
+      "a.json": [tal("bravo", 1), tal("delta", 2)],
+    });
+    const res = await scanTalentsDir(root);
+    expect([res.talents.map((t) => [t.tier, t.id]), res.warnings]).toEqual([
+      [
+        [1, "bravo"],
+        [1, "zeta"],
+        [2, "delta"],
+        [3, "alpha"],
+      ],
+      [],
+    ]);
+  });
 });

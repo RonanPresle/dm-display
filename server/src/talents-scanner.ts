@@ -7,6 +7,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function scanTalentsDir(
@@ -27,14 +28,15 @@ export async function scanTalentsDir(
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings };
   }
-  for (const entry of entries) {
+  for (const filename of entries.map((e) => e.name).sort(cmp)) {
     const raw = JSON.parse(
-      await readFile(join(talentsDir, entry.name), "utf8"),
+      await readFile(join(talentsDir, filename), "utf8"),
     ) as unknown[];
     for (const item of raw) {
       const parsed = talentSchema.safeParse(item);
       if (parsed.success) talents.push(parsed.data);
     }
   }
+  talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings };
 }
