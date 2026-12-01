@@ -21,15 +21,20 @@ export const localizedTalentTextSchema = z.object({
   description: text,
 });
 
-export const talentSchema = z.object({
-  id: talentIdSchema,
-  tier: z.number(),
-  activation: talentActivationSchema,
-  ranked: z.boolean(),
-  source: text.optional(),
-  fr: localizedTalentTextSchema.optional(),
-  en: localizedTalentTextSchema.optional(),
-});
+export const talentSchema = z
+  .object({
+    id: talentIdSchema,
+    tier: z.number(),
+    activation: talentActivationSchema,
+    ranked: z.boolean(),
+    source: text.optional(),
+    fr: localizedTalentTextSchema.optional(),
+    en: localizedTalentTextSchema.optional(),
+  })
+  .refine(
+    (t) => Boolean(t.fr || t.en),
+    "Talent must include at least one of fr or en",
+  );
 
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;

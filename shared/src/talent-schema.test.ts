@@ -74,4 +74,10 @@ describe("talent schemas", () => {
     expect(talentSchema.parse({ ...base, fr })).toEqual({ ...base, fr });
     expect(talentSchema.parse({ ...base, en })).toEqual({ ...base, en });
   });
+
+  it("rejects a talent missing both fr and en", () => {
+    const res = talentSchema.safeParse(base);
+    expect(res.success).toBe(false);
+    expect(res.error?.issues[0]?.message).toMatch(/fr|en/i);
+  });
 });
