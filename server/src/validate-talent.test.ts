@@ -57,6 +57,7 @@ describe("validateTalentFile", () => {
   });
   it("detects cross-file duplicates in core and peer custom while skipping self", async () => {
     const core = await tp("core.json", [tal("grit")]);
+    await tp("broken.json", "{");
     await tp("custom/other.json", [{ bad: 1 }, { id: "PARRY" }]);
     expect((await val(core)).ok).toBe(true);
     const r = await val(await tp("custom/c.json", [tal("grit"), tal("parry")]));

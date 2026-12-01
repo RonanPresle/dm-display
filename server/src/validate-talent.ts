@@ -16,7 +16,10 @@ const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
 const canon = (p: string) => realpath(p).catch(() => resolve(p));
 const names = (es: { name: string }[]) => es.map((e) => e.name).sort(cmp);
 const readTxt = (p: string) => readFile(p, "utf8");
-
+const readJson = (p: string): Promise<unknown> =>
+  readTxt(p)
+    .then(JSON.parse)
+    .catch(() => 0);
 async function resolveTalentsDir(p: string, o?: Opts) {
   if (o?.talentsDir) return resolve(o.talentsDir);
   const d1 = dirname(p);
@@ -29,7 +32,6 @@ async function resolveTalentsDir(p: string, o?: Opts) {
   const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
   return v ? resolve(dd ? "." : dirname(ef), v, "talents") : undefined;
 }
-
 async function collectPeerIds(tDir: string, selfPath: string) {
   const peers = new Map<string, string>();
   const self = await canon(selfPath);
@@ -38,7 +40,7 @@ async function collectPeerIds(tDir: string, selfPath: string) {
     for (const f of names(es.filter(isJson))) {
       const full = join(dir, f);
       if ((await canon(full)) === self) continue;
-      const raw: unknown = await readTxt(full).then(JSON.parse, () => 0);
+      const raw = await readJson(full);
       for (const x of Array.isArray(raw) ? raw : []) {
         const p = talentIdSchema.safeParse((x as { id?: unknown } | null)?.id);
         if (p.success && !peers.has(p.data)) peers.set(p.data, pre + f);
@@ -91,7 +93,6 @@ export async function runCli(argv: string[]): Promise<number> {
   for (const err of res.errors) console.error(err);
   return 1;
 }
-
 const arg1 = process.argv[1];
 if (arg1 && resolve(arg1) === fileURLToPath(import.meta.url))
   void runCli(process.argv.slice(2)).then(
