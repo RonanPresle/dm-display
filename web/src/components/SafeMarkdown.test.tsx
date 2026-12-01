@@ -55,4 +55,11 @@ describe("SafeMarkdown", () => {
       screen.getByRole("heading", { level: 3, name: "Detail" }),
     ).toHaveClass("font-semibold", "text-slate-100");
   });
+
+  it("renders inline code with monospace styling", () => {
+    const { container } = render(<SafeMarkdown content="Roll `2d6 + 1`." />);
+    const code = container.querySelector("code");
+    expect(code).toHaveTextContent("2d6 + 1");
+    expect(code).toHaveClass("font-mono");
+  });
 });

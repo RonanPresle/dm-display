@@ -32,6 +32,16 @@ const COMPONENTS: Components = {
     <ol className="list-decimal space-y-1 pl-5">{children}</ol>
   ),
   li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  code: ({ children }) => (
+    <code className="rounded bg-slate-800/80 px-1 py-0.5 font-mono text-xs text-amber-200">
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => (
+    <pre className="overflow-x-auto rounded-md border border-slate-800 bg-slate-950/80 p-2.5 text-xs [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-slate-200">
+      {children}
+    </pre>
+  ),
 };
 
 export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
