@@ -53,17 +53,26 @@ export async function scanTalentsDir(
   const names = entries.filter(isJson).map((e) => e.name);
   for (const f of names.sort(cmp)) await scanFile(dir, f, false);
   const custom = entries
-    .filter((e) => e.name.toLowerCase() === "custom" && e.isDirectory())
+    .filter((e) => e.name.toLowerCase() === "custom")
     .map((e) => e.name)
     .sort(cmp)[0];
   if (custom) {
     const cDir = join(dir, custom);
-    const cEntries = await readdir(cDir, { withFileTypes: true });
-    for (const f of cEntries
-      .filter(isJson)
-      .map((e) => e.name)
-      .sort(cmp))
-      await scanFile(cDir, f, true);
+    try {
+      if (!(await lstat(cDir)).isDirectory()) {
+        warn("custom", "talents/custom is not a directory");
+      } else {
+        const cEntries = await readdir(cDir, { withFileTypes: true });
+        for (const f of cEntries
+          .filter(isJson)
+          .map((e) => e.name)
+          .sort(cmp))
+          await scanFile(cDir, f, true);
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT")
+        warn("custom", `Read error: ${errMsg(err)}`);
+    }
   }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings };

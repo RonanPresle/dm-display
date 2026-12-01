@@ -133,4 +133,12 @@ describe("talents scanner", () => {
     const r = await scanTalentsDir(root);
     expect(r.talents).toEqual([{ ...tal("hb"), isCustom: true }]);
   });
+  it("warns when talents/custom is a file or symlink instead of a directory", async () => {
+    const [fRoot, lRoot] = [await mk({}), await mk({})];
+    await writeFile(join(fRoot, "talents", "custom"), "x");
+    await symlink(await mkDir(), join(lRoot, "talents", "custom"));
+    const exp = w("custom", "talents/custom is not a directory");
+    expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
+    expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
+  });
 });
