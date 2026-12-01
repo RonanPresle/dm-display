@@ -141,4 +141,19 @@ describe("talents scanner", () => {
     expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
     expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
   });
+  it("keeps official or first custom id on duplicates and warns on custom/<file>", async () => {
+    const root = await mk({ "core.json": [tal("g", 1, "Off")] });
+    const c = {
+      "a.json": [tal("G", 2, "DupOff"), tal("hb", 1, "HB1")],
+      "b.json": [tal("HB", 2, "HB2")],
+    };
+    await mk(c, "talents/custom", root);
+    const r = await scanTalentsDir(root);
+    const got = r.talents.map((t) => `${t.id}:${t.en?.name}:${t.isCustom}`);
+    expect(got).toEqual(["g:Off:false", "hb:HB1:true"]);
+    expect(r.warnings).toEqual([
+      ...w("custom/a.json", 'Duplicate talent id "g"'),
+      ...w("custom/b.json", 'Duplicate talent id "hb"'),
+    ]);
+  });
 });

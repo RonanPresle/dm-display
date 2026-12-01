@@ -31,19 +31,21 @@ export async function scanTalentsDir(
   }
   const seen = new Set<string>();
   const scanFile = async (fileDir: string, f: string, isCustom: boolean) => {
+    const wf = isCustom ? `custom/${f}` : f;
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(join(fileDir, f), "utf8"));
     } catch (e) {
       const k = e instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      return warn(f, `${k}: ${errMsg(e)}`);
+      return warn(wf, `${k}: ${errMsg(e)}`);
     }
-    if (!Array.isArray(raw)) return warn(f, "Expected a JSON array of talents");
+    if (!Array.isArray(raw))
+      return warn(wf, "Expected a JSON array of talents");
     for (const [i, item] of raw.entries()) {
       const p = talentSchema.safeParse(item);
-      if (!p.success) warn(f, `Entry ${i}: ${fmt(p.error)}`);
+      if (!p.success) warn(wf, `Entry ${i}: ${fmt(p.error)}`);
       else if (seen.has(p.data.id))
-        warn(f, `Duplicate talent id "${p.data.id}"`);
+        warn(wf, `Duplicate talent id "${p.data.id}"`);
       else {
         seen.add(p.data.id);
         talents.push({ ...p.data, isCustom });
