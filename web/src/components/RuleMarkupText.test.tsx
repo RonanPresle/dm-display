@@ -40,4 +40,14 @@ describe("RuleMarkupText", () => {
     expect(trigger).toHaveAttribute("aria-pressed", "false");
     expect(trigger).toHaveClass("underline", "decoration-dotted");
   });
+
+  it("renders custom display label for resolved token", () => {
+    render(
+      <RuleMarkupText
+        text="Applies [[quality:pierce|Pierce 2]]."
+        ruleLookup={LOOKUP}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Pierce 2" })).toBeInTheDocument();
+  });
 });

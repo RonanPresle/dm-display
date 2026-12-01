@@ -44,7 +44,13 @@ export function RuleMarkupText({
         if (!resolved) {
           return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
         }
-        return <RuleTrigger key={i} resolved={resolved} label={resolved.entry.name} />;
+        return (
+          <RuleTrigger
+            key={i}
+            resolved={resolved}
+            label={seg.display ?? resolved.entry.name}
+          />
+        );
       })}
     </>
   );
