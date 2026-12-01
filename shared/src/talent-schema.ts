@@ -36,7 +36,10 @@ export const talentSchema = z
     "Talent must include at least one of fr or en",
   );
 
+export const talentFileSchema = z.array(talentSchema);
+
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;
 export type LocalizedTalentText = z.infer<typeof localizedTalentTextSchema>;
 export type Talent = z.infer<typeof talentSchema>;
+export type TalentFile = z.infer<typeof talentFileSchema>;

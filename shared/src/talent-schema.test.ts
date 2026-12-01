@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   localizedTalentTextSchema,
   talentActivationSchema,
+  talentFileSchema,
   talentIdSchema,
   talentSchema,
 } from "./index.ts";
@@ -87,5 +88,11 @@ describe("talent schemas", () => {
     expect(ok(talentSchema, { ...talent, activation: "instant" })).toBe(false);
     expect(ok(talentSchema, { ...talent, id: "bad id" })).toBe(false);
     expect(ok(talentSchema, { ...talent, source: "   " })).toBe(false);
+  });
+
+  it("parses talent arrays and rejects non-arrays in talentFileSchema", () => {
+    expect(talentFileSchema.parse([talent])).toEqual([talent]);
+    expect(ok(talentFileSchema, { talents: [talent] })).toBe(false);
+    expect(ok(talentFileSchema, talent)).toBe(false);
   });
 });
