@@ -136,7 +136,23 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
           </div>
         )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {allRules.length > 0 ? (
+          {allRules.length === 0 ? (
+            <p className={`${CARD} p-4 text-sm text-slate-400`}>{NO_RULES}</p>
+          ) : visible.length === 0 ? (
+            <div className={`${CARD} space-y-2 p-4 text-sm text-slate-400`}>
+              <p>No rules match the current filter.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedType("all");
+                  setQuery("");
+                }}
+                className={BTN}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
             visible.map((rule) => (
               <article
                 key={`${rule.type}:${rule.id}`}
@@ -152,8 +168,6 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
                 />
               </article>
             ))
-          ) : (
-            <p className={`${CARD} p-4 text-sm text-slate-400`}>{NO_RULES}</p>
           )}
         </div>
       </div>

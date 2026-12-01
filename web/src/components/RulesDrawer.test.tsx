@@ -112,4 +112,16 @@ describe("RulesDrawer", () => {
     expect(button("All")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("shows no-match state when filters exclude all rules and resets via Clear filters", () => {
+    renderDrawer();
+    fireEvent.click(button("States"));
+    fireEvent.change(searchBox(), { target: { value: "fire" } });
+    expect(ruleTitles()).toEqual([]);
+    expect(dialog()).toHaveTextContent("No rules match the current filter.");
+    fireEvent.click(button("Clear filters"));
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(searchBox()).toHaveValue("");
+    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+  });
 });
