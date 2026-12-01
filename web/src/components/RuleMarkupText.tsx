@@ -71,7 +71,12 @@ function RuleTrigger({
         {...getReferenceProps({
           onClick: (e) => {
             e.stopPropagation();
-            setPinned(true);
+            if (pinned) {
+              setPinned(false);
+              setHovered(false);
+            } else {
+              setPinned(true);
+            }
           },
         })}
       >

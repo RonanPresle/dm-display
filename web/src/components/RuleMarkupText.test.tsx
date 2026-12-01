@@ -106,4 +106,14 @@ describe("RuleMarkupText", () => {
       "true",
     );
   });
+
+  it("unpins and closes popover when trigger is clicked again", () => {
+    render(<RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />);
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.mouseEnter(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveAttribute("aria-pressed", "false");
+  });
 });
