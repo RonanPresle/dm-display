@@ -25,7 +25,7 @@ const EMPTY =
 const NO_RULES =
   "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.";
 
-export function RulesDrawer({ rules }: RulesDrawerProps) {
+export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState("all");
   const [query, setQuery] = useState("");
   const categories = Object.values(rules).toSorted(
@@ -58,6 +58,14 @@ export function RulesDrawer({ rules }: RulesDrawerProps) {
       <div className={PANEL}>
         <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <h2 className="text-base font-semibold">Rules</h2>
+          <button
+            type="button"
+            aria-label="Close rules"
+            onClick={onClose}
+            className={BTN}
+          >
+            ×
+          </button>
         </div>
         {allItems.length > 0 && (
           <div className="space-y-2 border-b border-slate-800 px-4 py-3">

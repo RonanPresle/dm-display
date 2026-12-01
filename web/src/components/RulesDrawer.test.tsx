@@ -121,4 +121,11 @@ describe("RulesDrawer", () => {
     );
     expect(ruleNames()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
+
+  it("closes when clicking the Close rules button", () => {
+    const onClose = spy();
+    render(<RulesDrawer rules={RULES} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
