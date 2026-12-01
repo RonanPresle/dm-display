@@ -94,4 +94,22 @@ describe("RulesDrawer", () => {
       screen.queryByRole("button", { name: "Clear search" }),
     ).not.toBeInTheDocument();
   });
+
+  it("filters rules by type pill and tracks aria-pressed state", () => {
+    renderDrawer();
+    const filterGroup = screen.getByRole("group", {
+      name: "Filter by rule type",
+    });
+    expect(filterGroup).toBeInTheDocument();
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button("Qualities"));
+    expect(button("All")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Qualities")).toHaveAttribute("aria-pressed", "true");
+    expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
+    fireEvent.click(button("States"));
+    expect(ruleTitles()).toEqual(["Stunned"]);
+    fireEvent.click(button("All"));
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+  });
 });

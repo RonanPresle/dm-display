@@ -13,6 +13,9 @@ const HEADER =
   "flex items-center justify-between border-b border-slate-800 px-4 py-3";
 const BADGE = "rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300";
 const BTN = "rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs";
+const PILL = "rounded-full border px-2.5 py-0.5 text-xs font-medium";
+const PILL_ON = `${PILL} border-amber-400 bg-amber-400/20 text-amber-200`;
+const PILL_OFF = `${PILL} border-slate-700 bg-slate-800 text-slate-300`;
 const INPUT =
   "flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500";
 const NO_RULES =
@@ -23,6 +26,7 @@ const byName = (a: { name: string }, b: { name: string }) =>
   cmp(a.name, b.name);
 
 export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
+  const [selectedType, setSelectedType] = useState("all");
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -52,9 +56,10 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const needle = query.trim().toLowerCase();
   const visible = allRules.filter(
     (rule) =>
-      needle === "" ||
-      rule.name.toLowerCase().includes(needle) ||
-      rule.description.toLowerCase().includes(needle),
+      (selectedType === "all" || rule.type === selectedType) &&
+      (needle === "" ||
+        rule.name.toLowerCase().includes(needle) ||
+        rule.description.toLowerCase().includes(needle)),
   );
 
   return (
@@ -103,6 +108,31 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
                 </button>
               )}
             </div>
+            <fieldset
+              aria-label="Filter by rule type"
+              className="flex flex-wrap gap-1.5"
+            >
+              <button
+                type="button"
+                key="__all__"
+                aria-pressed={selectedType === "all"}
+                onClick={() => setSelectedType("all")}
+                className={selectedType === "all" ? PILL_ON : PILL_OFF}
+              >
+                All
+              </button>
+              {categories.map((cat) => (
+                <button
+                  type="button"
+                  key={`cat:${cat.type}`}
+                  aria-pressed={selectedType === cat.type}
+                  onClick={() => setSelectedType(cat.type)}
+                  className={selectedType === cat.type ? PILL_ON : PILL_OFF}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </fieldset>
           </div>
         )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
