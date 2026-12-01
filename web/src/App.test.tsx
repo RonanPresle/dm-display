@@ -373,4 +373,24 @@ describe("App", () => {
     const dlg = screen.getByRole("dialog", { name: "Rules reference" });
     expect(within(dlg).getByText("Chancelant")).toBeVisible();
   });
+
+  it("opens Rules drawer from Combat without losing state and restores focus on Escape", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    pickWorld("eberron");
+    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    rulesBtn.focus();
+    fireEvent.click(rulesBtn);
+    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    expect(within(dlg).getByText("Chancelant")).toBeVisible();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(rulesBtn).toHaveFocus();
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+    expect(worldSelect()).toHaveValue("eberron");
+    const panel = screen.getByRole("tabpanel", { name: "Combat" });
+    expect(within(panel).getByText("Knight #1")).toBeVisible();
+  });
 });

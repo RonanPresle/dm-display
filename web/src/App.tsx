@@ -114,7 +114,9 @@ export function App() {
           onClose={() => setZoomedPortrait(null)}
         />
       )}
-      {rulesOpen && <RulesDrawer rules={rules} onClose={() => {}} />}
+      {rulesOpen && (
+        <RulesDrawer rules={rules} onClose={() => setRulesOpen(false)} />
+      )}
     </div>
   );
 }
