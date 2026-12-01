@@ -140,7 +140,7 @@ export async function scanDataDir(
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
         ...talentsRes.warnings,
-        ...validateNpcRuleRefs(npcs, rulesRes.rules),
+        ...validateNpcRuleRefs(npcs, rulesRes.rules, talentsRes.talents),
       ],
     },
   };

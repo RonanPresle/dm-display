@@ -8,6 +8,7 @@ import {
   ruleTypeSchema,
   type NpcRecord,
   type SharedRules,
+  type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 
@@ -74,16 +75,23 @@ export async function scanRulesDir(
   return { rules, warnings };
 }
 
-export function validateNpcRuleRefs(
-  npcs: NpcRecord[],
-  rules: SharedRules,
-): ValidationWarning[] {
+const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
   const lookup = new Map<string, Set<string>>(
     Object.entries(rules).map(([type, cat]) => [
       type,
       new Set(cat.entries.map((e) => e.id)),
     ]),
   );
+  lookup.set("talents", new Set(talents.map((t) => t.id)));
+  return lookup;
+};
+
+export function validateNpcRuleRefs(
+  npcs: NpcRecord[],
+  rules: SharedRules,
+  talents: TalentRecord[] = [],
+): ValidationWarning[] {
+  const lookup = buildRefLookup(rules, talents);
   const warnings: ValidationWarning[] = [];
   for (const npc of npcs) {
     const seen = new Set<string>();

@@ -20,6 +20,20 @@ const b = { activation: "passive", ranked: false };
 const tal = (id: string, tier = 1, name = id) => {
   return { ...b, id, tier, en: { name, description: "D" } };
 };
+const stats = Object.fromEntries(
+  "brawn,agility,intellect,cunning,willpower,presence"
+    .split(",")
+    .map((k) => [k, 2]),
+);
+const npc = (notes: string) => ({
+  name: "G",
+  type: "rival",
+  characteristics: stats,
+  soak: 3,
+  woundThreshold: 10,
+  defense: { melee: 0, ranged: 0 },
+  notes,
+});
 const w = (filename: string, message: unknown, world = "talents") => [
   { world, filename, message },
 ];
@@ -180,5 +194,13 @@ describe("talents scanner", () => {
         ["hb", "custom/hb.json"],
       ]),
     );
+  });
+  it("produces zero warnings for valid official and custom talent refs in NPCs", async () => {
+    const root = await mk({ "core.json": [tal("grit")] });
+    await mk({ "hb.json": [tal("iron-will")] }, "talents/custom", root);
+    const notes = "Uses [[talents:grit]] and [[TALENTS:Iron-Will|Iron Will 2]]";
+    await mk({ "g.json": npc(notes) }, "alpha/npcs", root);
+    const r = await scanDataDir(root);
+    expect(r.ok && r.data.warnings).toEqual([]);
   });
 });
