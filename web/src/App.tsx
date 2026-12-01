@@ -14,7 +14,8 @@ const TAB_TITLES: Record<ScreenTab, string> = {
 };
 
 export function App() {
-  const { worlds, npcs, warnings, isLoading, error, refresh } = useDmData();
+  const { worlds, npcs, ruleLookup, warnings, isLoading, error, refresh } =
+    useDmData();
   const combat = useCombat(npcs);
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
@@ -69,6 +70,7 @@ export function App() {
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
+                ruleLookup={ruleLookup}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}

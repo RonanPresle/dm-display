@@ -325,4 +325,32 @@ describe("App", () => {
         .map((h) => h.textContent),
     ).toEqual(["a #1", "b #1", "b #2"]);
   });
+
+  const ruleSample = () =>
+    sample({
+      npcs: [
+        {
+          ...npc("Knight", "faerun"),
+          talents: [{ name: "Blow", description: "Inflicts [[states:staggered]]." }],
+        },
+      ],
+      rules: {
+        states: {
+          type: "states",
+          label: "States",
+          entries: [
+            { id: "staggered", name: "Chancelant", description: "Cannot act." },
+          ],
+        },
+      },
+    });
+
+  it("renders interactive rule popups in expanded NPC cards", async () => {
+    mountWith(json(ruleSample()));
+    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Chancelant" }));
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toHaveTextContent(
+      "Cannot act.",
+    );
+  });
 });

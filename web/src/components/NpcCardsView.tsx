@@ -1,10 +1,12 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { matchesNpcQuery } from "../utils/npcSearch";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
 
 export type NpcCardsViewProps = {
   npcs: NpcRecord[];
   showWorld: boolean;
+  ruleLookup?: RuleLookup;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   onPortraitClick?: (src: string) => void;
@@ -21,6 +23,7 @@ const EMPTY_CLS =
 export function NpcCardsView({
   npcs,
   showWorld,
+  ruleLookup,
   searchQuery = "",
   onSearchChange,
   onPortraitClick,
@@ -67,6 +70,7 @@ export function NpcCardsView({
               key={npc.id}
               npc={npc}
               showWorld={showWorld}
+              ruleLookup={ruleLookup}
               onPortraitClick={onPortraitClick}
               onAddToCombat={onAddToCombat}
             />
