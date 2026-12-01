@@ -58,12 +58,8 @@ export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
     ...(npc.notes ? [npc.notes] : []),
   ].flatMap(extractRuleRefs);
 
-export const extractTalentRuleRefs = (
-  talent: Pick<Talent, "fr" | "en">,
-): RuleReference[] =>
-  [talent.fr?.description, talent.en?.description]
-    .filter((d): d is string => d !== undefined)
-    .flatMap(extractRuleRefs);
+export const extractTalentRuleRefs = ({ fr, en }: Pick<Talent, "fr" | "en">) =>
+  [fr?.description ?? "", en?.description ?? ""].flatMap(extractRuleRefs);
 
 export const renderRuleMarkupPlainText = (
   input: string,

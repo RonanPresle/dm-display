@@ -16,24 +16,16 @@ async function mkDir() {
 afterEach(async () => {
   for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true });
 });
-const b = { activation: "passive", ranked: false };
+const b = { activation: "passive" as const, ranked: false };
 const tal = (id: string, tier = 1, name = id) => {
   return { ...b, id, tier, en: { name, description: "D" } };
 };
-const stats = Object.fromEntries(
-  "brawn,agility,intellect,cunning,willpower,presence"
-    .split(",")
-    .map((k) => [k, 2]),
-);
-const npc = (notes: string) => ({
-  name: "G",
-  type: "rival",
-  characteristics: stats,
-  soak: 3,
-  woundThreshold: 10,
-  defense: { melee: 0, ranged: 0 },
-  notes,
+const td = (id: string, fr: string, en: string) => ({
+  ...tal(id),
+  fr: { name: id, description: fr },
+  en: { name: id, description: en },
 });
+const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
 const w = (filename: string, message: unknown, world = "talents") => [
   { world, filename, message },
 ];
@@ -187,99 +179,39 @@ describe("talents scanner", () => {
   it("returns sources map of talent ids to official and custom filenames", async () => {
     const root = await mk({ "core.json": [tal("Grit")] });
     await mk({ "hb.json": [tal("HB")] }, "talents/custom", root);
-    const r = await scanTalentsDir(root);
-    expect(r.sources).toEqual(
-      new Map([
-        ["grit", "core.json"],
-        ["hb", "custom/hb.json"],
-      ]),
-    );
-  });
-  it("produces zero warnings for valid official and custom talent refs in NPCs", async () => {
-    const root = await mk({ "core.json": [tal("grit")] });
-    await mk({ "hb.json": [tal("iron-will")] }, "talents/custom", root);
-    const notes = "Uses [[talents:grit]] and [[TALENTS:Iron-Will|Iron Will 2]]";
-    await mk({ "g.json": npc(notes) }, "alpha/npcs", root);
-    const r = await scanDataDir(root);
-    expect(r.ok && r.data.warnings).toEqual([]);
-  });
-  it("warns Unknown talent for unresolved [[talents:missing]] in NPC", async () => {
-    const root = await mk(
-      { "g.json": npc("Has [[talents:missing]]") },
-      "alpha/npcs",
-    );
-    const r = await scanDataDir(root);
-    const exp = w("g.json", 'Unknown talent "talents:missing"', "alpha");
-    expect(r.ok && [r.data.npcs.length, r.data.warnings]).toEqual([1, exp]);
+    const got = Object.fromEntries((await scanTalentsDir(root)).sources);
+    expect(got).toEqual({ grit: "core.json", hb: "custom/hb.json" });
   });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
-    const t = {
-      ...tal("grit"),
-      isCustom: false,
-      fr: { name: "N", description: "[[bogus:x]] [[states:bad]]" },
-      en: { name: "N", description: "[[STATES:Bad|Bad]]" },
-    };
+    const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
     const rules = { states: { type: "states", label: "States", entries: [] } };
-    expect(validateTalentRuleRefs([t], rules)).toEqual([
+    expect(validateTalentRuleRefs([{ ...d, isCustom: false }], rules)).toEqual([
       ...w("talents", 'Talent "grit": Unknown rule type "bogus" in "bogus:x"'),
       ...w("talents", 'Talent "grit": Unknown rule "states:bad"'),
     ]);
   });
   it("warns on unresolved rule and talent refs in official and custom talents", async () => {
-    const td = (id: string, fr: string, en: string) => ({
-      ...b,
-      id,
-      tier: 1,
-      fr: { name: id, description: fr },
-      en: { name: id, description: en },
-    });
-    const rf = { entries: [{ id: "staggered", name: "S", description: "D" }] };
-    const root = await mk({ "states.json": rf }, "rules");
-    await mk(
-      { "core.json": [td("grit", "[[bogus:x]]", "[[states:bad]]")] },
-      "talents",
-      root,
-    );
-    await mk(
-      { "hb.json": [td("hb", "[[talents:nope]]", "D")] },
-      "talents/custom",
-      root,
-    );
+    const root = await mk({ "states.json": rf("staggered") }, "rules");
+    const off = td("grit", "[[bogus:x]]", "[[states:bad]]");
+    const cus = td("hb", "[[talents:nope]]", "D");
+    await mk({ "core.json": [off] }, "talents", root);
+    await mk({ "hb.json": [cus] }, "talents/custom", root);
     const r = await scanDataDir(root);
-    expect(r.ok && [ids(r.data), r.data.warnings]).toEqual([
-      ["grit", "hb"],
-      [
-        ...w(
-          "core.json",
-          'Talent "grit": Unknown rule type "bogus" in "bogus:x"',
-        ),
-        ...w("core.json", 'Talent "grit": Unknown rule "states:bad"'),
-        ...w("custom/hb.json", 'Talent "hb": Unknown talent "talents:nope"'),
-      ],
+    expect(r.ok && ids(r.data)).toEqual(["grit", "hb"]);
+    expect(r.ok && r.data.warnings).toEqual([
+      ...w(
+        "core.json",
+        'Talent "grit": Unknown rule type "bogus" in "bogus:x"',
+      ),
+      ...w("core.json", 'Talent "grit": Unknown rule "states:bad"'),
+      ...w("custom/hb.json", 'Talent "hb": Unknown talent "talents:nope"'),
     ]);
   });
   it("produces zero warnings for valid rule and talent refs in talent descriptions", async () => {
-    const rf = (id: string) => ({
-      entries: [{ id, name: id, description: "D" }],
-    });
-    const root = await mk(
-      { "states.json": rf("prone"), "qualities.json": rf("pierce") },
-      "rules",
-    );
-    const off = {
-      ...b,
-      id: "grit",
-      tier: 1,
-      fr: { name: "G", description: "[[states:prone]]" },
-      en: { name: "G", description: "[[talents:hb|HB]]" },
-    };
-    const cus = {
-      ...b,
-      id: "hb",
-      tier: 1,
-      fr: { name: "H", description: "[[qualities:pierce]]" },
-      en: { name: "H", description: "[[TALENTS:Grit]]" },
-    };
+    const rls = { "states.json": rf("prone"), "qualities.json": rf("pierce") };
+    const root = await mk(rls, "rules");
+    const off = td("grit", "[[states:prone]]", "[[talents:hb|HB]]");
+    const cus = td("hb", "[[qualities:pierce]]", "[[TALENTS:Grit]]");
     await mk({ "core.json": [off] }, "talents", root);
     await mk({ "hb.json": [cus] }, "talents/custom", root);
     const r = await scanDataDir(root);

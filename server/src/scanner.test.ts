@@ -410,4 +410,26 @@ describe("scanDataDir", () => {
       ...warn("alpha", "guard.json", 'Unknown rule "states:bad2"'),
     ]);
   });
+
+  it("produces zero warnings for valid official and custom talent refs in NPCs", async () => {
+    const en = { name: "T", description: "D" };
+    const b = { tier: 1, activation: "passive", ranked: false, en };
+    const t = (id: string) => ({ ...b, id });
+    const root = await mkRules({ "core.json": [t("grit")] }, "talents");
+    await mkdir(join(root, "talents/custom"), { recursive: true });
+    const hb = JSON.stringify([t("iron-will")]);
+    await writeFile(join(root, "talents/custom/hb.json"), hb);
+    const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
+    await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
+    expect((await scanOk(root)).warnings).toEqual([]);
+  });
+
+  it("warns Unknown talent for unresolved [[talents:missing]] in NPC", async () => {
+    const root = await makeTempDir();
+    const notes = "[[talents:missing]]";
+    await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
+    const d = await scanOk(root);
+    const exp = warn("alpha", "g.json", 'Unknown talent "talents:missing"');
+    expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([["alpha/g"], exp]);
+  });
 });

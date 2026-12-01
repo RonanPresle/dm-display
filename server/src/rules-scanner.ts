@@ -88,22 +88,24 @@ const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
   return lookup;
 };
 
-const collectRefErrors = (
+const checkRefs = (
   refs: RuleReference[],
-  lookup: Map<string, Set<string>>,
-): string[] => {
+  lu: Map<string, Set<string>>,
+  world: string,
+  filename: string,
+  pre = "",
+): ValidationWarning[] => {
   const seen = new Set<string>();
-  const errs: string[] = [];
-  for (const r of refs) {
-    const k = `${r.type}:${r.id}`;
-    if (seen.has(k)) continue;
+  const mk = (m: string) => [{ world, filename, message: `${pre}${m}` }];
+  return refs.flatMap(({ type, id }) => {
+    const k = `${type}:${id}`;
+    if (seen.has(k)) return [];
     seen.add(k);
-    const ids = lookup.get(r.type);
-    if (!ids) errs.push(`Unknown rule type "${r.type}" in "${k}"`);
-    else if (!ids.has(r.id))
-      errs.push(`Unknown ${r.type === "talents" ? "talent" : "rule"} "${k}"`);
-  }
-  return errs;
+    const ids = lu.get(type);
+    if (!ids) return mk(`Unknown rule type "${type}" in "${k}"`);
+    if (ids.has(id)) return [];
+    return mk(`Unknown ${type === "talents" ? "talent" : "rule"} "${k}"`);
+  });
 };
 
 export function validateNpcRuleRefs(
@@ -111,13 +113,9 @@ export function validateNpcRuleRefs(
   rules: SharedRules,
   talents: TalentRecord[] = [],
 ): ValidationWarning[] {
-  const lookup = buildRefLookup(rules, talents);
-  return npcs.flatMap((npc) =>
-    collectRefErrors(extractNpcRuleRefs(npc), lookup).map((message) => ({
-      world: npc.world,
-      filename: npc.filename,
-      message,
-    })),
+  const lu = buildRefLookup(rules, talents);
+  return npcs.flatMap((n) =>
+    checkRefs(extractNpcRuleRefs(n), lu, n.world, n.filename),
   );
 }
 
@@ -126,12 +124,10 @@ export function validateTalentRuleRefs(
   rules: SharedRules,
   sources?: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
-  const lookup = buildRefLookup(rules, talents);
-  return talents.flatMap((t) =>
-    collectRefErrors(extractTalentRuleRefs(t), lookup).map((m) => ({
-      world: "talents",
-      filename: sources?.get(t.id) ?? "talents",
-      message: `Talent "${t.id}": ${m}`,
-    })),
-  );
+  const lu = buildRefLookup(rules, talents);
+  return talents.flatMap((t) => {
+    const f = sources?.get(t.id) ?? "talents";
+    const p = `Talent "${t.id}": `;
+    return checkRefs(extractTalentRuleRefs(t), lu, "talents", f, p);
+  });
 }
