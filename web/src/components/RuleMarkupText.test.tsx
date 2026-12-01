@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRuleLookup } from "../utils/ruleLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
 
@@ -86,5 +86,24 @@ describe("RuleMarkupText", () => {
     expect(screen.getByRole("dialog", { name: "Pierce" })).toBeInTheDocument();
     fireEvent.blur(trigger);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("pins popover on click without bubbling so mouseleave keeps it open", () => {
+    const onParentClick = vi.fn();
+    render(
+      <div onClick={onParentClick}>
+        <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
+      </div>,
+    );
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.mouseEnter(trigger);
+    fireEvent.click(trigger);
+    expect(onParentClick).not.toHaveBeenCalled();
+    expect(trigger).toHaveAttribute("aria-pressed", "true");
+    fireEvent.mouseLeave(trigger);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveAttribute(
+      "data-pinned",
+      "true",
+    );
   });
 });

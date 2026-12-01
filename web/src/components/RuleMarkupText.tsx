@@ -39,15 +39,22 @@ function RuleTrigger({
   label: string;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const isOpen = pinned || hovered;
   const { refs, floatingStyles, context } = useFloating({
-    open: hovered,
-    onOpenChange: setHovered,
+    open: isOpen,
+    onOpenChange: (next) => {
+      setHovered(next);
+    },
     placement: "top",
     whileElementsMounted: autoUpdate,
     middleware: [offset(8), flip(), shift({ padding: 8 })],
   });
-  const hover = useHover(context, { handleClose: safePolygon() });
-  const focus = useFocus(context);
+  const hover = useHover(context, {
+    enabled: !pinned,
+    handleClose: safePolygon(),
+  });
+  const focus = useFocus(context, { enabled: !pinned });
   const { getReferenceProps, getFloatingProps } = useInteractions([
     hover,
     focus,
@@ -58,21 +65,26 @@ function RuleTrigger({
       <button
         ref={refs.setReference}
         type="button"
-        aria-expanded={hovered}
-        aria-pressed={false}
+        aria-expanded={isOpen}
+        aria-pressed={pinned}
         className={TRIGGER_CLS}
-        {...getReferenceProps()}
+        {...getReferenceProps({
+          onClick: (e) => {
+            e.stopPropagation();
+            setPinned(true);
+          },
+        })}
       >
         {label}
       </button>
-      {hovered && (
+      {isOpen && (
         <FloatingPortal>
           <div
             ref={refs.setFloating}
             style={floatingStyles}
             role="dialog"
             aria-label={resolved.entry.name}
-            data-pinned="false"
+            data-pinned={pinned ? "true" : "false"}
             className={POPOVER_CLS}
             {...getFloatingProps()}
           >
