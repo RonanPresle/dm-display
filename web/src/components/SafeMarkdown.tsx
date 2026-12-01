@@ -65,16 +65,20 @@ const COMPONENTS: Components = {
       {children}
     </td>
   ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-amber-300 underline underline-offset-2 hover:text-amber-200"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => {
+    const safeHref = href?.trim();
+    if (!safeHref) return <span>{children}</span>;
+    return (
+      <a
+        href={safeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-amber-300 underline underline-offset-2 hover:text-amber-200"
+      >
+        {children}
+      </a>
+    );
+  },
 };
 
 export function SafeMarkdown({ content, className }: SafeMarkdownProps) {

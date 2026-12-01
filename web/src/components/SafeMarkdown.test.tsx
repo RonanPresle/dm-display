@@ -92,4 +92,13 @@ describe("SafeMarkdown", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("neutralizes javascript: URLs without rendering an anchor element", () => {
+    const { container } = render(
+      <SafeMarkdown content="[Click me](javascript:alert(1))" />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.querySelector("a")).toBeNull();
+    expect(screen.getByText("Click me")).toBeInTheDocument();
+  });
 });
