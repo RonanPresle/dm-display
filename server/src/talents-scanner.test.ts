@@ -156,4 +156,18 @@ describe("talents scanner", () => {
       ...w("custom/b.json", 'Duplicate talent id "hb"'),
     ]);
   });
+  it("warns on malformed custom files and bad entries keeping valid talents", async () => {
+    const c = {
+      "bad.json": "{",
+      "mix.json": [tal("ok"), tal("nope", 9)],
+      "obj.json": {},
+    };
+    const r = await scanTalentsDir(await mk(c, "talents/custom"));
+    expect(r.talents).toEqual([{ ...tal("ok"), isCustom: true }]);
+    expect(r.warnings).toEqual([
+      ...w("custom/bad.json", expect.stringMatching(/invalid json/i)),
+      ...w("custom/mix.json", expect.stringMatching(/1.*tier:/)),
+      ...w("custom/obj.json", "Expected a JSON array of talents"),
+    ]);
+  });
 });

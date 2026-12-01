@@ -99,11 +99,18 @@ describe("createAppServer", () => {
     const root = await mkDir();
     const file = join(root, "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const body = (name: string) => [{ ...t, en: { name, description: "D" } }];
+    const body = (name: string, id = "grit") => [
+      { ...t, id, en: { name, description: "D" } },
+    ];
     await write(file, JSON.stringify(body("G1")));
+    await write(
+      join(root, "talents", "custom", "hb.json"),
+      JSON.stringify(body("HB", "hb")),
+    );
     const get = await serve(root);
     expect(asJson(await get("/api/data"))[1].talents).toEqual([
       { ...body("G1")[0], isCustom: false },
+      { ...body("HB", "hb")[0], isCustom: true },
     ]);
     await write(file, JSON.stringify(body("G2")));
     expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
