@@ -39,6 +39,7 @@ export async function scanTalentsDir(
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings };
   }
+  const seen = new Set<string>();
   const scanFile = async (filename: string) => {
     let raw: unknown;
     try {
@@ -55,6 +56,11 @@ export async function scanTalentsDir(
         warn(filename, `Entry ${i}: ${fmt(parsed.error)}`);
         continue;
       }
+      if (seen.has(parsed.data.id)) {
+        warn(filename, `Duplicate talent id "${parsed.data.id}"`);
+        continue;
+      }
+      seen.add(parsed.data.id);
       talents.push(parsed.data);
     }
   };

@@ -177,4 +177,28 @@ describe("talents scanner", () => {
       },
     ]);
   });
+
+  it("keeps first entry and warns on duplicate ids within and across files", async () => {
+    const root = await mkDir();
+    await writeFiles(root, "talents", {
+      "a.json": [tal("grit", 1, "First"), tal("GRIT", 2, "Intra")],
+      "b.json": [tal("Grit", 3, "Cross")],
+    });
+    const res = await scanTalentsDir(root);
+    expect(res.talents.map((t) => [t.id, t.en?.name])).toEqual([
+      ["grit", "First"],
+    ]);
+    expect(res.warnings).toEqual([
+      {
+        world: "talents",
+        filename: "a.json",
+        message: 'Duplicate talent id "grit"',
+      },
+      {
+        world: "talents",
+        filename: "b.json",
+        message: 'Duplicate talent id "grit"',
+      },
+    ]);
+  });
 });
