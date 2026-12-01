@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createRuleLookup } from "../utils/ruleLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
@@ -77,5 +77,14 @@ describe("RuleMarkupText", () => {
     expect(screen.getByRole("dialog", { name: "Pierce" })).toBeInTheDocument();
     fireEvent.mouseLeave(trigger);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens popover on focus and closes on blur when unpinned", async () => {
+    render(<RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />);
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.focus(trigger);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toBeInTheDocument();
+    fireEvent.blur(trigger);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

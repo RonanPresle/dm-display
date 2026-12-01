@@ -7,6 +7,7 @@ import {
   safePolygon,
   shift,
   useFloating,
+  useFocus,
   useHover,
   useInteractions,
 } from "@floating-ui/react";
@@ -46,7 +47,11 @@ function RuleTrigger({
     middleware: [offset(8), flip(), shift({ padding: 8 })],
   });
   const hover = useHover(context, { handleClose: safePolygon() });
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover]);
+  const focus = useFocus(context);
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    hover,
+    focus,
+  ]);
 
   return (
     <>
