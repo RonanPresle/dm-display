@@ -57,7 +57,7 @@ function RuleTrigger({
     handleClose: safePolygon(),
   });
   const focus = useFocus(context, { enabled: !pinned });
-  const dismiss = useDismiss(context, { enabled: isOpen, outsidePress: false });
+  const dismiss = useDismiss(context, { enabled: isOpen });
   const { getReferenceProps, getFloatingProps } = useInteractions([
     hover,
     focus,

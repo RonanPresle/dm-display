@@ -126,4 +126,14 @@ describe("RuleMarkupText", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("dismisses pinned popover on outside click", () => {
+    render(<RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />);
+    const trigger = screen.getByRole("button", { name: "Pierce" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveAttribute("aria-pressed", "false");
+  });
 });
