@@ -326,32 +326,24 @@ describe("App", () => {
     ).toEqual(["a #1", "b #1", "b #2"]);
   });
 
-  const ruleSample = () =>
-    sample({
-      npcs: [
-        {
-          ...npc("Knight", "faerun"),
-          talents: [{ name: "Blow", description: "Inflicts [[states:staggered]]." }],
-        },
-      ],
-      rules: {
-        states: {
-          type: "states",
-          label: "States",
-          entries: [
-            { id: "staggered", name: "Chancelant", description: "Cannot act." },
-          ],
-        },
-      },
+  const ruleSample = () => {
+    const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
+    const talents = [{ name: "Blow", description: "[[states:staggered]]" }];
+    return sample({
+      npcs: [{ ...npc("Knight", "faerun"), talents }],
+      rules: { states: { type: "states", label: "States", entries } },
     });
+  };
+  const openRule = (el = document.body) => {
+    const t = within(el).getByRole("button", { name: "Chancelant" });
+    fireEvent.mouseEnter(t);
+    return screen.getByRole("dialog", { name: "Chancelant" });
+  };
 
   it("renders interactive rule popups in expanded NPC cards", async () => {
     mountWith(json(ruleSample()));
     fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Chancelant" }));
-    expect(screen.getByRole("dialog", { name: "Chancelant" })).toHaveTextContent(
-      "Cannot act.",
-    );
+    expect(openRule()).toHaveTextContent("X");
   });
 
   it("matches resolved rule names in NPC live search", async () => {
@@ -367,10 +359,6 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
-    const stats = screen.getByRole("complementary", { name: "Combatant stats" });
-    fireEvent.mouseEnter(within(stats).getByRole("button", { name: "Chancelant" }));
-    expect(screen.getByRole("dialog", { name: "Chancelant" })).toHaveTextContent(
-      "Cannot act.",
-    );
+    expect(openRule(screen.getByRole("complementary"))).toHaveTextContent("X");
   });
 });

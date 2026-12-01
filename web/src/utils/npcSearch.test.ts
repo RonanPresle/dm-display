@@ -53,29 +53,21 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
   });
 
-  it("matches custom rule display text without matching raw markup syntax", () => {
-    const marked: Npc = {
-      ...npc,
-      weapons: [{ ...npc.weapons[0]!, qualities: ["[[qualities:pierce|Pierce 2]]"] }],
-    };
+  it("matches custom rule display text without raw markup syntax", () => {
+    const qualities = ["[[qualities:pierce|Pierce 2]]"];
+    const marked = { ...npc, weapons: [{ ...npc.weapons[0]!, qualities }] };
     expect(matchesNpcQuery(marked, "pierce 2")).toBe(true);
     expect(matchesNpcQuery(marked, "[[")).toBe(false);
     expect(matchesNpcQuery(marked, "qualities:")).toBe(false);
   });
 
   it("matches resolved rule names using ruleLookup without brackets", () => {
-    const lookup = createRuleLookup({
-      states: {
-        type: "states",
-        label: "States",
-        entries: [{ id: "staggered", name: "Chancelant", description: "Skip action." }],
-      },
+    const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
+    const rl = createRuleLookup({
+      states: { type: "states", label: "States", entries },
     });
-    const marked: Npc = {
-      ...npc,
-      talents: [{ name: "Strike", description: "Inflicts [[states:staggered]]." }],
-    };
-    expect(matchesNpcQuery(marked, "chancelant", lookup)).toBe(true);
-    expect(matchesNpcQuery(marked, "states:", lookup)).toBe(false);
+    const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
+    expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
+    expect(matchesNpcQuery({ ...npc, talents }, "states:", rl)).toBe(false);
   });
 });

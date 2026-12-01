@@ -43,25 +43,26 @@ function section<T>(
   );
 }
 
+const txt = (text: string, ruleLookup: RuleLookup) => (
+  <RuleMarkupText text={text} ruleLookup={ruleLookup} />
+);
 const chip = (item: string, i: number) => (
   <li key={`${item}-${i}`} className={CHIP}>
     {item}
   </li>
 );
-const markupChip = (ruleLookup: RuleLookup) => (item: string, i: number) => (
+const markupChip = (rl: RuleLookup) => (item: string, i: number) => (
   <li key={`${item}-${i}`} className={CHIP}>
-    <RuleMarkupText text={item} ruleLookup={ruleLookup} />
+    {txt(item, rl)}
   </li>
 );
-const named = (ruleLookup: RuleLookup) => (item: NpcNamedDescription, i: number) => (
+const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
   <li key={`${item.name}-${i}`}>
-    <span className="font-semibold text-slate-100">
-      <RuleMarkupText text={item.name} ruleLookup={ruleLookup} />:
-    </span>{" "}
-    <RuleMarkupText text={item.description} ruleLookup={ruleLookup} />
+    <span className="font-semibold text-slate-100">{txt(item.name, rl)}:</span>{" "}
+    {txt(item.description, rl)}
   </li>
 );
-const weapon = (ruleLookup: RuleLookup) => (w: NpcWeapon, i: number) => (
+const weapon = (rl: RuleLookup) => (w: NpcWeapon, i: number) => (
   <li key={`${w.name}-${i}`} className={WPN}>
     <span className="font-semibold text-slate-100">{w.name}</span>
     {` · ${w.skill} · Dmg ${w.damage}`}
@@ -73,7 +74,7 @@ const weapon = (ruleLookup: RuleLookup) => (w: NpcWeapon, i: number) => (
         {w.qualities.map((q, qi) => (
           <Fragment key={`${q}-${qi}`}>
             {qi > 0 && ", "}
-            <RuleMarkupText text={q} ruleLookup={ruleLookup} />
+            {txt(q, rl)}
           </Fragment>
         ))}
         {")"}
@@ -82,10 +83,8 @@ const weapon = (ruleLookup: RuleLookup) => (w: NpcWeapon, i: number) => (
   </li>
 );
 
-export function NpcStatDetails({
-  npc,
-  ruleLookup = EMPTY_RULE_LOOKUP,
-}: NpcStatDetailsProps) {
+export function NpcStatDetails(props: NpcStatDetailsProps) {
+  const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
   const skills = npc.skills.map((s) =>
     s.rank !== undefined ? `${s.name} ${s.rank}` : s.name,
   );
@@ -108,9 +107,7 @@ export function NpcStatDetails({
       {notes && (
         <section aria-label="DM Notes" className={NOTES}>
           <h4 className={`${H4_BASE} text-amber-300`}>DM Notes</h4>
-          <p className="mt-1 whitespace-pre-line">
-            <RuleMarkupText text={notes} ruleLookup={ruleLookup} />
-          </p>
+          <p className="mt-1 whitespace-pre-line">{txt(notes, ruleLookup)}</p>
         </section>
       )}
     </div>

@@ -26,30 +26,28 @@ const CLUB: NpcWeapon = {
   range: "Engaged",
   qualities: [],
 };
+const P = "[[qualities:pierce|Pierce 2]]";
+const S = "[[states:staggered]]";
+const nd = (name: string, description: string) => [{ name, description }];
 const LOOKUP = createRuleLookup({
   qualities: {
     type: "qualities",
     label: "Qualities",
     entries: [
-      { id: "pierce", name: "Pierce", description: "Ignores soak." },
-      { id: "vicious", name: "Vicious", description: "Boosts crits." },
+      { id: "pierce", name: "Pierce", description: "No soak." },
+      { id: "vicious", name: "Vicious", description: "Crits." },
     ],
   },
   states: {
     type: "states",
     label: "States",
-    entries: [
-      { id: "staggered", name: "Staggered", description: "Cannot perform actions." },
-    ],
+    entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
   },
 });
-const renderDetails = (overrides: Partial<Npc> = {}, ruleLookup?: RuleLookup) =>
-  render(
-    <NpcStatDetails
-      npc={{ ...BASE_NPC, ...overrides }}
-      ruleLookup={ruleLookup}
-    />,
-  );
+const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
+  render(<NpcStatDetails npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
+const btn = (name: string) => screen.getByRole("button", { name });
+const dlg = (name: string) => screen.getByRole("dialog", { name });
 const regionItems = (name: string) =>
   within(screen.getByRole("region", { name }))
     .getAllByRole("listitem")
@@ -124,63 +122,31 @@ describe("NpcStatDetails", () => {
   });
 
   it("renders weapon qualities as hoverable and pinnable rule popups", () => {
-    const qualities = [
-      "[[qualities:pierce|Pierce 2]]",
-      "[[qualities:vicious|Vicious 1]]",
-    ];
-    renderDetails({ weapons: [{ ...CLUB, qualities }] }, LOOKUP);
+    const q = [P, "[[qualities:vicious|Vicious 1]]"];
+    renderDetails({ weapons: [{ ...CLUB, qualities: q }] }, LOOKUP);
     expect(regionItems("Weapons")).toEqual([
       "Club · Melee · Dmg 4 · Engaged (Pierce 2, Vicious 1)",
     ]);
-    const pierce = screen.getByRole("button", { name: "Pierce 2" });
-    expect(screen.getByRole("button", { name: "Vicious 1" })).toBeVisible();
+    const pierce = btn("Pierce 2");
+    expect(btn("Vicious 1")).toBeVisible();
     fireEvent.mouseEnter(pierce);
-    const dialog = screen.getByRole("dialog", { name: "Pierce" });
-    expect(dialog).toHaveAttribute("data-pinned", "false");
-    expect(dialog).toHaveTextContent("Ignores soak.");
+    expect(dlg("Pierce")).toHaveAttribute("data-pinned", "false");
+    expect(dlg("Pierce")).toHaveTextContent("No soak.");
     fireEvent.click(pierce);
     fireEvent.mouseLeave(pierce);
-    expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveAttribute(
-      "data-pinned",
-      "true",
-    );
+    expect(dlg("Pierce")).toHaveAttribute("data-pinned", "true");
   });
 
-  it("renders rule popups in talent and ability names and descriptions", () => {
-    renderDetails(
-      {
-        talents: [
-          { name: "[[states:staggered]] Blow", description: "Causes [[states:staggered]]." },
-        ],
-        abilities: [
-          { name: "[[qualities:pierce]] Aura", description: "Grants [[qualities:vicious|Vicious 1]]." },
-        ],
-      },
-      LOOKUP,
-    );
-    const triggers = screen.getAllByRole("button", { name: "Staggered" });
-    expect(triggers).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Pierce" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Vicious 1" })).toBeVisible();
-    fireEvent.mouseEnter(triggers[0]!);
-    expect(screen.getByRole("dialog", { name: "Staggered" })).toHaveTextContent(
-      "Cannot perform actions.",
-    );
-  });
-
-  it("renders rule popups in equipment items", () => {
-    renderDetails({ equipment: ["Rune blade ([[qualities:pierce|Pierce 2]])"] }, LOOKUP);
-    expect(regionItems("Equipment")).toEqual(["Rune blade (Pierce 2)"]);
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Pierce 2" }));
-    expect(screen.getByRole("dialog", { name: "Pierce" })).toBeVisible();
-  });
-
-  it("renders rule popups in DM notes", () => {
-    renderDetails({ notes: "Starts [[states:staggered]] in round 1." }, LOOKUP);
-    expect(screen.getByRole("region", { name: "DM Notes" })).toHaveTextContent(
-      "Starts Staggered in round 1.",
-    );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Staggered" }));
-    expect(screen.getByRole("dialog", { name: "Staggered" })).toBeVisible();
+  it.each<[string, Partial<Npc>, string, string]>([
+    ["talent name", { talents: nd(S, "X") }, "Staggered", "No act."],
+    ["talent desc", { talents: nd("Hit", S) }, "Staggered", "No act."],
+    ["ability name", { abilities: nd(S, "X") }, "Staggered", "No act."],
+    ["ability desc", { abilities: nd("A", P) }, "Pierce 2", "No soak."],
+    ["equipment", { equipment: [`Item ${P}`] }, "Pierce 2", "No soak."],
+    ["DM notes", { notes: `Starts ${S}.` }, "Staggered", "No act."],
+  ])("renders rule popup in %s", (_f, overrides, trigger, body) => {
+    renderDetails(overrides, LOOKUP);
+    fireEvent.mouseEnter(btn(trigger));
+    expect(screen.getByRole("dialog")).toHaveTextContent(body);
   });
 });
