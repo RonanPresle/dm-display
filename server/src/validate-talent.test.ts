@@ -74,4 +74,21 @@ describe("validateTalentFile", () => {
       fail(/^Duplicate talent id "grit" within file$/),
     );
   });
+
+  it("detects cross-file duplicates in core and peer custom files while skipping self", async () => {
+    const core = await put("talents/core.json", [tal("grit")]);
+    await put("talents/custom/other.json", [{ bad: 1 }, { id: "PARRY" }]);
+    expect((await validateTalentFile(core)).ok).toBe(true);
+    const camp = await put("talents/custom/camp.json", [
+      tal("grit"),
+      tal("parry"),
+    ]);
+    expect(await validateTalentFile(camp)).toEqual({
+      ok: false,
+      errors: [
+        'Duplicate talent id "grit" already defined in core.json',
+        'Duplicate talent id "parry" already defined in custom/other.json',
+      ],
+    });
+  });
 });
