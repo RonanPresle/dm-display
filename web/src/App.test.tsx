@@ -361,4 +361,16 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
     expect(openRule(screen.getByRole("complementary"))).toHaveTextContent("X");
   });
+
+  it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
+    const { rules } = ruleSample();
+    mountWith(json({ worlds: [], npcs: [], rules, warnings: [] }));
+    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(rulesBtn);
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
+    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    expect(within(dlg).getByText("Chancelant")).toBeVisible();
+  });
 });
