@@ -145,4 +145,26 @@ describe("NpcStatDetails", () => {
       "true",
     );
   });
+
+  it("renders rule popups in talent and ability names and descriptions", () => {
+    renderDetails(
+      {
+        talents: [
+          { name: "[[states:staggered]] Blow", description: "Causes [[states:staggered]]." },
+        ],
+        abilities: [
+          { name: "[[qualities:pierce]] Aura", description: "Grants [[qualities:vicious|Vicious 1]]." },
+        ],
+      },
+      LOOKUP,
+    );
+    const triggers = screen.getAllByRole("button", { name: "Staggered" });
+    expect(triggers).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Pierce" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Vicious 1" })).toBeVisible();
+    fireEvent.mouseEnter(triggers[0]!);
+    expect(screen.getByRole("dialog", { name: "Staggered" })).toHaveTextContent(
+      "Cannot perform actions.",
+    );
+  });
 });

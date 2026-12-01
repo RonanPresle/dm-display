@@ -48,10 +48,12 @@ const chip = (item: string, i: number) => (
     {item}
   </li>
 );
-const named = (item: NpcNamedDescription, i: number) => (
+const named = (ruleLookup: RuleLookup) => (item: NpcNamedDescription, i: number) => (
   <li key={`${item.name}-${i}`}>
-    <span className="font-semibold text-slate-100">{item.name}:</span>{" "}
-    {item.description}
+    <span className="font-semibold text-slate-100">
+      <RuleMarkupText text={item.name} ruleLookup={ruleLookup} />:
+    </span>{" "}
+    <RuleMarkupText text={item.description} ruleLookup={ruleLookup} />
   </li>
 );
 const weapon = (ruleLookup: RuleLookup) => (w: NpcWeapon, i: number) => (
@@ -94,8 +96,8 @@ export function NpcStatDetails({
         ))}
       </dl>
       {section("Skills", skills, CHIPS, chip)}
-      {section("Talents", npc.talents, STACK, named)}
-      {section("Abilities", npc.abilities, STACK, named)}
+      {section("Talents", npc.talents, STACK, named(ruleLookup))}
+      {section("Abilities", npc.abilities, STACK, named(ruleLookup))}
       {section("Weapons", npc.weapons, STACK, weapon(ruleLookup))}
       {section("Equipment", npc.equipment, CHIPS, chip)}
       {notes && (
