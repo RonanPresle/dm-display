@@ -1,0 +1,38 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { validateTalentFile } from "./validate-talent.ts";
+
+let root = "";
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "dm-validate-talent-"));
+});
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+const tal = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  tier: 1,
+  activation: "passive",
+  ranked: true,
+  fr: { name: `FR ${id}`, description: `Desc ${id}` },
+  ...extra,
+});
+async function put(rel: string, data: unknown) {
+  const p = join(root, rel);
+  await mkdir(join(p, ".."), { recursive: true });
+  await writeFile(p, typeof data === "string" ? data : JSON.stringify(data));
+  return p;
+}
+
+describe("validateTalentFile", () => {
+  it("validates FR-only and bilingual custom talent files", async () => {
+    const p = await put("talents/custom/camp.json", [
+      tal("grit"),
+      tal("parry", { en: { name: "Parry", description: "Reduce dmg." } }),
+    ]);
+    const res = await validateTalentFile(p);
+    expect(res.ok && res.filePath).toBe(p);
+    expect(res.ok && res.talents.map((t) => t.id)).toEqual(["grit", "parry"]);
+  });
+});
