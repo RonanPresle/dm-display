@@ -9,6 +9,7 @@ import type {
 } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
+import { EMPTY_TALENT_LOOKUP, type TalentLookup } from "../utils/talentLookup";
 
 export type DmDataState = {
   worlds: WorldSummary[];
@@ -16,6 +17,7 @@ export type DmDataState = {
   rules: SharedRules;
   ruleLookup: RuleLookup;
   talents: TalentRecord[];
+  talentLookup: TalentLookup;
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
@@ -89,6 +91,7 @@ export function useDmData(): DmDataState {
   }, [runLoad]);
 
   const ruleLookup = useMemo(() => createRuleLookup(data.rules), [data.rules]);
+  const talentLookup = EMPTY_TALENT_LOOKUP;
 
-  return { ...data, ruleLookup, isLoading, error, refresh };
+  return { ...data, ruleLookup, talentLookup, isLoading, error, refresh };
 }

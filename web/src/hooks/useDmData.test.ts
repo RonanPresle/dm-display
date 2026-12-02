@@ -189,4 +189,14 @@ describe("useDmData", () => {
     });
     expect(r.current.ruleLookup.get("qualities", "pierce")).toBeUndefined();
   });
+
+  it("falls back to empty talents and empty talentLookup when /api/data omits talents", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ worlds: [], npcs: [], warnings: [] }),
+    );
+    const { result } = await renderLoaded();
+    expect(result.current.talents).toEqual([]);
+    expect(result.current.talentLookup).toBeDefined();
+    expect(result.current.talentLookup.get("grit")).toBeUndefined();
+  });
 });
