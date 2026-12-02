@@ -32,6 +32,13 @@ describe("talentFilter", () => {
     expect(hasActiveTalentFilters(f({ ranked: "ranked" }))).toBe(true);
   });
 
+  it("defaults origin to all and treats non-all origin as active", () => {
+    expect(DEFAULT_TALENT_FILTERS.origin).toBe("all");
+    expect(hasActiveTalentFilters(f({ origin: "all" }))).toBe(false);
+    expect(hasActiveTalentFilters(f({ origin: "official" }))).toBe(true);
+    expect(hasActiveTalentFilters(f({ origin: "custom" }))).toBe(true);
+  });
+
   it("filters by tier", () => {
     expect(matchesTalentFilters(TALENT, f({ tier: 2 }))).toBe(true);
     expect(matchesTalentFilters(TALENT, f({ tier: 1 }))).toBe(false);

@@ -5,12 +5,14 @@ import {
 } from "@dm-display/shared";
 
 export type RankedFilter = "all" | "ranked" | "unranked";
+export type OriginFilter = "all" | "official" | "custom";
 
 export type TalentFilters = {
   query: string;
   tier: number | null;
   activation: TalentActivation | null;
   ranked: RankedFilter;
+  origin: OriginFilter;
 };
 
 export const DEFAULT_TALENT_FILTERS: TalentFilters = {
@@ -18,6 +20,7 @@ export const DEFAULT_TALENT_FILTERS: TalentFilters = {
   tier: null,
   activation: null,
   ranked: "all",
+  origin: "all",
 };
 
 export function hasActiveTalentFilters(f: TalentFilters): boolean {
@@ -25,7 +28,8 @@ export function hasActiveTalentFilters(f: TalentFilters): boolean {
     f.query.trim() !== "" ||
     f.tier !== null ||
     f.activation !== null ||
-    f.ranked !== "all"
+    f.ranked !== "all" ||
+    f.origin !== "all"
   );
 }
 
