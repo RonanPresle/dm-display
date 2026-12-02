@@ -1,18 +1,28 @@
-import type { LocalizedTalentText, TalentRecord } from "@dm-display/shared";
+import type {
+  LocalizedTalentText,
+  TalentActivation,
+  TalentRecord,
+} from "@dm-display/shared";
 
 export type TalentLanguage = "fr" | "en";
 
-export type ResolvedTalentLocale = {
-  lang: TalentLanguage;
-  text: LocalizedTalentText;
-  isFallback: boolean;
-  hasBoth: boolean;
+export const ACTIVATION_LABELS: Record<TalentActivation, string> = {
+  passive: "Passive",
+  "active-action": "Active (Action)",
+  "active-maneuver": "Active (Maneuver)",
+  "active-incidental": "Active (Incidental)",
+  "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
 };
 
 export function resolveTalentLocale(
   talent: Pick<TalentRecord, "fr" | "en">,
   preferred: TalentLanguage,
-): ResolvedTalentLocale {
+): {
+  lang: TalentLanguage;
+  text: LocalizedTalentText;
+  isFallback: boolean;
+  hasBoth: boolean;
+} {
   const hasBoth = Boolean(talent.fr && talent.en);
   const primary = talent[preferred];
   if (primary) {
@@ -26,12 +36,11 @@ export function sortTalents(
   talents: readonly TalentRecord[],
   lang: TalentLanguage,
 ): TalentRecord[] {
+  const nameOf = (t: TalentRecord) => resolveTalentLocale(t, lang).text.name;
   return talents.toSorted(
     (a, b) =>
       a.tier - b.tier ||
-      resolveTalentLocale(a, lang).text.name.localeCompare(
-        resolveTalentLocale(b, lang).text.name,
-      ) ||
+      nameOf(a).localeCompare(nameOf(b)) ||
       a.id.localeCompare(b.id),
   );
 }

@@ -1,21 +1,15 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { resolveTalentLocale, sortTalents } from "./talentDisplay";
+import {
+  ACTIVATION_LABELS,
+  resolveTalentLocale,
+  sortTalents,
+} from "./talentDisplay";
 
-const mk = (id: string, tier: number, extra: Partial<TalentRecord> = {}) =>
-  ({
-    id,
-    tier,
-    activation: "passive",
-    ranked: false,
-    isCustom: false,
-    ...extra,
-  }) as TalentRecord;
-
-const both = mk("grit", 1, {
-  fr: { name: "Cran", description: "Desc FR" },
-  en: { name: "Grit", description: "Desc EN" },
-});
+const loc = (name: string) => ({ name, description: `${name} desc` });
+const mk = (id: string, tier: number, extra: Partial<TalentRecord>) =>
+  ({ id, tier, ...extra }) as TalentRecord;
+const both = mk("grit", 1, { fr: loc("Cran"), en: loc("Grit") });
 
 describe("talentDisplay", () => {
   it("resolves preferred locale when present", () => {
@@ -28,8 +22,7 @@ describe("talentDisplay", () => {
   });
 
   it("falls back to the other locale when preferred is missing", () => {
-    const enOnly = mk("grit", 1, { en: both.en });
-    expect(resolveTalentLocale(enOnly, "fr")).toEqual({
+    expect(resolveTalentLocale(mk("g", 1, { en: both.en }), "fr")).toEqual({
       lang: "en",
       text: both.en,
       isFallback: true,
@@ -37,27 +30,24 @@ describe("talentDisplay", () => {
     });
   });
 
-  it("sorts by tier ascending, active-language name, then id without mutating", () => {
-    const t2 = mk("t2", 2, { fr: { name: "A", description: "d" } });
-    const z = mk("b-id", 1, {
-      fr: { name: "Zèbre", description: "d" },
-      en: { name: "Alpha", description: "d" },
-    });
-    const a = mk("a-id", 1, {
-      fr: { name: "Zèbre", description: "d" },
-      en: { name: "Bravo", description: "d" },
-    });
+  it("sorts by tier, active-language name, and id without mutating", () => {
+    const t2 = mk("t2", 2, { fr: loc("A") });
+    const z = mk("b-id", 1, { fr: loc("Zèbre"), en: loc("Alpha") });
+    const a = mk("a-id", 1, { fr: loc("Zèbre"), en: loc("Bravo") });
     const input = [t2, z, a];
-    expect(sortTalents(input, "fr").map((t) => t.id)).toEqual([
-      "a-id",
-      "b-id",
-      "t2",
-    ]);
-    expect(sortTalents(input, "en").map((t) => t.id)).toEqual([
-      "b-id",
-      "a-id",
-      "t2",
-    ]);
+    const ids = (l: "fr" | "en") => sortTalents(input, l).map((t) => t.id);
+    expect(ids("fr")).toEqual(["a-id", "b-id", "t2"]);
+    expect(ids("en")).toEqual(["b-id", "a-id", "t2"]);
     expect(input.map((t) => t.id)).toEqual(["t2", "b-id", "a-id"]);
+  });
+
+  it("maps every talent activation to its English label", () => {
+    expect(ACTIVATION_LABELS).toEqual({
+      passive: "Passive",
+      "active-action": "Active (Action)",
+      "active-maneuver": "Active (Maneuver)",
+      "active-incidental": "Active (Incidental)",
+      "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
+    });
   });
 });
