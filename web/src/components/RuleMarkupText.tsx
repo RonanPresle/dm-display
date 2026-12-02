@@ -1,6 +1,12 @@
 import { parseRuleMarkup, type TalentRecord } from "@dm-display/shared";
 import * as F from "@floating-ui/react";
-import { Fragment, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import * as RL from "../utils/ruleLookup";
 import {
   ACTIVATION_LABELS,
@@ -142,6 +148,10 @@ function TalentTrigger(p: {
   ) : isFallback ? (
     <span className={META_CLS}>{`${lang.toUpperCase()} only`}</span>
   ) : null;
+  const renderText = useCallback(
+    (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
+    [lookup],
+  );
   return (
     <PopoverTrigger
       label={triggerLabel}
@@ -157,7 +167,11 @@ function TalentTrigger(p: {
         </span>
         {talent.source && <span className={META_CLS}>{talent.source}</span>}
       </div>
-      <SafeMarkdown content={text.description} className={BODY_CLS} />
+      <SafeMarkdown
+        content={text.description}
+        className={BODY_CLS}
+        renderText={renderText}
+      />
     </PopoverTrigger>
   );
 }

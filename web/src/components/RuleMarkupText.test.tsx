@@ -163,4 +163,32 @@ describe("RuleMarkupText", () => {
     expect(d).toHaveTextContent("EN only");
     expect(d).toHaveTextContent("Ranked: No");
   });
+
+  it("opens nested interactive rule popup inside an open talent popover", () => {
+    const states = {
+      type: "states",
+      label: "States",
+      entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
+    };
+    const t: TalentRecord = {
+      ...adv,
+      fr: { name: "Adversaire", description: "Applique [[states:staggered]]." },
+    };
+    const rl = withTalentLookup(
+      createRuleLookup({ states }),
+      createTalentLookup([t]),
+      "fr",
+    );
+    render(<RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />);
+    fireEvent.click(btn("Adversaire"));
+    const parent = screen.getByRole("dialog", { name: "Adversaire" });
+    fireEvent.click(within(parent).getByRole("button", { name: "Staggered" }));
+    expect(screen.getByRole("dialog", { name: "Staggered" })).toHaveTextContent(
+      "No act.",
+    );
+    expect(parent).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Staggered" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
+  });
 });
