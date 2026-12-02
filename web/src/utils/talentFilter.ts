@@ -33,5 +33,14 @@ export function matchesTalentFilters(
   if (f.activation !== null && talent.activation !== f.activation) return false;
   if (f.ranked === "ranked" && !talent.ranked) return false;
   if (f.ranked === "unranked" && talent.ranked) return false;
-  return true;
+  const needle = f.query.trim().toLowerCase();
+  if (!needle) return true;
+  const fields = [
+    talent.fr?.name,
+    talent.fr?.description,
+    talent.en?.name,
+    talent.en?.description,
+    talent.source,
+  ];
+  return fields.some((s) => s?.toLowerCase().includes(needle));
 }

@@ -58,4 +58,11 @@ describe("talentFilter", () => {
     );
     expect(matchesTalentFilters(unranked, f({ ranked: "ranked" }))).toBe(false);
   });
+
+  it("matches case-insensitive query across FR, EN, and source", () => {
+    for (const q of ["PARADE", "parry", "dégâts", "MELEE", "core p.73"]) {
+      expect(matchesTalentFilters(TALENT, f({ query: q }))).toBe(true);
+    }
+    expect(matchesTalentFilters(TALENT, f({ query: "nomatch" }))).toBe(false);
+  });
 });
