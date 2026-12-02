@@ -5,6 +5,7 @@ import {
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
+import { SafeMarkdown } from "./SafeMarkdown";
 
 export type TalentCardProps = {
   talent: TalentRecord;
@@ -59,9 +60,7 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
         </span>
         {talent.source && <span className={BADGE}>{talent.source}</span>}
       </div>
-      <p className="mt-2 whitespace-pre-line text-sm text-slate-300">
-        {text.description}
-      </p>
+      <SafeMarkdown content={text.description} className="mt-2" />
     </article>
   );
 }

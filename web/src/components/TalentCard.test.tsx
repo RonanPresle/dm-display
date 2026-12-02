@@ -102,4 +102,20 @@ describe("TalentCard", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByText(/only$/i)).not.toBeInTheDocument();
   });
+
+  it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
+    const description =
+      "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
+    const { container } = render(
+      <TalentCard
+        talent={{ ...BASE, fr: { name: "Cran", description } }}
+        globalLanguage="fr"
+      />,
+    );
+    expect(container.querySelector("strong")).toHaveTextContent("bold");
+    expect(container.querySelector("li")).toHaveTextContent("First");
+    expect(container.querySelector("td")).toHaveTextContent("B");
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
 });
