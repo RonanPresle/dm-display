@@ -34,6 +34,8 @@ const BADGE_CLS =
   "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
 const META_CLS =
   "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-200";
+const CUSTOM_CLS =
+  "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-[10px] font-medium text-violet-200";
 const LANG_BTN =
   "shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const CLOSE_CLS =
@@ -168,6 +170,7 @@ function TalentTrigger(p: {
           {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
         </span>
         {talent.source && <span className={META_CLS}>{talent.source}</span>}
+        {talent.isCustom && <span className={CUSTOM_CLS}>Custom</span>}
       </div>
       <SafeMarkdown
         content={text.description}

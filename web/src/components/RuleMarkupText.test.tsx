@@ -191,4 +191,30 @@ describe("RuleMarkupText", () => {
     expect(screen.queryByRole("dialog", { name: "Staggered" })).toBeNull();
     expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
   });
+
+  it("shows Custom badge in talent popover only when talent is custom", () => {
+    const custom: TalentRecord = {
+      ...adv,
+      id: "homebrew",
+      isCustom: true,
+      fr: { name: "Maison", description: "Effet." },
+    };
+    const rl = withTalentLookup(
+      LOOKUP,
+      createTalentLookup([adv, custom]),
+      "fr",
+    );
+    render(
+      <RuleMarkupText
+        text="[[talents:homebrew]] [[talents:adversary]]"
+        ruleLookup={rl}
+      />,
+    );
+    fireEvent.click(btn("Maison"));
+    const customDlg = screen.getByRole("dialog", { name: "Maison" });
+    expect(within(customDlg).getByText("Custom")).toBeVisible();
+    fireEvent.click(btn("Adversaire"));
+    const officialDlg = screen.getByRole("dialog", { name: "Adversaire" });
+    expect(within(officialDlg).queryByText("Custom")).toBeNull();
+  });
 });
