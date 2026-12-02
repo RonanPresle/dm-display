@@ -19,6 +19,7 @@ const LANGS: readonly [TalentLanguage, string][] = [
   ["fr", "FR"],
   ["en", "EN"],
 ];
+const TIERS = [1, 2, 3, 4, 5] as const;
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN = "rounded-md px-3 py-1 text-sm font-medium";
@@ -61,6 +62,22 @@ export function TalentsView(p: TalentsViewProps) {
           onChange={(e) => setFilters({ ...filters, query: e.target.value })}
           className={`${FIELD_CLS} w-full max-w-xs`}
         />
+        <select
+          aria-label="Filter by tier"
+          value={filters.tier ?? ""}
+          onChange={(e) =>
+            setFilters({
+              ...filters,
+              tier: e.target.value ? Number(e.target.value) : null,
+            })
+          }
+          className={FIELD_CLS}
+        >
+          <option value="">All tiers</option>
+          {TIERS.map((tier) => (
+            <option key={tier} value={tier}>{`Tier ${tier}`}</option>
+          ))}
+        </select>
       </div>
       {sorted.length === 0 ? (
         <p className={EMPTY_CLS}>

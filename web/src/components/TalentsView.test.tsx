@@ -89,4 +89,12 @@ describe("TalentsView", () => {
     fireEvent.change(input, { target: { value: "Terrinoth" } });
     expect(names()).toEqual(["Parade"]);
   });
+
+  it("filters talents by tier", () => {
+    view(SAMPLE);
+    const select = screen.getByRole("combobox", { name: "Filter by tier" });
+    fireEvent.change(select, { target: { value: "2" } });
+    expect(names()).toEqual(["Parade"]);
+    expect(screen.getByText("1 of 3 talents")).toBeVisible();
+  });
 });
