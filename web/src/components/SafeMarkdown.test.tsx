@@ -123,4 +123,27 @@ describe("SafeMarkdown", () => {
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
+
+  it("applies renderText to headings, lists, blockquotes, and GFM tables", () => {
+    const md =
+      "# H1\n\n## H2\n\n### H3\n\n#### H4\n\n- Item\n\n> Quote\n\n| Col |\n| --- |\n| Cell |";
+    const { container } = render(
+      <SafeMarkdown
+        content={md}
+        renderText={(t) => <span data-rt="1">{t}</span>}
+      />,
+    );
+    for (const [sel, text] of [
+      ["h1 [data-rt]", "H1"],
+      ["h2 [data-rt]", "H2"],
+      ["h3 [data-rt]", "H3"],
+      ["h4 [data-rt]", "H4"],
+      ["li [data-rt]", "Item"],
+      ["blockquote [data-rt]", "Quote"],
+      ["th [data-rt]", "Col"],
+      ["td [data-rt]", "Cell"],
+    ] as const) {
+      expect(container.querySelector(sel)).toHaveTextContent(text);
+    }
+  });
 });

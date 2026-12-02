@@ -69,20 +69,34 @@ const COMPONENTS: Components = {
   },
 };
 
-const TEXT_TAGS = ["p", "strong", "em"] as const;
+const TEXT_TAGS = [
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "p",
+  "strong",
+  "em",
+  "li",
+  "blockquote",
+  "th",
+  "td",
+] as const;
 
 function withRenderText(renderText: TextRenderer): Components {
-  const mapped: Components = { ...COMPONENTS };
-  for (const tag of TEXT_TAGS) {
+  const wrap = (tag: (typeof TEXT_TAGS)[number]) => {
     const base = COMPONENTS[tag] as (p: { children?: ReactNode }) => ReactNode;
-    mapped[tag] = ({ children }: { children?: ReactNode }) =>
+    return ({ children }: { children?: ReactNode }) =>
       base({
         children: Children.map(children, (c) =>
           typeof c === "string" && c.trim() ? renderText(c) : c,
         ),
       });
-  }
-  return mapped;
+  };
+  return {
+    ...COMPONENTS,
+    ...Object.fromEntries(TEXT_TAGS.map((tag) => [tag, wrap(tag)])),
+  };
 }
 
 export function SafeMarkdown({
