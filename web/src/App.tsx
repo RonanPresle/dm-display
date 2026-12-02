@@ -73,9 +73,12 @@ export function App() {
               Verify DATA_DIR and click Refresh.
             </p>
           </section>
-        ) : isLoading && worlds.length === 0 && npcs.length === 0 ? (
+        ) : isLoading &&
+          worlds.length === 0 &&
+          npcs.length === 0 &&
+          talents.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>
-        ) : worlds.length === 0 ? (
+        ) : worlds.length === 0 && activeTab !== "talents" ? (
           <p className="text-slate-400">
             No worlds found in DATA_DIR. Add a world folder and click Refresh.
           </p>

@@ -433,4 +433,14 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
   });
+
+  it("renders Talents tab even when zero worlds exist", async () => {
+    mountWith(
+      json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
+    );
+    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const panel = screen.getByRole("tabpanel", { name: "Talents" });
+    expect(within(panel).getByText("Cran")).toBeVisible();
+  });
 });
