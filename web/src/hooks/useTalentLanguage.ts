@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { TalentLanguage } from "../utils/talentDisplay";
 
 export const TALENT_LANG_STORAGE_KEY = "dm-display.talent-language";
@@ -13,6 +13,14 @@ function readInitial(): TalentLanguage {
 }
 
 export function useTalentLanguage() {
-  const [language, setLanguage] = useState<TalentLanguage>(readInitial);
+  const [language, setState] = useState<TalentLanguage>(readInitial);
+  const setLanguage = useCallback((next: TalentLanguage) => {
+    setState(next);
+    try {
+      localStorage.setItem(TALENT_LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
   return [language, setLanguage] as const;
 }
