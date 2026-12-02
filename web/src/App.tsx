@@ -12,6 +12,7 @@ const TAB_TITLES: Record<ScreenTab, string> = {
   npcs: "NPCs",
   combat: "Combat",
   scenario: "Scenario",
+  talents: "Talents",
 };
 
 export function App() {
