@@ -91,7 +91,10 @@ export function useDmData(): DmDataState {
   }, [runLoad]);
 
   const ruleLookup = useMemo(() => createRuleLookup(data.rules), [data.rules]);
-  const talentLookup = createTalentLookup(data.talents);
+  const talentLookup = useMemo(
+    () => createTalentLookup(data.talents),
+    [data.talents],
+  );
 
   return { ...data, ruleLookup, talentLookup, isLoading, error, refresh };
 }

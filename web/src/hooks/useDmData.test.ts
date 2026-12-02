@@ -221,4 +221,33 @@ describe("useDmData", () => {
     expect(result.current.talentLookup.get("  GRIT ")).toEqual(grit);
     expect(result.current.talentLookup.get("missing")).toBeUndefined();
   });
+
+  it("memoizes talentLookup until refresh loads updated talents", async () => {
+    const grit = makeTalent("grit", "Grit");
+    const dodge = makeTalent("dodge", "Dodge");
+    const editedGrit = makeTalent("grit", "Grit (Revised)");
+    const toughened = makeTalent("toughened", "Toughened");
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(
+      json(payload("Scout", undefined, {}, [grit, dodge])),
+    );
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r, rerender } = await renderLoaded();
+    const initialLookup = r.current.talentLookup;
+    rerender();
+    expect(r.current.talentLookup).toBe(initialLookup);
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.talentLookup).toBe(initialLookup);
+    await act(async () => {
+      next.resolve(
+        json(payload("Scout", undefined, {}, [editedGrit, toughened])),
+      );
+      await pending;
+    });
+    expect(r.current.talents).toEqual([editedGrit, toughened]);
+    expect(r.current.talentLookup).not.toBe(initialLookup);
+    expect(r.current.talentLookup.get("grit")).toEqual(editedGrit);
+    expect(r.current.talentLookup.get("toughened")).toEqual(toughened);
+    expect(r.current.talentLookup.get("dodge")).toBeUndefined();
+  });
 });
