@@ -1,10 +1,11 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ACTIVATION_LABELS,
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
+import { RuleMarkupText } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type TalentCardProps = {
@@ -35,6 +36,10 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
   );
   const other: TalentLanguage = lang === "fr" ? "en" : "fr";
   const otherLabel = other.toUpperCase();
+  const renderText = useCallback(
+    (t: string) => <RuleMarkupText text={t} />,
+    [],
+  );
   return (
     <article className={CARD}>
       <div className="flex items-start justify-between gap-2">
@@ -60,7 +65,11 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
         </span>
         {talent.source && <span className={BADGE}>{talent.source}</span>}
       </div>
-      <SafeMarkdown content={text.description} className="mt-2" />
+      <SafeMarkdown
+        content={text.description}
+        className="mt-2"
+        renderText={renderText}
+      />
     </article>
   );
 }

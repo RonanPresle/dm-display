@@ -118,4 +118,15 @@ describe("TalentCard", () => {
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
+
+  it("degrades unresolved rule tokens to plain text without brackets", () => {
+    const talent: TalentRecord = {
+      ...BASE,
+      fr: { name: "Cran", description: "Applique [[states:missing|Missing]]." },
+    };
+    render(<TalentCard talent={talent} globalLanguage="fr" />);
+    const card = screen.getByRole("article");
+    expect(card).toHaveTextContent("Applique Missing.");
+    expect(card.textContent).not.toContain("[[");
+  });
 });
