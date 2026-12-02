@@ -13,10 +13,11 @@ export function resolveTalentLocale(
   talent: Pick<TalentRecord, "fr" | "en">,
   preferred: TalentLanguage,
 ): ResolvedTalentLocale {
-  return {
-    lang: preferred,
-    text: talent[preferred]!,
-    isFallback: false,
-    hasBoth: Boolean(talent.fr && talent.en),
-  };
+  const hasBoth = Boolean(talent.fr && talent.en);
+  const primary = talent[preferred];
+  if (primary) {
+    return { lang: preferred, text: primary, isFallback: false, hasBoth };
+  }
+  const fallback: TalentLanguage = preferred === "fr" ? "en" : "fr";
+  return { lang: fallback, text: talent[fallback]!, isFallback: true, hasBoth };
 }

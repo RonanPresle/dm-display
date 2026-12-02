@@ -26,4 +26,14 @@ describe("talentDisplay", () => {
       hasBoth: true,
     });
   });
+
+  it("falls back to the other locale when preferred is missing", () => {
+    const enOnly = mk("grit", 1, { en: both.en });
+    expect(resolveTalentLocale(enOnly, "fr")).toEqual({
+      lang: "en",
+      text: both.en,
+      isFallback: true,
+      hasBoth: false,
+    });
+  });
 });
