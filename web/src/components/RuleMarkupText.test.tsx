@@ -1,6 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { TalentRecord } from "@dm-display/shared";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { createRuleLookup } from "../utils/ruleLookup";
+import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
+import { createTalentLookup } from "../utils/talentLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
@@ -97,5 +105,45 @@ describe("RuleMarkupText", () => {
     expect(onParentClick).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(btn()).toHaveAttribute("aria-pressed", "false");
+  });
+
+  const adv: TalentRecord = {
+    id: "adversary",
+    tier: 3,
+    activation: "passive",
+    ranked: true,
+    isCustom: false,
+    fr: { name: "Adversaire", description: "Utilise [[quality:pierce]]." },
+    en: { name: "Adversary", description: "Upgrade difficulty." },
+  };
+  const tl = createTalentLookup([adv]);
+
+  it("toggles FR/EN inside a pinned talent popover and resets on global change", () => {
+    const { rerender } = render(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
+      />,
+    );
+    fireEvent.click(btn("Adversary 2"));
+    const frDlg = screen.getByRole("dialog", { name: "Adversaire" });
+    fireEvent.click(within(frDlg).getByRole("button", { name: "EN" }));
+    const enDlg = screen.getByRole("dialog", { name: "Adversary" });
+    expect(enDlg).toHaveTextContent("Upgrade difficulty.");
+    expect(enDlg).toHaveTextContent("Tier 3");
+    rerender(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "en")}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: "Adversary" })).toBeVisible();
+    rerender(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
   });
 });
