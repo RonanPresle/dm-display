@@ -419,4 +419,18 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
     expect(worldSelect()).toHaveValue("eberron");
   });
+
+  it("persists global talent language via localStorage across remount", async () => {
+    const first = mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const group = screen.getByRole("group", { name: "Talent language" });
+    fireEvent.click(within(group).getByRole("button", { name: "EN" }));
+    expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
+    first.unmount();
+    mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
+  });
 });

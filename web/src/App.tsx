@@ -8,6 +8,7 @@ import { TalentsView } from "./components/TalentsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
+import { useTalentLanguage } from "./hooks/useTalentLanguage";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
   npcs: "NPCs",
@@ -29,6 +30,7 @@ export function App() {
     refresh,
   } = useDmData();
   const combat = useCombat(npcs);
+  const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -113,8 +115,8 @@ export function App() {
             {activeTab === "talents" && (
               <TalentsView
                 talents={talents}
-                language="fr"
-                onLanguageChange={() => {}}
+                language={talentLanguage}
+                onLanguageChange={setTalentLanguage}
               />
             )}
           </section>
