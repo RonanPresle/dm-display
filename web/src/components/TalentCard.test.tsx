@@ -1,6 +1,7 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { createRuleLookup } from "../utils/ruleLookup";
 import { TalentCard } from "./TalentCard";
 
 const BASE: TalentRecord = {
@@ -128,5 +129,45 @@ describe("TalentCard", () => {
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
     expect(card.textContent).not.toContain("[[");
+  });
+
+  it("opens and pins inline rule popups across FR and EN descriptions", () => {
+    const lookup = createRuleLookup({
+      states: {
+        type: "states",
+        label: "States",
+        entries: [{ id: "disoriented", name: "Désorienté", description: "S" }],
+      },
+      qualities: {
+        type: "qualities",
+        label: "Qualities",
+        entries: [{ id: "pierce", name: "Pierce", description: "Q" }],
+      },
+    });
+    const talent: TalentRecord = {
+      ...BASE,
+      fr: { name: "Cran", description: "Inflige [[states:disoriented]]." },
+      en: { name: "Grit", description: "Gains [[qualities:pierce|Pierce 2]]." },
+    };
+    render(
+      <TalentCard talent={talent} globalLanguage="fr" ruleLookup={lookup} />,
+    );
+    const frBtn = screen.getByRole("button", { name: "Désorienté" });
+    fireEvent.mouseEnter(frBtn);
+    expect(
+      screen.getByRole("dialog", { name: "Désorienté" }),
+    ).toHaveTextContent("S");
+    fireEvent.click(frBtn);
+    fireEvent.mouseLeave(frBtn);
+    expect(screen.getByRole("dialog", { name: "Désorienté" })).toHaveAttribute(
+      "data-pinned",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    const enBtn = screen.getByRole("button", { name: "Pierce 2" });
+    fireEvent.mouseEnter(enBtn);
+    expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveTextContent(
+      "Q",
+    );
   });
 });

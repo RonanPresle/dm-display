@@ -1,5 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { useCallback, useState } from "react";
+import type { RuleLookup } from "../utils/ruleLookup";
 import {
   ACTIVATION_LABELS,
   resolveTalentLocale,
@@ -11,6 +12,7 @@ import { SafeMarkdown } from "./SafeMarkdown";
 export type TalentCardProps = {
   talent: TalentRecord;
   globalLanguage: TalentLanguage;
+  ruleLookup?: RuleLookup;
 };
 
 const CARD =
@@ -22,7 +24,11 @@ const TOGGLE_BTN =
 const FALLBACK_BADGE =
   "shrink-0 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
 
-export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
+export function TalentCard({
+  talent,
+  globalLanguage,
+  ruleLookup,
+}: TalentCardProps) {
   const [override, setOverride] = useState<{
     base: TalentLanguage;
     lang: TalentLanguage;
@@ -37,8 +43,8 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
   const other: TalentLanguage = lang === "fr" ? "en" : "fr";
   const otherLabel = other.toUpperCase();
   const renderText = useCallback(
-    (t: string) => <RuleMarkupText text={t} />,
-    [],
+    (t: string) => <RuleMarkupText text={t} ruleLookup={ruleLookup} />,
+    [ruleLookup],
   );
   return (
     <article className={CARD}>
