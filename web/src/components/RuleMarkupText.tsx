@@ -125,7 +125,10 @@ function TalentTrigger(p: {
   } | null>(null);
   if (ov && ov.base !== base) setOv(null);
   const preferred = ov?.base === base ? ov.lang : base;
-  const { lang, text, hasBoth } = resolveTalentLocale(talent, preferred);
+  const { lang, text, isFallback, hasBoth } = resolveTalentLocale(
+    talent,
+    preferred,
+  );
   const triggerLabel = display ?? resolveTalentLocale(talent, base).text.name;
   const other: TalentLanguage = lang === "fr" ? "en" : "fr";
   const badge = hasBoth ? (
@@ -136,6 +139,8 @@ function TalentTrigger(p: {
     >
       {other.toUpperCase()}
     </button>
+  ) : isFallback ? (
+    <span className={META_CLS}>{`${lang.toUpperCase()} only`}</span>
   ) : null;
   return (
     <PopoverTrigger

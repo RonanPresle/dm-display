@@ -146,4 +146,21 @@ describe("RuleMarkupText", () => {
     );
     expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
   });
+
+  it("hides toggle and shows fallback badge on single-language talent", () => {
+    const enOnly: TalentRecord = {
+      ...adv,
+      id: "solo",
+      ranked: false,
+      fr: undefined,
+      en: { name: "Solo", description: "Only EN." },
+    };
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([enOnly]), "fr");
+    render(<RuleMarkupText text="[[talents:solo]]" ruleLookup={rl} />);
+    fireEvent.click(btn("Solo"));
+    const d = screen.getByRole("dialog", { name: "Solo" });
+    expect(within(d).queryByRole("button", { name: /^(EN|FR)$/ })).toBeNull();
+    expect(d).toHaveTextContent("EN only");
+    expect(d).toHaveTextContent("Ranked: No");
+  });
 });
