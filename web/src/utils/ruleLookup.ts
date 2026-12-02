@@ -1,5 +1,5 @@
 import type { RuleEntry, SharedRules, TalentRecord } from "@dm-display/shared";
-import type { TalentLanguage } from "./talentDisplay";
+import { resolveTalentLocale, type TalentLanguage } from "./talentDisplay";
 import type { TalentLookup } from "./talentLookup";
 
 export type ResolvedRule = {
@@ -42,7 +42,17 @@ export function withTalentLookup(
   talentLanguage: TalentLanguage = "fr",
 ): RuleLookup {
   return {
-    get: (type, id) => ruleLookup.get(type, id),
+    get: (type, id) => {
+      if (normalize(type) !== "talents") return ruleLookup.get(type, id);
+      const t = talentLookup.get(id);
+      if (!t) return undefined;
+      const { text } = resolveTalentLocale(t, talentLanguage);
+      return {
+        type: "talents",
+        typeLabel: "Talent",
+        entry: { id: t.id, name: text.name, description: text.description },
+      };
+    },
     getTalent: (id) => talentLookup.get(id),
     talentLanguage,
   };
