@@ -19,4 +19,9 @@ describe("createTalentLookup", () => {
     const lookup = createTalentLookup([grit]);
     expect(lookup.get("grit")).toEqual(grit);
   });
+
+  it("returns undefined for an unknown id", () => {
+    const lookup = createTalentLookup([grit]);
+    expect(lookup.get("toughened")).toBeUndefined();
+  });
 });

@@ -7,7 +7,11 @@ export type TalentLookup = {
 export function createTalentLookup(
   talents: readonly TalentRecord[],
 ): TalentLookup {
+  const byId = new Map<string, TalentRecord>();
+  for (const talent of talents) {
+    byId.set(talent.id, talent);
+  }
   return {
-    get: () => talents[0],
+    get: (id) => byId.get(id),
   };
 }
