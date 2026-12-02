@@ -4,10 +4,12 @@ import type { TalentLanguage } from "../utils/talentDisplay";
 export const TALENT_LANG_STORAGE_KEY = "dm-display.talent-language";
 
 function readInitial(): TalentLanguage {
-  return (
-    (localStorage.getItem(TALENT_LANG_STORAGE_KEY) as TalentLanguage | null) ??
-    "fr"
-  );
+  try {
+    const stored = localStorage.getItem(TALENT_LANG_STORAGE_KEY);
+    return stored === "fr" || stored === "en" ? stored : "fr";
+  } catch {
+    return "fr";
+  }
 }
 
 export function useTalentLanguage() {
