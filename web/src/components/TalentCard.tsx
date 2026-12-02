@@ -19,8 +19,13 @@ const TOGGLE_BTN =
   "shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 
 export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
-  const [override, setOverride] = useState<TalentLanguage | null>(null);
-  const preferred = override ?? globalLanguage;
+  const [override, setOverride] = useState<{
+    base: TalentLanguage;
+    lang: TalentLanguage;
+  } | null>(null);
+  if (override && override.base !== globalLanguage) setOverride(null);
+  const preferred =
+    override?.base === globalLanguage ? override.lang : globalLanguage;
   const { lang, text, hasBoth } = resolveTalentLocale(talent, preferred);
   const other: TalentLanguage = lang === "fr" ? "en" : "fr";
   const otherLabel = other.toUpperCase();
@@ -32,7 +37,7 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
           <button
             type="button"
             title={`Switch to ${otherLabel}`}
-            onClick={() => setOverride(other)}
+            onClick={() => setOverride({ base: globalLanguage, lang: other })}
             className={TOGGLE_BTN}
           >
             {otherLabel}

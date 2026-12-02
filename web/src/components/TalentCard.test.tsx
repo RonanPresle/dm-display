@@ -61,4 +61,15 @@ describe("TalentCard", () => {
     fireEvent.click(toFr);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
   });
+
+  it("resets per-card override when globalLanguage changes", () => {
+    const { rerender } = render(
+      <TalentCard talent={BASE} globalLanguage="fr" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    rerender(<TalentCard talent={BASE} globalLanguage="en" />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
+    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
+  });
 });
