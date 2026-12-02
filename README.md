@@ -72,4 +72,5 @@ the `DATA_DIR` environment variable; optional for standalone image prompts):
 | `rpg-new-world`            | Scaffold `<DATA_DIR>/<world>/` with `npcs/`, `assets/`, and a French GFM `scenario.md`               |
 | `rpg-scenario-template`    | Generate `<DATA_DIR>/<world>/scenario.md` from the colocated GFM template                            |
 | `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (with optional rules/talents markup) and validate it    |
+| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/talents/custom/` and validate it       |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context |
