@@ -407,13 +407,16 @@ describe("App", () => {
     fr: { name: "Cran", description: "Stress +1." },
     en: { name: "Grit", description: "Strain +1." },
   };
+  const openTalents = () => {
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    return screen.getByRole("tabpanel", { name: "Talents" });
+  };
 
   it("renders all talents in FR regardless of world and preserves world on return", async () => {
     mountWith(json(sample({ talents: [grit] })));
     await screen.findByRole("tabpanel", { name: "NPCs" });
     pickWorld("eberron");
-    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
-    const panel = screen.getByRole("tabpanel", { name: "Talents" });
+    const panel = openTalents();
     expect(within(panel).getByText("All worlds (global)")).toBeVisible();
     expect(within(panel).getByText("Cran")).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
@@ -423,14 +426,14 @@ describe("App", () => {
   it("persists global talent language via localStorage across remount", async () => {
     const first = mountWith(json(sample({ talents: [grit] })));
     await screen.findByRole("tabpanel", { name: "NPCs" });
-    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    openTalents();
     const group = screen.getByRole("group", { name: "Talent language" });
     fireEvent.click(within(group).getByRole("button", { name: "EN" }));
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
     first.unmount();
     mountWith(json(sample({ talents: [grit] })));
     await screen.findByRole("tabpanel", { name: "NPCs" });
-    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    openTalents();
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
   });
 
@@ -439,8 +442,6 @@ describe("App", () => {
       json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
     );
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
-    const panel = screen.getByRole("tabpanel", { name: "Talents" });
-    expect(within(panel).getByText("Cran")).toBeVisible();
+    expect(within(openTalents()).getByText("Cran")).toBeVisible();
   });
 });
