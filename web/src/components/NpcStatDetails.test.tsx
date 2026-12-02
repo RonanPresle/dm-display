@@ -1,7 +1,23 @@
-import { npcSchema, type Npc, type NpcWeapon } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  npcSchema,
+  type Npc,
+  type NpcWeapon,
+  type TalentRecord,
+} from "@dm-display/shared";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
+import {
+  createRuleLookup,
+  withTalentLookup,
+  type RuleLookup,
+} from "../utils/ruleLookup";
+import { createTalentLookup } from "../utils/talentLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 const BASE_NPC: Npc = npcSchema.parse({
@@ -148,5 +164,49 @@ describe("NpcStatDetails", () => {
     renderDetails(overrides, LOOKUP);
     fireEvent.mouseEnter(btn(trigger));
     expect(screen.getByRole("dialog")).toHaveTextContent(body);
+  });
+
+  it("hovers, focuses, and pins talent popups with badges and degrades missing talents", async () => {
+    const adv: TalentRecord = {
+      id: "adversary",
+      tier: 3,
+      activation: "passive",
+      ranked: true,
+      source: "CRB",
+      isCustom: false,
+      fr: { name: "Adversaire", description: "Augmente la **difficulté**." },
+      en: { name: "Adversary", description: "Upgrade **difficulty**." },
+    };
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]), "fr");
+    const talents = nd(
+      "[[talents:adversary|Adversary 2]]",
+      "See [[talents:missing|Missing Talent]].",
+    );
+    renderDetails({ talents }, rl);
+    expect(regionItems("Talents")).toEqual([
+      "Adversary 2: See Missing Talent.",
+    ]);
+    expect(screen.queryByRole("button", { name: "Missing Talent" })).toBeNull();
+    const trigger = btn("Adversary 2");
+    fireEvent.focus(trigger);
+    expect(dlg("Adversaire")).toBeVisible();
+    fireEvent.blur(trigger);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.mouseEnter(trigger);
+    fireEvent.click(trigger);
+    fireEvent.mouseLeave(trigger);
+    const d = dlg("Adversaire");
+    expect(d).toHaveAttribute("data-pinned", "true");
+    expect(d.querySelector("strong")).toHaveTextContent("difficulté");
+    for (const badge of [
+      "Adversaire",
+      "Tier 3",
+      "Passive",
+      "Ranked: Yes",
+      "CRB",
+    ])
+      expect(d).toHaveTextContent(badge);
+    fireEvent.click(btn("Close talent"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

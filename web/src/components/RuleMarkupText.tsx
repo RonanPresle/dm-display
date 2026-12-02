@@ -1,11 +1,29 @@
-import { parseRuleMarkup } from "@dm-display/shared";
+import { parseRuleMarkup, type TalentRecord } from "@dm-display/shared";
 import * as F from "@floating-ui/react";
-import { Fragment, useState, type MouseEvent } from "react";
+import {
+  Fragment,
+  useCallback,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import * as RL from "../utils/ruleLookup";
+import {
+  ACTIVATION_LABELS,
+  resolveTalentLocale,
+  type TalentLanguage,
+} from "../utils/talentDisplay";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
 type Mode = "closed" | "hover" | "pinned";
+type PopoverProps = {
+  label: string;
+  title: string;
+  closeLabel?: string;
+  badge?: ReactNode;
+  children: ReactNode;
+};
 
 const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
 const TRIGGER_CLS =
@@ -14,15 +32,23 @@ const POPOVER_CLS =
   "z-50 m-0 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
 const BADGE_CLS =
   "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
+const META_CLS =
+  "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-200";
+const CUSTOM_CLS =
+  "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-[10px] font-medium text-violet-200";
+const LANG_BTN =
+  "shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const CLOSE_CLS =
   "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
 
-function RuleTrigger(p: { rule: RL.ResolvedRule; label: string }) {
+function PopoverNode(p: PopoverProps) {
   const [mode, setMode] = useState<Mode>("closed");
   const isOpen = mode !== "closed";
   const pinned = mode === "pinned";
+  const nodeId = F.useFloatingNodeId();
   const { refs, floatingStyles, context } = F.useFloating({
+    nodeId,
     open: isOpen,
     onOpenChange: (next) => setMode(next ? "hover" : "closed"),
     placement: "top",
@@ -32,16 +58,15 @@ function RuleTrigger(p: { rule: RL.ResolvedRule; label: string }) {
   const ui = F.useInteractions([
     F.useHover(context, { enabled: !pinned, handleClose: F.safePolygon() }),
     F.useFocus(context, { enabled: !pinned }),
-    F.useDismiss(context, { enabled: isOpen }),
+    F.useDismiss(context, { enabled: isOpen, bubbles: false }),
   ]);
   const stop = (next?: Mode) => (e: MouseEvent) => {
     e.stopPropagation();
     if (next) setMode(next);
   };
   const onToggle = stop(pinned ? "closed" : "pinned");
-  const { name, description } = p.rule.entry;
   return (
-    <>
+    <F.FloatingNode id={nodeId}>
       <button
         ref={refs.setReference}
         type="button"
@@ -58,30 +83,101 @@ function RuleTrigger(p: { rule: RL.ResolvedRule; label: string }) {
             ref={refs.setFloating}
             open
             style={floatingStyles}
-            aria-label={name}
+            aria-label={p.title}
             data-pinned={String(pinned)}
             className={POPOVER_CLS}
             {...ui.getFloatingProps({ onClick: stop() })}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-semibold">{name}</span>
-                <span className={BADGE_CLS}>{p.rule.typeLabel}</span>
+                <span className="text-sm font-semibold">{p.title}</span>
+                {p.badge}
               </div>
               <button
                 type="button"
-                aria-label="Close rule"
+                aria-label={p.closeLabel ?? "Close rule"}
                 className={CLOSE_CLS}
                 onClick={stop("closed")}
               >
                 ×
               </button>
             </div>
-            <SafeMarkdown content={description} className={BODY_CLS} />
+            {p.children}
           </dialog>
         </F.FloatingPortal>
       )}
-    </>
+    </F.FloatingNode>
+  );
+}
+
+function PopoverTrigger(p: PopoverProps) {
+  return F.useFloatingParentNodeId() === null ? (
+    <F.FloatingTree>
+      <PopoverNode {...p} />
+    </F.FloatingTree>
+  ) : (
+    <PopoverNode {...p} />
+  );
+}
+
+function TalentTrigger(p: {
+  talent: TalentRecord;
+  display?: string;
+  lookup: RL.RuleLookup;
+}) {
+  const { talent, display, lookup } = p;
+  const base = lookup.talentLanguage ?? "fr";
+  const [ov, setOv] = useState<{
+    base: TalentLanguage;
+    lang: TalentLanguage;
+  } | null>(null);
+  if (ov && ov.base !== base) setOv(null);
+  const preferred = ov?.base === base ? ov.lang : base;
+  const { lang, text, isFallback, hasBoth } = resolveTalentLocale(
+    talent,
+    preferred,
+  );
+  const triggerLabel = display ?? resolveTalentLocale(talent, base).text.name;
+  const other: TalentLanguage = lang === "fr" ? "en" : "fr";
+  const otherLabel = other.toUpperCase();
+  const badge = hasBoth ? (
+    <button
+      type="button"
+      title={`Switch to ${otherLabel}`}
+      className={LANG_BTN}
+      onClick={() => setOv({ base, lang: other })}
+    >
+      {otherLabel}
+    </button>
+  ) : isFallback ? (
+    <span className={META_CLS}>{`${lang.toUpperCase()} only`}</span>
+  ) : null;
+  const renderText = useCallback(
+    (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
+    [lookup],
+  );
+  return (
+    <PopoverTrigger
+      label={triggerLabel}
+      title={text.name}
+      closeLabel="Close talent"
+      badge={badge}
+    >
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        <span className={META_CLS}>{`Tier ${talent.tier}`}</span>
+        <span className={META_CLS}>{ACTIVATION_LABELS[talent.activation]}</span>
+        <span className={META_CLS}>
+          {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
+        </span>
+        {talent.source && <span className={META_CLS}>{talent.source}</span>}
+        {talent.isCustom && <span className={CUSTOM_CLS}>Custom</span>}
+      </div>
+      <SafeMarkdown
+        content={text.description}
+        className={BODY_CLS}
+        renderText={renderText}
+      />
+    </PopoverTrigger>
   );
 }
 
@@ -89,9 +185,30 @@ export function RuleMarkupText(props: RuleMarkupTextProps) {
   const lookup = props.ruleLookup ?? RL.EMPTY_RULE_LOOKUP;
   return parseRuleMarkup(props.text).map((seg, i) => {
     if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
+    if (seg.type === "talents") {
+      const talent = lookup.getTalent?.(seg.id);
+      if (!talent) return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
+      return (
+        <TalentTrigger
+          key={i}
+          talent={talent}
+          display={seg.display}
+          lookup={lookup}
+        />
+      );
+    }
     const rule = lookup.get(seg.type, seg.id);
     if (!rule) return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
-    const label = seg.display ?? rule.entry.name;
-    return <RuleTrigger key={i} rule={rule} label={label} />;
+    const { name, description } = rule.entry;
+    return (
+      <PopoverTrigger
+        key={i}
+        label={seg.display ?? name}
+        title={name}
+        badge={<span className={BADGE_CLS}>{rule.typeLabel}</span>}
+      >
+        <SafeMarkdown content={description} className={BODY_CLS} />
+      </PopoverTrigger>
+    );
   });
 }

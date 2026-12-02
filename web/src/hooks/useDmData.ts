@@ -3,17 +3,21 @@ import type {
   ApiErrorResponse,
   NpcRecord,
   SharedRules,
+  TalentRecord,
   ValidationWarning,
   WorldSummary,
 } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
+import { createTalentLookup, type TalentLookup } from "../utils/talentLookup";
 
 export type DmDataState = {
   worlds: WorldSummary[];
   npcs: NpcRecord[];
   rules: SharedRules;
   ruleLookup: RuleLookup;
+  talents: TalentRecord[];
+  talentLookup: TalentLookup;
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
@@ -24,6 +28,7 @@ const EMPTY: ApiDataResponse = {
   worlds: [],
   npcs: [],
   rules: {},
+  talents: [],
   warnings: [],
 };
 
@@ -58,7 +63,11 @@ export function useDmData(): DmDataState {
       }
       const next = (await res.json()) as ApiDataResponse;
       if (stale()) return;
-      setData({ ...next, rules: next.rules ?? {} });
+      setData({
+        ...next,
+        rules: next.rules ?? {},
+        talents: next.talents ?? [],
+      });
       setError(null);
     } catch (err) {
       if (!stale())
@@ -82,6 +91,10 @@ export function useDmData(): DmDataState {
   }, [runLoad]);
 
   const ruleLookup = useMemo(() => createRuleLookup(data.rules), [data.rules]);
+  const talentLookup = useMemo(
+    () => createTalentLookup(data.talents),
+    [data.talents],
+  );
 
-  return { ...data, ruleLookup, isLoading, error, refresh };
+  return { ...data, ruleLookup, talentLookup, isLoading, error, refresh };
 }

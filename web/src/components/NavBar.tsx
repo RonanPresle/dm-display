@@ -1,6 +1,6 @@
 import type { WorldSummary } from "@dm-display/shared";
 
-export type ScreenTab = "npcs" | "combat" | "scenario";
+export type ScreenTab = "npcs" | "combat" | "scenario" | "talents";
 export const ALL_WORLDS = "";
 
 export type NavBarProps = {
@@ -20,6 +20,7 @@ const TABS: readonly [ScreenTab, string][] = [
   ["npcs", "NPCs"],
   ["combat", "Combat"],
   ["scenario", "Scenario"],
+  ["talents", "Talents"],
 ];
 
 const TAB_CLS = "rounded-md px-3 py-1.5 text-sm font-medium";

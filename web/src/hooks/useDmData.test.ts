@@ -2,6 +2,7 @@ import type {
   ApiDataResponse,
   NpcRecord,
   SharedRules,
+  TalentRecord,
 } from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,14 +18,25 @@ const makeRules = (id: string, name: string): SharedRules => ({
   },
 });
 
+const makeTalent = (id: string, name: string): TalentRecord => ({
+  id,
+  tier: 1,
+  activation: "passive",
+  ranked: true,
+  isCustom: false,
+  en: { name, description: `${name} effect.` },
+});
+
 const payload = (
   name: string,
   warn?: string,
   rules: SharedRules = {},
+  talents: TalentRecord[] = [],
 ): ApiDataResponse => ({
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
   npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
   rules,
+  talents,
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
 });
 
@@ -187,5 +199,55 @@ describe("useDmData", () => {
       entry: nextRules.qualities!.entries[0],
     });
     expect(r.current.ruleLookup.get("qualities", "pierce")).toBeUndefined();
+  });
+
+  it("falls back to empty talents and empty talentLookup when /api/data omits talents", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ worlds: [], npcs: [], warnings: [] }),
+    );
+    const { result } = await renderLoaded();
+    expect(result.current.talents).toEqual([]);
+    expect(result.current.talentLookup).toBeDefined();
+    expect(result.current.talentLookup.get("grit")).toBeUndefined();
+  });
+
+  it("hydrates talents and exposes case-insensitive talentLookup on mount", async () => {
+    const grit = makeTalent("grit", "Grit");
+    fetchMock.mockResolvedValueOnce(
+      json(payload("Trooper", undefined, {}, [grit])),
+    );
+    const { result } = await renderLoaded();
+    expect(result.current.talents).toEqual([grit]);
+    expect(result.current.talentLookup.get("  GRIT ")).toEqual(grit);
+    expect(result.current.talentLookup.get("missing")).toBeUndefined();
+  });
+
+  it("memoizes talentLookup until refresh loads updated talents", async () => {
+    const grit = makeTalent("grit", "Grit");
+    const dodge = makeTalent("dodge", "Dodge");
+    const editedGrit = makeTalent("grit", "Grit (Revised)");
+    const toughened = makeTalent("toughened", "Toughened");
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(
+      json(payload("Scout", undefined, {}, [grit, dodge])),
+    );
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r, rerender } = await renderLoaded();
+    const initialLookup = r.current.talentLookup;
+    rerender();
+    expect(r.current.talentLookup).toBe(initialLookup);
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.talentLookup).toBe(initialLookup);
+    await act(async () => {
+      next.resolve(
+        json(payload("Scout", undefined, {}, [editedGrit, toughened])),
+      );
+      await pending;
+    });
+    expect(r.current.talents).toEqual([editedGrit, toughened]);
+    expect(r.current.talentLookup).not.toBe(initialLookup);
+    expect(r.current.talentLookup.get("grit")).toEqual(editedGrit);
+    expect(r.current.talentLookup.get("toughened")).toEqual(toughened);
+    expect(r.current.talentLookup.get("dodge")).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import type { Npc } from "./npc-schema.ts";
+import type { Talent } from "./talent-schema.ts";
 
 export type RuleReference = {
   type: string;
@@ -56,6 +57,9 @@ export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
     ...npc.equipment,
     ...(npc.notes ? [npc.notes] : []),
   ].flatMap(extractRuleRefs);
+
+export const extractTalentRuleRefs = ({ fr, en }: Pick<Talent, "fr" | "en">) =>
+  [fr?.description ?? "", en?.description ?? ""].flatMap(extractRuleRefs);
 
 export const renderRuleMarkupPlainText = (
   input: string,

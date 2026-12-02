@@ -29,13 +29,20 @@ describe("NavBar", () => {
     const tabs = screen
       .getAllByRole("tab")
       .map((el) => `${el.textContent}:${el.getAttribute("aria-selected")}`);
-    expect(tabs).toEqual(["NPCs:false", "Combat:true", "Scenario:false"]);
+    expect(tabs).toEqual([
+      "NPCs:false",
+      "Combat:true",
+      "Scenario:false",
+      "Talents:false",
+    ]);
   });
 
   it("invokes onTabChange when a screen tab is clicked", () => {
     const { props } = renderNavBar({ activeTab: "npcs" });
     fireEvent.click(screen.getByRole("tab", { name: "Scenario" }));
     expect(props.onTabChange).toHaveBeenCalledWith("scenario");
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    expect(props.onTabChange).toHaveBeenCalledWith("talents");
   });
 
   it("renders All worlds and discovered worlds in the world filter", () => {

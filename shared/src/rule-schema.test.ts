@@ -12,7 +12,7 @@ import {
 
 const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
 const cat = { type: "qualities", label: "Qualities", entries: [entry] };
-const emptyApi = { worlds: [], npcs: [], warnings: [] };
+const emptyApi = { worlds: [], npcs: [], talents: [], warnings: [] };
 const ok = (
   s: { safeParse: (v: unknown) => { success: boolean } },
   v: unknown,

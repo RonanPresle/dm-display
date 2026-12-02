@@ -3,11 +3,14 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   extractNpcRuleRefs,
+  extractTalentRuleRefs,
   formatDefaultRuleLabel,
   ruleFileSchema,
   ruleTypeSchema,
   type NpcRecord,
+  type RuleReference,
   type SharedRules,
+  type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 
@@ -20,6 +23,7 @@ const fmtIssue = (i: Issue) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 const fmt = ({ issues }: { issues: Issue[] }) =>
   issues.map(fmtIssue).join("; ");
+export { cmp, errMsg, fmt, isRuleFile };
 
 export async function scanRulesDir(
   dataDir: string,
@@ -48,6 +52,11 @@ export async function scanRulesDir(
     const typeRes = ruleTypeSchema.safeParse(filename.slice(0, -5));
     if (!typeRes.success) return warn(filename, fmt(typeRes.error));
     const type = typeRes.data;
+    if (type === "talents")
+      return warn(
+        filename,
+        'Reserved rule type "talents"; place talents in DATA_DIR/talents/',
+      );
     if (Object.hasOwn(rules, type))
       return warn(filename, `Duplicate rule type "${type}"`);
     let raw: unknown;
@@ -68,38 +77,57 @@ export async function scanRulesDir(
   return { rules, warnings };
 }
 
-export function validateNpcRuleRefs(
-  npcs: NpcRecord[],
-  rules: SharedRules,
-): ValidationWarning[] {
+const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
   const lookup = new Map<string, Set<string>>(
     Object.entries(rules).map(([type, cat]) => [
       type,
       new Set(cat.entries.map((e) => e.id)),
     ]),
   );
-  const warnings: ValidationWarning[] = [];
-  for (const npc of npcs) {
-    const seen = new Set<string>();
-    for (const ref of extractNpcRuleRefs(npc)) {
-      const key = `${ref.type}:${ref.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const ids = lookup.get(ref.type);
-      if (!ids) {
-        warnings.push({
-          world: npc.world,
-          filename: npc.filename,
-          message: `Unknown rule type "${ref.type}" in "${key}"`,
-        });
-      } else if (!ids.has(ref.id)) {
-        warnings.push({
-          world: npc.world,
-          filename: npc.filename,
-          message: `Unknown rule "${key}"`,
-        });
-      }
-    }
-  }
-  return warnings;
+  lookup.set("talents", new Set(talents.map((t) => t.id)));
+  return lookup;
+};
+
+const checkRefs = (
+  refs: RuleReference[],
+  lu: Map<string, Set<string>>,
+  world: string,
+  filename: string,
+  pre = "",
+): ValidationWarning[] => {
+  const seen = new Set<string>();
+  const mk = (m: string) => [{ world, filename, message: `${pre}${m}` }];
+  return refs.flatMap(({ type, id }) => {
+    const k = `${type}:${id}`;
+    if (seen.has(k)) return [];
+    seen.add(k);
+    const ids = lu.get(type);
+    if (!ids) return mk(`Unknown rule type "${type}" in "${k}"`);
+    if (ids.has(id)) return [];
+    return mk(`Unknown ${type === "talents" ? "talent" : "rule"} "${k}"`);
+  });
+};
+
+export function validateNpcRuleRefs(
+  npcs: NpcRecord[],
+  rules: SharedRules,
+  talents: TalentRecord[] = [],
+): ValidationWarning[] {
+  const lu = buildRefLookup(rules, talents);
+  return npcs.flatMap((n) =>
+    checkRefs(extractNpcRuleRefs(n), lu, n.world, n.filename),
+  );
+}
+
+export function validateTalentRuleRefs(
+  talents: TalentRecord[],
+  rules: SharedRules,
+  sources?: ReadonlyMap<string, string>,
+): ValidationWarning[] {
+  const lu = buildRefLookup(rules, talents);
+  return talents.flatMap((t) => {
+    const f = sources?.get(t.id) ?? "talents";
+    const p = `Talent "${t.id}": `;
+    return checkRefs(extractTalentRuleRefs(t), lu, "talents", f, p);
+  });
 }

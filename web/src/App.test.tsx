@@ -2,6 +2,7 @@ import {
   npcSchema,
   type ApiDataResponse,
   type NpcRecord,
+  type TalentRecord,
 } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +35,7 @@ const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
   npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
   rules: {},
+  talents: [],
   warnings: [],
   ...overrides,
 });
@@ -138,7 +140,9 @@ describe("App", () => {
   });
 
   it("displays an empty prompt when zero worlds are returned", async () => {
-    mountWith(json({ worlds: [], npcs: [], rules: {}, warnings: [] }));
+    mountWith(
+      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
+    );
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });
@@ -364,7 +368,7 @@ describe("App", () => {
 
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
     const { rules } = ruleSample();
-    mountWith(json({ worlds: [], npcs: [], rules, warnings: [] }));
+    mountWith(json({ worlds: [], npcs: [], rules, talents: [], warnings: [] }));
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     const rulesBtn = screen.getByRole("button", { name: "Rules" });
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
@@ -392,5 +396,94 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("eberron");
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     expect(within(panel).getByText("Knight #1")).toBeVisible();
+  });
+
+  const grit: TalentRecord = {
+    id: "grit",
+    tier: 1,
+    activation: "passive",
+    ranked: true,
+    isCustom: false,
+    fr: { name: "Cran", description: "Stress +1." },
+    en: { name: "Grit", description: "Strain +1." },
+  };
+  const openTalents = () => {
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    return screen.getByRole("tabpanel", { name: "Talents" });
+  };
+
+  it("renders all talents in FR regardless of world and preserves world on return", async () => {
+    mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    pickWorld("eberron");
+    const panel = openTalents();
+    expect(within(panel).getByText("All worlds (global)")).toBeVisible();
+    expect(within(panel).getByText("Cran")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
+    expect(worldSelect()).toHaveValue("eberron");
+  });
+
+  it("persists global talent language via localStorage across remount", async () => {
+    const first = mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    openTalents();
+    const group = screen.getByRole("group", { name: "Talent language" });
+    fireEvent.click(within(group).getByRole("button", { name: "EN" }));
+    expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
+    first.unmount();
+    mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    openTalents();
+    expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
+  });
+
+  it("renders Talents tab even when zero worlds exist", async () => {
+    mountWith(
+      json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
+    );
+    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    expect(within(openTalents()).getByText("Cran")).toBeVisible();
+  });
+
+  it("renders interactive rule popups inside Talents tab descriptions", async () => {
+    const t = {
+      ...grit,
+      fr: { name: "Cran", description: "[[states:staggered]]" },
+    };
+    mountWith(json({ ...ruleSample(), talents: [t] }));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(openRule(openTalents())).toHaveTextContent("X");
+  });
+
+  it("resolves talent popups in NPC cards and Combat stats using active language", async () => {
+    const t = [{ name: "[[talents:grit|Grit 2]]", description: "Bonus." }];
+    const data = sample({
+      npcs: [{ ...npc("Knight", "faerun"), talents: t }],
+      talents: [grit],
+    });
+    mountWith(json(data));
+    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Grit 2" }));
+    expect(screen.getByRole("dialog", { name: "Cran" })).toHaveTextContent(
+      "Stress +1.",
+    );
+    openTalents();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Talent language" })).getByRole(
+        "button",
+        { name: "EN" },
+      ),
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.mouseEnter(
+      within(screen.getByRole("complementary")).getByRole("button", {
+        name: "Grit 2",
+      }),
+    );
+    expect(screen.getByRole("dialog", { name: "Grit" })).toHaveTextContent(
+      "Strain +1.",
+    );
   });
 });

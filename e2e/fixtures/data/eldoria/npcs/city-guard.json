@@ -6,6 +6,7 @@
   "woundThreshold": 12,
   "defense": { "melee": 1, "ranged": 0 },
   "skills": [{ "name": "Melee (Light)", "rank": 2 }, { "name": "Vigilance", "rank": 1 }],
+  "talents": [{ "name": "[[talents:iron-stance|Iron Stance 2]]", "description": "Holds the gate." }],
   "abilities": [{ "name": "Shield Wall", "description": "Gains +1 melee defense near allies and inflicts [[states:staggered]]." }],
   "weapons": [{ "name": "Shortsword", "skill": "Melee (Light)", "damage": 6, "critical": 3, "range": "Engaged", "qualities": ["[[qualities:pierce|Pierce 2]]"] }],
   "equipment": ["Signal horn ([[states:missing|Missing State]])"],

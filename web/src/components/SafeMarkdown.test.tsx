@@ -101,4 +101,45 @@ describe("SafeMarkdown", () => {
     expect(container.querySelector("a")).toBeNull();
     expect(screen.getByText("Click me")).toBeInTheDocument();
   });
+
+  const renderRt = (content: string) =>
+    render(
+      <SafeMarkdown
+        content={content}
+        renderText={(t) => <span data-rt="1">{t}</span>}
+      />,
+    ).container;
+
+  it("applies renderText to paragraphs and emphasis while keeping code and HTML raw", () => {
+    const c = renderRt(
+      "Use **bold** and *em* with `[[code]]`.\n\n```\n[[pre]]\n```\n\n<script>alert(1)</script><img src=x onerror=alert(1)>",
+    );
+    expect(c.querySelector("p [data-rt]")).toBeInTheDocument();
+    expect(c.querySelector("strong [data-rt]")).toHaveTextContent("bold");
+    expect(c.querySelector("em [data-rt]")).toHaveTextContent("em");
+    expect(c.querySelector("code [data-rt]")).toBeNull();
+    expect(c.querySelector("pre [data-rt]")).toBeNull();
+    expect(c.querySelector("code")).toHaveTextContent("[[code]]");
+    expect(c.querySelector("pre")).toHaveTextContent("[[pre]]");
+    expect(c.querySelector("script")).toBeNull();
+    expect(c.querySelector("img")).toBeNull();
+  });
+
+  it("applies renderText to headings, lists, blockquotes, and GFM tables", () => {
+    const c = renderRt(
+      "# H1\n\n## H2\n\n### H3\n\n#### H4\n\n- Item\n\n> Quote\n\n| Col |\n| --- |\n| Cell |",
+    );
+    const cases = [
+      ["h1", "H1"],
+      ["h2", "H2"],
+      ["h3", "H3"],
+      ["h4", "H4"],
+      ["li", "Item"],
+      ["blockquote", "Quote"],
+      ["th", "Col"],
+      ["td", "Cell"],
+    ] as const;
+    for (const [tag, text] of cases)
+      expect(c.querySelector(`${tag} [data-rt]`)).toHaveTextContent(text);
+  });
 });

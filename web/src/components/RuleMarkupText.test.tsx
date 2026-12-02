@@ -1,6 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { TalentRecord } from "@dm-display/shared";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { createRuleLookup } from "../utils/ruleLookup";
+import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
+import { createTalentLookup } from "../utils/talentLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
@@ -97,5 +105,116 @@ describe("RuleMarkupText", () => {
     expect(onParentClick).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(btn()).toHaveAttribute("aria-pressed", "false");
+  });
+
+  const adv: TalentRecord = {
+    id: "adversary",
+    tier: 3,
+    activation: "passive",
+    ranked: true,
+    isCustom: false,
+    fr: { name: "Adversaire", description: "Utilise [[quality:pierce]]." },
+    en: { name: "Adversary", description: "Upgrade difficulty." },
+  };
+  const tl = createTalentLookup([adv]);
+
+  it("toggles FR/EN inside a pinned talent popover and resets on global change", () => {
+    const { rerender } = render(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
+      />,
+    );
+    fireEvent.click(btn("Adversary 2"));
+    const frDlg = screen.getByRole("dialog", { name: "Adversaire" });
+    fireEvent.click(within(frDlg).getByRole("button", { name: "EN" }));
+    const enDlg = screen.getByRole("dialog", { name: "Adversary" });
+    expect(enDlg).toHaveTextContent("Upgrade difficulty.");
+    expect(enDlg).toHaveTextContent("Tier 3");
+    rerender(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "en")}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: "Adversary" })).toBeVisible();
+    rerender(
+      <RuleMarkupText
+        text="[[talents:adversary|Adversary 2]]"
+        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
+      />,
+    );
+    expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
+  });
+
+  it("hides toggle and shows fallback badge on single-language talent", () => {
+    const enOnly: TalentRecord = {
+      ...adv,
+      id: "solo",
+      ranked: false,
+      fr: undefined,
+      en: { name: "Solo", description: "Only EN." },
+    };
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([enOnly]), "fr");
+    render(<RuleMarkupText text="[[talents:solo]]" ruleLookup={rl} />);
+    fireEvent.click(btn("Solo"));
+    const d = screen.getByRole("dialog", { name: "Solo" });
+    expect(within(d).queryByRole("button", { name: /^(EN|FR)$/ })).toBeNull();
+    expect(d).toHaveTextContent("EN only");
+    expect(d).toHaveTextContent("Ranked: No");
+  });
+
+  it("opens nested interactive rule popup inside an open talent popover", () => {
+    const states = {
+      type: "states",
+      label: "States",
+      entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
+    };
+    const t: TalentRecord = {
+      ...adv,
+      fr: { name: "Adversaire", description: "Applique [[states:staggered]]." },
+    };
+    const rl = withTalentLookup(
+      createRuleLookup({ states }),
+      createTalentLookup([t]),
+      "fr",
+    );
+    render(<RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />);
+    fireEvent.click(btn("Adversaire"));
+    const parent = screen.getByRole("dialog", { name: "Adversaire" });
+    fireEvent.click(within(parent).getByRole("button", { name: "Staggered" }));
+    expect(screen.getByRole("dialog", { name: "Staggered" })).toHaveTextContent(
+      "No act.",
+    );
+    expect(parent).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Staggered" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
+  });
+
+  it("shows Custom badge in talent popover only when talent is custom", () => {
+    const custom: TalentRecord = {
+      ...adv,
+      id: "homebrew",
+      isCustom: true,
+      fr: { name: "Maison", description: "Effet." },
+    };
+    const rl = withTalentLookup(
+      LOOKUP,
+      createTalentLookup([adv, custom]),
+      "fr",
+    );
+    render(
+      <RuleMarkupText
+        text="[[talents:homebrew]] [[talents:adversary]]"
+        ruleLookup={rl}
+      />,
+    );
+    fireEvent.click(btn("Maison"));
+    const customDlg = screen.getByRole("dialog", { name: "Maison" });
+    expect(within(customDlg).getByText("Custom")).toBeVisible();
+    fireEvent.click(btn("Adversaire"));
+    const officialDlg = screen.getByRole("dialog", { name: "Adversaire" });
+    expect(within(officialDlg).queryByText("Custom")).toBeNull();
   });
 });

@@ -1,17 +1,21 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CombatView } from "./components/CombatView";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
+import { TalentsView } from "./components/TalentsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
+import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { withTalentLookup } from "./utils/ruleLookup";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
   npcs: "NPCs",
   combat: "Combat",
   scenario: "Scenario",
+  talents: "Talents",
 };
 
 export function App() {
@@ -20,12 +24,19 @@ export function App() {
     npcs,
     rules,
     ruleLookup,
+    talents,
+    talentLookup,
     warnings,
     isLoading,
     error,
     refresh,
   } = useDmData();
   const combat = useCombat(npcs);
+  const [talentLanguage, setTalentLanguage] = useTalentLanguage();
+  const markupLookup = useMemo(
+    () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
+    [ruleLookup, talentLookup, talentLanguage],
+  );
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -68,21 +79,26 @@ export function App() {
               Verify DATA_DIR and click Refresh.
             </p>
           </section>
-        ) : isLoading && worlds.length === 0 && npcs.length === 0 ? (
+        ) : isLoading &&
+          worlds.length === 0 &&
+          npcs.length === 0 &&
+          talents.length === 0 ? (
           <p className="text-slate-400">Loading data…</p>
-        ) : worlds.length === 0 ? (
+        ) : worlds.length === 0 && activeTab !== "talents" ? (
           <p className="text-slate-400">
             No worlds found in DATA_DIR. Add a world folder and click Refresh.
           </p>
         ) : (
           <section role="tabpanel" aria-label={title} className="space-y-2">
             <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-sm text-slate-400">{scopeLabel}</p>
+            <p className="text-sm text-slate-400">
+              {activeTab === "talents" ? "All worlds (global)" : scopeLabel}
+            </p>
             {activeTab === "npcs" && (
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={ruleLookup}
+                ruleLookup={markupLookup}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}
@@ -94,7 +110,7 @@ export function App() {
                 npcs={scopedNpcs}
                 allNpcs={npcs}
                 showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={ruleLookup}
+                ruleLookup={markupLookup}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
                 onWoundsChange={combat.setWounds}
@@ -103,6 +119,14 @@ export function App() {
                 onRemove={combat.removeCombatant}
                 onClear={combat.clearCombat}
                 onPortraitClick={setZoomedPortrait}
+              />
+            )}
+            {activeTab === "talents" && (
+              <TalentsView
+                talents={talents}
+                language={talentLanguage}
+                onLanguageChange={setTalentLanguage}
+                ruleLookup={markupLookup}
               />
             )}
           </section>

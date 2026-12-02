@@ -7,7 +7,12 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import {
+  scanRulesDir,
+  validateNpcRuleRefs,
+  validateTalentRuleRefs,
+} from "./rules-scanner.ts";
+import { scanTalentsDir } from "./talents-scanner.ts";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
@@ -96,15 +101,23 @@ export async function scanDataDir(
   }
 
   const isRules = (e: Dirent) => e.name.toLowerCase() === "rules";
+  const isTalents = (e: Dirent) => e.name.toLowerCase() === "talents";
+  const skip = (e: Dirent) =>
+    e.name.startsWith(".") || isRules(e) || isTalents(e);
   const worldNames = entries
-    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !isRules(e))
+    .filter((e) => e.isDirectory() && !skip(e))
     .map((entry) => entry.name)
     .sort(compareNames);
   const rulesEntry = entries
     .filter(isRules)
     .map((e) => e.name)
     .sort(compareNames)[0];
+  const talentsEntry = entries
+    .filter(isTalents)
+    .map((e) => e.name)
+    .sort(compareNames)[0];
   const rulesPromise = scanRulesDir(dir, rulesEntry);
+  const talentsPromise = scanTalentsDir(dir, talentsEntry);
 
   const scanned = await Promise.all(
     worldNames.map(async (name) => {
@@ -117,6 +130,7 @@ export async function scanDataDir(
     }),
   );
   const rulesRes = await rulesPromise;
+  const talentsRes = await talentsPromise;
   const npcs = scanned.flatMap((w) => w.npcs);
 
   return {
@@ -125,10 +139,17 @@ export async function scanDataDir(
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs,
       rules: rulesRes.rules,
+      talents: talentsRes.talents,
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
-        ...validateNpcRuleRefs(npcs, rulesRes.rules),
+        ...talentsRes.warnings,
+        ...validateNpcRuleRefs(npcs, rulesRes.rules, talentsRes.talents),
+        ...validateTalentRuleRefs(
+          talentsRes.talents,
+          rulesRes.rules,
+          talentsRes.sources,
+        ),
       ],
     },
   };

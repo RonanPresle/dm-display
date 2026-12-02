@@ -18,7 +18,7 @@ Shared game rules live outside playable worlds in `<DATA_DIR>/rules/` (kept out 
 - `rules/` is reserved (case-insensitive) and is never listed as a playable world.
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
 - Each filename stem (normalized lowercase) becomes the markup `<type>` key: `qualities.json` -> `qualities`, `states.json` -> `states`.
-- Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`.
+- Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`. The `talents` type is reserved for `<DATA_DIR>/talents/` (see [docs/talents.md](talents.md)).
 
 ## Rule file JSON schema
 
@@ -85,7 +85,7 @@ Rules:
 - `<type>` and `<id>` are matched case-insensitively (`[[Qualities:Pierce|Pierce 2]]` resolves `qualities:pierce`).
 - `<display>` must be non-empty when trimmed and cannot contain `[`, `]`, or `|`.
 - Malformed or unmatched brackets stay untouched as plain text.
-- Markup is parsed, validated, and rendered in `talents[].name`, `talents[].description`, `abilities[].name`, `abilities[].description`, `weapons[].qualities[]`, `equipment[]`, and `notes`.
+- Markup is parsed, validated, and rendered in `talents[].name`, `talents[].description`, `abilities[].name`, `abilities[].description`, `weapons[].qualities[]`, `equipment[]`, and `notes`. Use `[[talents:<id>]]` or `[[talents:<id>|<display>]]` to link shared Genesys talents (see [docs/talents.md](talents.md)).
 - Hover or focus a resolved token to preview the rule; click (or press `Enter`/`Space`) to pin it open, and press `Escape`, click outside, or click the close button to dismiss.
 
 ### Example NPC JSON snippet
