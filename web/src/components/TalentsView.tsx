@@ -135,11 +135,20 @@ export function TalentsView(p: TalentsViewProps) {
               ? `${visible.length} of ${sorted.length} talents`
               : `${sorted.length} talents`}
           </p>
-          <div className="grid items-start gap-4 md:grid-cols-2">
-            {visible.map((t) => (
-              <TalentCard key={t.id} talent={t} globalLanguage={p.language} />
-            ))}
-          </div>
+          {visible.length === 0 ? (
+            <div className={`${EMPTY_CLS} space-y-2`}>
+              <p>No talents match the current filters.</p>
+              <button type="button" onClick={reset} className={CLEAR_CLS}>
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid items-start gap-4 md:grid-cols-2">
+              {visible.map((t) => (
+                <TalentCard key={t.id} talent={t} globalLanguage={p.language} />
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

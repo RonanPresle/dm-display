@@ -134,4 +134,16 @@ describe("TalentsView", () => {
     expect(screen.getByText("3 talents")).toBeVisible();
     expect(clear()).toBeNull();
   });
+
+  it("renders empty-match state and resets filters via Reset filters", () => {
+    view(SAMPLE);
+    search("nonexistent");
+    expect(screen.getByText("0 of 3 talents")).toBeVisible();
+    expect(
+      screen.getByText("No talents match the current filters."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
+    expect(screen.getByText("3 talents")).toBeVisible();
+  });
 });
