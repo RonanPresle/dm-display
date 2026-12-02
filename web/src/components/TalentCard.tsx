@@ -28,6 +28,7 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
         <span className={BADGE}>
           {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
         </span>
+        {talent.source && <span className={BADGE}>{talent.source}</span>}
       </div>
       <p className="mt-2 whitespace-pre-line text-sm text-slate-300">
         {text.description}

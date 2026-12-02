@@ -36,4 +36,16 @@ describe("TalentCard", () => {
     expect(screen.getByText("Active (Action)")).toBeVisible();
     expect(screen.getByText("Ranked: No")).toBeVisible();
   });
+
+  it("renders optional source badge only when defined", () => {
+    const { rerender } = render(
+      <TalentCard
+        talent={{ ...BASE, source: "Genesys Core" }}
+        globalLanguage="fr"
+      />,
+    );
+    expect(screen.getByText("Genesys Core")).toBeVisible();
+    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
+    expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
+  });
 });
