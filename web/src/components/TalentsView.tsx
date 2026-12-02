@@ -1,5 +1,12 @@
 import type { TalentRecord } from "@dm-display/shared";
+import { useState } from "react";
 import { sortTalents, type TalentLanguage } from "../utils/talentDisplay";
+import {
+  DEFAULT_TALENT_FILTERS,
+  hasActiveTalentFilters,
+  matchesTalentFilters,
+  type TalentFilters,
+} from "../utils/talentFilter";
 import { TalentCard } from "./TalentCard";
 
 export type TalentsViewProps = {
@@ -15,27 +22,46 @@ const LANGS: readonly [TalentLanguage, string][] = [
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN = "rounded-md px-3 py-1 text-sm font-medium";
+const FIELD_CLS =
+  "rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
 
 export function TalentsView(p: TalentsViewProps) {
+  const [filters, setFilters] = useState<TalentFilters>(DEFAULT_TALENT_FILTERS);
   const sorted = sortTalents(p.talents, p.language);
+  const visible = sorted.filter((t) => matchesTalentFilters(t, filters));
+  const active = hasActiveTalentFilters(filters);
+  const count = active
+    ? `${visible.length} of ${sorted.length} talents`
+    : `${sorted.length} talents`;
+
   return (
     <div className="space-y-4">
-      <fieldset
-        aria-label="Talent language"
-        className="inline-flex gap-1 rounded-lg bg-slate-900 p-1"
-      >
-        {LANGS.map(([code, label]) => (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={p.language === code}
-            onClick={() => p.onLanguageChange(code)}
-            className={`${BTN} ${p.language === code ? "bg-slate-800 text-amber-300" : "text-slate-400 hover:text-slate-100"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </fieldset>
+      <div className="flex flex-wrap items-center gap-2">
+        <fieldset
+          aria-label="Talent language"
+          className="inline-flex gap-1 rounded-lg bg-slate-900 p-1"
+        >
+          {LANGS.map(([code, label]) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={p.language === code}
+              onClick={() => p.onLanguageChange(code)}
+              className={`${BTN} ${p.language === code ? "bg-slate-800 text-amber-300" : "text-slate-400 hover:text-slate-100"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
+        <input
+          type="search"
+          aria-label="Search talents"
+          placeholder="Search talents in FR or EN…"
+          value={filters.query}
+          onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+          className={`${FIELD_CLS} w-full max-w-xs`}
+        />
+      </div>
       {sorted.length === 0 ? (
         <p className={EMPTY_CLS}>
           No talents found in DATA_DIR/talents. Add a .json file and click
@@ -43,9 +69,9 @@ export function TalentsView(p: TalentsViewProps) {
         </p>
       ) : (
         <>
-          <p className="text-sm text-slate-300">{`${sorted.length} talents`}</p>
+          <p className="text-sm text-slate-300">{count}</p>
           <div className="grid items-start gap-4 md:grid-cols-2">
-            {sorted.map((t) => (
+            {visible.map((t) => (
               <TalentCard key={t.id} talent={t} globalLanguage={p.language} />
             ))}
           </div>

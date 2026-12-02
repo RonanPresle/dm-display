@@ -28,6 +28,31 @@ const view = (talents: TalentRecord[], onChange = spy()) =>
 const EMPTY =
   "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.";
 
+const SAMPLE: TalentRecord[] = [
+  { ...BASE, ranked: true, source: "CRB p.73" },
+  {
+    ...BASE,
+    id: "parry",
+    tier: 2,
+    activation: "active-incidental-out-of-turn",
+    ranked: true,
+    source: "Realms of Terrinoth",
+    fr: { name: "Parade", description: "FR" },
+    en: { name: "Parry", description: "EN" },
+  },
+  {
+    ...BASE,
+    id: "bought",
+    tier: 1,
+    activation: "active-action",
+    source: "CRB p.72",
+    fr: { name: "Achat d'infos", description: "FR" },
+    en: { name: "Bought Info", description: "EN" },
+  },
+];
+const names = () =>
+  screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
 describe("TalentsView", () => {
   it("renders empty state when no talents exist", () => {
     view([]);
@@ -52,5 +77,16 @@ describe("TalentsView", () => {
     expect(btn("EN")).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(btn("EN"));
     expect(onChange).toHaveBeenCalledWith("en");
+  });
+
+  it("filters talents across languages and by source via live search", () => {
+    view(SAMPLE);
+    const input = screen.getByRole("searchbox", { name: "Search talents" });
+    expect(input).toHaveAttribute("placeholder", "Search talents in FR or EN…");
+    fireEvent.change(input, { target: { value: "Grit" } });
+    expect(names()).toEqual(["Cran"]);
+    expect(screen.getByText("1 of 3 talents")).toBeVisible();
+    fireEvent.change(input, { target: { value: "Terrinoth" } });
+    expect(names()).toEqual(["Parade"]);
   });
 });
