@@ -26,8 +26,9 @@ export function hasActiveTalentFilters(f: TalentFilters): boolean {
 }
 
 export function matchesTalentFilters(
-  _talent: TalentRecord,
-  _f: TalentFilters,
+  talent: TalentRecord,
+  f: TalentFilters,
 ): boolean {
+  if (f.tier !== null && talent.tier !== f.tier) return false;
   return true;
 }

@@ -1,7 +1,9 @@
+import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TALENT_FILTERS,
   hasActiveTalentFilters,
+  matchesTalentFilters,
   type TalentFilters,
 } from "./talentFilter";
 
@@ -9,6 +11,16 @@ const f = (o: Partial<TalentFilters> = {}): TalentFilters => ({
   ...DEFAULT_TALENT_FILTERS,
   ...o,
 });
+const TALENT: TalentRecord = {
+  id: "parry",
+  tier: 2,
+  activation: "active-incidental-out-of-turn",
+  ranked: true,
+  isCustom: false,
+  source: "Core p.73",
+  fr: { name: "Parade", description: "Réduit les dégâts [[q:stun|étourdi]]." },
+  en: { name: "Parry", description: "Reduce melee damage [[q:pierce|armor]]." },
+};
 
 describe("talentFilter", () => {
   it("detects active filters and ignores whitespace-only queries", () => {
@@ -18,5 +30,10 @@ describe("talentFilter", () => {
     expect(hasActiveTalentFilters(f({ tier: 2 }))).toBe(true);
     expect(hasActiveTalentFilters(f({ activation: "passive" }))).toBe(true);
     expect(hasActiveTalentFilters(f({ ranked: "ranked" }))).toBe(true);
+  });
+
+  it("filters by tier", () => {
+    expect(matchesTalentFilters(TALENT, f({ tier: 2 }))).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ tier: 1 }))).toBe(false);
   });
 });
