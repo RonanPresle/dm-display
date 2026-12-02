@@ -72,4 +72,20 @@ describe("TalentCard", () => {
     rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
   });
+
+  it("shows fallback badge and hides toggle when preferred locale is missing", () => {
+    const enOnly: TalentRecord = { ...BASE, fr: undefined };
+    const frOnly: TalentRecord = { ...BASE, en: undefined };
+    const { rerender } = render(
+      <TalentCard talent={enOnly} globalLanguage="fr" />,
+    );
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
+    expect(screen.getByText("EN only")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+    rerender(<TalentCard talent={frOnly} globalLanguage="en" />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
+    expect(screen.getByText("FR only")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
 });
