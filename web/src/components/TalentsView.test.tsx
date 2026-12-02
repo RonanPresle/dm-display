@@ -161,4 +161,46 @@ describe("TalentsView", () => {
     expect(names()).toEqual(["Achat d'infos", "Cran", "Maison", "Parade"]);
     expect(screen.getByText("4 talents")).toBeVisible();
   });
+
+  it("combines origin filter with search, tier, activation, and ranked", () => {
+    const custom2: TalentRecord = {
+      ...mk("house2", 2, "Maison 2"),
+      activation: "active-action",
+      ranked: false,
+      isCustom: true,
+      source: "House",
+    };
+    view([...MIXED, custom2]);
+    change("combobox", "Filter by origin", "custom");
+    change("combobox", "Filter by tier", "1");
+    change("combobox", "Filter by activation", "passive");
+    change("combobox", "Filter by ranked", "ranked");
+    change("searchbox", "Search talents", "House");
+    expect(names()).toEqual(["Maison"]);
+    expect(screen.getByText("1 of 5 talents")).toBeVisible();
+  });
+
+  it("restores origin filter to All via Clear filters", () => {
+    view(MIXED);
+    change("combobox", "Filter by origin", "custom");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(
+      screen.getByRole("combobox", { name: "Filter by origin" }),
+    ).toHaveValue("all");
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Maison", "Parade"]);
+  });
+
+  it("shows empty state when filtering Custom with zero custom talents", () => {
+    view(SAMPLE);
+    change("combobox", "Filter by origin", "custom");
+    expect(screen.getByText("0 of 3 talents")).toBeVisible();
+    expect(
+      screen.getByText("No talents match the current filters."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(
+      screen.getByRole("combobox", { name: "Filter by origin" }),
+    ).toHaveValue("all");
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
+  });
 });
