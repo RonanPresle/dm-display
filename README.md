@@ -21,6 +21,10 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 <DATA_DIR>/
   rules/
     <type>.json
+  talents/
+    *.json
+    custom/
+      *.json
   <world>/
     npcs/
       *.json
@@ -30,7 +34,9 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 ```
 
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
-file format and `[[type:id]]` NPC markup syntax.
+file format and `[[type:id]]` NPC markup syntax, and
+[docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and
+`[[talents:<id>]]` markup.
 
 ## Development
 
@@ -43,15 +49,16 @@ pnpm dev
 
 ## Quality checks
 
-| Command                    | Description                                              |
-| -------------------------- | -------------------------------------------------------- |
-| `pnpm lint`                | Run oxlint across workspaces                             |
-| `pnpm format`              | Format files with Prettier                               |
-| `pnpm format:check`        | Check formatting with Prettier                           |
-| `pnpm typecheck`           | Run TypeScript type checking                             |
-| `pnpm test`                | Run tests with Vitest                                    |
-| `pnpm build`               | Type-check and build workspaces                          |
-| `pnpm validate:npc <path>` | Validate an NPC JSON file against `npcSchema` and assets |
+| Command                       | Description                                                              |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `pnpm lint`                   | Run oxlint across workspaces                                             |
+| `pnpm format`                 | Format files with Prettier                                               |
+| `pnpm format:check`           | Check formatting with Prettier                                           |
+| `pnpm typecheck`              | Run TypeScript type checking                                             |
+| `pnpm test`                   | Run tests with Vitest                                                    |
+| `pnpm build`                  | Type-check and build workspaces                                          |
+| `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and assets                 |
+| `pnpm validate:talent <path>` | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
 
 ## RPG authoring skills
 
