@@ -31,5 +31,7 @@ export function matchesTalentFilters(
 ): boolean {
   if (f.tier !== null && talent.tier !== f.tier) return false;
   if (f.activation !== null && talent.activation !== f.activation) return false;
+  if (f.ranked === "ranked" && !talent.ranked) return false;
+  if (f.ranked === "unranked" && talent.ranked) return false;
   return true;
 }

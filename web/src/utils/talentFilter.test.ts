@@ -48,4 +48,14 @@ describe("talentFilter", () => {
       false,
     );
   });
+
+  it("filters by ranked status", () => {
+    const unranked = { ...TALENT, ranked: false };
+    expect(matchesTalentFilters(TALENT, f({ ranked: "ranked" }))).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ ranked: "unranked" }))).toBe(false);
+    expect(matchesTalentFilters(unranked, f({ ranked: "unranked" }))).toBe(
+      true,
+    );
+    expect(matchesTalentFilters(unranked, f({ ranked: "ranked" }))).toBe(false);
+  });
 });
