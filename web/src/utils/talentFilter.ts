@@ -30,5 +30,6 @@ export function matchesTalentFilters(
   f: TalentFilters,
 ): boolean {
   if (f.tier !== null && talent.tier !== f.tier) return false;
+  if (f.activation !== null && talent.activation !== f.activation) return false;
   return true;
 }

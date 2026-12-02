@@ -36,4 +36,16 @@ describe("talentFilter", () => {
     expect(matchesTalentFilters(TALENT, f({ tier: 2 }))).toBe(true);
     expect(matchesTalentFilters(TALENT, f({ tier: 1 }))).toBe(false);
   });
+
+  it("filters by activation", () => {
+    expect(
+      matchesTalentFilters(
+        TALENT,
+        f({ activation: "active-incidental-out-of-turn" }),
+      ),
+    ).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ activation: "passive" }))).toBe(
+      false,
+    );
+  });
 });
