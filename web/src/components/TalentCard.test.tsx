@@ -107,67 +107,53 @@ describe("TalentCard", () => {
   it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
     const description =
       "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
-    const { container } = render(
-      <TalentCard
-        talent={{ ...BASE, fr: { name: "Cran", description } }}
-        globalLanguage="fr"
-      />,
+    const fr = { name: "Cran", description };
+    const { container: c } = render(
+      <TalentCard talent={{ ...BASE, fr }} globalLanguage="fr" />,
     );
-    expect(container.querySelector("strong")).toHaveTextContent("bold");
-    expect(container.querySelector("li")).toHaveTextContent("First");
-    expect(container.querySelector("td")).toHaveTextContent("B");
-    expect(container.querySelector("script")).toBeNull();
-    expect(container.querySelector("img")).toBeNull();
+    expect(c.querySelector("strong")).toHaveTextContent("bold");
+    expect(c.querySelector("li")).toHaveTextContent("First");
+    expect(c.querySelector("td")).toHaveTextContent("B");
+    expect(c.querySelector("script")).toBeNull();
+    expect(c.querySelector("img")).toBeNull();
   });
 
   it("degrades unresolved rule tokens to plain text without brackets", () => {
-    const talent: TalentRecord = {
-      ...BASE,
-      fr: { name: "Cran", description: "Applique [[states:missing|Missing]]." },
+    const fr = {
+      name: "Cran",
+      description: "Applique [[states:missing|Missing]].",
     };
-    render(<TalentCard talent={talent} globalLanguage="fr" />);
+    render(<TalentCard talent={{ ...BASE, fr }} globalLanguage="fr" />);
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
     expect(card.textContent).not.toContain("[[");
   });
 
   it("opens and pins inline rule popups across FR and EN descriptions", () => {
+    const e1 = [{ id: "disoriented", name: "Désorienté", description: "S" }];
+    const e2 = [{ id: "pierce", name: "Pierce", description: "Q" }];
     const lookup = createRuleLookup({
-      states: {
-        type: "states",
-        label: "States",
-        entries: [{ id: "disoriented", name: "Désorienté", description: "S" }],
-      },
-      qualities: {
-        type: "qualities",
-        label: "Qualities",
-        entries: [{ id: "pierce", name: "Pierce", description: "Q" }],
-      },
+      states: { type: "states", label: "States", entries: e1 },
+      qualities: { type: "qualities", label: "Qualities", entries: e2 },
     });
     const talent: TalentRecord = {
       ...BASE,
       fr: { name: "Cran", description: "Inflige [[states:disoriented]]." },
       en: { name: "Grit", description: "Gains [[qualities:pierce|Pierce 2]]." },
     };
+    const btn = (name: string) => screen.getByRole("button", { name });
+    const dlg = (name: string) => screen.getByRole("dialog", { name });
     render(
       <TalentCard talent={talent} globalLanguage="fr" ruleLookup={lookup} />,
     );
-    const frBtn = screen.getByRole("button", { name: "Désorienté" });
+    const frBtn = btn("Désorienté");
     fireEvent.mouseEnter(frBtn);
-    expect(
-      screen.getByRole("dialog", { name: "Désorienté" }),
-    ).toHaveTextContent("S");
+    expect(dlg("Désorienté")).toHaveTextContent("S");
     fireEvent.click(frBtn);
     fireEvent.mouseLeave(frBtn);
-    expect(screen.getByRole("dialog", { name: "Désorienté" })).toHaveAttribute(
-      "data-pinned",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "EN" }));
-    const enBtn = screen.getByRole("button", { name: "Pierce 2" });
-    fireEvent.mouseEnter(enBtn);
-    expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveTextContent(
-      "Q",
-    );
+    expect(dlg("Désorienté")).toHaveAttribute("data-pinned", "true");
+    fireEvent.click(btn("EN"));
+    fireEvent.mouseEnter(btn("Pierce 2"));
+    expect(dlg("Pierce")).toHaveTextContent("Q");
   });
 });
