@@ -65,4 +65,12 @@ describe("talentFilter", () => {
     }
     expect(matchesTalentFilters(TALENT, f({ query: "nomatch" }))).toBe(false);
   });
+
+  it("strips rule markup from descriptions when matching query", () => {
+    expect(matchesTalentFilters(TALENT, f({ query: "étourdi" }))).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ query: "damage armor" }))).toBe(
+      true,
+    );
+    expect(matchesTalentFilters(TALENT, f({ query: "[[q:" }))).toBe(false);
+  });
 });

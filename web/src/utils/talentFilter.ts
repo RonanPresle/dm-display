@@ -1,4 +1,8 @@
-import type { TalentActivation, TalentRecord } from "@dm-display/shared";
+import {
+  renderRuleMarkupPlainText,
+  type TalentActivation,
+  type TalentRecord,
+} from "@dm-display/shared";
 
 export type RankedFilter = "all" | "ranked" | "unranked";
 
@@ -37,9 +41,9 @@ export function matchesTalentFilters(
   if (!needle) return true;
   const fields = [
     talent.fr?.name,
-    talent.fr?.description,
+    talent.fr && renderRuleMarkupPlainText(talent.fr.description),
     talent.en?.name,
-    talent.en?.description,
+    talent.en && renderRuleMarkupPlainText(talent.en.description),
     talent.source,
   ];
   return fields.some((s) => s?.toLowerCase().includes(needle));
