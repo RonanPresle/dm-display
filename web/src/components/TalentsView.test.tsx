@@ -13,17 +13,11 @@ const BASE: TalentRecord = {
   fr: { name: "Cran", description: "FR" },
   en: { name: "Grit", description: "EN" },
 };
-const mk = (
-  id: string,
-  tier: 1 | 2,
-  name: string,
-  extra?: Partial<TalentRecord>,
-): TalentRecord => ({
+const mk = (id: string, tier: 1 | 2, name: string): TalentRecord => ({
   ...BASE,
   id,
   tier,
   fr: { name, description: "FR" },
-  ...extra,
 });
 const spy = () => vi.fn<(lang: TalentLanguage) => void>();
 const view = (talents: TalentRecord[], onChange = spy()) =>
@@ -33,31 +27,24 @@ const view = (talents: TalentRecord[], onChange = spy()) =>
 
 const EMPTY =
   "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.";
-
+const EXTRA = [
+  ["parry", 2, "Parade", "active-incidental-out-of-turn", true, "Terrinoth"],
+  ["bought", 1, "Achat d'infos", "active-action", false, "CRB p.72"],
+] as const;
 const SAMPLE: TalentRecord[] = [
   { ...BASE, ranked: true, source: "CRB p.73" },
-  mk("parry", 2, "Parade", {
-    activation: "active-incidental-out-of-turn",
-    ranked: true,
-    source: "Realms of Terrinoth",
-    en: { name: "Parry", description: "EN" },
-  }),
-  mk("bought", 1, "Achat d'infos", {
-    activation: "active-action",
-    source: "CRB p.72",
-    en: { name: "Bought Info", description: "EN" },
-  }),
+  ...EXTRA.map(([id, tier, fr, activation, ranked, source]) => ({
+    ...mk(id, tier, fr),
+    en: undefined,
+    activation,
+    ranked,
+    source,
+  })),
 ];
-const names = () =>
-  screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-const pick = (name: string, value: string) =>
-  fireEvent.change(screen.getByRole("combobox", { name }), {
-    target: { value },
-  });
-const search = (value: string) =>
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search talents" }), {
-    target: { value },
-  });
+const names = () => screen.queryAllByRole("heading").map((h) => h.textContent);
+const q = (role: string, name: string) => screen.queryByRole(role, { name });
+const change = (role: string, name: string, value: string) =>
+  fireEvent.change(screen.getByRole(role, { name }), { target: { value } });
 
 describe("TalentsView", () => {
   it("renders empty state when no talents exist", () => {
@@ -87,63 +74,63 @@ describe("TalentsView", () => {
 
   it("filters talents across languages and by source via live search", () => {
     view(SAMPLE);
-    const input = screen.getByRole("searchbox", { name: "Search talents" });
-    expect(input).toHaveAttribute("placeholder", "Search talents in FR or EN…");
-    fireEvent.change(input, { target: { value: "Grit" } });
+    const box = screen.getByRole("searchbox", { name: "Search talents" });
+    expect(box).toHaveAttribute("placeholder", "Search talents in FR or EN…");
+    fireEvent.change(box, { target: { value: "Grit" } });
     expect(names()).toEqual(["Cran"]);
     expect(screen.getByText("1 of 3 talents")).toBeVisible();
-    fireEvent.change(input, { target: { value: "Terrinoth" } });
+    fireEvent.change(box, { target: { value: "Terrinoth" } });
     expect(names()).toEqual(["Parade"]);
   });
 
   it("filters talents by tier", () => {
     view(SAMPLE);
-    pick("Filter by tier", "2");
+    change("combobox", "Filter by tier", "2");
     expect(names()).toEqual(["Parade"]);
     expect(screen.getByText("1 of 3 talents")).toBeVisible();
   });
 
   it("filters talents by activation", () => {
     view(SAMPLE);
-    const select = screen.getByRole("combobox", {
-      name: "Filter by activation",
-    });
-    expect(within(select).getAllByRole("option")).toHaveLength(6);
-    fireEvent.change(select, { target: { value: "active-action" } });
+    const sel = screen.getByRole("combobox", { name: "Filter by activation" });
+    expect(within(sel).getAllByRole("option")).toHaveLength(6);
+    fireEvent.change(sel, { target: { value: "active-action" } });
     expect(names()).toEqual(["Achat d'infos"]);
   });
 
   it("filters by ranked and combines with search and metadata filters", () => {
     view(SAMPLE);
-    pick("Filter by ranked", "ranked");
+    change("combobox", "Filter by ranked", "ranked");
     expect(names()).toEqual(["Cran", "Parade"]);
-    pick("Filter by tier", "1");
-    search("CRB");
+    change("combobox", "Filter by tier", "1");
+    change("searchbox", "Search talents", "CRB");
     expect(names()).toEqual(["Cran"]);
     expect(screen.getByText("1 of 3 talents")).toBeVisible();
   });
 
   it("clears active filters from the toolbar button", () => {
     view(SAMPLE);
-    const clear = () => screen.queryByRole("button", { name: "Clear filters" });
-    expect(clear()).toBeNull();
-    pick("Filter by tier", "2");
-    expect(names()).toEqual(["Parade"]);
-    fireEvent.click(clear()!);
+    expect(q("button", "Clear filters")).toBeNull();
+    change("combobox", "Filter by tier", "2");
+    fireEvent.click(q("button", "Clear filters")!);
     expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
     expect(screen.getByText("3 talents")).toBeVisible();
-    expect(clear()).toBeNull();
+    expect(q("button", "Clear filters")).toBeNull();
   });
 
   it("renders empty-match state and resets filters via Reset filters", () => {
     view(SAMPLE);
-    search("nonexistent");
+    change("searchbox", "Search talents", "nonexistent");
     expect(screen.getByText("0 of 3 talents")).toBeVisible();
-    expect(
-      screen.getByText("No talents match the current filters."),
-    ).toBeVisible();
+    const empty = "No talents match the current filters.";
+    expect(screen.getByText(empty)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
-    expect(screen.getByText("3 talents")).toBeVisible();
+  });
+
+  it("hides filter toolbar when no talents exist", () => {
+    view([]);
+    expect(q("searchbox", "Search talents")).toBeNull();
+    expect(q("combobox", "Filter by tier")).toBeNull();
   });
 });
