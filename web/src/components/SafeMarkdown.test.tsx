@@ -101,4 +101,26 @@ describe("SafeMarkdown", () => {
     expect(container.querySelector("a")).toBeNull();
     expect(screen.getByText("Click me")).toBeInTheDocument();
   });
+
+  it("applies renderText to paragraphs and emphasis while keeping code and HTML raw", () => {
+    const md =
+      "Use **bold** and *em* with `[[code]]`.\n\n```\n[[pre]]\n```\n\n<script>alert(1)</script><img src=x onerror=alert(1)>";
+    const { container } = render(
+      <SafeMarkdown
+        content={md}
+        renderText={(t) => <span data-rt="1">{t}</span>}
+      />,
+    );
+    expect(container.querySelector("p [data-rt]")).toBeInTheDocument();
+    expect(container.querySelector("strong [data-rt]")).toHaveTextContent(
+      "bold",
+    );
+    expect(container.querySelector("em [data-rt]")).toHaveTextContent("em");
+    expect(container.querySelector("code [data-rt]")).toBeNull();
+    expect(container.querySelector("pre [data-rt]")).toBeNull();
+    expect(container.querySelector("code")).toHaveTextContent("[[code]]");
+    expect(container.querySelector("pre")).toHaveTextContent("[[pre]]");
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
 });

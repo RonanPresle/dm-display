@@ -1,10 +1,13 @@
-import { createElement, type ReactNode } from "react";
+import { Children, createElement, useMemo, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+type TextRenderer = (text: string) => ReactNode;
 
 export type SafeMarkdownProps = {
   content: string;
   className?: string;
+  renderText?: TextRenderer;
 };
 
 const REMARK_PLUGINS = [remarkGfm];
@@ -66,10 +69,34 @@ const COMPONENTS: Components = {
   },
 };
 
-export function SafeMarkdown({ content, className }: SafeMarkdownProps) {
+const TEXT_TAGS = ["p", "strong", "em"] as const;
+
+function withRenderText(renderText: TextRenderer): Components {
+  const mapped: Components = { ...COMPONENTS };
+  for (const tag of TEXT_TAGS) {
+    const base = COMPONENTS[tag] as (p: { children?: ReactNode }) => ReactNode;
+    mapped[tag] = ({ children }: { children?: ReactNode }) =>
+      base({
+        children: Children.map(children, (c) =>
+          typeof c === "string" && c.trim() ? renderText(c) : c,
+        ),
+      });
+  }
+  return mapped;
+}
+
+export function SafeMarkdown({
+  content,
+  className,
+  renderText,
+}: SafeMarkdownProps) {
+  const components = useMemo(
+    () => (renderText ? withRenderText(renderText) : COMPONENTS),
+    [renderText],
+  );
   return (
     <div className={className ? `${ROOT_CLS} ${className}` : ROOT_CLS}>
-      <Markdown remarkPlugins={REMARK_PLUGINS} components={COMPONENTS}>
+      <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
         {content}
       </Markdown>
     </div>
