@@ -1,0 +1,33 @@
+import type { TalentActivation, TalentRecord } from "@dm-display/shared";
+
+export type RankedFilter = "all" | "ranked" | "unranked";
+
+export type TalentFilters = {
+  query: string;
+  tier: number | null;
+  activation: TalentActivation | null;
+  ranked: RankedFilter;
+};
+
+export const DEFAULT_TALENT_FILTERS: TalentFilters = {
+  query: "",
+  tier: null,
+  activation: null,
+  ranked: "all",
+};
+
+export function hasActiveTalentFilters(f: TalentFilters): boolean {
+  return (
+    f.query.trim() !== "" ||
+    f.tier !== null ||
+    f.activation !== null ||
+    f.ranked !== "all"
+  );
+}
+
+export function matchesTalentFilters(
+  _talent: TalentRecord,
+  _f: TalentFilters,
+): boolean {
+  return true;
+}
