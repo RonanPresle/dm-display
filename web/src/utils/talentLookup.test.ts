@@ -24,4 +24,11 @@ describe("createTalentLookup", () => {
     const lookup = createTalentLookup([grit]);
     expect(lookup.get("toughened")).toBeUndefined();
   });
+
+  it("resolves id case-insensitively with surrounding whitespace", () => {
+    const padded: TalentRecord = { ...grit, id: "  Grit " };
+    const lookup = createTalentLookup([padded]);
+    expect(lookup.get("GRIT")).toEqual(padded);
+    expect(lookup.get("  gRiT  ")).toEqual(padded);
+  });
 });
