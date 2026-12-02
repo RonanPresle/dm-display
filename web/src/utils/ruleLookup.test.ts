@@ -1,6 +1,11 @@
-import type { RuleEntry, SharedRules } from "@dm-display/shared";
+import type { RuleEntry, SharedRules, TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { createRuleLookup, EMPTY_RULE_LOOKUP } from "./ruleLookup";
+import {
+  createRuleLookup,
+  EMPTY_RULE_LOOKUP,
+  withTalentLookup,
+} from "./ruleLookup";
+import { createTalentLookup } from "./talentLookup";
 
 const pierce: RuleEntry = {
   id: "pierce",
@@ -47,5 +52,26 @@ describe("createRuleLookup", () => {
     expect(createRuleLookup({}).get("qualities", "pierce")).toBeUndefined();
     expect(EMPTY_RULE_LOOKUP).toBeDefined();
     expect(EMPTY_RULE_LOOKUP.get("qualities", "pierce")).toBeUndefined();
+  });
+});
+
+const adversary: TalentRecord = {
+  id: "adversary",
+  tier: 3,
+  activation: "passive",
+  ranked: true,
+  isCustom: false,
+  fr: { name: "Adversaire", description: "Augmente la difficulté." },
+  en: { name: "Adversary", description: "Upgrade difficulty." },
+};
+
+describe("withTalentLookup", () => {
+  it("exposes getTalent and talentLanguage while delegating regular rule types", () => {
+    const base = createRuleLookup(sampleRules);
+    const lookup = withTalentLookup(base, createTalentLookup([adversary]));
+    expect(lookup.talentLanguage).toBe("fr");
+    expect(lookup.getTalent?.("ADVERSARY")).toEqual(adversary);
+    expect(lookup.getTalent?.("missing")).toBeUndefined();
+    expect(lookup.get("qualities", "pierce")?.entry).toEqual(pierce);
   });
 });
