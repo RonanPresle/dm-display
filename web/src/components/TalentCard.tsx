@@ -28,7 +28,10 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
   if (override && override.base !== globalLanguage) setOverride(null);
   const preferred =
     override?.base === globalLanguage ? override.lang : globalLanguage;
-  const { lang, text, hasBoth } = resolveTalentLocale(talent, preferred);
+  const { lang, text, isFallback, hasBoth } = resolveTalentLocale(
+    talent,
+    preferred,
+  );
   const other: TalentLanguage = lang === "fr" ? "en" : "fr";
   const otherLabel = other.toUpperCase();
   return (
@@ -44,9 +47,9 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
           >
             {otherLabel}
           </button>
-        ) : (
+        ) : isFallback ? (
           <span className={FALLBACK_BADGE}>{`${lang.toUpperCase()} only`}</span>
-        )}
+        ) : null}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className={BADGE}>{`Tier ${talent.tier}`}</span>

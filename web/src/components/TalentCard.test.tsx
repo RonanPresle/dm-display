@@ -88,4 +88,18 @@ describe("TalentCard", () => {
     expect(screen.getByText("FR only")).toBeVisible();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("hides toggle and fallback badge when single locale matches preferred", () => {
+    const enOnly: TalentRecord = { ...BASE, fr: undefined };
+    const frOnly: TalentRecord = { ...BASE, en: undefined };
+    const { rerender } = render(
+      <TalentCard talent={enOnly} globalLanguage="en" />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/only$/i)).not.toBeInTheDocument();
+
+    rerender(<TalentCard talent={frOnly} globalLanguage="fr" />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/only$/i)).not.toBeInTheDocument();
+  });
 });
