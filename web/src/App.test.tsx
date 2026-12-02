@@ -454,4 +454,36 @@ describe("App", () => {
     await screen.findByRole("tabpanel", { name: "NPCs" });
     expect(openRule(openTalents())).toHaveTextContent("X");
   });
+
+  it("resolves talent popups in NPC cards and Combat stats using active language", async () => {
+    const t = [{ name: "[[talents:grit|Grit 2]]", description: "Bonus." }];
+    const data = sample({
+      npcs: [{ ...npc("Knight", "faerun"), talents: t }],
+      talents: [grit],
+    });
+    mountWith(json(data));
+    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Grit 2" }));
+    expect(screen.getByRole("dialog", { name: "Cran" })).toHaveTextContent(
+      "Stress +1.",
+    );
+    openTalents();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Talent language" })).getByRole(
+        "button",
+        { name: "EN" },
+      ),
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.mouseEnter(
+      within(screen.getByRole("complementary")).getByRole("button", {
+        name: "Grit 2",
+      }),
+    );
+    expect(screen.getByRole("dialog", { name: "Grit" })).toHaveTextContent(
+      "Strain +1.",
+    );
+  });
 });

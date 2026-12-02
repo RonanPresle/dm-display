@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CombatView } from "./components/CombatView";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
@@ -9,6 +9,7 @@ import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { withTalentLookup } from "./utils/ruleLookup";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
   npcs: "NPCs",
@@ -24,6 +25,7 @@ export function App() {
     rules,
     ruleLookup,
     talents,
+    talentLookup,
     warnings,
     isLoading,
     error,
@@ -31,6 +33,10 @@ export function App() {
   } = useDmData();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
+  const markupLookup = useMemo(
+    () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
+    [ruleLookup, talentLookup, talentLanguage],
+  );
   const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,7 +98,7 @@ export function App() {
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={ruleLookup}
+                ruleLookup={markupLookup}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
                 onPortraitClick={setZoomedPortrait}
@@ -104,7 +110,7 @@ export function App() {
                 npcs={scopedNpcs}
                 allNpcs={npcs}
                 showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={ruleLookup}
+                ruleLookup={markupLookup}
                 combatants={combat.combatants}
                 onAdd={combat.addCombatants}
                 onWoundsChange={combat.setWounds}
@@ -120,7 +126,7 @@ export function App() {
                 talents={talents}
                 language={talentLanguage}
                 onLanguageChange={setTalentLanguage}
-                ruleLookup={ruleLookup}
+                ruleLookup={markupLookup}
               />
             )}
           </section>
