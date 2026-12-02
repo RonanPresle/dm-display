@@ -133,4 +133,32 @@ describe("TalentsView", () => {
     expect(q("searchbox", "Search talents")).toBeNull();
     expect(q("combobox", "Filter by tier")).toBeNull();
   });
+
+  const CUSTOM_T: TalentRecord = {
+    ...mk("house", 1, "Maison"),
+    ranked: true,
+    isCustom: true,
+    source: "House",
+  };
+  const MIXED = [...SAMPLE, CUSTOM_T];
+
+  it("filters talents by origin across All, Official, and Custom", () => {
+    view(MIXED);
+    const sel = screen.getByRole("combobox", { name: "Filter by origin" });
+    expect(
+      within(sel)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["All", "Official", "Custom"]);
+    expect(sel).toHaveValue("all");
+    fireEvent.change(sel, { target: { value: "official" } });
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
+    expect(screen.getByText("3 of 4 talents")).toBeVisible();
+    fireEvent.change(sel, { target: { value: "custom" } });
+    expect(names()).toEqual(["Maison"]);
+    expect(screen.getByText("1 of 4 talents")).toBeVisible();
+    fireEvent.change(sel, { target: { value: "all" } });
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Maison", "Parade"]);
+    expect(screen.getByText("4 talents")).toBeVisible();
+  });
 });

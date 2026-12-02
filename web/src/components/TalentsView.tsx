@@ -24,6 +24,8 @@ const TIERS = ["", ..."12345"].map((n) => [n, n ? `Tier ${n}` : "All tiers"]);
 const ACTS = [["", "All activations"], ...Object.entries(ACTIVATION_LABELS)];
 const RANKED = { all: "All", ranked: "Ranked", unranked: "Unranked" };
 const R_OPTS = Object.entries(RANKED);
+const ORIGIN = { all: "All", official: "Official", custom: "Custom" };
+const O_OPTS = Object.entries(ORIGIN);
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN = "rounded-md px-3 py-1 text-sm font-medium";
@@ -98,6 +100,9 @@ export function TalentsView(p: TalentsViewProps) {
             )}
             {sel("ranked", f.ranked, R_OPTS, (v) =>
               set({ ranked: v as tf.RankedFilter }),
+            )}
+            {sel("origin", f.origin, O_OPTS, (v) =>
+              set({ origin: v as tf.OriginFilter }),
             )}
             {active && btn("Clear filters")}
           </>
