@@ -66,6 +66,16 @@ describe("talentFilter", () => {
     expect(matchesTalentFilters(unranked, f({ ranked: "ranked" }))).toBe(false);
   });
 
+  it("filters by origin", () => {
+    const custom = { ...TALENT, isCustom: true };
+    expect(matchesTalentFilters(TALENT, f({ origin: "all" }))).toBe(true);
+    expect(matchesTalentFilters(custom, f({ origin: "all" }))).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ origin: "official" }))).toBe(true);
+    expect(matchesTalentFilters(custom, f({ origin: "official" }))).toBe(false);
+    expect(matchesTalentFilters(custom, f({ origin: "custom" }))).toBe(true);
+    expect(matchesTalentFilters(TALENT, f({ origin: "custom" }))).toBe(false);
+  });
+
   it("matches case-insensitive query across FR, EN, and source", () => {
     for (const q of ["PARADE", "parry", "dégâts", "MELEE", "core p.73"]) {
       expect(matchesTalentFilters(TALENT, f({ query: q }))).toBe(true);

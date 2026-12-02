@@ -41,6 +41,8 @@ export function matchesTalentFilters(
   if (f.activation !== null && talent.activation !== f.activation) return false;
   if (f.ranked === "ranked" && !talent.ranked) return false;
   if (f.ranked === "unranked" && talent.ranked) return false;
+  if (f.origin === "official" && talent.isCustom) return false;
+  if (f.origin === "custom" && !talent.isCustom) return false;
   const needle = f.query.trim().toLowerCase();
   if (!needle) return true;
   const fields = [
