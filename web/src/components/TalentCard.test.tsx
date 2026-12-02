@@ -1,5 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TalentCard } from "./TalentCard";
 
@@ -47,5 +47,18 @@ describe("TalentCard", () => {
     expect(screen.getByText("Genesys Core")).toBeVisible();
     rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
+  });
+
+  it("toggles per-card FR and EN locally when both locales exist", () => {
+    render(<TalentCard talent={BASE} globalLanguage="fr" />);
+    const toEn = screen.getByRole("button", { name: "EN" });
+    expect(toEn).toHaveAttribute("title", "Switch to EN");
+    fireEvent.click(toEn);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
+    expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
+    const toFr = screen.getByRole("button", { name: "FR" });
+    expect(toFr).toHaveAttribute("title", "Switch to FR");
+    fireEvent.click(toFr);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
   });
 });
