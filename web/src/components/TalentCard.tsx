@@ -19,6 +19,8 @@ const CARD =
   "rounded-lg border border-slate-800 bg-slate-900/80 p-4 text-slate-100";
 const BADGE =
   "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-200";
+const CUSTOM_BADGE =
+  "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-xs font-medium text-violet-200";
 const TOGGLE_BTN =
   "shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const FALLBACK_BADGE =
@@ -70,6 +72,7 @@ export function TalentCard({
           {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
         </span>
         {talent.source && <span className={BADGE}>{talent.source}</span>}
+        {talent.isCustom && <span className={CUSTOM_BADGE}>Custom</span>}
       </div>
       <SafeMarkdown
         content={text.description}

@@ -50,6 +50,15 @@ describe("TalentCard", () => {
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
 
+  it("renders Custom badge only when talent is custom", () => {
+    const { rerender } = render(
+      <TalentCard talent={{ ...BASE, isCustom: true }} globalLanguage="fr" />,
+    );
+    expect(screen.getByText("Custom")).toBeVisible();
+    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
+    expect(screen.queryByText("Custom")).not.toBeInTheDocument();
+  });
+
   it("toggles per-card FR and EN locally when both locales exist", () => {
     render(<TalentCard talent={BASE} globalLanguage="fr" />);
     const toEn = screen.getByRole("button", { name: "EN" });
