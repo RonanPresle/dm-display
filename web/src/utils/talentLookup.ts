@@ -17,3 +17,5 @@ export function createTalentLookup(
     get: (id) => byId.get(normalize(id)),
   };
 }
+
+export const EMPTY_TALENT_LOOKUP: TalentLookup = createTalentLookup([]);

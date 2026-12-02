@@ -1,6 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { createTalentLookup } from "./talentLookup";
+import { createTalentLookup, EMPTY_TALENT_LOOKUP } from "./talentLookup";
 
 const grit: TalentRecord = {
   id: "grit",
@@ -30,5 +30,10 @@ describe("createTalentLookup", () => {
     const lookup = createTalentLookup([padded]);
     expect(lookup.get("GRIT")).toEqual(padded);
     expect(lookup.get("  gRiT  ")).toEqual(padded);
+  });
+
+  it("exposes EMPTY_TALENT_LOOKUP returning undefined for any id", () => {
+    expect(EMPTY_TALENT_LOOKUP).toBeDefined();
+    expect(EMPTY_TALENT_LOOKUP.get("grit")).toBeUndefined();
   });
 });
