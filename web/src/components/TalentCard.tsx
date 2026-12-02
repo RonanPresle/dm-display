@@ -25,7 +25,9 @@ export function TalentCard({ talent, globalLanguage }: TalentCardProps) {
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className={BADGE}>{`Tier ${talent.tier}`}</span>
         <span className={BADGE}>{ACTIVATION_LABELS[talent.activation]}</span>
-        <span className={BADGE}>Ranked: Yes</span>
+        <span className={BADGE}>
+          {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
+        </span>
       </div>
       <p className="mt-2 whitespace-pre-line text-sm text-slate-300">
         {text.description}

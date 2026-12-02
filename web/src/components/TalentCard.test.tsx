@@ -25,4 +25,15 @@ describe("TalentCard", () => {
     expect(within(card).getByText("Passive")).toBeVisible();
     expect(within(card).getByText("Ranked: Yes")).toBeVisible();
   });
+
+  it("renders Ranked: No when talent is not ranked", () => {
+    render(
+      <TalentCard
+        talent={{ ...BASE, activation: "active-action", ranked: false }}
+        globalLanguage="en"
+      />,
+    );
+    expect(screen.getByText("Active (Action)")).toBeVisible();
+    expect(screen.getByText("Ranked: No")).toBeVisible();
+  });
 });
