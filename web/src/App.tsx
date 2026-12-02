@@ -120,6 +120,7 @@ export function App() {
                 talents={talents}
                 language={talentLanguage}
                 onLanguageChange={setTalentLanguage}
+                ruleLookup={ruleLookup}
               />
             )}
           </section>

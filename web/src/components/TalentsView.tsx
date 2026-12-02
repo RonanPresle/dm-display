@@ -1,5 +1,6 @@
 import type { TalentActivation, TalentRecord } from "@dm-display/shared";
 import { useState } from "react";
+import type { RuleLookup } from "../utils/ruleLookup";
 import {
   ACTIVATION_LABELS,
   sortTalents,
@@ -12,6 +13,7 @@ export type TalentsViewProps = {
   talents: TalentRecord[];
   language: TalentLanguage;
   onLanguageChange: (lang: TalentLanguage) => void;
+  ruleLookup?: RuleLookup;
 };
 
 const LANGS: readonly [TalentLanguage, string][] = [
@@ -115,7 +117,12 @@ export function TalentsView(p: TalentsViewProps) {
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {visible.map((t) => (
-            <TalentCard key={t.id} talent={t} globalLanguage={p.language} />
+            <TalentCard
+              key={t.id}
+              talent={t}
+              globalLanguage={p.language}
+              ruleLookup={p.ruleLookup}
+            />
           ))}
         </div>
       )}

@@ -444,4 +444,14 @@ describe("App", () => {
     expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
     expect(within(openTalents()).getByText("Cran")).toBeVisible();
   });
+
+  it("renders interactive rule popups inside Talents tab descriptions", async () => {
+    const t = {
+      ...grit,
+      fr: { name: "Cran", description: "[[states:staggered]]" },
+    };
+    mountWith(json({ ...ruleSample(), talents: [t] }));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(openRule(openTalents())).toHaveTextContent("X");
+  });
 });
