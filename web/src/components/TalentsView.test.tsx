@@ -52,6 +52,10 @@ const SAMPLE: TalentRecord[] = [
 ];
 const names = () =>
   screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+const pick = (name: string, value: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name }), {
+    target: { value },
+  });
 
 describe("TalentsView", () => {
   it("renders empty state when no talents exist", () => {
@@ -92,9 +96,18 @@ describe("TalentsView", () => {
 
   it("filters talents by tier", () => {
     view(SAMPLE);
-    const select = screen.getByRole("combobox", { name: "Filter by tier" });
-    fireEvent.change(select, { target: { value: "2" } });
+    pick("Filter by tier", "2");
     expect(names()).toEqual(["Parade"]);
     expect(screen.getByText("1 of 3 talents")).toBeVisible();
+  });
+
+  it("filters talents by activation", () => {
+    view(SAMPLE);
+    const select = screen.getByRole("combobox", {
+      name: "Filter by activation",
+    });
+    expect(within(select).getAllByRole("option")).toHaveLength(6);
+    fireEvent.change(select, { target: { value: "active-action" } });
+    expect(names()).toEqual(["Achat d'infos"]);
   });
 });

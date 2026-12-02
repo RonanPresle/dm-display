@@ -1,6 +1,10 @@
-import type { TalentRecord } from "@dm-display/shared";
+import type { TalentActivation, TalentRecord } from "@dm-display/shared";
 import { useState } from "react";
-import { sortTalents, type TalentLanguage } from "../utils/talentDisplay";
+import {
+  ACTIVATION_LABELS,
+  sortTalents,
+  type TalentLanguage,
+} from "../utils/talentDisplay";
 import {
   DEFAULT_TALENT_FILTERS,
   hasActiveTalentFilters,
@@ -15,16 +19,46 @@ export type TalentsViewProps = {
   onLanguageChange: (lang: TalentLanguage) => void;
 };
 
+type Option = readonly [string, string];
 const LANGS: readonly [TalentLanguage, string][] = [
   ["fr", "FR"],
   ["en", "EN"],
 ];
-const TIERS = [1, 2, 3, 4, 5] as const;
+const TIER_OPTS: readonly Option[] = [
+  ["", "All tiers"],
+  ...([1, 2, 3, 4, 5] as const).map((t): Option => [String(t), `Tier ${t}`]),
+];
+const ACT_OPTS: readonly Option[] = [
+  ["", "All activations"],
+  ...(Object.entries(ACTIVATION_LABELS) as Option[]),
+];
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN = "rounded-md px-3 py-1 text-sm font-medium";
 const FIELD_CLS =
   "rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+
+function FilterSelect(p: {
+  label: string;
+  value: string;
+  options: readonly Option[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label={p.label}
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value)}
+      className={FIELD_CLS}
+    >
+      {p.options.map(([v, text]) => (
+        <option key={v} value={v}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 export function TalentsView(p: TalentsViewProps) {
   const [filters, setFilters] = useState<TalentFilters>(DEFAULT_TALENT_FILTERS);
@@ -62,22 +96,25 @@ export function TalentsView(p: TalentsViewProps) {
           onChange={(e) => setFilters({ ...filters, query: e.target.value })}
           className={`${FIELD_CLS} w-full max-w-xs`}
         />
-        <select
-          aria-label="Filter by tier"
-          value={filters.tier ?? ""}
-          onChange={(e) =>
+        <FilterSelect
+          label="Filter by tier"
+          value={filters.tier ? String(filters.tier) : ""}
+          options={TIER_OPTS}
+          onChange={(v) =>
+            setFilters({ ...filters, tier: v ? Number(v) : null })
+          }
+        />
+        <FilterSelect
+          label="Filter by activation"
+          value={filters.activation ?? ""}
+          options={ACT_OPTS}
+          onChange={(v) =>
             setFilters({
               ...filters,
-              tier: e.target.value ? Number(e.target.value) : null,
+              activation: (v || null) as TalentActivation | null,
             })
           }
-          className={FIELD_CLS}
-        >
-          <option value="">All tiers</option>
-          {TIERS.map((tier) => (
-            <option key={tier} value={tier}>{`Tier ${tier}`}</option>
-          ))}
-        </select>
+        />
       </div>
       {sorted.length === 0 ? (
         <p className={EMPTY_CLS}>
