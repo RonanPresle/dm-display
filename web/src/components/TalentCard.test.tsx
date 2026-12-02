@@ -1,0 +1,28 @@
+import type { TalentRecord } from "@dm-display/shared";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { TalentCard } from "./TalentCard";
+
+const BASE: TalentRecord = {
+  id: "grit",
+  tier: 1,
+  activation: "passive",
+  ranked: true,
+  isCustom: false,
+  fr: { name: "Cran", description: "Augmente le seuil de stress de 1." },
+  en: { name: "Grit", description: "Increase strain threshold by 1." },
+};
+
+describe("TalentCard", () => {
+  it("renders active language name, description, and core badges", () => {
+    render(<TalentCard talent={BASE} globalLanguage="fr" />);
+    const card = screen.getByRole("article");
+    expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
+      "Cran",
+    );
+    expect(card).toHaveTextContent("Augmente le seuil de stress de 1.");
+    expect(within(card).getByText("Tier 1")).toBeVisible();
+    expect(within(card).getByText("Passive")).toBeVisible();
+    expect(within(card).getByText("Ranked: Yes")).toBeVisible();
+  });
+});
