@@ -21,3 +21,17 @@ export function resolveTalentLocale(
   const fallback: TalentLanguage = preferred === "fr" ? "en" : "fr";
   return { lang: fallback, text: talent[fallback]!, isFallback: true, hasBoth };
 }
+
+export function sortTalents(
+  talents: readonly TalentRecord[],
+  lang: TalentLanguage,
+): TalentRecord[] {
+  return talents.toSorted(
+    (a, b) =>
+      a.tier - b.tier ||
+      resolveTalentLocale(a, lang).text.name.localeCompare(
+        resolveTalentLocale(b, lang).text.name,
+      ) ||
+      a.id.localeCompare(b.id),
+  );
+}

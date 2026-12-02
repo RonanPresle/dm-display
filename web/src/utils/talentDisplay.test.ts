@@ -1,6 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { resolveTalentLocale } from "./talentDisplay";
+import { resolveTalentLocale, sortTalents } from "./talentDisplay";
 
 const mk = (id: string, tier: number, extra: Partial<TalentRecord> = {}) =>
   ({
@@ -35,5 +35,29 @@ describe("talentDisplay", () => {
       isFallback: true,
       hasBoth: false,
     });
+  });
+
+  it("sorts by tier ascending, active-language name, then id without mutating", () => {
+    const t2 = mk("t2", 2, { fr: { name: "A", description: "d" } });
+    const z = mk("b-id", 1, {
+      fr: { name: "Zèbre", description: "d" },
+      en: { name: "Alpha", description: "d" },
+    });
+    const a = mk("a-id", 1, {
+      fr: { name: "Zèbre", description: "d" },
+      en: { name: "Bravo", description: "d" },
+    });
+    const input = [t2, z, a];
+    expect(sortTalents(input, "fr").map((t) => t.id)).toEqual([
+      "a-id",
+      "b-id",
+      "t2",
+    ]);
+    expect(sortTalents(input, "en").map((t) => t.id)).toEqual([
+      "b-id",
+      "a-id",
+      "t2",
+    ]);
+    expect(input.map((t) => t.id)).toEqual(["t2", "b-id", "a-id"]);
   });
 });
