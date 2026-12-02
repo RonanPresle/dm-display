@@ -2,6 +2,7 @@ import {
   npcSchema,
   type ApiDataResponse,
   type NpcRecord,
+  type TalentRecord,
 } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -395,5 +396,27 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("eberron");
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     expect(within(panel).getByText("Knight #1")).toBeVisible();
+  });
+
+  const grit: TalentRecord = {
+    id: "grit",
+    tier: 1,
+    activation: "passive",
+    ranked: true,
+    isCustom: false,
+    fr: { name: "Cran", description: "Stress +1." },
+    en: { name: "Grit", description: "Strain +1." },
+  };
+
+  it("renders all talents in FR regardless of world and preserves world on return", async () => {
+    mountWith(json(sample({ talents: [grit] })));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    pickWorld("eberron");
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const panel = screen.getByRole("tabpanel", { name: "Talents" });
+    expect(within(panel).getByText("All worlds (global)")).toBeVisible();
+    expect(within(panel).getByText("Cran")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
+    expect(worldSelect()).toHaveValue("eberron");
   });
 });

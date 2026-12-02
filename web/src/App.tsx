@@ -4,6 +4,7 @@ import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
+import { TalentsView } from "./components/TalentsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
@@ -21,6 +22,7 @@ export function App() {
     npcs,
     rules,
     ruleLookup,
+    talents,
     warnings,
     isLoading,
     error,
@@ -78,7 +80,9 @@ export function App() {
         ) : (
           <section role="tabpanel" aria-label={title} className="space-y-2">
             <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-sm text-slate-400">{scopeLabel}</p>
+            <p className="text-sm text-slate-400">
+              {activeTab === "talents" ? "All worlds (global)" : scopeLabel}
+            </p>
             {activeTab === "npcs" && (
               <NpcCardsView
                 npcs={scopedNpcs}
@@ -104,6 +108,13 @@ export function App() {
                 onRemove={combat.removeCombatant}
                 onClear={combat.clearCombat}
                 onPortraitClick={setZoomedPortrait}
+              />
+            )}
+            {activeTab === "talents" && (
+              <TalentsView
+                talents={talents}
+                language="fr"
+                onLanguageChange={() => {}}
               />
             )}
           </section>
