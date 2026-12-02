@@ -9,6 +9,7 @@ import {
   DEFAULT_TALENT_FILTERS,
   hasActiveTalentFilters,
   matchesTalentFilters,
+  type RankedFilter,
   type TalentFilters,
 } from "../utils/talentFilter";
 import { TalentCard } from "./TalentCard";
@@ -31,6 +32,11 @@ const TIER_OPTS: readonly Option[] = [
 const ACT_OPTS: readonly Option[] = [
   ["", "All activations"],
   ...(Object.entries(ACTIVATION_LABELS) as Option[]),
+];
+const RANKED_OPTS: readonly Option[] = [
+  ["all", "All"],
+  ["ranked", "Ranked"],
+  ["unranked", "Unranked"],
 ];
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
@@ -113,6 +119,14 @@ export function TalentsView(p: TalentsViewProps) {
               ...filters,
               activation: (v || null) as TalentActivation | null,
             })
+          }
+        />
+        <FilterSelect
+          label="Filter by ranked"
+          value={filters.ranked}
+          options={RANKED_OPTS}
+          onChange={(v) =>
+            setFilters({ ...filters, ranked: v as RankedFilter })
           }
         />
       </div>

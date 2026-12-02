@@ -110,4 +110,19 @@ describe("TalentsView", () => {
     fireEvent.change(select, { target: { value: "active-action" } });
     expect(names()).toEqual(["Achat d'infos"]);
   });
+
+  it("filters by ranked and combines with search and metadata filters", () => {
+    view(SAMPLE);
+    pick("Filter by ranked", "ranked");
+    expect(names()).toEqual(["Cran", "Parade"]);
+    pick("Filter by tier", "1");
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search talents" }),
+      {
+        target: { value: "CRB" },
+      },
+    );
+    expect(names()).toEqual(["Cran"]);
+    expect(screen.getByText("1 of 3 talents")).toBeVisible();
+  });
 });
