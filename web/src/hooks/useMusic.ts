@@ -31,15 +31,19 @@ export function useMusic(): MusicState {
   const [error, setError] = useState<string | null>(null);
 
   const runLoad = useCallback(async () => {
-    const res = await fetch("/api/music", { cache: "no-store" });
-    if (!res.ok) {
-      setError(await readError(res));
+    try {
+      const res = await fetch("/api/music", { cache: "no-store" });
+      if (!res.ok) {
+        setError(await readError(res));
+        return;
+      }
+      const next = (await res.json()) as ApiMusicResponse;
+      setData({ tracks: next.tracks ?? [], warnings: next.warnings ?? [] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load music");
+    } finally {
       setIsLoading(false);
-      return;
     }
-    const next = (await res.json()) as ApiMusicResponse;
-    setData({ tracks: next.tracks ?? [], warnings: next.warnings ?? [] });
-    setIsLoading(false);
   }, []);
 
   const refresh = useCallback(async () => {}, []);

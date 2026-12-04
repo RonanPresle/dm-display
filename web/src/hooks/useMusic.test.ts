@@ -45,4 +45,10 @@ describe("useMusic", () => {
     const { result } = await renderLoaded();
     expect(result.current.error).toBe("Failed to load music (HTTP 500)");
   });
+
+  it("surfaces network failure without crashing", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { result } = await renderLoaded();
+    expect(result.current.error).toBe("Failed to fetch");
+  });
 });
