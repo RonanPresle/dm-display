@@ -1,0 +1,51 @@
+import type { MusicTrack } from "@dm-display/shared";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { MusicTrackList, type MusicTrackListProps } from "./MusicTrackList";
+
+const mk = (
+  id: string,
+  title: string,
+  world: string | null = null,
+): MusicTrack => ({
+  id,
+  title,
+  videoId: "dQw4w9WgXcQ",
+  world,
+});
+const tracks = [
+  mk("f:b", "Battle", "faerun"),
+  mk("g:z", "Zephyr"),
+  mk("e:c", "City", "eberron"),
+  mk("g:a", "Ambience"),
+  mk("f:a", "Alley", "faerun"),
+];
+const view = (overrides: Partial<MusicTrackListProps> = {}) =>
+  render(
+    <MusicTrackList
+      tracks={tracks}
+      activeWorld="faerun"
+      currentTrackId={null}
+      query=""
+      onQueryChange={vi.fn()}
+      onSelect={vi.fn()}
+      {...overrides}
+    />,
+  );
+
+describe("MusicTrackList", () => {
+  it("lists global tracks before active-world tracks alphabetically with scope badges", () => {
+    view();
+    const list = screen.getByRole("list", { name: "Music tracks" });
+    expect(list).toHaveClass("max-h-60", "overflow-y-auto");
+    const labels = within(list)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual([
+      "AmbienceGlobal",
+      "ZephyrGlobal",
+      "Alleyfaerun",
+      "Battlefaerun",
+    ]);
+  });
+});
