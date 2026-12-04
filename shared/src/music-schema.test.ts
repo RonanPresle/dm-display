@@ -94,7 +94,12 @@ describe("musicEntrySchema", () => {
 
 describe("musicTrackSchema", () => {
   it("parses global and world-scoped tracks", () => {
-    const globalTrack = { id: "g:0", title: "Tavern", videoId: ID, world: null };
+    const globalTrack = {
+      id: "g:0",
+      title: "Tavern",
+      videoId: ID,
+      world: null,
+    };
     const worldTrack = {
       id: "fantasy:0",
       title: "Boss",
