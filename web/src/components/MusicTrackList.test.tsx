@@ -1,5 +1,5 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MusicTrackList, type MusicTrackListProps } from "./MusicTrackList";
 
@@ -58,5 +58,12 @@ describe("MusicTrackList", () => {
     expect(
       screen.getByRole("button", { name: /Ambience/ }),
     ).not.toHaveAttribute("aria-current");
+  });
+
+  it("calls onSelect with the clicked track", () => {
+    const onSelect = vi.fn();
+    view({ onSelect });
+    fireEvent.click(screen.getByRole("button", { name: /Battle/ }));
+    expect(onSelect).toHaveBeenCalledWith(tracks[0]);
   });
 });

@@ -31,6 +31,7 @@ export function MusicTrackList(p: MusicTrackListProps) {
                 <button
                   type="button"
                   aria-current={active ? "true" : undefined}
+                  onClick={() => p.onSelect(t)}
                   className={`${ROW} ${active ? "bg-slate-800 text-amber-300" : "text-slate-100"}`}
                 >
                   <span className="truncate">{t.title}</span>
