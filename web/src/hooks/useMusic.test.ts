@@ -4,16 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMusic } from "./useMusic";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
-
-const payload = (title: string, warn?: string): ApiMusicResponse => ({
-  tracks: [
-    { id: `global/${title}`, title, videoId: "dQw4w9WgXcQ", world: null },
-  ],
-  warnings: warn
-    ? [{ world: "global", filename: "music.json", message: warn }]
-    : [],
+const payload = (title: string, m?: string): ApiMusicResponse => ({
+  tracks: [{ id: `g/${title}`, title, videoId: "dQw4w9WgXcQ", world: null }],
+  warnings: m ? [{ world: "global", filename: "music.json", message: m }] : [],
 });
-
 const deferred = () => {
   let resolve!: (res: Response) => void;
   const promise = new Promise<Response>((r) => {
@@ -21,30 +15,28 @@ const deferred = () => {
   });
   return { promise, resolve };
 };
-
-const startRefresh = (refresh: () => Promise<void>) => {
-  let promise!: Promise<void>;
+const start = (fn: () => Promise<void>) => {
+  let p!: Promise<void>;
   act(() => {
-    promise = refresh();
+    p = fn();
   });
-  return promise;
+  return p;
 };
 
 describe("useMusic", () => {
   const fetchMock = vi.fn<typeof fetch>();
   beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
   afterEach(() => vi.unstubAllGlobals());
-
-  const renderLoaded = async () => {
-    const hook = renderHook(() => useMusic());
-    await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
-    return hook;
+  const load = async () => {
+    const h = renderHook(() => useMusic());
+    await waitFor(() => expect(h.result.current.isLoading).toBe(false));
+    return h;
   };
 
   it("loads tracks and warnings on mount", async () => {
     const d = payload("Tavern", "Invalid URL");
     fetchMock.mockResolvedValueOnce(json(d));
-    const { result } = await renderLoaded();
+    const { result } = await load();
     const init = expect.objectContaining({ cache: "no-store" });
     expect(fetchMock).toHaveBeenCalledWith("/api/music", init);
     expect(result.current).toMatchObject({ ...d, error: null });
@@ -52,61 +44,58 @@ describe("useMusic", () => {
 
   it("surfaces error message from non-OK JSON response", async () => {
     fetchMock.mockResolvedValueOnce(json({ error: "DATA_DIR missing" }, 503));
-    const { result } = await renderLoaded();
-    expect(result.current.error).toBe("DATA_DIR missing");
+    expect((await load()).result.current.error).toBe("DATA_DIR missing");
   });
 
   it("falls back to HTTP status when error response is not JSON", async () => {
     fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
-    const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Failed to load music (HTTP 500)");
+    expect((await load()).result.current.error).toBe(
+      "Failed to load music (HTTP 500)",
+    );
   });
 
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Failed to fetch");
+    expect((await load()).result.current.error).toBe("Failed to fetch");
   });
 
   it("re-fetches on refresh while keeping prior tracks during load", async () => {
-    const [first, second] = [payload("Tavern"), payload("Battle", "Bad url")];
+    const [a, b] = [payload("Tavern"), payload("Battle", "Bad")];
     const next = deferred();
-    fetchMock.mockResolvedValueOnce(json(first));
-    fetchMock.mockReturnValueOnce(next.promise);
-    const { result: r } = await renderLoaded();
-    const pending = startRefresh(r.current.refresh);
+    fetchMock.mockResolvedValueOnce(json(a)).mockReturnValueOnce(next.promise);
+    const { result: r } = await load();
+    const pending = start(r.current.refresh);
     expect(r.current.isLoading).toBe(true);
-    expect(r.current.tracks).toEqual(first.tracks);
+    expect(r.current.tracks).toEqual(a.tracks);
     await act(async () => {
-      next.resolve(json(second));
+      next.resolve(json(b));
       await pending;
     });
-    expect(r.current).toMatchObject({ ...second, isLoading: false });
+    expect(r.current).toMatchObject({ ...b, isLoading: false });
   });
 
   it("clears previous error when refresh succeeds", async () => {
     const d = payload("Boss");
     fetchMock.mockResolvedValueOnce(json({ error: "offline" }, 503));
     fetchMock.mockResolvedValueOnce(json(d));
-    const { result: r } = await renderLoaded();
+    const { result: r } = await load();
     expect(r.current.error).toBe("offline");
     await act(() => r.current.refresh());
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });
 
   it("aborts earlier request and ignores stale response on overlapping refresh", async () => {
-    const [first, second, fresh] = [deferred(), deferred(), payload("Fresh")];
-    fetchMock.mockReturnValueOnce(first.promise);
-    fetchMock.mockReturnValueOnce(second.promise);
+    const [p1, p2, fresh] = [deferred(), deferred(), payload("Fresh")];
+    fetchMock.mockReturnValueOnce(p1.promise).mockReturnValueOnce(p2.promise);
     const { result: r } = renderHook(() => useMusic());
-    const signal1 = fetchMock.mock.calls[0]?.[1]?.signal;
-    const r2 = startRefresh(r.current.refresh);
-    expect(signal1?.aborted).toBe(true);
+    const sig1 = fetchMock.mock.calls[0]?.[1]?.signal;
+    const r2 = start(r.current.refresh);
+    expect(sig1?.aborted).toBe(true);
     await act(async () => {
-      second.resolve(json(fresh));
+      p2.resolve(json(fresh));
       await r2;
     });
-    await act(async () => first.resolve(json(payload("Stale"))));
+    await act(async () => p1.resolve(json(payload("Stale"))));
     expect(r.current.tracks).toEqual(fresh.tracks);
   });
 
@@ -114,10 +103,10 @@ describe("useMusic", () => {
     const pending = deferred();
     fetchMock.mockReturnValueOnce(pending.promise);
     const { unmount } = renderHook(() => useMusic());
-    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
-    expect(signal?.aborted).toBe(false);
+    const sig = fetchMock.mock.calls[0]?.[1]?.signal;
+    expect(sig?.aborted).toBe(false);
     unmount();
-    expect(signal?.aborted).toBe(true);
+    expect(sig?.aborted).toBe(true);
     pending.resolve(json(payload("Late")));
   });
 });

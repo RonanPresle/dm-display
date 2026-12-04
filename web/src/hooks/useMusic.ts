@@ -1,14 +1,7 @@
-import type {
-  ApiErrorResponse,
-  ApiMusicResponse,
-  MusicTrack,
-  ValidationWarning,
-} from "@dm-display/shared";
+import type { ApiErrorResponse, ApiMusicResponse } from "@dm-display/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type MusicState = {
-  tracks: MusicTrack[];
-  warnings: ValidationWarning[];
+export type MusicState = ApiMusicResponse & {
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -17,11 +10,9 @@ export type MusicState = {
 const EMPTY: ApiMusicResponse = { tracks: [], warnings: [] };
 
 async function readError(res: Response): Promise<string> {
-  const body = (await res
-    .json()
-    .catch(() => ({}))) as Partial<ApiErrorResponse>;
-  return typeof body.error === "string" && body.error.trim()
-    ? body.error
+  const b = (await res.json().catch(() => ({}))) as Partial<ApiErrorResponse>;
+  return typeof b.error === "string" && b.error.trim()
+    ? b.error
     : `Failed to load music (HTTP ${res.status})`;
 }
 
