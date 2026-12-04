@@ -93,4 +93,20 @@ describe("useMusic", () => {
     await act(() => r.current.refresh());
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });
+
+  it("aborts earlier request and ignores stale response on overlapping refresh", async () => {
+    const [first, second, fresh] = [deferred(), deferred(), payload("Fresh")];
+    fetchMock.mockReturnValueOnce(first.promise);
+    fetchMock.mockReturnValueOnce(second.promise);
+    const { result: r } = renderHook(() => useMusic());
+    const signal1 = fetchMock.mock.calls[0]?.[1]?.signal;
+    const r2 = startRefresh(r.current.refresh);
+    expect(signal1?.aborted).toBe(true);
+    await act(async () => {
+      second.resolve(json(fresh));
+      await r2;
+    });
+    await act(async () => first.resolve(json(payload("Stale"))));
+    expect(r.current.tracks).toEqual(fresh.tracks);
+  });
 });
