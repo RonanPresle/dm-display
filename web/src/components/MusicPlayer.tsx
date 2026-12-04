@@ -30,9 +30,9 @@ export function MusicPlayer({ currentTrack, loadError }: MusicPlayerProps) {
             {currentTrack ? currentTrack.title : "No track selected"}
           </p>
           {errorMessage && (
-            <p role="status" className="truncate text-xs text-red-300">
+            <output className="block truncate text-xs text-red-300">
               {errorMessage}
-            </p>
+            </output>
           )}
         </div>
         <span className={BADGE}>Loop</span>
