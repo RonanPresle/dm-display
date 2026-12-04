@@ -167,4 +167,21 @@ describe("scanMusicDataDir", () => {
       warn("global", "Expected a JSON array of tracks"),
     ]);
   });
+
+  it("warns on invalid entries keeping valid siblings with original indices", async () => {
+    const root = await mkDir();
+    await writeMusic(join(root, "alpha"), [
+      entry("A"),
+      { title: "Bad", url: "nope" },
+      entry("C"),
+    ]);
+    const d = await scanOk(root);
+    expect(d.tracks.map((t) => [t.id, t.title])).toEqual([
+      ["alpha/0", "A"],
+      ["alpha/2", "C"],
+    ]);
+    expect(d.warnings).toEqual([
+      warn("alpha", expect.stringMatching(/^Entry 1:.*url:/)),
+    ]);
+  });
 });

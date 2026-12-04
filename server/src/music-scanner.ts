@@ -7,7 +7,7 @@ import {
   type MusicTrack,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { cmp, errMsg } from "./rules-scanner.ts";
+import { cmp, errMsg, fmt } from "./rules-scanner.ts";
 
 export type MusicScanResult =
   | { ok: true; data: ApiMusicResponse }
@@ -53,8 +53,9 @@ async function scanMusicFile(
     return { tracks, warnings };
   }
   for (const [i, item] of raw.entries()) {
-    const parsed = musicEntrySchema.parse(item);
-    tracks.push({ id: `${scope}/${i}`, ...parsed, world });
+    const parsed = musicEntrySchema.safeParse(item);
+    if (!parsed.success) warn(`Entry ${i}: ${fmt(parsed.error)}`);
+    else tracks.push({ id: `${scope}/${i}`, ...parsed.data, world });
   }
   return { tracks, warnings };
 }
