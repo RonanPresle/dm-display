@@ -99,4 +99,10 @@ describe("MusicTrackList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onQueryChange).toHaveBeenCalledWith("");
   });
+
+  it("shows query empty state when search matches no tracks", () => {
+    view({ query: " dragon " });
+    expect(screen.getByText('No tracks match "dragon".')).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+  });
 });
