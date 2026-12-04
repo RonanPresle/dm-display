@@ -530,4 +530,16 @@ describe("App", () => {
     pickWorld("eberron");
     expect(screen.getByRole("region", { name: "Music player" })).toBe(bar);
   });
+
+  it("shows music bar with inline error on /api/music failure without blocking NPCs", async () => {
+    q.music.push(json({ error: "Music dir unreadable" }, 500));
+    mountWith(json(sample()));
+    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    expect(within(bar).getByRole("status")).toHaveTextContent(
+      "Music dir unreadable",
+    );
+    expect(screen.getByRole("main")).toHaveClass("pb-24");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

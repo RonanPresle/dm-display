@@ -55,7 +55,7 @@ export function App() {
       ? npcs
       : npcs.filter((n) => n.world === activeWorld);
   const title = TAB_TITLES[activeTab];
-  const showMusicBar = music.tracks.length > 0;
+  const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -140,7 +140,9 @@ export function App() {
           </section>
         )}
       </main>
-      {showMusicBar && <MusicPlayer currentTrack={null} loadError={null} />}
+      {showMusicBar && (
+        <MusicPlayer currentTrack={null} loadError={music.error} />
+      )}
       {zoomedPortrait && (
         <PortraitModal
           src={zoomedPortrait}
