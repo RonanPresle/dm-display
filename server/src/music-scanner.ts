@@ -40,7 +40,16 @@ async function scanMusicFile(
     }
     return { tracks, warnings };
   }
-  const raw = JSON.parse(await readFile(path, "utf8"));
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await readFile(path, "utf8"));
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      warn(`Invalid JSON: ${errMsg(err)}`);
+      return { tracks, warnings };
+    }
+    throw err;
+  }
   for (const [i, item] of (raw as unknown[]).entries()) {
     const parsed = musicEntrySchema.parse(item);
     tracks.push({ id: `${scope}/${i}`, ...parsed, world });

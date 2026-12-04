@@ -129,4 +129,15 @@ describe("scanMusicDataDir", () => {
       warn("alpha", "music.json is not a file"),
     ]);
   });
+
+  it("warns on malformed JSON without blocking other scopes", async () => {
+    const root = await mkDir();
+    await writeMusic(root, "{ bad");
+    await writeMusic(join(root, "alpha"), [entry("Ok")]);
+    const d = await scanOk(root);
+    expect(d.tracks.map((t) => t.id)).toEqual(["alpha/0"]);
+    expect(d.warnings).toEqual([
+      warn("global", expect.stringMatching(/invalid json/i)),
+    ]);
+  });
 });
