@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -20,6 +20,7 @@ const entry = (title: string, url = `https://youtu.be/${ID}`) => ({
   url,
 });
 async function writeMusic(dir: string, value: unknown) {
+  await mkdir(dir, { recursive: true });
   const s = typeof value === "string" ? value : JSON.stringify(value);
   await writeFile(join(dir, "music.json"), s);
 }
@@ -82,5 +83,22 @@ describe("scanMusicDataDir", () => {
       ok: true,
       data: { tracks: [], warnings: [] },
     });
+  });
+
+  it("scans sorted worlds and skips hidden, rules, and talents dirs", async () => {
+    const root = await mkDir();
+    await writeMusic(root, [entry("G")]);
+    await writeMusic(join(root, "zephyr"), [entry("Z")]);
+    await writeMusic(join(root, "alder"), [entry("A")]);
+    for (const d of [".git", "rules", "Rules", "talents", "Talents"]) {
+      await writeMusic(join(root, d), [entry("Skip")]);
+    }
+    const res = await scanMusicDataDir(root);
+    expect(res.ok && res.data.warnings).toEqual([]);
+    expect(res.ok && res.data.tracks.map((t) => [t.id, t.world])).toEqual([
+      ["global/0", null],
+      ["alder/0", "alder"],
+      ["zephyr/0", "zephyr"],
+    ]);
   });
 });

@@ -1,44 +1,76 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   musicEntrySchema,
   type ApiMusicResponse,
   type MusicTrack,
+  type ValidationWarning,
 } from "@dm-display/shared";
+import { cmp } from "./rules-scanner.ts";
 
 export type MusicScanResult =
   | { ok: true; data: ApiMusicResponse }
   | { ok: false; error: string };
+
+const skipDir = (e: Dirent) => {
+  const n = e.name.toLowerCase();
+  return !e.isDirectory() || n.startsWith(".") || n === "rules" || n === "talents";
+};
+
+async function scanMusicFile(
+  scopeDir: string,
+  world: string | null,
+): Promise<ApiMusicResponse> {
+  const tracks: MusicTrack[] = [];
+  const warnings: ValidationWarning[] = [];
+  const scope = world ?? "global";
+  let text: string;
+  try {
+    text = await readFile(join(scopeDir, "music.json"), "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      return { tracks, warnings };
+    }
+    throw err;
+  }
+  const raw = JSON.parse(text);
+  for (const [i, item] of (raw as unknown[]).entries()) {
+    const parsed = musicEntrySchema.parse(item);
+    tracks.push({ id: `${scope}/${i}`, ...parsed, world });
+  }
+  return { tracks, warnings };
+}
 
 export async function scanMusicDataDir(
   dataDir: string | undefined,
 ): Promise<MusicScanResult> {
   const dir = dataDir?.trim();
   if (!dir) return { ok: false, error: "DATA_DIR is not configured" };
+  let entries: Dirent[];
   try {
     if (!(await stat(dir)).isDirectory()) {
       return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
     }
-    await readdir(dir, { withFileTypes: true });
+    entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
-  let text: string;
-  try {
-    text = await readFile(join(dir, "music.json"), "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      return { ok: true, data: { tracks: [], warnings: [] } };
-    }
-    throw err;
-  }
-  const raw = JSON.parse(text);
-  const tracks: MusicTrack[] = [];
-  for (const [i, item] of (raw as unknown[]).entries()) {
-    const parsed = musicEntrySchema.parse(item);
-    tracks.push({ id: `global/${i}`, ...parsed, world: null });
-  }
-  return { ok: true, data: { tracks, warnings: [] } };
+  const worlds = entries
+    .filter((e) => !skipDir(e))
+    .map((e) => e.name)
+    .sort(cmp);
+  const scopes = await Promise.all([
+    scanMusicFile(dir, null),
+    ...worlds.map((w) => scanMusicFile(join(dir, w), w)),
+  ]);
+  return {
+    ok: true,
+    data: {
+      tracks: scopes.flatMap((s) => s.tracks),
+      warnings: scopes.flatMap((s) => s.warnings),
+    },
+  };
 }
