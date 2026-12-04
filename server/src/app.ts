@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
+import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
 
@@ -42,6 +43,10 @@ export function createAppServer(dataDir: string | undefined): Server {
       if (path === "/api/data") {
         const r = await scanDataDir(dataDir);
         return send(res, r.ok ? 200 : 503, r.ok ? r.data : { error: r.error });
+      }
+      if (path === "/api/music") {
+        const r = await scanMusicDataDir(dataDir);
+        if (r.ok) return send(res, 200, r.data);
       }
       const m = SCENARIO_RE.exec(path);
       if (m) {
