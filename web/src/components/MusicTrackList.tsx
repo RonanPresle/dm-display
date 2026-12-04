@@ -24,14 +24,21 @@ export function MusicTrackList(p: MusicTrackListProps) {
           aria-label="Music tracks"
           className="max-h-60 space-y-1 overflow-y-auto"
         >
-          {visible.map((t) => (
-            <li key={t.id}>
-              <button type="button" className={`${ROW} text-slate-100`}>
-                <span className="truncate">{t.title}</span>
-                <span className={BADGE}>{t.world ?? "Global"}</span>
-              </button>
-            </li>
-          ))}
+          {visible.map((t) => {
+            const active = t.id === p.currentTrackId;
+            return (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-current={active ? "true" : undefined}
+                  className={`${ROW} ${active ? "bg-slate-800 text-amber-300" : "text-slate-100"}`}
+                >
+                  <span className="truncate">{t.title}</span>
+                  <span className={BADGE}>{t.world ?? "Global"}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

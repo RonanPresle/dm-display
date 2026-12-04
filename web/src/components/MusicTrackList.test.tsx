@@ -48,4 +48,15 @@ describe("MusicTrackList", () => {
       "Battlefaerun",
     ]);
   });
+
+  it("marks only the active track with aria-current", () => {
+    view({ currentTrackId: "f:a" });
+    expect(screen.getByRole("button", { name: /Alley/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: /Ambience/ }),
+    ).not.toHaveAttribute("aria-current");
+  });
 });
