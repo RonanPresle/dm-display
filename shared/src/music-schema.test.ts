@@ -103,4 +103,12 @@ describe("musicTrackSchema", () => {
     expect(musicTrackSchema.parse(globalTrack)).toEqual(globalTrack);
     expect(musicTrackSchema.parse(worldTrack)).toEqual(worldTrack);
   });
+
+  it("rejects invalid videoId or blank id, title, or world", () => {
+    const valid = { id: "g:0", title: "Tavern", videoId: ID, world: null };
+    expect(ok(musicTrackSchema, { ...valid, videoId: "bad" })).toBe(false);
+    expect(ok(musicTrackSchema, { ...valid, id: "  " })).toBe(false);
+    expect(ok(musicTrackSchema, { ...valid, title: "  " })).toBe(false);
+    expect(ok(musicTrackSchema, { ...valid, world: "  " })).toBe(false);
+  });
 });

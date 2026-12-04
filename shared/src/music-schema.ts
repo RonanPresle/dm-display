@@ -30,6 +30,9 @@ export function extractYoutubeVideoId(input: string): string | null {
 }
 
 const text = z.string().trim().min(1);
+export const youtubeVideoIdSchema = z
+  .string()
+  .regex(YOUTUBE_ID_RE, "Invalid YouTube video id");
 const youtubeUrlSchema = z.string().transform((val, ctx) => {
   const videoId = extractYoutubeVideoId(val);
   if (!videoId) {
@@ -47,10 +50,10 @@ export const musicEntrySchema = z
   .transform(({ title, url }) => ({ title, videoId: url }));
 
 export const musicTrackSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  videoId: z.string(),
-  world: z.string().nullable(),
+  id: text,
+  title: text,
+  videoId: youtubeVideoIdSchema,
+  world: text.nullable(),
 });
 
 export type MusicEntry = z.infer<typeof musicEntrySchema>;
