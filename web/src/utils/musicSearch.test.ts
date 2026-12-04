@@ -1,0 +1,17 @@
+import type { MusicTrack } from "@dm-display/shared";
+import { describe, expect, it } from "vitest";
+import { matchesTrackQuery } from "./musicSearch";
+
+const track = (overrides: Partial<MusicTrack> = {}): MusicTrack => ({
+  id: "global/0",
+  title: "Quiet Tavern Ambience",
+  videoId: "dQw4w9WgXcQ",
+  world: null,
+  ...overrides,
+});
+
+describe("matchesTrackQuery", () => {
+  it("returns false when query does not match track title", () => {
+    expect(matchesTrackQuery(track(), "dungeon")).toBe(false);
+  });
+});
