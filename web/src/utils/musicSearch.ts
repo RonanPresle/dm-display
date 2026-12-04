@@ -11,11 +11,13 @@ export function filterAndSortTracks(
   activeWorld: string,
   query: string,
 ): MusicTrack[] {
-  return tracks.filter(
-    (track) =>
-      (activeWorld === "" ||
-        track.world === null ||
-        track.world === activeWorld) &&
-      matchesTrackQuery(track, query),
-  );
+  return tracks
+    .filter(
+      (track) =>
+        (activeWorld === "" ||
+          track.world === null ||
+          track.world === activeWorld) &&
+        matchesTrackQuery(track, query),
+    )
+    .sort((a, b) => Number(a.world !== null) - Number(b.world !== null));
 }

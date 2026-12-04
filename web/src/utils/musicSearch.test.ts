@@ -68,4 +68,15 @@ describe("filterAndSortTracks", () => {
       filterAndSortTracks(tracks, "", "  battle ").map((t) => t.id),
     ).toEqual(["alpha/0"]);
   });
+
+  it("orders global tracks before world tracks", () => {
+    const tracks = [
+      track({ id: "alpha/0", title: "Ambush", world: "alpha" }),
+      track({ id: "global/0", title: "Zephyr", world: null }),
+    ];
+    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+      "global/0",
+      "alpha/0",
+    ]);
+  });
 });
