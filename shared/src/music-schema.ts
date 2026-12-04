@@ -29,11 +29,21 @@ export function extractYoutubeVideoId(input: string): string | null {
   return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
 }
 
+const text = z.string().trim().min(1);
+const youtubeUrlSchema = z.string().transform((val, ctx) => {
+  const videoId = extractYoutubeVideoId(val);
+  if (!videoId) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Invalid YouTube URL or video id",
+    });
+    return z.NEVER;
+  }
+  return videoId;
+});
+
 export const musicEntrySchema = z
-  .object({ title: z.string().trim(), url: z.string() })
-  .transform(({ title, url }) => ({
-    title,
-    videoId: extractYoutubeVideoId(url) ?? "",
-  }));
+  .object({ title: text, url: youtubeUrlSchema })
+  .transform(({ title, url }) => ({ title, videoId: url }));
 
 export type MusicEntry = z.infer<typeof musicEntrySchema>;

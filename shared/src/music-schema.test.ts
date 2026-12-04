@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { extractYoutubeVideoId, musicEntrySchema } from "./index.ts";
 
 const ID = "dQw4w9WgXcQ";
+const ok = (
+  s: { safeParse: (v: unknown) => { success: boolean } },
+  v: unknown,
+) => s.safeParse(v).success;
 
 describe("extractYoutubeVideoId", () => {
   it("accepts a bare 11-character YouTube video id and trims whitespace", () => {
@@ -69,5 +73,16 @@ describe("musicEntrySchema", () => {
         url: `https://youtu.be/${ID}`,
       }),
     ).toEqual({ title: "Tavern Ambience", videoId: ID });
+  });
+
+  it("rejects blank or missing title and invalid url", () => {
+    expect(ok(musicEntrySchema, { title: "   ", url: ID })).toBe(false);
+    expect(ok(musicEntrySchema, { url: ID })).toBe(false);
+    const bad = musicEntrySchema.safeParse({
+      title: "Track",
+      url: "https://evil.com/watch?v=dQw4w9WgXcQ",
+    });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0]?.path).toEqual(["url"]);
   });
 });
