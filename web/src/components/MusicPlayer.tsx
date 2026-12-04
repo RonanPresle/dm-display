@@ -24,11 +24,16 @@ export function MusicPlayer({
   tracks,
   activeWorld,
   currentTrack,
+  onSelectTrack,
   loadError,
 }: MusicPlayerProps) {
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
   const [listOpen, setListOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const handleSelect = (track: MusicTrack) => {
+    onSelectTrack(track);
+    setListOpen(false);
+  };
   const disabled = !currentTrack || !player.isReady;
   const errorMessage = loadError ?? player.error;
   const hasTracks = tracks.length > 0;
@@ -52,7 +57,7 @@ export function MusicPlayer({
           currentTrackId={currentTrack?.id ?? null}
           query={query}
           onQueryChange={setQuery}
-          onSelect={() => {}}
+          onSelect={handleSelect}
         />
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2">

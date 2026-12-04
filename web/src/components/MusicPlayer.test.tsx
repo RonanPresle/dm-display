@@ -128,4 +128,15 @@ describe("MusicPlayer", () => {
     view({ tracks: [] });
     expect(screen.queryByRole("button", { name: /track list/i })).toBeNull();
   });
+
+  it("calls onSelectTrack and closes the panel when a track is clicked", () => {
+    mockPlayer();
+    const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
+    view({ onSelectTrack });
+    fireEvent.click(btn("Open track list"));
+    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    expect(onSelectTrack).toHaveBeenCalledWith(track);
+    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+    expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
+  });
 });
