@@ -66,4 +66,19 @@ describe("MusicTrackList", () => {
     fireEvent.click(screen.getByRole("button", { name: /Battle/ }));
     expect(onSelect).toHaveBeenCalledWith(tracks[0]);
   });
+
+  it("renders search box, filters by query, and calls onQueryChange", () => {
+    const onQueryChange = vi.fn();
+    view({ query: "bat", onQueryChange });
+    const input = screen.getByRole("searchbox", { name: "Search tracks" });
+    expect(input).toHaveAttribute("placeholder", "Search tracks…");
+    expect(input).toHaveValue("bat");
+    expect(
+      within(screen.getByRole("list", { name: "Music tracks" })).getAllByRole(
+        "button",
+      ),
+    ).toHaveLength(1);
+    fireEvent.change(input, { target: { value: "zep" } });
+    expect(onQueryChange).toHaveBeenCalledWith("zep");
+  });
 });
