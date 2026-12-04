@@ -19,5 +19,9 @@ export function filterAndSortTracks(
           track.world === activeWorld) &&
         matchesTrackQuery(track, query),
     )
-    .sort((a, b) => Number(a.world !== null) - Number(b.world !== null));
+    .sort(
+      (a, b) =>
+        Number(a.world !== null) - Number(b.world !== null) ||
+        a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+    );
 }

@@ -79,4 +79,21 @@ describe("filterAndSortTracks", () => {
       "alpha/0",
     ]);
   });
+
+  it("sorts tracks alphabetically by title case-insensitively within each scope", () => {
+    const tracks = [
+      track({ id: "alpha/0", title: "tavern", world: "alpha" }),
+      track({ id: "global/0", title: "Zephyr", world: null }),
+      track({ id: "beta/0", title: "Ambush", world: "beta" }),
+      track({ id: "global/1", title: "amber", world: null }),
+      track({ id: "global/2", title: "Battle", world: null }),
+    ];
+    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+      "global/1",
+      "global/2",
+      "global/0",
+      "beta/0",
+      "alpha/0",
+    ]);
+  });
 });
