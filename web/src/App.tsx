@@ -63,8 +63,8 @@ export function App() {
         worlds={worlds}
         selectedWorld={activeWorld}
         onWorldChange={setSelectedWorld}
-        onRefresh={() => void refresh()}
-        isLoading={isLoading}
+        onRefresh={() => void Promise.all([refresh(), music.refresh()])}
+        isLoading={isLoading || music.isLoading}
         combatCount={combat.combatants.length}
         onOpenRules={() => setRulesOpen(true)}
         rulesOpen={rulesOpen}

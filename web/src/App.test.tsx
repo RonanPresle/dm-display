@@ -506,4 +506,17 @@ describe("App", () => {
     expect(banner).toHaveTextContent("faerun/bad.json: Bad NPC");
     expect(banner).toHaveTextContent("global/music.json: Bad URL");
   });
+
+  it("reloads /api/music when Refresh is clicked", async () => {
+    const mw = { world: "global", filename: "music.json", message: "Fixed" };
+    queues.music.push(
+      json({ tracks: [], warnings: [] }),
+      json({ tracks: [], warnings: [mw] }),
+    );
+    mountWith(json(sample()), json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    const banner = await screen.findByRole("region", { name: "Data warnings" });
+    expect(banner).toHaveTextContent("global/music.json: Fixed");
+  });
 });
