@@ -20,4 +20,11 @@ describe("extractYoutubeVideoId", () => {
     ];
     for (const url of urls) expect(extractYoutubeVideoId(url)).toBe(ID);
   });
+
+  it("extracts video id from youtu.be short URLs", () => {
+    expect(extractYoutubeVideoId(`https://youtu.be/${ID}`)).toBe(ID);
+    expect(extractYoutubeVideoId(`https://youtu.be/${ID}?si=abc&t=10`)).toBe(
+      ID,
+    );
+  });
 });

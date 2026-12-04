@@ -9,6 +9,7 @@ export function extractYoutubeVideoId(input: string): string | null {
   } catch {
     return null;
   }
+  if (url.hostname === "youtu.be") return url.pathname.slice(1);
   if (url.pathname === "/watch") return url.searchParams.get("v");
   return null;
 }
