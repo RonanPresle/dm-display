@@ -1,6 +1,6 @@
 import type { MusicTrack } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { matchesTrackQuery } from "./musicSearch";
+import { filterAndSortTracks, matchesTrackQuery } from "./musicSearch";
 
 const track = (overrides: Partial<MusicTrack> = {}): MusicTrack => ({
   id: "global/0",
@@ -29,5 +29,20 @@ describe("matchesTrackQuery", () => {
 
   it("matches track title case-insensitively", () => {
     expect(matchesTrackQuery(track(), "tAvErN")).toBe(true);
+  });
+});
+
+describe("filterAndSortTracks", () => {
+  it("keeps all tracks when activeWorld is empty", () => {
+    const tracks = [
+      track({ id: "global/0", title: "Ambience", world: null }),
+      track({ id: "alpha/0", title: "Battle", world: "alpha" }),
+      track({ id: "beta/0", title: "Camp", world: "beta" }),
+    ];
+    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+      "global/0",
+      "alpha/0",
+      "beta/0",
+    ]);
   });
 });

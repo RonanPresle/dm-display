@@ -5,3 +5,11 @@ export function matchesTrackQuery(track: MusicTrack, query: string): boolean {
   if (!needle) return true;
   return track.title.toLowerCase().includes(needle);
 }
+
+export function filterAndSortTracks(
+  tracks: MusicTrack[],
+  _activeWorld: string,
+  _query: string,
+): MusicTrack[] {
+  return [...tracks];
+}
