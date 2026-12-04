@@ -1,5 +1,10 @@
-import { readdir, stat } from "node:fs/promises";
-import type { ApiMusicResponse } from "@dm-display/shared";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  musicEntrySchema,
+  type ApiMusicResponse,
+  type MusicTrack,
+} from "@dm-display/shared";
 
 export type MusicScanResult =
   | { ok: true; data: ApiMusicResponse }
@@ -20,5 +25,11 @@ export async function scanMusicDataDir(
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
-  return { ok: true, data: { tracks: [], warnings: [] } };
+  const raw = JSON.parse(await readFile(join(dir, "music.json"), "utf8"));
+  const tracks: MusicTrack[] = [];
+  for (const [i, item] of (raw as unknown[]).entries()) {
+    const parsed = musicEntrySchema.parse(item);
+    tracks.push({ id: `global/${i}`, ...parsed, world: null });
+  }
+  return { ok: true, data: { tracks, warnings: [] } };
 }

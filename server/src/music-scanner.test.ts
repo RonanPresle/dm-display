@@ -14,6 +14,16 @@ afterEach(async () => {
   for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true });
 });
 
+const ID = "dQw4w9WgXcQ";
+const entry = (title: string, url = `https://youtu.be/${ID}`) => ({
+  title,
+  url,
+});
+async function writeMusic(dir: string, value: unknown) {
+  const s = typeof value === "string" ? value : JSON.stringify(value);
+  await writeFile(join(dir, "music.json"), s);
+}
+
 describe("scanMusicDataDir", () => {
   it("returns error when DATA_DIR is undefined or blank", async () => {
     const expected = { ok: false, error: "DATA_DIR is not configured" };
@@ -50,5 +60,20 @@ describe("scanMusicDataDir", () => {
     } finally {
       await chmod(dir, 0o700);
     }
+  });
+
+  it("scans global music.json with world null and global/<index> ids", async () => {
+    const root = await mkDir();
+    await writeMusic(root, [entry("Tavern"), entry("Boss", ID)]);
+    expect(await scanMusicDataDir(root)).toEqual({
+      ok: true,
+      data: {
+        tracks: [
+          { id: "global/0", title: "Tavern", videoId: ID, world: null },
+          { id: "global/1", title: "Boss", videoId: ID, world: null },
+        ],
+        warnings: [],
+      },
+    });
   });
 });
