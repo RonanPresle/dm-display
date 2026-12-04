@@ -46,4 +46,12 @@ export const musicEntrySchema = z
   .object({ title: text, url: youtubeUrlSchema })
   .transform(({ title, url }) => ({ title, videoId: url }));
 
+export const musicTrackSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  videoId: z.string(),
+  world: z.string().nullable(),
+});
+
 export type MusicEntry = z.infer<typeof musicEntrySchema>;
+export type MusicTrack = z.infer<typeof musicTrackSchema>;

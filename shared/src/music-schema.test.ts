@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractYoutubeVideoId, musicEntrySchema } from "./index.ts";
+import {
+  extractYoutubeVideoId,
+  musicEntrySchema,
+  musicTrackSchema,
+} from "./index.ts";
 
 const ID = "dQw4w9WgXcQ";
 const ok = (
@@ -84,5 +88,19 @@ describe("musicEntrySchema", () => {
     });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues[0]?.path).toEqual(["url"]);
+  });
+});
+
+describe("musicTrackSchema", () => {
+  it("parses global and world-scoped tracks", () => {
+    const globalTrack = { id: "g:0", title: "Tavern", videoId: ID, world: null };
+    const worldTrack = {
+      id: "fantasy:0",
+      title: "Boss",
+      videoId: ID,
+      world: "fantasy",
+    };
+    expect(musicTrackSchema.parse(globalTrack)).toEqual(globalTrack);
+    expect(musicTrackSchema.parse(worldTrack)).toEqual(worldTrack);
   });
 });
