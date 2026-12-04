@@ -47,14 +47,23 @@ const pickWorld = (value: string) =>
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
+  const q = { data: [] as Response[], music: [] as Response[] };
+  const musicJson = (warnings: unknown[] = []) =>
+    json({ tracks: [], warnings });
   beforeEach(() => {
     localStorage.clear();
-    vi.stubGlobal("fetch", fetchMock.mockReset());
+    q.data = [];
+    q.music = [];
+    const reply = (u: RequestInfo | URL) =>
+      Promise.resolve(
+        u === "/api/music" ? (q.music.shift() ?? musicJson()) : q.data.shift()!,
+      );
+    vi.stubGlobal("fetch", fetchMock.mockReset().mockImplementation(reply));
   });
   afterEach(() => vi.unstubAllGlobals());
 
   const mountWith = (...responses: Response[]) => {
-    for (const r of responses) fetchMock.mockResolvedValueOnce(r);
+    q.data.push(...responses);
     return render(<App />);
   };
 
@@ -485,5 +494,93 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Grit" })).toHaveTextContent(
       "Strain +1.",
     );
+  });
+
+  it("merges music warnings into WarningBanner and reloads /api/music on Refresh", async () => {
+    const dw = { world: "faerun", filename: "bad.json", message: "Bad NPC" };
+    const mw1 = { world: "global", filename: "music.json", message: "Bad URL" };
+    const mw2 = { world: "global", filename: "music.json", message: "Fixed" };
+    q.music.push(musicJson([mw1]), musicJson([mw2]));
+    mountWith(json(sample({ warnings: [dw] })), json(sample()));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    expect(b).toHaveTextContent("faerun/bad.json: Bad NPC");
+    expect(b).toHaveTextContent("global/music.json: Bad URL");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText(/Fixed/)).toBeVisible();
+  });
+
+  it("hides music bar when empty, shows it with main padding when tracks exist, and persists across tab and world changes", async () => {
+    const first = mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(screen.queryByRole("region", { name: "Music player" })).toBeNull();
+    expect(screen.getByRole("main")).not.toHaveClass("pb-24");
+    first.unmount();
+
+    const t = {
+      id: "g:t",
+      title: "Tavern",
+      videoId: "dQw4w9WgXcQ",
+      world: null,
+    };
+    q.music.push(json({ tracks: [t], warnings: [] }));
+    mountWith(json(sample()));
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    expect(screen.getByRole("main")).toHaveClass("pb-24");
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    pickWorld("eberron");
+    expect(screen.getByRole("region", { name: "Music player" })).toBe(bar);
+  });
+
+  it("shows music bar with inline error on /api/music failure without blocking NPCs", async () => {
+    q.music.push(json({ error: "Music dir unreadable" }, 500));
+    mountWith(json(sample()));
+    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    expect(within(bar).getByRole("status")).toHaveTextContent(
+      "Music dir unreadable",
+    );
+    expect(screen.getByRole("main")).toHaveClass("pb-24");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("picks a track from searchable list and keeps it playing across world changes", async () => {
+    const mk = (id: string, title: string, world: string | null = null) => ({
+      id,
+      title,
+      videoId: "dQw4w9WgXcQ",
+      world,
+    });
+    const tracks = [
+      mk("g:t", "Tavern"),
+      mk("f:b", "Battle", "faerun"),
+      mk("e:s", "Skyship", "eberron"),
+    ];
+    q.music.push(json({ tracks, warnings: [] }));
+    mountWith(json(sample()));
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    fireEvent.click(
+      within(bar).getByRole("button", { name: "Open track list" }),
+    );
+    fireEvent.change(
+      within(bar).getByRole("searchbox", { name: "Search tracks" }),
+      { target: { value: "bat" } },
+    );
+    fireEvent.click(within(bar).getByRole("button", { name: /Battle/ }));
+    expect(within(bar).getByText("Battle")).toBeVisible();
+    expect(
+      within(bar).queryByRole("list", { name: "Music tracks" }),
+    ).toBeNull();
+    pickWorld("eberron");
+    expect(within(bar).getByText("Battle")).toBeVisible();
+    fireEvent.click(
+      within(bar).getByRole("button", { name: "Open track list" }),
+    );
+    fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+    const labels = within(
+      within(bar).getByRole("list", { name: "Music tracks" }),
+    )
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual(["TavernGlobal", "Skyshipeberron"]);
   });
 });

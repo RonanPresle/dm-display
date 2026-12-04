@@ -121,6 +121,61 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/data"))).toEqual([503, anyErr]);
   });
 
+  it("GET /api/music returns 200 with tracks, warnings, and JSON no-store headers", async () => {
+    const root = await mkDir();
+    const id = "dQw4w9WgXcQ";
+    const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
+    await write(join(root, "music.json"), JSON.stringify([t("Tavern")]));
+    await write(
+      join(root, "eldoria", "music.json"),
+      JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
+    );
+    const r = await (await serve(root))("/api/music");
+    expect(r.status).toBe(200);
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
+    const d = JSON.parse(r.body);
+    expect(d.tracks).toEqual([
+      { id: "global/0", title: "Tavern", videoId: id, world: null },
+      { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
+    ]);
+    expect(d.warnings).toHaveLength(1);
+    expect(d.warnings[0]).toMatchObject({
+      world: "eldoria",
+      filename: "music.json",
+    });
+  });
+
+  it("GET /api/music reflects disk edits without restart", async () => {
+    const root = await mkDir();
+    const file = join(root, "music.json");
+    const put = (title: string) =>
+      write(
+        file,
+        JSON.stringify([{ title, url: "https://youtu.be/dQw4w9WgXcQ" }]),
+      );
+    await put("T1");
+    const get = await serve(root);
+    expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T1");
+    await put("T2");
+    expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T2");
+  });
+
+  it("GET /api/music returns 503 when DATA_DIR is bad", async () => {
+    for (const dir of [undefined, join(await mkDir(), "missing")]) {
+      const r = await (await serve(dir))("/api/music");
+      expect(r.headers["cache-control"]).toBe("no-store");
+      expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
+      expect(asJson(r)).toEqual([503, anyErr]);
+    }
+  });
+
+  it("POST /api/music returns 405 with Allow: GET", async () => {
+    const r = await (await serve(await mkDir()))("/api/music", "POST");
+    expect(r.headers.allow).toBe("GET");
+    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
+  });
+
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
     const r = await (await serve(await mkDir()))("/api/data", "POST");
     expect(r.headers.allow).toBe("GET");

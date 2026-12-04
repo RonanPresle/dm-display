@@ -1,0 +1,178 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+type YtStub = { calls: unknown[][]; triggerEnded: () => void };
+
+const YT_STUB_JS = `(() => {
+  const S = { ENDED: 0, PLAYING: 1, PAUSED: 2 }, calls = [];
+  let onState = () => {};
+  const emit = (data) => onState({ data });
+  window.__yt = { calls, triggerEnded: () => emit(S.ENDED) };
+  window.YT = {
+    PlayerState: S,
+    Player: function (_el, opts) {
+      calls.push(["create", opts.videoId]);
+      onState = opts.events?.onStateChange ?? (() => {});
+      queueMicrotask(() => { opts.events?.onReady?.(); emit(S.PLAYING); });
+      return {
+        playVideo: () => { calls.push(["playVideo"]); emit(S.PLAYING); },
+        pauseVideo: () => { calls.push(["pauseVideo"]); emit(S.PAUSED); },
+        seekTo: (s, a) => calls.push(["seekTo", s, a]),
+        loadVideoById: (id) => { calls.push(["loadVideoById", id]); emit(S.PLAYING); },
+        destroy: () => calls.push(["destroy"]),
+      };
+    },
+  };
+  window.onYouTubeIframeAPIReady?.();
+})();`;
+
+const openApp = async (page: Page) => {
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: YT_STUB_JS }),
+  );
+  await page.goto("/");
+  return page.getByRole("region", { name: "Music player" });
+};
+const btn = (root: Page | Locator, name: string | RegExp) =>
+  root.getByRole("button", { name, exact: typeof name === "string" });
+const trackList = (bar: Locator) =>
+  bar.getByRole("list", { name: "Music tracks" });
+const trackItems = (bar: Locator) => trackList(bar).getByRole("listitem");
+const ytCalls = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __yt?: YtStub }).__yt?.calls);
+const track = (
+  id: string,
+  title: string,
+  videoId: string,
+  world: string | null,
+) => ({ id, title, videoId, world });
+
+test("serves /api/music, shows bar across tabs, opens and escapes list", async ({
+  page,
+  request,
+}) => {
+  const res = await request.get("/api/music");
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({
+    tracks: [
+      track("global/0", "Tavern Ambience", "VIDEO_ID_01", null),
+      track("eldoria/0", "Siege Drums", "VIDEO_ID_02", "eldoria"),
+      track("frostholm/0", "Glacier Wind", "VIDEO_ID_03", "frostholm"),
+    ],
+    warnings: [],
+  });
+
+  const bar = await openApp(page);
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText("No track selected");
+  await expect(btn(bar, "Play")).toBeDisabled();
+  await expect(btn(bar, "Restart")).toBeDisabled();
+
+  for (const tab of [/^Combat/, "Talents", "NPCs"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(bar).toBeVisible();
+  }
+
+  const openBtn = btn(bar, "Open track list");
+  await expect(openBtn).toHaveAttribute("aria-expanded", "false");
+  await openBtn.click();
+  await expect(btn(bar, "Close track list")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(trackItems(bar)).toHaveText([
+    /^Tavern Ambience\s*Global$/,
+    /^Glacier Wind\s*frostholm$/,
+    /^Siege Drums\s*eldoria$/,
+  ]);
+
+  await page.keyboard.press("Escape");
+  await expect(trackList(bar)).toBeHidden();
+  await expect(openBtn).toBeFocused();
+});
+
+test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
+  page,
+}) => {
+  const bar = await openApp(page);
+
+  await btn(bar, "Open track list").click();
+  const search = bar.getByLabel("Search tracks");
+  await search.fill("siege");
+  await expect(trackItems(bar)).toHaveCount(1);
+  await expect(trackItems(bar).first()).toContainText("Siege Drums");
+  await btn(bar, "Clear").click();
+  await expect(search).toHaveValue("");
+  await expect(trackItems(bar)).toHaveCount(3);
+
+  await search.fill("tavern");
+  await trackItems(bar).first().getByRole("button").click();
+  await expect(trackList(bar)).toBeHidden();
+  await expect(bar).toContainText("Tavern Ambience");
+  await expect(btn(bar, "Pause")).toBeEnabled();
+  await expect.poll(() => ytCalls(page)).toEqual([["create", "VIDEO_ID_01"]]);
+
+  await btn(bar, "Pause").click();
+  await expect(btn(bar, "Play")).toBeVisible();
+  await btn(bar, "Play").click();
+  await expect(btn(bar, "Pause")).toBeVisible();
+
+  await btn(bar, "Restart").click();
+  await page.evaluate(() =>
+    (window as unknown as { __yt?: YtStub }).__yt?.triggerEnded(),
+  );
+
+  await btn(bar, "Open track list").click();
+  await btn(bar, "Clear").click();
+  await btn(bar, /Siege Drums/).click();
+  await expect(bar).toContainText("Siege Drums");
+  await expect(trackList(bar)).toBeHidden();
+
+  expect(await ytCalls(page)).toEqual([
+    ["create", "VIDEO_ID_01"],
+    ["pauseVideo"],
+    ["playVideo"],
+    ["seekTo", 0, true],
+    ["playVideo"],
+    ["seekTo", 0, true],
+    ["playVideo"],
+    ["loadVideoById", "VIDEO_ID_02"],
+  ]);
+});
+
+test("filters tracks by world and keeps playback across worlds and tabs", async ({
+  page,
+}) => {
+  const bar = await openApp(page);
+  const worldFilter = page.getByLabel("World filter");
+
+  await btn(bar, "Open track list").click();
+  await btn(bar, /Siege Drums/).click();
+  await expect(bar).toContainText("Siege Drums");
+  await expect(btn(bar, "Pause")).toBeEnabled();
+
+  await worldFilter.selectOption("frostholm");
+  await expect(bar).toContainText("Siege Drums");
+  await expect(btn(bar, "Pause")).toBeVisible();
+  await btn(bar, "Open track list").click();
+  await expect(trackItems(bar)).toHaveText([
+    /^Tavern Ambience\s*Global$/,
+    /^Glacier Wind\s*frostholm$/,
+  ]);
+  await page.keyboard.press("Escape");
+
+  for (const tab of [/^Combat/, "Talents", "NPCs"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText("Siege Drums");
+    await expect(btn(bar, "Pause")).toBeVisible();
+  }
+
+  await worldFilter.selectOption("eldoria");
+  await btn(bar, "Open track list").click();
+  await expect(trackItems(bar)).toHaveText([
+    /^Tavern Ambience\s*Global$/,
+    /^Siege Drums\s*eldoria$/,
+  ]);
+  await expect(btn(bar, /Siege Drums/)).toHaveAttribute("aria-current", "true");
+  expect(await ytCalls(page)).toEqual([["create", "VIDEO_ID_02"]]);
+});

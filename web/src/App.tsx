@@ -1,5 +1,7 @@
+import type { MusicTrack } from "@dm-display/shared";
 import { useMemo, useState } from "react";
 import { CombatView } from "./components/CombatView";
+import { MusicPlayer } from "./components/MusicPlayer";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
@@ -8,6 +10,7 @@ import { TalentsView } from "./components/TalentsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
+import { useMusic } from "./hooks/useMusic";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { withTalentLookup } from "./utils/ruleLookup";
 
@@ -31,6 +34,7 @@ export function App() {
     error,
     refresh,
   } = useDmData();
+  const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
@@ -42,6 +46,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
   const activeWorld =
     selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
       ? selectedWorld
@@ -52,6 +57,7 @@ export function App() {
       ? npcs
       : npcs.filter((n) => n.world === activeWorld);
   const title = TAB_TITLES[activeTab];
+  const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -61,14 +67,14 @@ export function App() {
         worlds={worlds}
         selectedWorld={activeWorld}
         onWorldChange={setSelectedWorld}
-        onRefresh={() => void refresh()}
-        isLoading={isLoading}
+        onRefresh={() => void Promise.all([refresh(), music.refresh()])}
+        isLoading={isLoading || music.isLoading}
         combatCount={combat.combatants.length}
         onOpenRules={() => setRulesOpen(true)}
         rulesOpen={rulesOpen}
       />
-      <WarningBanner warnings={warnings} />
-      <main className="mx-auto max-w-6xl p-6">
+      <WarningBanner warnings={[...warnings, ...music.warnings]} />
+      <main className={`mx-auto max-w-6xl p-6${showMusicBar ? " pb-24" : ""}`}>
         {error ? (
           <section
             role="alert"
@@ -132,6 +138,15 @@ export function App() {
           </section>
         )}
       </main>
+      {showMusicBar && (
+        <MusicPlayer
+          tracks={music.tracks}
+          activeWorld={activeWorld}
+          currentTrack={currentTrack}
+          onSelectTrack={setCurrentTrack}
+          loadError={music.error}
+        />
+      )}
       {zoomedPortrait && (
         <PortraitModal
           src={zoomedPortrait}
