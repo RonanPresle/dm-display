@@ -11,10 +11,17 @@ const BAR =
 const BTN =
   "rounded border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
 
-export function MusicPlayer({ currentTrack }: MusicPlayerProps) {
-  const { containerRef, isPlaying, isReady, togglePlay, restart } =
-    useYoutubePlayer(currentTrack?.videoId ?? null);
+export function MusicPlayer({ currentTrack, loadError }: MusicPlayerProps) {
+  const {
+    containerRef,
+    isPlaying,
+    isReady,
+    error: playerError,
+    togglePlay,
+    restart,
+  } = useYoutubePlayer(currentTrack?.videoId ?? null);
   const disabled = !currentTrack || !isReady;
+  const errorMessage = loadError ?? playerError;
   return (
     <section aria-label="Music player" className={BAR}>
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2">
@@ -27,6 +34,11 @@ export function MusicPlayer({ currentTrack }: MusicPlayerProps) {
           <p className="truncate text-sm font-medium text-slate-100">
             {currentTrack ? currentTrack.title : "No track selected"}
           </p>
+          {errorMessage && (
+            <p role="status" className="truncate text-xs text-red-300">
+              {errorMessage}
+            </p>
+          )}
         </div>
         <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
           Loop

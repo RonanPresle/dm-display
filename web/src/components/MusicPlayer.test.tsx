@@ -76,4 +76,21 @@ describe("MusicPlayer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(p2.togglePlay).toHaveBeenCalledTimes(1);
   });
+
+  it("displays inline loadError and playback error via role=status without role=alert", () => {
+    mockPlayer({ error: "YouTube playback error" });
+    const { rerender } = render(
+      <MusicPlayer currentTrack={track} loadError="Failed to load music" />,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Failed to load music");
+    expect(status).toHaveClass("text-xs", "text-red-300");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(<MusicPlayer currentTrack={track} loadError={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "YouTube playback error",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
