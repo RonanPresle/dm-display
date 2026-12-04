@@ -31,18 +31,21 @@ export function MusicPlayer({
   const [query, setQuery] = useState("");
   const disabled = !currentTrack || !player.isReady;
   const errorMessage = loadError ?? player.error;
+  const hasTracks = tracks.length > 0;
   return (
     <section aria-label="Music player" className={BAR}>
-      <button
-        type="button"
-        aria-expanded={listOpen}
-        aria-label={listOpen ? "Close track list" : "Open track list"}
-        onClick={() => setListOpen((o) => !o)}
-        className={TOGGLE}
-      >
-        <span aria-hidden="true">{listOpen ? "▼" : "▲"}</span>
-      </button>
-      {listOpen && (
+      {hasTracks && (
+        <button
+          type="button"
+          aria-expanded={listOpen}
+          aria-label={listOpen ? "Close track list" : "Open track list"}
+          onClick={() => setListOpen((o) => !o)}
+          className={TOGGLE}
+        >
+          <span aria-hidden="true">{listOpen ? "▼" : "▲"}</span>
+        </button>
+      )}
+      {listOpen && hasTracks && (
         <MusicTrackList
           tracks={tracks}
           activeWorld={activeWorld}

@@ -122,4 +122,10 @@ describe("MusicPlayer", () => {
     expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
   });
+
+  it("hides the track list toggle button when tracks is empty", () => {
+    mockPlayer();
+    view({ tracks: [] });
+    expect(screen.queryByRole("button", { name: /track list/i })).toBeNull();
+  });
 });
