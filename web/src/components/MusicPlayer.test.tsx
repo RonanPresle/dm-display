@@ -139,4 +139,15 @@ describe("MusicPlayer", () => {
     expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
     expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("closes the track list and restores focus to toggle on Escape", () => {
+    mockPlayer();
+    view();
+    const toggle = btn("Open track list");
+    fireEvent.click(toggle);
+    screen.getByRole("searchbox", { name: "Search tracks" }).focus();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
 });

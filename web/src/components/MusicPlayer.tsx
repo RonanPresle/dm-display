@@ -1,5 +1,5 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { MusicTrackList } from "./MusicTrackList";
 
@@ -30,6 +30,17 @@ export function MusicPlayer({
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
   const [listOpen, setListOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!listOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setListOpen(false);
+      toggleRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [listOpen]);
   const handleSelect = (track: MusicTrack) => {
     onSelectTrack(track);
     setListOpen(false);
@@ -41,6 +52,7 @@ export function MusicPlayer({
     <section aria-label="Music player" className={BAR}>
       {hasTracks && (
         <button
+          ref={toggleRef}
           type="button"
           aria-expanded={listOpen}
           aria-label={listOpen ? "Close track list" : "Open track list"}
