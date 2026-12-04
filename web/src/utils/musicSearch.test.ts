@@ -22,4 +22,8 @@ describe("matchesTrackQuery", () => {
   it("matches all tracks when query is whitespace-only", () => {
     expect(matchesTrackQuery(track(), "   \t ")).toBe(true);
   });
+
+  it("matches a trimmed substring of track title", () => {
+    expect(matchesTrackQuery(track(), "  Tavern ")).toBe(true);
+  });
 });
