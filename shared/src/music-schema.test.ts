@@ -27,4 +27,14 @@ describe("extractYoutubeVideoId", () => {
       ID,
     );
   });
+
+  it("extracts video id from youtube.com embed and shorts URLs", () => {
+    const urls = [
+      `https://www.youtube.com/embed/${ID}`,
+      `https://youtube.com/embed/${ID}?autoplay=1`,
+      `https://www.youtube.com/shorts/${ID}`,
+      `https://m.youtube.com/shorts/${ID}/`,
+    ];
+    for (const url of urls) expect(extractYoutubeVideoId(url)).toBe(ID);
+  });
 });

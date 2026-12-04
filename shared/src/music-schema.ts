@@ -11,5 +11,6 @@ export function extractYoutubeVideoId(input: string): string | null {
   }
   if (url.hostname === "youtu.be") return url.pathname.slice(1);
   if (url.pathname === "/watch") return url.searchParams.get("v");
-  return null;
+  const match = url.pathname.match(/^\/(embed|shorts)\/([^/]+)\/?$/);
+  return match ? match[2]! : null;
 }
