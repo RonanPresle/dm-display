@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { CombatView } from "./components/CombatView";
+import { MusicPlayer } from "./components/MusicPlayer";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
@@ -54,6 +55,7 @@ export function App() {
       ? npcs
       : npcs.filter((n) => n.world === activeWorld);
   const title = TAB_TITLES[activeTab];
+  const showMusicBar = music.tracks.length > 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -70,7 +72,11 @@ export function App() {
         rulesOpen={rulesOpen}
       />
       <WarningBanner warnings={[...warnings, ...music.warnings]} />
-      <main className="mx-auto max-w-6xl p-6">
+      <main
+        className={
+          showMusicBar ? "mx-auto max-w-6xl p-6 pb-24" : "mx-auto max-w-6xl p-6"
+        }
+      >
         {error ? (
           <section
             role="alert"
@@ -134,6 +140,7 @@ export function App() {
           </section>
         )}
       </main>
+      {showMusicBar && <MusicPlayer currentTrack={null} loadError={null} />}
       {zoomedPortrait && (
         <PortraitModal
           src={zoomedPortrait}

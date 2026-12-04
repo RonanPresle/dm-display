@@ -508,4 +508,26 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText(/Fixed/)).toBeVisible();
   });
+
+  it("hides music bar when empty, shows it with main padding when tracks exist, and persists across tab and world changes", async () => {
+    const first = mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "NPCs" });
+    expect(screen.queryByRole("region", { name: "Music player" })).toBeNull();
+    expect(screen.getByRole("main")).not.toHaveClass("pb-24");
+    first.unmount();
+
+    const t = {
+      id: "g:t",
+      title: "Tavern",
+      videoId: "dQw4w9WgXcQ",
+      world: null,
+    };
+    q.music.push(json({ tracks: [t], warnings: [] }));
+    mountWith(json(sample()));
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    expect(screen.getByRole("main")).toHaveClass("pb-24");
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    pickWorld("eberron");
+    expect(screen.getByRole("region", { name: "Music player" })).toBe(bar);
+  });
 });
