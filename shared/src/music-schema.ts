@@ -2,5 +2,13 @@ const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export function extractYoutubeVideoId(input: string): string | null {
   const trimmed = input.trim();
-  return YOUTUBE_ID_RE.test(trimmed) ? trimmed : null;
+  if (YOUTUBE_ID_RE.test(trimmed)) return trimmed;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.pathname === "/watch") return url.searchParams.get("v");
+  return null;
 }

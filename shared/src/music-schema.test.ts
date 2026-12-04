@@ -9,4 +9,15 @@ describe("extractYoutubeVideoId", () => {
     expect(extractYoutubeVideoId(`  ${ID}  `)).toBe(ID);
     expect(extractYoutubeVideoId("aB3_4-56789")).toBe("aB3_4-56789");
   });
+
+  it("extracts video id from youtube.com watch URLs across allowed hosts", () => {
+    const urls = [
+      `https://youtube.com/watch?v=${ID}`,
+      `https://www.youtube.com/watch?v=${ID}`,
+      `https://m.youtube.com/watch?v=${ID}`,
+      `https://music.youtube.com/watch?v=${ID}&list=PL123&t=42`,
+      `http://www.youtube.com/watch?v=${ID}`,
+    ];
+    for (const url of urls) expect(extractYoutubeVideoId(url)).toBe(ID);
+  });
 });
