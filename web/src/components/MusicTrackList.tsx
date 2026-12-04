@@ -12,6 +12,8 @@ export type MusicTrackListProps = {
 
 const INPUT =
   "flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+const CLEAR =
+  "rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700";
 const ROW =
   "flex w-full items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left text-xs hover:bg-slate-800";
 const BADGE =
@@ -31,6 +33,15 @@ export function MusicTrackList(p: MusicTrackListProps) {
             onChange={(e) => p.onQueryChange(e.target.value)}
             className={INPUT}
           />
+          {p.query && (
+            <button
+              type="button"
+              onClick={() => p.onQueryChange("")}
+              className={CLEAR}
+            >
+              Clear
+            </button>
+          )}
         </div>
         <ul
           aria-label="Music tracks"

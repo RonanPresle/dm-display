@@ -81,4 +81,22 @@ describe("MusicTrackList", () => {
     fireEvent.change(input, { target: { value: "zep" } });
     expect(onQueryChange).toHaveBeenCalledWith("zep");
   });
+
+  it("shows Clear button only when query is non-empty and clears it on click", () => {
+    const onQueryChange = vi.fn();
+    const { rerender } = view({ query: "", onQueryChange });
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    rerender(
+      <MusicTrackList
+        tracks={tracks}
+        activeWorld="faerun"
+        currentTrackId={null}
+        query="bat"
+        onQueryChange={onQueryChange}
+        onSelect={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onQueryChange).toHaveBeenCalledWith("");
+  });
 });
