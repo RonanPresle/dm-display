@@ -542,4 +542,45 @@ describe("App", () => {
     expect(screen.getByRole("main")).toHaveClass("pb-24");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("picks a track from searchable list and keeps it playing across world changes", async () => {
+    const mk = (id: string, title: string, world: string | null = null) => ({
+      id,
+      title,
+      videoId: "dQw4w9WgXcQ",
+      world,
+    });
+    const tracks = [
+      mk("g:t", "Tavern"),
+      mk("f:b", "Battle", "faerun"),
+      mk("e:s", "Skyship", "eberron"),
+    ];
+    q.music.push(json({ tracks, warnings: [] }));
+    mountWith(json(sample()));
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    fireEvent.click(
+      within(bar).getByRole("button", { name: "Open track list" }),
+    );
+    fireEvent.change(
+      within(bar).getByRole("searchbox", { name: "Search tracks" }),
+      { target: { value: "bat" } },
+    );
+    fireEvent.click(within(bar).getByRole("button", { name: /Battle/ }));
+    expect(within(bar).getByText("Battle")).toBeVisible();
+    expect(
+      within(bar).queryByRole("list", { name: "Music tracks" }),
+    ).toBeNull();
+    pickWorld("eberron");
+    expect(within(bar).getByText("Battle")).toBeVisible();
+    fireEvent.click(
+      within(bar).getByRole("button", { name: "Open track list" }),
+    );
+    fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+    const labels = within(
+      within(bar).getByRole("list", { name: "Music tracks" }),
+    )
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual(["TavernGlobal", "Skyshipeberron"]);
+  });
 });

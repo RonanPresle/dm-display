@@ -1,3 +1,4 @@
+import type { MusicTrack } from "@dm-display/shared";
 import { useMemo, useState } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
@@ -45,6 +46,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
   const activeWorld =
     selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
       ? selectedWorld
@@ -140,8 +142,8 @@ export function App() {
         <MusicPlayer
           tracks={music.tracks}
           activeWorld={activeWorld}
-          currentTrack={null}
-          onSelectTrack={() => {}}
+          currentTrack={currentTrack}
+          onSelectTrack={setCurrentTrack}
           loadError={music.error}
         />
       )}
