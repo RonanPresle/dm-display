@@ -47,14 +47,24 @@ const pickWorld = (value: string) =>
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
+  const queues = { data: [] as Response[], music: [] as Response[] };
   beforeEach(() => {
     localStorage.clear();
-    vi.stubGlobal("fetch", fetchMock.mockReset());
+    queues.data = [];
+    queues.music = [];
+    fetchMock.mockReset().mockImplementation((url) => {
+      if (url === "/api/music")
+        return Promise.resolve(
+          queues.music.shift() ?? json({ tracks: [], warnings: [] }),
+        );
+      return Promise.resolve(queues.data.shift()!);
+    });
+    vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => vi.unstubAllGlobals());
 
   const mountWith = (...responses: Response[]) => {
-    for (const r of responses) fetchMock.mockResolvedValueOnce(r);
+    queues.data.push(...responses);
     return render(<App />);
   };
 
@@ -485,5 +495,15 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Grit" })).toHaveTextContent(
       "Strain +1.",
     );
+  });
+
+  it("merges music warnings into WarningBanner", async () => {
+    const dw = { world: "faerun", filename: "bad.json", message: "Bad NPC" };
+    const mw = { world: "global", filename: "music.json", message: "Bad URL" };
+    queues.music.push(json({ tracks: [], warnings: [mw] }));
+    mountWith(json(sample({ warnings: [dw] })));
+    const banner = await screen.findByRole("region", { name: "Data warnings" });
+    expect(banner).toHaveTextContent("faerun/bad.json: Bad NPC");
+    expect(banner).toHaveTextContent("global/music.json: Bad URL");
   });
 });

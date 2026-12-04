@@ -8,6 +8,7 @@ import { TalentsView } from "./components/TalentsView";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
+import { useMusic } from "./hooks/useMusic";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { withTalentLookup } from "./utils/ruleLookup";
 
@@ -31,6 +32,7 @@ export function App() {
     error,
     refresh,
   } = useDmData();
+  const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
@@ -67,7 +69,7 @@ export function App() {
         onOpenRules={() => setRulesOpen(true)}
         rulesOpen={rulesOpen}
       />
-      <WarningBanner warnings={warnings} />
+      <WarningBanner warnings={[...warnings, ...music.warnings]} />
       <main className="mx-auto max-w-6xl p-6">
         {error ? (
           <section
