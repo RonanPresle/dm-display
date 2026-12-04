@@ -18,4 +18,8 @@ describe("matchesTrackQuery", () => {
   it("matches all tracks when query is empty", () => {
     expect(matchesTrackQuery(track(), "")).toBe(true);
   });
+
+  it("matches all tracks when query is whitespace-only", () => {
+    expect(matchesTrackQuery(track(), "   \t ")).toBe(true);
+  });
 });
