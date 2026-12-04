@@ -76,4 +76,11 @@ describe("scanMusicDataDir", () => {
       },
     });
   });
+
+  it("returns empty tracks and warnings when music.json is missing", async () => {
+    expect(await scanMusicDataDir(await mkDir())).toEqual({
+      ok: true,
+      data: { tracks: [], warnings: [] },
+    });
+  });
 });

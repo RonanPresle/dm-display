@@ -25,7 +25,16 @@ export async function scanMusicDataDir(
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
-  const raw = JSON.parse(await readFile(join(dir, "music.json"), "utf8"));
+  let text: string;
+  try {
+    text = await readFile(join(dir, "music.json"), "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      return { ok: true, data: { tracks: [], warnings: [] } };
+    }
+    throw err;
+  }
+  const raw = JSON.parse(text);
   const tracks: MusicTrack[] = [];
   for (const [i, item] of (raw as unknown[]).entries()) {
     const parsed = musicEntrySchema.parse(item);
