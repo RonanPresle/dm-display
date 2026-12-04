@@ -46,7 +46,9 @@ export function MusicTrackList(p: MusicTrackListProps) {
         </div>
         {visible.length === 0 ? (
           <p className="py-2 text-xs text-slate-400">
-            {`No tracks match "${trimmed}".`}
+            {trimmed
+              ? `No tracks match "${trimmed}".`
+              : "No tracks for this world."}
           </p>
         ) : (
           <ul

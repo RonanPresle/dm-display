@@ -105,4 +105,10 @@ describe("MusicTrackList", () => {
     expect(screen.getByText('No tracks match "dragon".')).toBeVisible();
     expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
   });
+
+  it("shows world empty state when active world has no tracks", () => {
+    view({ tracks: [mk("e:c", "City", "eberron")], activeWorld: "faerun" });
+    expect(screen.getByText("No tracks for this world.")).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+  });
 });
