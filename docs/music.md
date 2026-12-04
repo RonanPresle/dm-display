@@ -1,0 +1,64 @@
+# Background Music (`music.json`)
+
+Background music tracks are defined as read-only JSON files in `<DATA_DIR>` (kept out of git) and served by `GET /api/music`. They power the persistent bottom YouTube player bar.
+
+## File locations
+
+```text
+<DATA_DIR>/
+  music.json
+  <world>/
+    music.json
+```
+
+- `<DATA_DIR>/music.json` defines **global** tracks (`world: null`), available regardless of the selected world.
+- `<DATA_DIR>/<world>/music.json` defines **world-scoped** tracks, shown when that world or **All worlds** is selected.
+- Only regular files are read (symlinks and directories emit a warning).
+- Missing `music.json` files are valid and produce no warnings.
+- Reserved folders (`rules/`, `talents/`, and hidden dot-directories) are ignored when scanning worlds.
+
+## JSON schema
+
+Each `music.json` file is a JSON array of track objects matching `musicEntrySchema`:
+
+| Field   | Required | Rules                                                      |
+| ------- | -------- | ---------------------------------------------------------- |
+| `title` | Yes      | Trimmed, non-empty string displayed in the player and list |
+| `url`   | Yes      | YouTube single-video URL or bare 11-character video ID     |
+
+### Accepted `url` forms
+
+The server normalizes every `url` to its 11-character YouTube video ID (`[A-Za-z0-9_-]{11}`) and rejects any other host, scheme, or format:
+
+- Bare video ID: `VIDEO_ID_01`
+- Watch URL (`youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `http:` or `https:`): `https://www.youtube.com/watch?v=VIDEO_ID_01`
+- Short URL: `https://youtu.be/VIDEO_ID_01`
+- Embed URL: `https://www.youtube.com/embed/VIDEO_ID_01`
+- Shorts URL: `https://www.youtube.com/shorts/VIDEO_ID_01`
+
+YouTube playlists and non-YouTube URLs are rejected.
+
+### Example: `<DATA_DIR>/music.json`
+
+```json
+[
+  {
+    "title": "Tavern Ambience",
+    "url": "https://www.youtube.com/watch?v=VIDEO_ID_01"
+  },
+  {
+    "title": "Dungeon Crawl",
+    "url": "https://youtu.be/VIDEO_ID_02"
+  },
+  {
+    "title": "Boss Battle",
+    "url": "VIDEO_ID_03"
+  }
+]
+```
+
+## Validation, warnings, and Refresh
+
+- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`global/music.json` or `<world>/music.json`) without blocking other scopes.
+- Individual invalid entries are skipped with an `Entry <index>` warning while valid sibling entries still load.
+- Click **Refresh** in the top bar after editing `music.json` to reload tracks without restarting the server.

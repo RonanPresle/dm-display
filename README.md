@@ -19,6 +19,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 
 ```text
 <DATA_DIR>/
+  music.json
   rules/
     <type>.json
   talents/
@@ -26,6 +27,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
     custom/
       *.json
   <world>/
+    music.json
     npcs/
       *.json
     assets/
@@ -34,9 +36,10 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 ```
 
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
-file format and `[[type:id]]` NPC markup syntax, and
+file format and `[[type:id]]` NPC markup syntax,
 [docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and
-`[[talents:<id>]]` markup.
+`[[talents:<id>]]` markup, and [docs/music.md](docs/music.md) for the
+`music.json` background music format.
 
 ## Development
 
