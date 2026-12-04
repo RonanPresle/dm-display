@@ -3,16 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MusicTrackList, type MusicTrackListProps } from "./MusicTrackList";
 
-const mk = (
-  id: string,
-  title: string,
-  world: string | null = null,
-): MusicTrack => ({
-  id,
-  title,
-  videoId: "dQw4w9WgXcQ",
-  world,
-});
+const mk = (id: string, title: string, world: string | null = null) =>
+  ({ id, title, videoId: "dQw4w9WgXcQ", world }) satisfies MusicTrack;
 const tracks = [
   mk("f:b", "Battle", "faerun"),
   mk("g:z", "Zephyr"),
@@ -20,18 +12,19 @@ const tracks = [
   mk("g:a", "Ambience"),
   mk("f:a", "Alley", "faerun"),
 ];
+const el = (overrides: Partial<MusicTrackListProps> = {}) => (
+  <MusicTrackList
+    tracks={tracks}
+    activeWorld="faerun"
+    currentTrackId={null}
+    query=""
+    onQueryChange={vi.fn<(q: string) => void>()}
+    onSelect={vi.fn<(t: MusicTrack) => void>()}
+    {...overrides}
+  />
+);
 const view = (overrides: Partial<MusicTrackListProps> = {}) =>
-  render(
-    <MusicTrackList
-      tracks={tracks}
-      activeWorld="faerun"
-      currentTrackId={null}
-      query=""
-      onQueryChange={vi.fn()}
-      onSelect={vi.fn()}
-      {...overrides}
-    />,
-  );
+  render(el(overrides));
 
 describe("MusicTrackList", () => {
   it("lists global tracks before active-world tracks alphabetically with scope badges", () => {
@@ -61,14 +54,14 @@ describe("MusicTrackList", () => {
   });
 
   it("calls onSelect with the clicked track", () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(t: MusicTrack) => void>();
     view({ onSelect });
     fireEvent.click(screen.getByRole("button", { name: /Battle/ }));
     expect(onSelect).toHaveBeenCalledWith(tracks[0]);
   });
 
   it("renders search box, filters by query, and calls onQueryChange", () => {
-    const onQueryChange = vi.fn();
+    const onQueryChange = vi.fn<(q: string) => void>();
     view({ query: "bat", onQueryChange });
     const input = screen.getByRole("searchbox", { name: "Search tracks" });
     expect(input).toHaveAttribute("placeholder", "Search tracks…");
@@ -83,19 +76,10 @@ describe("MusicTrackList", () => {
   });
 
   it("shows Clear button only when query is non-empty and clears it on click", () => {
-    const onQueryChange = vi.fn();
+    const onQueryChange = vi.fn<(q: string) => void>();
     const { rerender } = view({ query: "", onQueryChange });
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
-    rerender(
-      <MusicTrackList
-        tracks={tracks}
-        activeWorld="faerun"
-        currentTrackId={null}
-        query="bat"
-        onQueryChange={onQueryChange}
-        onSelect={vi.fn()}
-      />,
-    );
+    rerender(el({ query: "bat", onQueryChange }));
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onQueryChange).toHaveBeenCalledWith("");
   });
