@@ -39,6 +39,7 @@ export function useMusic(): MusicState {
       }
       const next = (await res.json()) as ApiMusicResponse;
       setData({ tracks: next.tracks ?? [], warnings: next.warnings ?? [] });
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load music");
     } finally {

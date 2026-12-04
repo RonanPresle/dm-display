@@ -83,4 +83,14 @@ describe("useMusic", () => {
     });
     expect(r.current).toMatchObject({ ...second, isLoading: false });
   });
+
+  it("clears previous error when refresh succeeds", async () => {
+    const d = payload("Boss");
+    fetchMock.mockResolvedValueOnce(json({ error: "offline" }, 503));
+    fetchMock.mockResolvedValueOnce(json(d));
+    const { result: r } = await renderLoaded();
+    expect(r.current.error).toBe("offline");
+    await act(() => r.current.refresh());
+    expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
+  });
 });
