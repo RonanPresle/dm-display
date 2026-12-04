@@ -44,11 +44,9 @@ async function scanMusicFile(
   try {
     raw = JSON.parse(await readFile(path, "utf8"));
   } catch (err) {
-    if (err instanceof SyntaxError) {
-      warn(`Invalid JSON: ${errMsg(err)}`);
-      return { tracks, warnings };
-    }
-    throw err;
+    const kind = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
+    warn(`${kind}: ${errMsg(err)}`);
+    return { tracks, warnings };
   }
   for (const [i, item] of (raw as unknown[]).entries()) {
     const parsed = musicEntrySchema.parse(item);

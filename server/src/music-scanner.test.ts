@@ -140,4 +140,20 @@ describe("scanMusicDataDir", () => {
       warn("global", expect.stringMatching(/invalid json/i)),
     ]);
   });
+
+  it("warns when music.json is unreadable", async () => {
+    const root = await mkDir();
+    await writeMusic(root, [entry("No")]);
+    const file = join(root, "music.json");
+    await chmod(file, 0o000);
+    try {
+      const d = await scanOk(root);
+      expect(d.tracks).toEqual([]);
+      expect(d.warnings).toEqual([
+        warn("global", expect.stringMatching(/^Read error:/)),
+      ]);
+    } finally {
+      await chmod(file, 0o600);
+    }
+  });
 });
