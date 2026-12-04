@@ -8,24 +8,20 @@ export type MusicState = ApiMusicResponse & {
 };
 
 const EMPTY: ApiMusicResponse = { tracks: [], warnings: [] };
-
-async function readError(res: Response): Promise<string> {
+const readError = async (res: Response) => {
   const b = (await res.json().catch(() => ({}))) as Partial<ApiErrorResponse>;
-  return typeof b.error === "string" && b.error.trim()
-    ? b.error
-    : `Failed to load music (HTTP ${res.status})`;
-}
+  const msg = typeof b.error === "string" ? b.error.trim() : "";
+  return msg || `Failed to load music (HTTP ${res.status})`;
+};
 
 export function useMusic(): MusicState {
   const [data, setData] = useState(EMPTY);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const acRef = useRef<AbortController | null>(null);
-
   const runLoad = useCallback(async () => {
     acRef.current?.abort();
-    const ac = new AbortController();
-    acRef.current = ac;
+    const ac = (acRef.current = new AbortController());
     const stale = () => acRef.current !== ac || ac.signal.aborted;
     try {
       const init = { cache: "no-store" as const, signal: ac.signal };
@@ -47,19 +43,16 @@ export function useMusic(): MusicState {
       if (!stale()) setIsLoading(false);
     }
   }, []);
-
   const refresh = useCallback(async () => {
     setIsLoading(true);
     await runLoad();
   }, [runLoad]);
-
   useEffect(() => {
-    void (async () => runLoad())();
+    void runLoad();
     return () => {
       acRef.current?.abort();
       acRef.current = null;
     };
   }, [runLoad]);
-
   return { ...data, isLoading, error, refresh };
 }

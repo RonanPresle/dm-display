@@ -47,24 +47,23 @@ const pickWorld = (value: string) =>
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  const queues = { data: [] as Response[], music: [] as Response[] };
+  const q = { data: [] as Response[], music: [] as Response[] };
+  const musicJson = (warnings: unknown[] = []) =>
+    json({ tracks: [], warnings });
   beforeEach(() => {
     localStorage.clear();
-    queues.data = [];
-    queues.music = [];
-    fetchMock.mockReset().mockImplementation((url) => {
-      if (url === "/api/music")
-        return Promise.resolve(
-          queues.music.shift() ?? json({ tracks: [], warnings: [] }),
-        );
-      return Promise.resolve(queues.data.shift()!);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    q.data = [];
+    q.music = [];
+    const reply = (u: RequestInfo | URL) =>
+      Promise.resolve(
+        u === "/api/music" ? (q.music.shift() ?? musicJson()) : q.data.shift()!,
+      );
+    vi.stubGlobal("fetch", fetchMock.mockReset().mockImplementation(reply));
   });
   afterEach(() => vi.unstubAllGlobals());
 
   const mountWith = (...responses: Response[]) => {
-    queues.data.push(...responses);
+    q.data.push(...responses);
     return render(<App />);
   };
 
@@ -497,26 +496,16 @@ describe("App", () => {
     );
   });
 
-  it("merges music warnings into WarningBanner", async () => {
+  it("merges music warnings into WarningBanner and reloads /api/music on Refresh", async () => {
     const dw = { world: "faerun", filename: "bad.json", message: "Bad NPC" };
-    const mw = { world: "global", filename: "music.json", message: "Bad URL" };
-    queues.music.push(json({ tracks: [], warnings: [mw] }));
-    mountWith(json(sample({ warnings: [dw] })));
-    const banner = await screen.findByRole("region", { name: "Data warnings" });
-    expect(banner).toHaveTextContent("faerun/bad.json: Bad NPC");
-    expect(banner).toHaveTextContent("global/music.json: Bad URL");
-  });
-
-  it("reloads /api/music when Refresh is clicked", async () => {
-    const mw = { world: "global", filename: "music.json", message: "Fixed" };
-    queues.music.push(
-      json({ tracks: [], warnings: [] }),
-      json({ tracks: [], warnings: [mw] }),
-    );
-    mountWith(json(sample()), json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    const mw1 = { world: "global", filename: "music.json", message: "Bad URL" };
+    const mw2 = { world: "global", filename: "music.json", message: "Fixed" };
+    q.music.push(musicJson([mw1]), musicJson([mw2]));
+    mountWith(json(sample({ warnings: [dw] })), json(sample()));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    expect(b).toHaveTextContent("faerun/bad.json: Bad NPC");
+    expect(b).toHaveTextContent("global/music.json: Bad URL");
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    const banner = await screen.findByRole("region", { name: "Data warnings" });
-    expect(banner).toHaveTextContent("global/music.json: Fixed");
+    expect(await screen.findByText(/Fixed/)).toBeVisible();
   });
 });
