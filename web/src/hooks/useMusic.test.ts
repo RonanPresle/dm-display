@@ -1,5 +1,5 @@
 import type { ApiMusicResponse } from "@dm-display/shared";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMusic } from "./useMusic";
 
@@ -13,6 +13,22 @@ const payload = (title: string, warn?: string): ApiMusicResponse => ({
     ? [{ world: "global", filename: "music.json", message: warn }]
     : [],
 });
+
+const deferred = () => {
+  let resolve!: (res: Response) => void;
+  const promise = new Promise<Response>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+const startRefresh = (refresh: () => Promise<void>) => {
+  let promise!: Promise<void>;
+  act(() => {
+    promise = refresh();
+  });
+  return promise;
+};
 
 describe("useMusic", () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -50,5 +66,21 @@ describe("useMusic", () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const { result } = await renderLoaded();
     expect(result.current.error).toBe("Failed to fetch");
+  });
+
+  it("re-fetches on refresh while keeping prior tracks during load", async () => {
+    const [first, second] = [payload("Tavern"), payload("Battle", "Bad url")];
+    const next = deferred();
+    fetchMock.mockResolvedValueOnce(json(first));
+    fetchMock.mockReturnValueOnce(next.promise);
+    const { result: r } = await renderLoaded();
+    const pending = startRefresh(r.current.refresh);
+    expect(r.current.isLoading).toBe(true);
+    expect(r.current.tracks).toEqual(first.tracks);
+    await act(async () => {
+      next.resolve(json(second));
+      await pending;
+    });
+    expect(r.current).toMatchObject({ ...second, isLoading: false });
   });
 });

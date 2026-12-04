@@ -46,7 +46,10 @@ export function useMusic(): MusicState {
     }
   }, []);
 
-  const refresh = useCallback(async () => {}, []);
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    await runLoad();
+  }, [runLoad]);
 
   useEffect(() => {
     void (async () => runLoad())();
