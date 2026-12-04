@@ -146,6 +146,15 @@ describe("createAppServer", () => {
     });
   });
 
+  it("GET /api/music returns 503 when DATA_DIR is bad", async () => {
+    for (const dir of [undefined, join(await mkDir(), "missing")]) {
+      const r = await (await serve(dir))("/api/music");
+      expect(r.headers["cache-control"]).toBe("no-store");
+      expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
+      expect(asJson(r)).toEqual([503, anyErr]);
+    }
+  });
+
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
     const r = await (await serve(await mkDir()))("/api/data", "POST");
     expect(r.headers.allow).toBe("GET");

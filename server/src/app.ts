@@ -46,7 +46,7 @@ export function createAppServer(dataDir: string | undefined): Server {
       }
       if (path === "/api/music") {
         const r = await scanMusicDataDir(dataDir);
-        if (r.ok) return send(res, 200, r.data);
+        return send(res, r.ok ? 200 : 503, r.ok ? r.data : { error: r.error });
       }
       const m = SCENARIO_RE.exec(path);
       if (m) {
