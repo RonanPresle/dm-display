@@ -146,6 +146,21 @@ describe("createAppServer", () => {
     });
   });
 
+  it("GET /api/music reflects disk edits without restart", async () => {
+    const root = await mkDir();
+    const file = join(root, "music.json");
+    const put = (title: string) =>
+      write(
+        file,
+        JSON.stringify([{ title, url: "https://youtu.be/dQw4w9WgXcQ" }]),
+      );
+    await put("T1");
+    const get = await serve(root);
+    expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T1");
+    await put("T2");
+    expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T2");
+  });
+
   it("GET /api/music returns 503 when DATA_DIR is bad", async () => {
     for (const dir of [undefined, join(await mkDir(), "missing")]) {
       const r = await (await serve(dir))("/api/music");
@@ -153,6 +168,12 @@ describe("createAppServer", () => {
       expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
       expect(asJson(r)).toEqual([503, anyErr]);
     }
+  });
+
+  it("POST /api/music returns 405 with Allow: GET", async () => {
+    const r = await (await serve(await mkDir()))("/api/music", "POST");
+    expect(r.headers.allow).toBe("GET");
+    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
   });
 
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
