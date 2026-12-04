@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadYoutubeApi, type YtPlayer } from "../utils/youtubeApi";
+
+const replay = (p: YtPlayer | null) => {
+  if (!p) return;
+  p.seekTo(0, true);
+  p.playVideo();
+};
+
+export function useYoutubePlayer(videoId: string | null) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const r = useRef({
+    player: null as YtPlayer | null,
+    latest: null as string | null,
+    loaded: null as string | null,
+    loading: false,
+    ready: false,
+    dead: false,
+  });
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const s = r.current;
+    s.dead = false;
+    return () => {
+      s.dead = true;
+      s.ready = s.loading = false;
+      s.player?.destroy();
+      s.player = null;
+    };
+  }, []);
+  const fail = (msg: string) => {
+    setError(msg);
+    setIsPlaying(false);
+  };
+  useEffect(() => {
+    const s = r.current;
+    s.latest = videoId;
+    const loadId = (id: string) => {
+      s.loaded = id;
+      setError(null);
+      s.player?.loadVideoById(id);
+    };
+    if (!videoId || !containerRef.current) return;
+    if (s.player) {
+      if (s.ready && s.loaded !== videoId) loadId(videoId);
+      return;
+    }
+    if (s.loading) return;
+    s.loading = true;
+    loadYoutubeApi()
+      .then((yt) => {
+        const id = s.latest;
+        if (s.dead || !id || !containerRef.current) {
+          s.loading = false;
+          return;
+        }
+        s.loaded = id;
+        const { PLAYING, PAUSED, ENDED } = yt.PlayerState;
+        const onReady = () => {
+          if (s.dead) return;
+          s.ready = true;
+          setIsReady(true);
+          if (s.latest && s.latest !== s.loaded) loadId(s.latest);
+        };
+        const onStateChange = ({ data }: { data: number }) => {
+          if (s.dead) return;
+          if (data === PLAYING) {
+            setIsPlaying(true);
+            setError(null);
+          } else if (data === PAUSED) setIsPlaying(false);
+          else if (data === ENDED) replay(s.player);
+        };
+        const onError = () => !s.dead && fail("YouTube playback error");
+        s.player = new yt.Player(containerRef.current, {
+          videoId: id,
+          width: "100%",
+          height: "100%",
+          playerVars: { autoplay: 1, loop: 1, playlist: id, rel: 0 },
+          events: { onReady, onStateChange, onError },
+        });
+      })
+      .catch((err: unknown) => {
+        if (s.dead) return;
+        s.loading = false;
+        fail(err instanceof Error ? err.message : "Failed to load");
+      });
+  }, [videoId]);
+  const active = () =>
+    r.current.ready && r.current.latest ? r.current.player : null;
+  const togglePlay = useCallback(() => {
+    const p = active();
+    if (p) (isPlaying ? p.pauseVideo : p.playVideo)();
+  }, [isPlaying]);
+  const restart = useCallback(() => replay(active()), []);
+  return { containerRef, isPlaying, isReady, error, togglePlay, restart };
+}
