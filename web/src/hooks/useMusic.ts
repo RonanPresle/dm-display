@@ -1,4 +1,5 @@
 import type {
+  ApiErrorResponse,
   ApiMusicResponse,
   MusicTrack,
   ValidationWarning,
@@ -15,13 +16,25 @@ export type MusicState = {
 
 const EMPTY: ApiMusicResponse = { tracks: [], warnings: [] };
 
+async function readError(res: Response): Promise<string> {
+  const body = (await res
+    .json()
+    .catch(() => ({}))) as Partial<ApiErrorResponse>;
+  return typeof body.error === "string" && body.error.trim() ? body.error : "";
+}
+
 export function useMusic(): MusicState {
   const [data, setData] = useState(EMPTY);
   const [isLoading, setIsLoading] = useState(true);
-  const [error] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const runLoad = useCallback(async () => {
     const res = await fetch("/api/music", { cache: "no-store" });
+    if (!res.ok) {
+      setError(await readError(res));
+      setIsLoading(false);
+      return;
+    }
     const next = (await res.json()) as ApiMusicResponse;
     setData({ tracks: next.tracks ?? [], warnings: next.warnings ?? [] });
     setIsLoading(false);

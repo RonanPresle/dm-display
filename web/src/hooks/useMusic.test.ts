@@ -33,4 +33,10 @@ describe("useMusic", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/music", init);
     expect(result.current).toMatchObject({ ...d, error: null });
   });
+
+  it("surfaces error message from non-OK JSON response", async () => {
+    fetchMock.mockResolvedValueOnce(json({ error: "DATA_DIR missing" }, 503));
+    const { result } = await renderLoaded();
+    expect(result.current.error).toBe("DATA_DIR missing");
+  });
 });
