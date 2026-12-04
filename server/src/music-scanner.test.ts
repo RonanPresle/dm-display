@@ -156,4 +156,15 @@ describe("scanMusicDataDir", () => {
       await chmod(file, 0o600);
     }
   });
+
+  it("warns when music.json root is not a JSON array", async () => {
+    const root = await mkDir();
+    await writeMusic(root, { title: "Obj" });
+    await writeMusic(join(root, "alpha"), [entry("Ok")]);
+    const d = await scanOk(root);
+    expect(d.tracks.map((t) => t.id)).toEqual(["alpha/0"]);
+    expect(d.warnings).toEqual([
+      warn("global", "Expected a JSON array of tracks"),
+    ]);
+  });
 });

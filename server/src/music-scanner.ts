@@ -48,7 +48,11 @@ async function scanMusicFile(
     warn(`${kind}: ${errMsg(err)}`);
     return { tracks, warnings };
   }
-  for (const [i, item] of (raw as unknown[]).entries()) {
+  if (!Array.isArray(raw)) {
+    warn("Expected a JSON array of tracks");
+    return { tracks, warnings };
+  }
+  for (const [i, item] of raw.entries()) {
     const parsed = musicEntrySchema.parse(item);
     tracks.push({ id: `${scope}/${i}`, ...parsed, world });
   }
