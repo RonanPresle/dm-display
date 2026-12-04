@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -37,5 +37,18 @@ describe("scanMusicDataDir", () => {
       ok: false,
       error: expect.stringContaining("not a directory"),
     });
+  });
+
+  it("returns error when DATA_DIR is not readable", async () => {
+    const dir = await mkDir();
+    await chmod(dir, 0o000);
+    try {
+      expect(await scanMusicDataDir(dir)).toEqual({
+        ok: false,
+        error: expect.stringContaining("is not readable"),
+      });
+    } finally {
+      await chmod(dir, 0o700);
+    }
   });
 });
