@@ -11,7 +11,9 @@ export async function scanMusicDataDir(
   const dir = dataDir?.trim();
   if (!dir) return { ok: false, error: "DATA_DIR is not configured" };
   try {
-    await stat(dir);
+    if (!(await stat(dir)).isDirectory()) {
+      return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
+    }
   } catch {
     return { ok: false, error: `DATA_DIR does not exist: ${dir}` };
   }

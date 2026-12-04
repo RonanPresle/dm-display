@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -27,6 +27,15 @@ describe("scanMusicDataDir", () => {
     expect(await scanMusicDataDir(missing)).toEqual({
       ok: false,
       error: expect.stringContaining("does not exist"),
+    });
+  });
+
+  it("returns error when DATA_DIR is not a directory", async () => {
+    const file = join(await mkDir(), "file.txt");
+    await writeFile(file, "x");
+    expect(await scanMusicDataDir(file)).toEqual({
+      ok: false,
+      error: expect.stringContaining("not a directory"),
     });
   });
 });
