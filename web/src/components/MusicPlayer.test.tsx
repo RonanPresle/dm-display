@@ -1,5 +1,5 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as playerHook from "../hooks/useYoutubePlayer";
@@ -55,5 +55,25 @@ describe("MusicPlayer", () => {
     expect(screen.getByText("Tavern Theme")).toBeVisible();
     expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Restart" })).toBeDisabled();
+  });
+
+  it("enables Play/Pause and Restart when ready and invokes player controls", () => {
+    const p1 = mockPlayer({ isReady: true, isPlaying: false });
+    const { rerender } = render(
+      <MusicPlayer currentTrack={track} loadError={null} />,
+    );
+    const play = screen.getByRole("button", { name: "Play" });
+    const restart = screen.getByRole("button", { name: "Restart" });
+    expect(play).toBeEnabled();
+    expect(restart).toBeEnabled();
+    fireEvent.click(play);
+    fireEvent.click(restart);
+    expect(p1.togglePlay).toHaveBeenCalledTimes(1);
+    expect(p1.restart).toHaveBeenCalledTimes(1);
+
+    const p2 = mockPlayer({ isReady: true, isPlaying: true });
+    rerender(<MusicPlayer currentTrack={track} loadError={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(p2.togglePlay).toHaveBeenCalledTimes(1);
   });
 });
