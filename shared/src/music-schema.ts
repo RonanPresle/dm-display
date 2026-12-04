@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",
@@ -26,3 +28,12 @@ export function extractYoutubeVideoId(input: string): string | null {
   }
   return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
 }
+
+export const musicEntrySchema = z
+  .object({ title: z.string().trim(), url: z.string() })
+  .transform(({ title, url }) => ({
+    title,
+    videoId: extractYoutubeVideoId(url) ?? "",
+  }));
+
+export type MusicEntry = z.infer<typeof musicEntrySchema>;

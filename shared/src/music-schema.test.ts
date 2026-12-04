@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractYoutubeVideoId } from "./index.ts";
+import { extractYoutubeVideoId, musicEntrySchema } from "./index.ts";
 
 const ID = "dQw4w9WgXcQ";
 
@@ -58,5 +58,16 @@ describe("extractYoutubeVideoId", () => {
       `https://youtube.com/embed/${ID}/extra`,
     ];
     for (const url of bad) expect(extractYoutubeVideoId(url)).toBeNull();
+  });
+});
+
+describe("musicEntrySchema", () => {
+  it("trims title and normalizes url to videoId", () => {
+    expect(
+      musicEntrySchema.parse({
+        title: "  Tavern Ambience  ",
+        url: `https://youtu.be/${ID}`,
+      }),
+    ).toEqual({ title: "Tavern Ambience", videoId: ID });
   });
 });
