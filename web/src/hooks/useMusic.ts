@@ -20,7 +20,9 @@ async function readError(res: Response): Promise<string> {
   const body = (await res
     .json()
     .catch(() => ({}))) as Partial<ApiErrorResponse>;
-  return typeof body.error === "string" && body.error.trim() ? body.error : "";
+  return typeof body.error === "string" && body.error.trim()
+    ? body.error
+    : `Failed to load music (HTTP ${res.status})`;
 }
 
 export function useMusic(): MusicState {

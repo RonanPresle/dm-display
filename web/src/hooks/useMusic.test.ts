@@ -39,4 +39,10 @@ describe("useMusic", () => {
     const { result } = await renderLoaded();
     expect(result.current.error).toBe("DATA_DIR missing");
   });
+
+  it("falls back to HTTP status when error response is not JSON", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    const { result } = await renderLoaded();
+    expect(result.current.error).toBe("Failed to load music (HTTP 500)");
+  });
 });
