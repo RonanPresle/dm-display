@@ -22,6 +22,7 @@ export function filterAndSortTracks(
     .sort(
       (a, b) =>
         Number(a.world !== null) - Number(b.world !== null) ||
-        a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+        a.title.localeCompare(b.title, undefined, { sensitivity: "base" }) ||
+        a.id.localeCompare(b.id),
     );
 }

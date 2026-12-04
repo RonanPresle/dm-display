@@ -96,4 +96,15 @@ describe("filterAndSortTracks", () => {
       "alpha/0",
     ]);
   });
+
+  it("uses id as tie-breaker when titles match case-insensitively", () => {
+    const tracks = [
+      track({ id: "global/2", title: "Boss Theme", world: null }),
+      track({ id: "global/1", title: "boss theme", world: null }),
+    ];
+    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+      "global/1",
+      "global/2",
+    ]);
+  });
 });
