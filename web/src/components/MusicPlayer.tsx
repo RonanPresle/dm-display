@@ -11,8 +11,8 @@ const BAR =
 const BTN =
   "rounded border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
 
-export function MusicPlayer(_props: MusicPlayerProps) {
-  const { containerRef } = useYoutubePlayer(null);
+export function MusicPlayer({ currentTrack }: MusicPlayerProps) {
+  const { containerRef } = useYoutubePlayer(currentTrack?.videoId ?? null);
   return (
     <section aria-label="Music player" className={BAR}>
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2">
@@ -23,7 +23,7 @@ export function MusicPlayer(_props: MusicPlayerProps) {
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-100">
-            No track selected
+            {currentTrack ? currentTrack.title : "No track selected"}
           </p>
         </div>
         <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
