@@ -14,4 +14,8 @@ describe("matchesTrackQuery", () => {
   it("returns false when query does not match track title", () => {
     expect(matchesTrackQuery(track(), "dungeon")).toBe(false);
   });
+
+  it("matches all tracks when query is empty", () => {
+    expect(matchesTrackQuery(track(), "")).toBe(true);
+  });
 });
