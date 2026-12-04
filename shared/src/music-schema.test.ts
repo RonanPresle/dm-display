@@ -37,4 +37,26 @@ describe("extractYoutubeVideoId", () => {
     ];
     for (const url of urls) expect(extractYoutubeVideoId(url)).toBe(ID);
   });
+
+  it("rejects non-YouTube hosts, unsafe schemes, invalid ids, and unsupported paths", () => {
+    const bad = [
+      "",
+      "   ",
+      "short",
+      "123456789012",
+      "invalid!id1",
+      `https://evil.com/watch?v=${ID}`,
+      `https://evil-youtube.com/watch?v=${ID}`,
+      `https://youtube.com.evil.com/watch?v=${ID}`,
+      `https://sub.youtube.com/watch?v=${ID}`,
+      `javascript:alert('${ID}')`,
+      `ftp://youtube.com/watch?v=${ID}`,
+      "https://youtube.com/watch?v=tooShort",
+      "https://youtube.com/watch",
+      `https://youtube.com/channel/${ID}`,
+      `https://youtu.be/${ID}/extra`,
+      `https://youtube.com/embed/${ID}/extra`,
+    ];
+    for (const url of bad) expect(extractYoutubeVideoId(url)).toBeNull();
+  });
 });

@@ -1,4 +1,10 @@
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+]);
 
 export function extractYoutubeVideoId(input: string): string | null {
   const trimmed = input.trim();
@@ -9,8 +15,14 @@ export function extractYoutubeVideoId(input: string): string | null {
   } catch {
     return null;
   }
-  if (url.hostname === "youtu.be") return url.pathname.slice(1);
-  if (url.pathname === "/watch") return url.searchParams.get("v");
-  const match = url.pathname.match(/^\/(embed|shorts)\/([^/]+)\/?$/);
-  return match ? match[2]! : null;
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  let candidate: string | null = null;
+  if (url.hostname === "youtu.be") {
+    candidate = url.pathname.match(/^\/([^/]+)\/?$/)?.[1] ?? null;
+  } else if (YOUTUBE_HOSTS.has(url.hostname)) {
+    candidate = /^\/watch\/?$/.test(url.pathname)
+      ? url.searchParams.get("v")
+      : (url.pathname.match(/^\/(embed|shorts)\/([^/]+)\/?$/)?.[2] ?? null);
+  }
+  return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
 }
