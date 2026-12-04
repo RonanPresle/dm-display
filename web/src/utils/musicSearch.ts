@@ -9,10 +9,13 @@ export function matchesTrackQuery(track: MusicTrack, query: string): boolean {
 export function filterAndSortTracks(
   tracks: MusicTrack[],
   activeWorld: string,
-  _query: string,
+  query: string,
 ): MusicTrack[] {
   return tracks.filter(
     (track) =>
-      activeWorld === "" || track.world === null || track.world === activeWorld,
+      (activeWorld === "" ||
+        track.world === null ||
+        track.world === activeWorld) &&
+      matchesTrackQuery(track, query),
   );
 }

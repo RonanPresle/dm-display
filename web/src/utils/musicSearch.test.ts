@@ -57,4 +57,15 @@ describe("filterAndSortTracks", () => {
       "alpha/0",
     ]);
   });
+
+  it("filters tracks by search query", () => {
+    const tracks = [
+      track({ id: "global/0", title: "Quiet Tavern", world: null }),
+      track({ id: "alpha/0", title: "Boss Battle", world: "alpha" }),
+      track({ id: "beta/0", title: "Campfire", world: "beta" }),
+    ];
+    expect(
+      filterAndSortTracks(tracks, "", "  battle ").map((t) => t.id),
+    ).toEqual(["alpha/0"]);
+  });
 });
