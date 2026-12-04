@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  apiMusicResponseSchema,
   extractYoutubeVideoId,
   musicEntrySchema,
   musicTrackSchema,
@@ -110,5 +111,22 @@ describe("musicTrackSchema", () => {
     expect(ok(musicTrackSchema, { ...valid, id: "  " })).toBe(false);
     expect(ok(musicTrackSchema, { ...valid, title: "  " })).toBe(false);
     expect(ok(musicTrackSchema, { ...valid, world: "  " })).toBe(false);
+  });
+});
+
+describe("apiMusicResponseSchema", () => {
+  it("validates /api/music payloads and rejects invalid tracks or missing warnings", () => {
+    const payload = {
+      tracks: [{ id: "g:0", title: "Tavern", videoId: ID, world: null }],
+      warnings: [{ world: "", filename: "music.json", message: "Bad URL" }],
+    };
+    expect(apiMusicResponseSchema.parse(payload)).toEqual(payload);
+    expect(ok(apiMusicResponseSchema, { tracks: [] })).toBe(false);
+    expect(
+      ok(apiMusicResponseSchema, {
+        tracks: [{ id: "g:0", title: "Tavern", videoId: "bad", world: null }],
+        warnings: [],
+      }),
+    ).toBe(false);
   });
 });
