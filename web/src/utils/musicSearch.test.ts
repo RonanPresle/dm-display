@@ -45,4 +45,16 @@ describe("filterAndSortTracks", () => {
       "beta/0",
     ]);
   });
+
+  it("keeps global and matching world tracks when activeWorld is set", () => {
+    const tracks = [
+      track({ id: "global/0", title: "Ambience", world: null }),
+      track({ id: "alpha/0", title: "Battle", world: "alpha" }),
+      track({ id: "beta/0", title: "Camp", world: "beta" }),
+    ];
+    expect(filterAndSortTracks(tracks, "alpha", "").map((t) => t.id)).toEqual([
+      "global/0",
+      "alpha/0",
+    ]);
+  });
 });

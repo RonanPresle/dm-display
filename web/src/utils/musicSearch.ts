@@ -8,8 +8,11 @@ export function matchesTrackQuery(track: MusicTrack, query: string): boolean {
 
 export function filterAndSortTracks(
   tracks: MusicTrack[],
-  _activeWorld: string,
+  activeWorld: string,
   _query: string,
 ): MusicTrack[] {
-  return [...tracks];
+  return tracks.filter(
+    (track) =>
+      activeWorld === "" || track.world === null || track.world === activeWorld,
+  );
 }
