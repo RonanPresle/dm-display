@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import type { ApiMusicResponse } from "@dm-display/shared";
 
 export type MusicScanResult =
@@ -9,5 +10,10 @@ export async function scanMusicDataDir(
 ): Promise<MusicScanResult> {
   const dir = dataDir?.trim();
   if (!dir) return { ok: false, error: "DATA_DIR is not configured" };
+  try {
+    await stat(dir);
+  } catch {
+    return { ok: false, error: `DATA_DIR does not exist: ${dir}` };
+  }
   return { ok: true, data: { tracks: [], warnings: [] } };
 }
