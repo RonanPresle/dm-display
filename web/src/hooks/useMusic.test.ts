@@ -109,4 +109,15 @@ describe("useMusic", () => {
     await act(async () => first.resolve(json(payload("Stale"))));
     expect(r.current.tracks).toEqual(fresh.tracks);
   });
+
+  it("aborts in-flight request on unmount", () => {
+    const pending = deferred();
+    fetchMock.mockReturnValueOnce(pending.promise);
+    const { unmount } = renderHook(() => useMusic());
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    unmount();
+    expect(signal?.aborted).toBe(true);
+    pending.resolve(json(payload("Late")));
+  });
 });

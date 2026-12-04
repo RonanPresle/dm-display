@@ -64,6 +64,10 @@ export function useMusic(): MusicState {
 
   useEffect(() => {
     void (async () => runLoad())();
+    return () => {
+      acRef.current?.abort();
+      acRef.current = null;
+    };
   }, [runLoad]);
 
   return { ...data, isLoading, error, refresh };
