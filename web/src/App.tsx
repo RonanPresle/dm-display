@@ -72,11 +72,7 @@ export function App() {
         rulesOpen={rulesOpen}
       />
       <WarningBanner warnings={[...warnings, ...music.warnings]} />
-      <main
-        className={
-          showMusicBar ? "mx-auto max-w-6xl p-6 pb-24" : "mx-auto max-w-6xl p-6"
-        }
-      >
+      <main className={`mx-auto max-w-6xl p-6${showMusicBar ? " pb-24" : ""}`}>
         {error ? (
           <section
             role="alert"

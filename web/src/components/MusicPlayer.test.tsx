@@ -8,7 +8,6 @@ import { MusicPlayer } from "./MusicPlayer";
 vi.mock("../hooks/useYoutubePlayer");
 
 type PlayerResult = ReturnType<typeof playerHook.useYoutubePlayer>;
-
 const mockPlayer = (overrides: Partial<PlayerResult> = {}) => {
   const result: PlayerResult = {
     containerRef: createRef<HTMLDivElement>(),
@@ -22,13 +21,13 @@ const mockPlayer = (overrides: Partial<PlayerResult> = {}) => {
   vi.mocked(playerHook.useYoutubePlayer).mockReturnValue(result);
   return result;
 };
-
 const track: MusicTrack = {
   id: "global:tavern",
   title: "Tavern Theme",
   videoId: "dQw4w9WgXcQ",
   world: null,
 };
+const btn = (name: string) => screen.getByRole("button", { name });
 
 describe("MusicPlayer", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -39,12 +38,13 @@ describe("MusicPlayer", () => {
     expect(playerHook.useYoutubePlayer).toHaveBeenCalledWith(null);
     const bar = screen.getByRole("region", { name: "Music player" });
     expect(bar).toHaveClass("fixed", "inset-x-0", "bottom-0", "z-30");
-    const yt = within(bar).getByTestId("youtube-player");
-    expect(player.containerRef.current).toBe(yt);
+    expect(player.containerRef.current).toBe(
+      within(bar).getByTestId("youtube-player"),
+    );
     expect(within(bar).getByText("No track selected")).toBeVisible();
     expect(within(bar).getByText("Loop")).toBeVisible();
-    expect(within(bar).getByRole("button", { name: "Play" })).toBeDisabled();
-    expect(within(bar).getByRole("button", { name: "Restart" })).toBeDisabled();
+    expect(btn("Play")).toBeDisabled();
+    expect(btn("Restart")).toBeDisabled();
     expect(within(bar).queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -53,8 +53,8 @@ describe("MusicPlayer", () => {
     render(<MusicPlayer currentTrack={track} loadError={null} />);
     expect(playerHook.useYoutubePlayer).toHaveBeenCalledWith("dQw4w9WgXcQ");
     expect(screen.getByText("Tavern Theme")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Restart" })).toBeDisabled();
+    expect(btn("Play")).toBeDisabled();
+    expect(btn("Restart")).toBeDisabled();
   });
 
   it("enables Play/Pause and Restart when ready and invokes player controls", () => {
@@ -62,18 +62,15 @@ describe("MusicPlayer", () => {
     const { rerender } = render(
       <MusicPlayer currentTrack={track} loadError={null} />,
     );
-    const play = screen.getByRole("button", { name: "Play" });
-    const restart = screen.getByRole("button", { name: "Restart" });
-    expect(play).toBeEnabled();
-    expect(restart).toBeEnabled();
-    fireEvent.click(play);
-    fireEvent.click(restart);
+    expect(btn("Play")).toBeEnabled();
+    expect(btn("Restart")).toBeEnabled();
+    fireEvent.click(btn("Play"));
+    fireEvent.click(btn("Restart"));
     expect(p1.togglePlay).toHaveBeenCalledTimes(1);
     expect(p1.restart).toHaveBeenCalledTimes(1);
-
     const p2 = mockPlayer({ isReady: true, isPlaying: true });
     rerender(<MusicPlayer currentTrack={track} loadError={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(btn("Pause"));
     expect(p2.togglePlay).toHaveBeenCalledTimes(1);
   });
 
@@ -86,7 +83,6 @@ describe("MusicPlayer", () => {
     expect(status).toHaveTextContent("Failed to load music");
     expect(status).toHaveClass("text-xs", "text-red-300");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-
     rerender(<MusicPlayer currentTrack={track} loadError={null} />);
     expect(screen.getByRole("status")).toHaveTextContent(
       "YouTube playback error",
