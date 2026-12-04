@@ -1,0 +1,13 @@
+import type { ApiMusicResponse } from "@dm-display/shared";
+
+export type MusicScanResult =
+  | { ok: true; data: ApiMusicResponse }
+  | { ok: false; error: string };
+
+export async function scanMusicDataDir(
+  dataDir: string | undefined,
+): Promise<MusicScanResult> {
+  const dir = dataDir?.trim();
+  if (!dir) return { ok: false, error: "DATA_DIR is not configured" };
+  return { ok: true, data: { tracks: [], warnings: [] } };
+}
