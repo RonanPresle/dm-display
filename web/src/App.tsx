@@ -137,7 +137,13 @@ export function App() {
         )}
       </main>
       {showMusicBar && (
-        <MusicPlayer currentTrack={null} loadError={music.error} />
+        <MusicPlayer
+          tracks={music.tracks}
+          activeWorld={activeWorld}
+          currentTrack={null}
+          onSelectTrack={() => {}}
+          loadError={music.error}
+        />
       )}
       {zoomedPortrait && (
         <PortraitModal
