@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   musicEntrySchema,
@@ -7,12 +7,13 @@ import {
   type MusicTrack,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { cmp } from "./rules-scanner.ts";
+import { cmp, errMsg } from "./rules-scanner.ts";
 
 export type MusicScanResult =
   | { ok: true; data: ApiMusicResponse }
   | { ok: false; error: string };
 
+const FILE = "music.json";
 const skipDir = (e: Dirent) => {
   const n = e.name.toLowerCase();
   return !e.isDirectory() || n.startsWith(".") || n === "rules" || n === "talents";
@@ -25,16 +26,21 @@ async function scanMusicFile(
   const tracks: MusicTrack[] = [];
   const warnings: ValidationWarning[] = [];
   const scope = world ?? "global";
-  let text: string;
+  const warn = (message: string) =>
+    warnings.push({ world: scope, filename: FILE, message });
+  const path = join(scopeDir, FILE);
   try {
-    text = await readFile(join(scopeDir, "music.json"), "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+    if (!(await lstat(path)).isFile()) {
+      warn(`${FILE} is not a file`);
       return { tracks, warnings };
     }
-    throw err;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      warn(`Read error: ${errMsg(err)}`);
+    }
+    return { tracks, warnings };
   }
-  const raw = JSON.parse(text);
+  const raw = JSON.parse(await readFile(path, "utf8"));
   for (const [i, item] of (raw as unknown[]).entries()) {
     const parsed = musicEntrySchema.parse(item);
     tracks.push({ id: `${scope}/${i}`, ...parsed, world });

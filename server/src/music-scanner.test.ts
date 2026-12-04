@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -23,6 +23,18 @@ async function writeMusic(dir: string, value: unknown) {
   await mkdir(dir, { recursive: true });
   const s = typeof value === "string" ? value : JSON.stringify(value);
   await writeFile(join(dir, "music.json"), s);
+}
+
+const warn = (world: string, message: unknown) => ({
+  world,
+  filename: "music.json",
+  message,
+});
+async function scanOk(root: string) {
+  const res = await scanMusicDataDir(root);
+  expect(res.ok).toBe(true);
+  if (!res.ok) throw new Error(res.error);
+  return res.data;
 }
 
 describe("scanMusicDataDir", () => {
@@ -99,6 +111,22 @@ describe("scanMusicDataDir", () => {
       ["global/0", null],
       ["alder/0", "alder"],
       ["zephyr/0", "zephyr"],
+    ]);
+  });
+
+  it("warns when music.json is a directory or symlink", async () => {
+    const root = await mkDir();
+    const ext = join(await mkDir(), "ext.json");
+    await writeFile(ext, JSON.stringify([entry("Ext")]));
+    await mkdir(join(root, "music.json"));
+    await mkdir(join(root, "alpha"));
+    await symlink(ext, join(root, "alpha", "music.json"));
+    await writeMusic(join(root, "beta"), [entry("Ok")]);
+    const d = await scanOk(root);
+    expect(d.tracks.map((t) => t.id)).toEqual(["beta/0"]);
+    expect(d.warnings).toEqual([
+      warn("global", "music.json is not a file"),
+      warn("alpha", "music.json is not a file"),
     ]);
   });
 });
