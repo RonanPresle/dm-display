@@ -26,4 +26,8 @@ describe("matchesTrackQuery", () => {
   it("matches a trimmed substring of track title", () => {
     expect(matchesTrackQuery(track(), "  Tavern ")).toBe(true);
   });
+
+  it("matches track title case-insensitively", () => {
+    expect(matchesTrackQuery(track(), "tAvErN")).toBe(true);
+  });
 });
