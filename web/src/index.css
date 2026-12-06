@@ -11,6 +11,10 @@
  * The light palette is the theme default; [data-theme="dark"] overrides the
  * same variables, so utilities such as `bg-bg` or `text-accent-700` switch
  * with the theme without `dark:` variants.
+ *
+ * `@theme static` (not `inline`): utilities must reference the variables, not
+ * copy the light values, or the dark override would not apply. `static` also
+ * emits every token even before a utility uses it.
  */
 @theme static {
   --color-bg: #f3f2f2;
@@ -50,8 +54,8 @@
   --color-accent-2-800: #573d14;
   --color-accent-2-900: #382810;
 
-  --font-heading: "Cormorant Garamond", system-ui, serif;
-  --font-body: "Lora", system-ui, serif;
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
 
   --radius-sm: 2px;
   --radius-md: 4px;
@@ -63,6 +67,11 @@
 }
 
 @layer base {
+  /*
+   * Kept out of @theme: Tailwind's numeric spacing scale and `font-*`
+   * utilities would collide. Use them as `p-(--space-3)` or
+   * `font-(--font-heading-weight)`.
+   */
   :root {
     color-scheme: light;
     --font-heading-weight: 600;

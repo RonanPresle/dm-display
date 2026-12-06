@@ -45,6 +45,9 @@ describe("web Tailwind stylesheet build", () => {
     expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-body\)/);
     expect(css).toMatch(/h1[^{]*\{[^}]*font-family:\s*var\(--font-heading\)/);
     expect(css).toMatch(
+      /\.rounded-md\s*\{[^}]*border-radius:\s*var\(--radius-md\)/,
+    );
+    expect(css).toMatch(
       /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-accent\)/,
     );
   });
