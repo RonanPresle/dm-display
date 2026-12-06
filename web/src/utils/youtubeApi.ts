@@ -41,17 +41,26 @@ export function loadYoutubeApi(): Promise<YtApi> {
   pending = new Promise<YtApi>((resolve, reject) => {
     const prev = window.onYouTubeIframeAPIReady;
     const s = document.createElement("script");
+    let settled = false;
     const fail = () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       window.onYouTubeIframeAPIReady = prev;
       pending = null;
+      s.onerror = null;
       s.remove();
+      // A stalled iframe_api leaves YT.loading set, which makes a retry's
+      // script skip fetching the widget API.
+      if (!window.YT?.Player) delete window.YT;
       reject(new Error("Failed to load YouTube player"));
     };
     const timer = setTimeout(fail, YT_LOAD_TIMEOUT_MS);
     window.onYouTubeIframeAPIReady = () => {
       prev?.();
+      if (settled) return;
       if (!window.YT?.Player) return fail();
+      settled = true;
       clearTimeout(timer);
       resolve(window.YT);
     };
