@@ -11,7 +11,9 @@
     "typescript/consistent-type-assertions": [
       "error",
       { "assertionStyle": "never" }
-    ]
+    ],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error"
   },
   "overrides": [
     {

@@ -20,7 +20,10 @@ const LANGS: readonly [TalentLanguage, string][] = [
   ["fr", "FR"],
   ["en", "EN"],
 ];
-const TIERS = ["", ..."12345"].map((n) => [n, n ? `Tier ${n}` : "All tiers"]);
+const TIERS = ["", "1", "2", "3", "4", "5"].map((n) => [
+  n,
+  n ? `Tier ${n}` : "All tiers",
+]);
 const ACTS = [["", "All activations"], ...Object.entries(ACTIVATION_LABELS)];
 const RANKED = { all: "All", ranked: "Ranked", unranked: "Unranked" };
 const R_OPTS = Object.entries(RANKED);
