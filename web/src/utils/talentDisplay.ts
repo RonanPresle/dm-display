@@ -29,7 +29,9 @@ export function resolveTalentLocale(
     return { lang: preferred, text: primary, isFallback: false, hasBoth };
   }
   const fallback: TalentLanguage = preferred === "fr" ? "en" : "fr";
-  return { lang: fallback, text: talent[fallback]!, isFallback: true, hasBoth };
+  const text = talent[fallback];
+  if (!text) throw new Error("Talent has neither fr nor en text");
+  return { lang: fallback, text, isFallback: true, hasBoth };
 }
 
 export function sortTalents(

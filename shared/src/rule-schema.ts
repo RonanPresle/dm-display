@@ -48,7 +48,7 @@ export const formatDefaultRuleLabel = (type: string): string =>
     .trim()
     .split(/[-_]+/)
     .filter(Boolean)
-    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
 
 export type RuleId = z.infer<typeof ruleIdSchema>;

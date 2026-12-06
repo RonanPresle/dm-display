@@ -4,8 +4,15 @@ import {
   type TalentRecord,
 } from "@dm-display/shared";
 
-export type RankedFilter = "all" | "ranked" | "unranked";
-export type OriginFilter = "all" | "official" | "custom";
+const RANKED_FILTERS = ["all", "ranked", "unranked"] as const;
+const ORIGIN_FILTERS = ["all", "official", "custom"] as const;
+export type RankedFilter = (typeof RANKED_FILTERS)[number];
+export type OriginFilter = (typeof ORIGIN_FILTERS)[number];
+
+export const parseRankedFilter = (v: string): RankedFilter =>
+  RANKED_FILTERS.find((o) => o === v) ?? "all";
+export const parseOriginFilter = (v: string): OriginFilter =>
+  ORIGIN_FILTERS.find((o) => o === v) ?? "all";
 
 export type TalentFilters = {
   query: string;

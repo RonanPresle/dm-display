@@ -7,12 +7,21 @@ const replay = (p: YtPlayer | null) => {
   p.playVideo();
 };
 
+type PlayerRefs = {
+  player: YtPlayer | null;
+  latest: string | null;
+  loaded: string | null;
+  loading: boolean;
+  ready: boolean;
+  dead: boolean;
+};
+
 export function useYoutubePlayer(videoId: string | null) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const r = useRef({
-    player: null as YtPlayer | null,
-    latest: null as string | null,
-    loaded: null as string | null,
+  const r = useRef<PlayerRefs>({
+    player: null,
+    latest: null,
+    loaded: null,
     loading: false,
     ready: false,
     dead: false,

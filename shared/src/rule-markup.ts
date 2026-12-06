@@ -19,13 +19,14 @@ export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
   let cursor = 0;
   for (const match of input.matchAll(TOKEN_RE)) {
     const [raw, type, id, display] = match;
+    if (type === undefined || id === undefined) continue;
     if (display !== undefined && !display.trim()) continue;
     if (match.index > cursor) {
       segments.push({ kind: "text", text: input.slice(cursor, match.index) });
     }
     const ref: RuleReference = {
-      type: type!.toLowerCase(),
-      id: id!.toLowerCase(),
+      type: type.toLowerCase(),
+      id: id.toLowerCase(),
       raw,
     };
     if (display !== undefined) ref.display = display;
