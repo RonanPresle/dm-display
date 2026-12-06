@@ -25,3 +25,7 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### UI design
+
+UI work follows the GM Screen v2 design (claude.ai canvas). See `docs/agents/design.md` for the link and how to read it.
