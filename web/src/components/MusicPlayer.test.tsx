@@ -1,26 +1,21 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { createRef } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as playerHook from "../hooks/useYoutubePlayer";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  makeFakeYoutube,
+  removeFakeYoutube,
+  YT_STATE,
+  type FakeYoutubePlayer,
+} from "../test/fakeYoutube";
 import { MusicPlayer, type MusicPlayerProps } from "./MusicPlayer";
 
-vi.mock("../hooks/useYoutubePlayer");
-
-type PlayerResult = ReturnType<typeof playerHook.useYoutubePlayer>;
-const mockPlayer = (overrides: Partial<PlayerResult> = {}) => {
-  const result: PlayerResult = {
-    containerRef: createRef<HTMLDivElement>(),
-    isPlaying: false,
-    isReady: false,
-    error: null,
-    togglePlay: vi.fn<() => void>(),
-    restart: vi.fn<() => void>(),
-    ...overrides,
-  };
-  vi.mocked(playerHook.useYoutubePlayer).mockReturnValue(result);
-  return result;
-};
 const track: MusicTrack = {
   id: "global:tavern",
   title: "Tavern Theme",
@@ -42,17 +37,26 @@ const view = (overrides: Partial<MusicPlayerProps> = {}) =>
   render(el(overrides));
 
 describe("MusicPlayer", () => {
-  beforeEach(() => vi.clearAllMocks());
+  let ps: FakeYoutubePlayer[];
+  beforeEach(() => {
+    const fake = makeFakeYoutube();
+    window.YT = fake.yt;
+    ps = fake.ps;
+  });
+  afterEach(removeFakeYoutube);
+  const createdPlayer = async () => {
+    await waitFor(() => expect(ps).toHaveLength(1));
+    const [player] = ps;
+    if (!player) throw new Error("No YouTube player was created");
+    return player;
+  };
 
   it("renders empty state with disabled controls, loop indicator, and player container", () => {
-    const player = mockPlayer();
     view();
-    expect(playerHook.useYoutubePlayer).toHaveBeenCalledWith(null);
     const bar = screen.getByRole("region", { name: "Music player" });
     expect(bar).toHaveClass("fixed", "inset-x-0", "bottom-0", "z-30");
-    expect(player.containerRef.current).toBe(
-      within(bar).getByTestId("youtube-player"),
-    );
+    expect(within(bar).getByTestId("youtube-player")).toBeInTheDocument();
+    expect(ps).toHaveLength(0);
     expect(within(bar).getByText("No track selected")).toBeVisible();
     expect(within(bar).getByText("Loop")).toBeVisible();
     expect(btn("Play")).toBeDisabled();
@@ -60,32 +64,32 @@ describe("MusicPlayer", () => {
     expect(within(bar).queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("displays current track title and passes its videoId while keeping controls disabled until ready", () => {
-    mockPlayer({ isReady: false });
+  it("displays current track title and loads its video while keeping controls disabled until ready", async () => {
     view({ currentTrack: track });
-    expect(playerHook.useYoutubePlayer).toHaveBeenCalledWith("dQw4w9WgXcQ");
+    const { o, el } = await createdPlayer();
+    expect(o.videoId).toBe("dQw4w9WgXcQ");
+    expect(el).toBe(screen.getByTestId("youtube-player"));
     expect(screen.getByText("Tavern Theme")).toBeVisible();
     expect(btn("Play")).toBeDisabled();
     expect(btn("Restart")).toBeDisabled();
   });
 
-  it("enables Play/Pause and Restart when ready and invokes player controls", () => {
-    const p1 = mockPlayer({ isReady: true, isPlaying: false });
-    const { rerender } = view({ currentTrack: track });
+  it("enables Play/Pause and Restart when ready and drives the YouTube player", async () => {
+    view({ currentTrack: track });
+    const { p, o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
     expect(btn("Play")).toBeEnabled();
     expect(btn("Restart")).toBeEnabled();
     fireEvent.click(btn("Play"));
+    expect(p.playVideo).toHaveBeenCalledTimes(1);
     fireEvent.click(btn("Restart"));
-    expect(p1.togglePlay).toHaveBeenCalledTimes(1);
-    expect(p1.restart).toHaveBeenCalledTimes(1);
-    const p2 = mockPlayer({ isReady: true, isPlaying: true });
-    rerender(el({ currentTrack: track }));
+    expect(p.seekTo).toHaveBeenCalledWith(0, true);
+    act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
     fireEvent.click(btn("Pause"));
-    expect(p2.togglePlay).toHaveBeenCalledTimes(1);
+    expect(p.pauseVideo).toHaveBeenCalledTimes(1);
   });
 
-  it("displays inline loadError and playback error via role=status without role=alert", () => {
-    mockPlayer({ error: "YouTube playback error" });
+  it("displays inline loadError and playback error via role=status without role=alert", async () => {
     const { rerender } = view({
       currentTrack: track,
       loadError: "Failed to load music",
@@ -95,6 +99,8 @@ describe("MusicPlayer", () => {
     expect(status).toHaveClass("text-xs", "text-red-300");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     rerender(el({ currentTrack: track }));
+    const { o } = await createdPlayer();
+    act(() => o.events?.onError?.({ data: 150 }));
     expect(screen.getByRole("status")).toHaveTextContent(
       "YouTube playback error",
     );
@@ -102,7 +108,6 @@ describe("MusicPlayer", () => {
   });
 
   it("opens and closes the track list via the protruding toggle button", () => {
-    mockPlayer();
     view();
     const toggle = btn("Open track list");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -124,13 +129,11 @@ describe("MusicPlayer", () => {
   });
 
   it("hides the track list toggle button when tracks is empty", () => {
-    mockPlayer();
     view({ tracks: [] });
     expect(screen.queryByRole("button", { name: /track list/i })).toBeNull();
   });
 
   it("calls onSelectTrack and closes the panel when a track is clicked", () => {
-    mockPlayer();
     const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
     view({ onSelectTrack });
     fireEvent.click(btn("Open track list"));
@@ -141,7 +144,6 @@ describe("MusicPlayer", () => {
   });
 
   it("closes the track list and restores focus to toggle on Escape", () => {
-    mockPlayer();
     view();
     const toggle = btn("Open track list");
     fireEvent.click(toggle);
