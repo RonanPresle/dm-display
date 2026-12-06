@@ -4,6 +4,8 @@ These are the rules to keep in mind when writing or reviewing code in this repo.
 
 If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
 
+`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) and the first point of rule 3.1 (`no-throw-literal`).
+
 ## 1. Types
 
 ### 1.1 Every `any` is a leak
