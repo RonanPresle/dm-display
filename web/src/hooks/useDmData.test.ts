@@ -1,8 +1,9 @@
-import type {
-  ApiDataResponse,
-  NpcRecord,
-  SharedRules,
-  TalentRecord,
+import {
+  npcSchema,
+  type ApiDataResponse,
+  type NpcRecord,
+  type SharedRules,
+  type TalentRecord,
 } from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,27 @@ const makeTalent = (id: string, name: string): TalentRecord => ({
   en: { name, description: `${name} effect.` },
 });
 
+const npc = (name: string): NpcRecord => ({
+  ...npcSchema.parse({
+    name,
+    type: "minion",
+    characteristics: {
+      brawn: 2,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 3,
+    woundThreshold: 5,
+    defense: { melee: 0, ranged: 0 },
+  }),
+  id: name,
+  world: "w",
+  filename: `${name}.json`,
+});
+
 const payload = (
   name: string,
   warn?: string,
@@ -34,7 +56,7 @@ const payload = (
   talents: TalentRecord[] = [],
 ): ApiDataResponse => ({
   worlds: [{ name: "w", hasScenario: Boolean(warn) }],
-  npcs: [{ id: name, world: "w", filename: `${name}.json`, name } as NpcRecord],
+  npcs: [npc(name)],
   rules,
   talents,
   warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
@@ -162,15 +184,16 @@ describe("useDmData", () => {
     ).toBeUndefined();
   });
 
-  it("falls back to empty rules when /api/data omits rules", async () => {
+  it("reports an error and keeps prior data when /api/data is malformed", async () => {
+    const d = payload("Scout");
+    fetchMock.mockResolvedValueOnce(json(d));
     fetchMock.mockResolvedValueOnce(
       json({ worlds: [], npcs: [], warnings: [] }),
     );
     const { result } = await renderLoaded();
-    expect(result.current.rules).toEqual({});
-    expect(
-      result.current.ruleLookup.get("qualities", "pierce"),
-    ).toBeUndefined();
+    await act(async () => result.current.refresh());
+    expect(result.current.error).toBe("Invalid data received from the server");
+    expect(result.current.npcs).toEqual(d.npcs);
   });
 
   it("memoizes ruleLookup until refresh loads updated rules", async () => {
@@ -199,16 +222,6 @@ describe("useDmData", () => {
       entry: nextRules.qualities!.entries[0],
     });
     expect(r.current.ruleLookup.get("qualities", "pierce")).toBeUndefined();
-  });
-
-  it("falls back to empty talents and empty talentLookup when /api/data omits talents", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({ worlds: [], npcs: [], warnings: [] }),
-    );
-    const { result } = await renderLoaded();
-    expect(result.current.talents).toEqual([]);
-    expect(result.current.talentLookup).toBeDefined();
-    expect(result.current.talentLookup.get("grit")).toBeUndefined();
   });
 
   it("hydrates talents and exposes case-insensitive talentLookup on mount", async () => {
