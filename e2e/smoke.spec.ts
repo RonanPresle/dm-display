@@ -51,3 +51,36 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(asset.status()).toBe(200);
   expect(asset.headers()["content-type"]).toContain("image/png");
 });
+
+test("renders on the dark Classical tokens with self-hosted fonts", async ({
+  page,
+}) => {
+  const fontRequests: string[] = [];
+  page.on("request", (req) => {
+    if (/fonts\.(googleapis|gstatic)\.com/.test(req.url())) {
+      fontRequests.push(req.url());
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "DM Display" })).toBeVisible();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(26, 24, 22)",
+  );
+  await expect(page.locator("body")).toHaveCSS("font-family", /^Lora/);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          (face) =>
+            face.family.replaceAll('"', "") === "Lora" &&
+            face.status === "loaded",
+        ),
+      ),
+    )
+    .toBe(true);
+  expect(fontRequests).toEqual([]);
+});

@@ -1,11 +1,153 @@
 @import "tailwindcss";
+/* Self-hosted so the app works offline at the table. */
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/lora/400.css";
+@import "@fontsource/lora/400-italic.css";
+@import "@fontsource/lora/600.css";
+
+/*
+ * Classical design system tokens (GM Screen v2, see docs/agents/design.md).
+ * The light palette is the theme default; [data-theme="dark"] overrides the
+ * same variables, so utilities such as `bg-bg` or `text-accent-700` switch
+ * with the theme without `dark:` variants.
+ */
+@theme static {
+  --color-bg: #f3f2f2;
+  --color-surface: #eae9e9;
+  --color-text: #201f1d;
+  --color-accent: #b68235;
+  --color-accent-2: #ac803e;
+  --color-divider: color-mix(in srgb, #201f1d 16%, transparent);
+
+  --color-neutral-100: #f8f4f4;
+  --color-neutral-200: #eae7e7;
+  --color-neutral-300: #d7d3d3;
+  --color-neutral-400: #bab6b6;
+  --color-neutral-500: #9b9797;
+  --color-neutral-600: #7d7979;
+  --color-neutral-700: #605d5d;
+  --color-neutral-800: #444141;
+  --color-neutral-900: #2d2b2b;
+
+  --color-accent-100: #fff3e4;
+  --color-accent-200: #ffe3bf;
+  --color-accent-300: #facb8d;
+  --color-accent-400: #e1ad66;
+  --color-accent-500: #c28d41;
+  --color-accent-600: #a06f24;
+  --color-accent-700: #7d5411;
+  --color-accent-800: #5a3b0a;
+  --color-accent-900: #3a270d;
+
+  --color-accent-2-100: #fff3e4;
+  --color-accent-2-200: #ffe3be;
+  --color-accent-2-300: #f5cd96;
+  --color-accent-2-400: #dbaf70;
+  --color-accent-2-500: #bc8f4e;
+  --color-accent-2-600: #9b7232;
+  --color-accent-2-700: #79561f;
+  --color-accent-2-800: #573d14;
+  --color-accent-2-900: #382810;
+
+  --font-heading: "Cormorant Garamond", system-ui, serif;
+  --font-body: "Lora", system-ui, serif;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 7px;
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+}
 
 @layer base {
-  html {
+  :root {
+    color-scheme: light;
+    --font-heading-weight: 600;
+    --space-1: 4.6px;
+    --space-2: 9.2px;
+    --space-3: 13.8px;
+    --space-4: 18.4px;
+    --space-6: 27.6px;
+    --space-8: 36.8px;
+  }
+
+  /*
+   * Dark palette: canvas values, plus the steps the canvas leaves unset
+   * (neutral 100/300-500, accent 200-500/900, accent-2 200-700/900) filled so
+   * every step reads on the dark ground.
+   */
+  [data-theme="dark"] {
     color-scheme: dark;
+    --color-bg: #1a1816;
+    --color-surface: #25221f;
+    --color-text: #ece6dc;
+    --color-accent: #d3a462;
+    --color-accent-2: #c9a26a;
+    --color-divider: color-mix(in srgb, #ece6dc 15%, transparent);
+
+    --color-neutral-100: #2f2b27;
+    --color-neutral-200: #3a3632;
+    --color-neutral-300: #4a4540;
+    --color-neutral-400: #625c56;
+    --color-neutral-500: #7b756e;
+    --color-neutral-600: #948d86;
+    --color-neutral-700: #b0a99f;
+    --color-neutral-800: #d8d2c8;
+    --color-neutral-900: #0c0b0a;
+
+    --color-accent-100: #3b2b15;
+    --color-accent-200: #4d3819;
+    --color-accent-300: #7a5a28;
+    --color-accent-400: #a8813f;
+    --color-accent-500: #c79753;
+    --color-accent-600: #ebc07f;
+    --color-accent-700: #dfae6a;
+    --color-accent-800: #f0cb93;
+    --color-accent-900: #f8e2c0;
+
+    --color-accent-2-100: #352918;
+    --color-accent-2-200: #47361e;
+    --color-accent-2-300: #654c2a;
+    --color-accent-2-400: #9a7a4c;
+    --color-accent-2-500: #bd9862;
+    --color-accent-2-600: #ddba86;
+    --color-accent-2-700: #d6ad74;
+    --color-accent-2-800: #ecd0a4;
+    --color-accent-2-900: #f6e3c4;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 3px 10px rgb(0 0 0 / 0.55);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.65);
   }
 
   body {
-    @apply min-h-screen bg-slate-950 text-slate-100 antialiased;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    font-weight: var(--font-heading-weight);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 }

@@ -68,13 +68,8 @@ describe("App", () => {
   };
 
   it("renders shell defaulting to NPCs tab, All worlds, and loaded NPC count", async () => {
-    const { container } = mountWith(json(sample()));
+    mountWith(json(sample()));
     const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
-    expect(container.firstElementChild).toHaveClass(
-      "min-h-screen",
-      "bg-slate-950",
-      "text-slate-100",
-    );
     expect(screen.getByRole("heading", { name: "DM Display" })).toBeVisible();
     expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
       "aria-selected",
