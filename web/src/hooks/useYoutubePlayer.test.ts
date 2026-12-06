@@ -52,8 +52,11 @@ describe("useYoutubePlayer", () => {
     expect(p.seekTo).toHaveBeenCalledWith(0, true);
     h.c().restart();
     h.set(null);
+    expect(p.pauseVideo).toHaveBeenCalledTimes(2);
     h.c().restart();
     expect(p.seekTo).toHaveBeenCalledTimes(2);
+    h.set("v1");
+    expect(p.loadVideoById).toHaveBeenCalledWith("v1");
   });
   it("surfaces errors, switches tracks, handles races, and destroys", async () => {
     const { yt, ps } = makeYt();
@@ -103,5 +106,14 @@ describe("useYoutubePlayer", () => {
     await act(() => Promise.resolve());
     expect(ps).toHaveLength(1);
     expect(ps[0]?.el).toBe(ref.current);
+  });
+  it("pauses on ready when the track was cleared during start-up", async () => {
+    const { yt, ps } = makeYt();
+    window.YT = yt;
+    const h = mount("v1");
+    await waitFor(() => expect(ps).toHaveLength(1));
+    h.set(null);
+    act(() => ps[0]?.o.events?.onReady?.());
+    expect(ps[0]?.p.pauseVideo).toHaveBeenCalledOnce();
   });
 });

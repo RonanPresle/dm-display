@@ -56,7 +56,12 @@ export function useYoutubePlayer(videoId: string | null) {
   useEffect(() => {
     const s = r.current;
     s.latest = videoId;
-    if (!videoId || !containerRef.current) return;
+    if (!videoId) {
+      s.loaded = null;
+      if (s.ready) s.player?.pauseVideo();
+      return;
+    }
+    if (!containerRef.current) return;
     if (s.player) {
       if (s.ready && s.loaded !== videoId) loadId(videoId);
       return;
@@ -78,7 +83,8 @@ export function useYoutubePlayer(videoId: string | null) {
           if (s.dead) return;
           s.ready = true;
           setIsReady(true);
-          if (s.latest && s.latest !== s.loaded) loadId(s.latest);
+          if (!s.latest) s.player?.pauseVideo();
+          else if (s.latest !== s.loaded) loadId(s.latest);
         };
         const onStateChange = ({ data }: { data: number }) => {
           if (s.dead) return;
