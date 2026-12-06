@@ -42,6 +42,7 @@ export function MusicPlayer({
     return () => window.removeEventListener("keydown", onKey);
   }, [listOpen]);
   const handleSelect = (track: MusicTrack) => {
+    if (track.id === currentTrack?.id && player.error) player.reload();
     onSelectTrack(track);
     setListOpen(false);
   };

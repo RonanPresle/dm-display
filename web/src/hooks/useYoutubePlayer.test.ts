@@ -1,5 +1,5 @@
 import { act, render, waitFor } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   makeFakeYoutube as makeYt,
@@ -31,7 +31,7 @@ describe("useYoutubePlayer", () => {
     h.set("v1");
     await waitFor(() => expect(ps).toHaveLength(1));
     const { p, o, el } = ps[0]!;
-    const pv = { autoplay: 1, loop: 1, playlist: "v1", rel: 0 };
+    const pv = { autoplay: 1, rel: 0 };
     expect(el).toBe(h.c().containerRef.current);
     expect(o).toMatchObject({ videoId: "v1", playerVars: pv });
     h.c().togglePlay();
@@ -44,6 +44,8 @@ describe("useYoutubePlayer", () => {
     h.c().togglePlay();
     expect(h.c().isPlaying).toBe(true);
     expect(p.pauseVideo).toHaveBeenCalledOnce();
+    expect(p.pauseVideo.mock.contexts[0]).toBe(p);
+    expect(p.playVideo.mock.contexts[0]).toBe(p);
     act(() => o.events?.onStateChange?.({ data: ST.PAUSED }));
     expect(h.c().isPlaying).toBe(false);
     act(() => o.events?.onStateChange?.({ data: ST.ENDED }));
@@ -68,6 +70,9 @@ describe("useYoutubePlayer", () => {
     expect(ps[0]?.p.loadVideoById).toHaveBeenCalledWith("v3");
     act(() => ps[0]?.o.events?.onError?.({ data: 150 }));
     expect(h.c().error).toBe("YouTube playback error");
+    act(() => h.c().reload());
+    expect(ps[0]?.p.loadVideoById).toHaveBeenCalledTimes(2);
+    expect(h.c().error).toBeNull();
     act(() => ps[0]?.o.events?.onStateChange?.({ data: ST.PLAYING }));
     expect(h.c().error).toBeNull();
     h.set("v4");
@@ -78,5 +83,25 @@ describe("useYoutubePlayer", () => {
     const h2 = mount("v1");
     act(() => void scripts()[0]?.dispatchEvent(new Event("error")));
     await waitFor(() => expect(h2.c().error).toMatch(/Failed to load/));
+    act(() => h2.c().reload());
+    expect(h2.c().error).toBeNull();
+    expect(scripts()).toHaveLength(1);
+  });
+  it("creates a single player under StrictMode", async () => {
+    const { yt, ps } = makeYt();
+    let ref!: ReturnType<typeof useYoutubePlayer>["containerRef"];
+    const Host = () => {
+      ref = useYoutubePlayer("v1").containerRef;
+      return createElement("div", { ref });
+    };
+    render(createElement(StrictMode, null, createElement(Host)));
+    act(() => {
+      window.YT = yt;
+      window.onYouTubeIframeAPIReady?.();
+    });
+    await waitFor(() => expect(ps).toHaveLength(1));
+    await act(() => Promise.resolve());
+    expect(ps).toHaveLength(1);
+    expect(ps[0]?.el).toBe(ref.current);
   });
 });
