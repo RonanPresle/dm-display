@@ -1,4 +1,5 @@
-import type { AdversaryType, NpcRecord } from "@dm-display/shared";
+import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
+import { z } from "zod";
 
 export const COMBAT_STORAGE_KEY = "dm-display:combat:v1";
 
@@ -15,18 +16,22 @@ export const COMBATANT_COLORS = [
 
 export type CombatantColor = (typeof COMBATANT_COLORS)[number];
 
-export type Combatant = {
-  id: string;
-  npcId: string;
-  name: string;
-  type: AdversaryType;
-  woundThreshold: number;
-  strainThreshold?: number;
-  instanceNumber: number;
-  wounds: number;
-  strain: number;
-  color: CombatantColor | null;
-};
+const text = z.string().regex(/\S/);
+const combatantSchema = z.object({
+  id: text,
+  npcId: text,
+  name: text,
+  type: adversaryTypeSchema,
+  woundThreshold: z.number().int().min(1),
+  strainThreshold: z.number().int().min(1).optional(),
+  instanceNumber: z.number().int().min(1),
+  wounds: z.number().int().min(0),
+  strain: z.number().int().min(0),
+  color: z.enum(COMBATANT_COLORS).nullable(),
+});
+const combatStateSchema = z.array(combatantSchema);
+
+export type Combatant = z.infer<typeof combatantSchema>;
 
 const npcSnapshot = (npc: NpcRecord) => ({
   name: npc.name,
@@ -117,39 +122,13 @@ export function isCombatantIncapacitated(
   );
 }
 
-const TYPES = new Set<string>(["minion", "rival", "nemesis"]);
-const COLORS = new Set<string>(COMBATANT_COLORS);
-const isText = (v: unknown) => typeof v === "string" && v.trim().length > 0;
-const isIn = (s: Set<string>, v: unknown) => typeof v === "string" && s.has(v);
-const isInt = (v: unknown, min: number) =>
-  typeof v === "number" && Number.isSafeInteger(v) && v >= min;
-
-function parseCombatant(raw: unknown): Combatant | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  const { id, npcId, name, type, woundThreshold: wt, strainThreshold: st } = r;
-  const { instanceNumber: n, wounds, strain, color } = r;
-  const ok =
-    [id, npcId, name].every(isText) &&
-    isIn(TYPES, type) &&
-    [wt, n].every((v) => isInt(v, 1)) &&
-    [wounds, strain].every((v) => isInt(v, 0)) &&
-    (st === undefined || isInt(st, 1)) &&
-    (color === null || isIn(COLORS, color));
-  if (!ok) return null;
-  const head = { id, npcId, name, type, woundThreshold: wt, instanceNumber: n };
-  const opt = st !== undefined ? { strainThreshold: st } : {};
-  return { ...head, ...opt, wounds, strain, color } as Combatant;
-}
-
 export function loadCombatState(
   storage?: Pick<Storage, "getItem">,
 ): Combatant[] {
   try {
     const raw = (storage ?? localStorage).getItem(COMBAT_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    const items = Array.isArray(parsed) ? parsed.map(parseCombatant) : null;
-    return items?.every((c): c is Combatant => c !== null) ? items : [];
+    return combatStateSchema.safeParse(parsed).data ?? [];
   } catch {
     return [];
   }

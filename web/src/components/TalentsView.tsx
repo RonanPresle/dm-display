@@ -1,4 +1,4 @@
-import type { TalentActivation, TalentRecord } from "@dm-display/shared";
+import { talentActivationSchema, type TalentRecord } from "@dm-display/shared";
 import { useState } from "react";
 import type { RuleLookup } from "../utils/ruleLookup";
 import {
@@ -96,13 +96,15 @@ export function TalentsView(p: TalentsViewProps) {
               set({ tier: v ? Number(v) : null }),
             )}
             {sel("activation", f.activation ?? "", ACTS, (v) =>
-              set({ activation: (v || null) as TalentActivation | null }),
+              set({
+                activation: talentActivationSchema.safeParse(v).data ?? null,
+              }),
             )}
             {sel("ranked", f.ranked, R_OPTS, (v) =>
-              set({ ranked: v as tf.RankedFilter }),
+              set({ ranked: tf.parseRankedFilter(v) }),
             )}
             {sel("origin", f.origin, O_OPTS, (v) =>
-              set({ origin: v as tf.OriginFilter }),
+              set({ origin: tf.parseOriginFilter(v) }),
             )}
             {active && btn("Clear filters")}
           </>
