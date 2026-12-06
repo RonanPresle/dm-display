@@ -26,33 +26,45 @@ const styled =
   ({ children }: { children?: ReactNode }) =>
     createElement(tag, { className }, children);
 
+const TEXT_CLS = {
+  h1: "text-base font-semibold text-slate-100",
+  h2: "text-sm font-semibold text-slate-100",
+  h3: "text-xs font-semibold uppercase tracking-wide text-slate-100",
+  h4: "text-xs font-semibold text-slate-200",
+  p: "leading-relaxed",
+  strong: "font-semibold text-slate-100",
+  em: "italic text-slate-200",
+  li: "leading-relaxed",
+  blockquote: "border-l-2 border-amber-500/50 pl-3 text-slate-300 italic",
+  th: TH_CLS,
+  td: "border-t border-slate-800 px-2 py-1.5 text-slate-200",
+} as const;
+type TextTag = keyof typeof TEXT_CLS;
+const TEXT_TAGS: readonly TextTag[] = [
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "p",
+  "strong",
+  "em",
+  "li",
+  "blockquote",
+  "th",
+  "td",
+];
+
 const COMPONENTS: Components = {
-  h1: styled("h1", "text-base font-semibold text-slate-100"),
-  h2: styled("h2", "text-sm font-semibold text-slate-100"),
-  h3: styled(
-    "h3",
-    "text-xs font-semibold uppercase tracking-wide text-slate-100",
-  ),
-  h4: styled("h4", "text-xs font-semibold text-slate-200"),
-  p: styled("p", "leading-relaxed"),
-  strong: styled("strong", "font-semibold text-slate-100"),
-  em: styled("em", "italic text-slate-200"),
+  ...Object.fromEntries(TEXT_TAGS.map((t) => [t, styled(t, TEXT_CLS[t])])),
   ul: styled("ul", "list-disc space-y-1 pl-5"),
   ol: styled("ol", "list-decimal space-y-1 pl-5"),
-  li: styled("li", "leading-relaxed"),
   code: styled("code", CODE_CLS),
   pre: styled("pre", PRE_CLS),
-  blockquote: styled(
-    "blockquote",
-    "border-l-2 border-amber-500/50 pl-3 text-slate-300 italic",
-  ),
   table: ({ children }) => (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-xs">{children}</table>
     </div>
   ),
-  th: styled("th", TH_CLS),
-  td: styled("td", "border-t border-slate-800 px-2 py-1.5 text-slate-200"),
   a: ({ href, children }) => {
     const safeHref = href?.trim();
     if (!safeHref) return <span>{children}</span>;
@@ -69,23 +81,9 @@ const COMPONENTS: Components = {
   },
 };
 
-const TEXT_TAGS = [
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "p",
-  "strong",
-  "em",
-  "li",
-  "blockquote",
-  "th",
-  "td",
-] as const;
-
 function withRenderText(renderText: TextRenderer): Components {
-  const wrap = (tag: (typeof TEXT_TAGS)[number]) => {
-    const base = COMPONENTS[tag] as (p: { children?: ReactNode }) => ReactNode;
+  const wrap = (tag: TextTag) => {
+    const base = styled(tag, TEXT_CLS[tag]);
     return ({ children }: { children?: ReactNode }) =>
       base({
         children: Children.map(children, (c) =>

@@ -43,7 +43,8 @@ async function collectPeerIds(tDir: string, selfPath: string) {
       if ((await canon(full)) === self) continue;
       const raw = await readJson(full);
       for (const x of Array.isArray(raw) ? raw : []) {
-        const p = talentIdSchema.safeParse((x as { id?: unknown } | null)?.id);
+        const id = x && typeof x === "object" && "id" in x ? x.id : undefined;
+        const p = talentIdSchema.safeParse(id);
         if (p.success && !peers.has(p.data)) peers.set(p.data, pre + f);
       }
     }
