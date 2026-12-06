@@ -66,10 +66,10 @@ describe("MusicPlayer", () => {
 
   it("displays current track title and loads its video while keeping controls disabled until ready", async () => {
     view({ currentTrack: track });
-    const { o, el } = await createdPlayer();
+    const { o, iframe } = await createdPlayer();
     expect(o.videoId).toBe("dQw4w9WgXcQ");
     const frame = screen.getByTestId("youtube-player");
-    expect(el.parentElement).toBe(frame);
+    expect(iframe.parentElement).toBe(frame);
     expect(frame).toHaveClass("h-12", "w-20", "shrink-0");
     expect(screen.getByText("Tavern Theme")).toBeVisible();
     expect(btn("Play")).toBeDisabled();
