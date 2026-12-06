@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import type { Talent } from "@dm-display/shared";
 import { talentFileSchema, talentIdSchema } from "@dm-display/shared";
-import { cmp, errMsg, isRuleFile as isJson } from "./rules-scanner.ts";
+import { errCode, errMsg } from "./errors.ts";
+import { cmp, isRuleFile as isJson } from "./rules-scanner.ts";
 
 export type ValidateTalentResult =
   | { ok: true; talents: Talent[]; filePath: string }
@@ -63,7 +64,7 @@ export async function validateTalentFile(filePath: string, opts?: Opts) {
     raw = JSON.parse(await readTxt(r));
   } catch (e) {
     if (e instanceof SyntaxError) return fail(`Invalid JSON: ${errMsg(e)}`);
-    const m = (e as NodeJS.ErrnoException).code === "ENOENT";
+    const m = errCode(e) === "ENOENT";
     return fail(m ? `File not found: ${r}` : `Cannot read file: ${errMsg(e)}`);
   }
   const parsed = talentFileSchema.safeParse(raw);

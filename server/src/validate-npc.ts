@@ -3,13 +3,13 @@ import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { IMAGE_TYPES } from "./app.ts";
+import { errCode, errMsg } from "./errors.ts";
 import { resolveSafeFile } from "./paths.ts";
 
 export type ValidateNpcResult =
   { ok: true; npc: Npc; filePath: string } | { ok: false; errors: string[] };
 
 const fail = (...errors: string[]) => ({ ok: false as const, errors });
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
@@ -23,7 +23,7 @@ export async function validateNpcFile(
       return fail(`Not a file: ${resolved}`);
     text = await readFile(resolved, "utf8");
   } catch (e) {
-    const missing = (e as NodeJS.ErrnoException).code === "ENOENT";
+    const missing = errCode(e) === "ENOENT";
     return fail(
       missing
         ? `File not found: ${resolved}`

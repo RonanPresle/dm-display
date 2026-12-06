@@ -7,6 +7,7 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { errCode, errMsg } from "./errors.ts";
 import {
   scanRulesDir,
   validateNpcRuleRefs,
@@ -18,7 +19,6 @@ export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
 
 const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isNpcFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
@@ -46,7 +46,7 @@ async function scanWorldNpcs(worldDir: string, world: string) {
     }
     entries = await readdir(npcsDir, { withFileTypes: true });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+    if (errCode(err) !== "ENOENT") {
       warn("npcs", `Read error: ${errMsg(err)}`);
     }
     return { npcs, warnings };
@@ -95,7 +95,7 @@ export async function scanDataDir(
     }
     entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
+    const code = errCode(err);
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }

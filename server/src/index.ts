@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAppServer } from "./app.ts";
+import { errCode } from "./errors.ts";
 
 export const HOST = "127.0.0.1";
 export const DEFAULT_PORT = 3001;
@@ -10,7 +11,7 @@ export function loadEnvFileIfExists(envPath: string): void {
   try {
     process.loadEnvFile(envPath);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+    if (errCode(err) === "ENOENT") return;
     throw err;
   }
 }

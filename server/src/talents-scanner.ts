@@ -6,7 +6,8 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { cmp, errMsg, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
+import { errCode, errMsg } from "./errors.ts";
+import { cmp, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
 
 export async function scanTalentsDir(
   dataDir: string,
@@ -30,7 +31,7 @@ export async function scanTalentsDir(
     }
     entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT")
+    if (errCode(err) !== "ENOENT")
       warn("talents", `Read error: ${errMsg(err)}`);
     return { talents, warnings, sources };
   }
@@ -76,7 +77,7 @@ export async function scanTalentsDir(
           await scanFile(cDir, f, true);
       }
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "ENOENT")
+      if (errCode(err) !== "ENOENT")
         warn("custom", `Read error: ${errMsg(err)}`);
     }
   }
