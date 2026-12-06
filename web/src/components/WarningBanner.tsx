@@ -13,7 +13,8 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
         {warnings.map((w) => (
           <li key={`${w.world}/${w.filename}:${w.message}`}>
             <strong className="text-amber-100">
-              {w.world}/{w.filename}
+              {w.world ? `${w.world}/` : ""}
+              {w.filename}
             </strong>
             : {w.message}
           </li>

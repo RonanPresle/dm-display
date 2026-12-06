@@ -493,13 +493,15 @@ describe("App", () => {
 
   it("merges music warnings into WarningBanner and reloads /api/music on Refresh", async () => {
     const dw = { world: "faerun", filename: "bad.json", message: "Bad NPC" };
-    const mw1 = { world: "global", filename: "music.json", message: "Bad URL" };
-    const mw2 = { world: "global", filename: "music.json", message: "Fixed" };
+    const mw1 = { world: "", filename: "music.json", message: "Bad URL" };
+    const mw2 = { world: "", filename: "music.json", message: "Fixed" };
     q.music.push(musicJson([mw1]), musicJson([mw2]));
     mountWith(json(sample({ warnings: [dw] })), json(sample()));
     const b = await screen.findByRole("region", { name: "Data warnings" });
     expect(b).toHaveTextContent("faerun/bad.json: Bad NPC");
-    expect(b).toHaveTextContent("global/music.json: Bad URL");
+    expect(b).toHaveTextContent(
+      /^faerun\/bad\.json: Bad NPCmusic\.json: Bad URL$/,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText(/Fixed/)).toBeVisible();
   });
