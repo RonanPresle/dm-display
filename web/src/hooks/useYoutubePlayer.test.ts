@@ -1,26 +1,14 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import * as api from "../utils/youtubeApi";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  makeFakeYoutube as makeYt,
+  removeFakeYoutube,
+  YT_STATE as ST,
+  youtubeScripts as scripts,
+} from "../test/fakeYoutube";
 import { useYoutubePlayer } from "./useYoutubePlayer";
 
-const ST = { ENDED: 0, PLAYING: 1, PAUSED: 2 };
-const scripts = () =>
-  document.head.querySelectorAll('script[src*="youtube.com/iframe_api"]');
-const makeYt = () => {
-  const ps: { p: api.YtPlayer; o: api.YtPlayerOptions; el: HTMLElement }[] = [];
-  class Player implements api.YtPlayer {
-    playVideo = vi.fn<() => void>();
-    pauseVideo = vi.fn<() => void>();
-    seekTo = vi.fn<(s: number, a?: boolean) => void>();
-    loadVideoById = vi.fn<(id: string) => void>();
-    destroy = vi.fn<() => void>();
-    constructor(el: HTMLElement, o: api.YtPlayerOptions) {
-      ps.push({ p: this, o, el });
-    }
-  }
-  return { yt: { Player, PlayerState: ST } as api.YtApi, ps };
-};
 const mount = (init: string | null) => {
   let state!: ReturnType<typeof useYoutubePlayer>;
   const Host = ({ id }: { id: string | null }) => {
@@ -31,12 +19,7 @@ const mount = (init: string | null) => {
   const set = (id: string | null) => v.rerender(createElement(Host, { id }));
   return { c: () => state, set, unmount: v.unmount };
 };
-const clean = () => {
-  api.resetYoutubeApiLoader();
-  delete window.YT;
-  delete window.onYouTubeIframeAPIReady;
-  scripts().forEach((s) => s.remove());
-};
+const clean = removeFakeYoutube;
 afterEach(clean);
 
 describe("useYoutubePlayer", () => {
