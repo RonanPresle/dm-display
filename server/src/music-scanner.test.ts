@@ -68,10 +68,10 @@ describe("scanMusicDataDir", () => {
       expect(await scan(d)).toEqual(err("is not readable"));
     });
   });
-  it("scans global music.json with world null and global/<index> ids", async () => {
+  it("scans global music.json with world null and /<index> ids", async () => {
     const d = await scanF({ ".": [tr("Tavern"), tr("Boss", ID)] });
-    const t0 = { id: "global/0", title: "Tavern", videoId: ID, world: null };
-    const t1 = { id: "global/1", title: "Boss", videoId: ID, world: null };
+    const t0 = { id: "/0", title: "Tavern", videoId: ID, world: null };
+    const t1 = { id: "/1", title: "Boss", videoId: ID, world: null };
     expect(d).toEqual({ tracks: [t0, t1], warnings: [] });
   });
   it("returns empty tracks and warnings when music.json is missing", async () => {
@@ -85,7 +85,7 @@ describe("scanMusicDataDir", () => {
     const f = { ...sk, ".": [tr("G")], z: [tr("Z")], a: [tr("A")] };
     const d = await scanF(f);
     const got = d.tracks.map((t) => `${t.id}:${t.world}`);
-    const exp = ["global/0:null", "a/0:a", "z/0:z"];
+    const exp = ["/0:null", "a/0:a", "z/0:z"];
     expect([got, d.warnings]).toEqual([exp, []]);
   });
   it("warns when music.json is a directory or symlink", async () => {
@@ -95,26 +95,26 @@ describe("scanMusicDataDir", () => {
     await fs.symlink(ext, join(root, "alpha", "music.json"));
     const d = await scanOk(root);
     const m = "music.json is not a file";
-    const exp = [...w("global", m), ...w("alpha", m)];
+    const exp = [...w("", m), ...w("alpha", m)];
     expect([ids(d), d.warnings]).toEqual([["beta/0"], exp]);
   });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
     const m = expect.stringMatching(/invalid json/i);
-    expect([ids(d), d.warnings]).toEqual([["alpha/0"], w("global", m)]);
+    expect([ids(d), d.warnings]).toEqual([["alpha/0"], w("", m)]);
   });
   it("warns when music.json is unreadable", async () => {
     const root = await mk({ ".": [tr("No")] });
     await locked(join(root, "music.json"), async () => {
       const d = await scanOk(root);
       const m = expect.stringMatching(/^Read error:/);
-      expect([d.tracks, d.warnings]).toEqual([[], w("global", m)]);
+      expect([d.tracks, d.warnings]).toEqual([[], w("", m)]);
     });
   });
   it("warns when music.json root is not a JSON array", async () => {
     const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
     const m = "Expected a JSON array of tracks";
-    expect([ids(d), d.warnings]).toEqual([["alpha/0"], w("global", m)]);
+    expect([ids(d), d.warnings]).toEqual([["alpha/0"], w("", m)]);
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {
     const bad = { title: "Bad", url: "nope" };
@@ -123,5 +123,9 @@ describe("scanMusicDataDir", () => {
     const exp = ["alpha/0:A", "alpha/2:C"];
     const m = expect.stringMatching(/^Entry 1:.*url:/);
     expect([got, d.warnings]).toEqual([exp, w("alpha", m)]);
+  });
+  it("keeps global ids distinct from a world named global", async () => {
+    const d = await scanF({ ".": [tr("G")], global: [tr("W")] });
+    expect(ids(d)).toEqual(["/0", "global/0"]);
   });
 });
