@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   loadYoutubeApi,
   resetYoutubeApiLoader,
+  YT_LOAD_TIMEOUT_MS,
   type YtApi,
 } from "./youtubeApi";
 
@@ -18,6 +19,7 @@ const fireReady = (yt: YtApi) => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   resetYoutubeApiLoader();
   delete window.YT;
   delete window.onYouTubeIframeAPIReady;
@@ -62,5 +64,28 @@ describe("loadYoutubeApi", () => {
     expect(p2).not.toBe(p1);
     fireReady(yt);
     await expect(p2).resolves.toBe(yt);
+  });
+
+  it("rejects and allows a retry when the API never becomes ready", async () => {
+    vi.useFakeTimers();
+    const p1 = loadYoutubeApi();
+    const stalled = scripts()[0];
+    window.YT = { loading: 1 } as unknown as YtApi;
+    vi.advanceTimersByTime(YT_LOAD_TIMEOUT_MS);
+    await expect(p1).rejects.toThrow("Failed to load YouTube player");
+    expect(scripts()).toHaveLength(0);
+    expect(window.YT).toBeUndefined();
+    const p2 = loadYoutubeApi();
+    expect(p2).not.toBe(p1);
+    stalled?.dispatchEvent(new Event("error"));
+    expect(loadYoutubeApi()).toBe(p2);
+    fireReady(fakeYt());
+    await expect(p2).resolves.toBeDefined();
+  });
+
+  it("rejects when the ready callback fires without YT.Player", async () => {
+    const p = loadYoutubeApi();
+    window.onYouTubeIframeAPIReady?.();
+    await expect(p).rejects.toThrow("Failed to load YouTube player");
   });
 });

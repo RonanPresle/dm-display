@@ -136,7 +136,7 @@ describe("createAppServer", () => {
     expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
     const d = JSON.parse(r.body);
     expect(d.tracks).toEqual([
-      { id: "global/0", title: "Tavern", videoId: id, world: null },
+      { id: "/0", title: "Tavern", videoId: id, world: null },
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toHaveLength(1);

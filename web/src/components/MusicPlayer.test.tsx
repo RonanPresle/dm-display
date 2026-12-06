@@ -68,7 +68,9 @@ describe("MusicPlayer", () => {
     view({ currentTrack: track });
     const { o, el } = await createdPlayer();
     expect(o.videoId).toBe("dQw4w9WgXcQ");
-    expect(el).toBe(screen.getByTestId("youtube-player"));
+    const frame = screen.getByTestId("youtube-player");
+    expect(el.parentElement).toBe(frame);
+    expect(frame).toHaveClass("h-12", "w-20", "shrink-0");
     expect(screen.getByText("Tavern Theme")).toBeVisible();
     expect(btn("Play")).toBeDisabled();
     expect(btn("Restart")).toBeDisabled();
@@ -151,5 +153,34 @@ describe("MusicPlayer", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
     expect(toggle).toHaveFocus();
+  });
+
+  it("reloads the current track when it is picked again after an error", async () => {
+    view({ currentTrack: track });
+    const { p, o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
+    act(() => o.events?.onError?.({ data: 150 }));
+    fireEvent.click(btn("Open track list"));
+    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("leaves the track list open when Escape belongs to a modal", () => {
+    view();
+    fireEvent.click(btn("Open track list"));
+    const modal = document.createElement("dialog");
+    modal.setAttribute("aria-modal", "true");
+    document.body.append(modal);
+    fireEvent.keyDown(window, { key: "Escape" });
+    modal.remove();
+    expect(screen.getByRole("list", { name: "Music tracks" })).toBeVisible();
+    const handled = new KeyboardEvent("keydown", {
+      key: "Escape",
+      cancelable: true,
+    });
+    handled.preventDefault();
+    act(() => void window.dispatchEvent(handled));
+    expect(screen.getByRole("list", { name: "Music tracks" })).toBeVisible();
   });
 });

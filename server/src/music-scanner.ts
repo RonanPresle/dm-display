@@ -20,7 +20,9 @@ const isWorld = (e: Dirent) =>
 const errResult = (error: string): MusicScanResult => ({ ok: false, error });
 
 async function scanScope(dir: string, world: string | null) {
-  const scope = world ?? "global";
+  // World names are never empty, so "" keeps global ids ("/0") and warning
+  // labels (rendered as "music.json") distinct from a world folder named "global".
+  const scope = world ?? "";
   const tracks: MusicTrack[] = [];
   const warnings: ValidationWarning[] = [];
   const mkW = (message: string) => ({ world: scope, filename: FILE, message });

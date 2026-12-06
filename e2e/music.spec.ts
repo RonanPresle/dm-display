@@ -54,7 +54,7 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
   expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({
     tracks: [
-      track("global/0", "Tavern Ambience", "VIDEO_ID_01", null),
+      track("/0", "Tavern Ambience", "VIDEO_ID_01", null),
       track("eldoria/0", "Siege Drums", "VIDEO_ID_02", "eldoria"),
       track("frostholm/0", "Glacier Wind", "VIDEO_ID_03", "frostholm"),
     ],
