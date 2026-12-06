@@ -28,6 +28,7 @@ declare global {
 }
 
 const API_SRC = "https://www.youtube.com/iframe_api";
+export const YT_LOAD_TIMEOUT_MS = 15_000;
 let pending: Promise<YtApi> | null = null;
 
 export const resetYoutubeApiLoader = (): void => {
@@ -39,19 +40,24 @@ export function loadYoutubeApi(): Promise<YtApi> {
   if (pending) return pending;
   pending = new Promise<YtApi>((resolve, reject) => {
     const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      if (window.YT?.Player) resolve(window.YT);
-    };
     const s = document.createElement("script");
-    s.src = API_SRC;
-    s.async = true;
-    s.onerror = () => {
+    const fail = () => {
+      clearTimeout(timer);
       window.onYouTubeIframeAPIReady = prev;
       pending = null;
       s.remove();
       reject(new Error("Failed to load YouTube player"));
     };
+    const timer = setTimeout(fail, YT_LOAD_TIMEOUT_MS);
+    window.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      if (!window.YT?.Player) return fail();
+      clearTimeout(timer);
+      resolve(window.YT);
+    };
+    s.src = API_SRC;
+    s.async = true;
+    s.onerror = fail;
     document.head.append(s);
   });
   return pending;
