@@ -34,7 +34,8 @@ export function MusicPlayer({
   useEffect(() => {
     if (!listOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       setListOpen(false);
       toggleRef.current?.focus();
     };
@@ -75,10 +76,12 @@ export function MusicPlayer({
       )}
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2">
         <div
-          ref={player.containerRef}
           data-testid="youtube-player"
           className="h-12 w-20 shrink-0 overflow-hidden rounded bg-slate-950"
-        />
+        >
+          {/* YT.Player replaces this inner node with its iframe. */}
+          <div ref={player.containerRef} />
+        </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-100">
             {currentTrack ? currentTrack.title : "No track selected"}
