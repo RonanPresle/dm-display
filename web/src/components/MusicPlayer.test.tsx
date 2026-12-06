@@ -152,4 +152,15 @@ describe("MusicPlayer", () => {
     expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
     expect(toggle).toHaveFocus();
   });
+
+  it("reloads the current track when it is picked again after an error", async () => {
+    view({ currentTrack: track });
+    const { p, o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
+    act(() => o.events?.onError?.({ data: 150 }));
+    fireEvent.click(btn("Open track list"));
+    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });
