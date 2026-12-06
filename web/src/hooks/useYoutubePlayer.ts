@@ -31,6 +31,7 @@ export function useYoutubePlayer(videoId: string | null) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const s = r.current;
     s.dead = false;
@@ -101,7 +102,7 @@ export function useYoutubePlayer(videoId: string | null) {
         s.loading = false;
         fail(err instanceof Error ? err.message : "Failed to load");
       });
-  }, [videoId, loadId]);
+  }, [videoId, loadId, attempt]);
   const active = () =>
     r.current.ready && r.current.latest ? r.current.player : null;
   const togglePlay = useCallback(() => {
@@ -112,8 +113,12 @@ export function useYoutubePlayer(videoId: string | null) {
   }, [isPlaying]);
   const restart = useCallback(() => replay(active()), []);
   const reload = useCallback(() => {
-    const id = r.current.latest;
-    if (active() && id) loadId(id);
+    const s = r.current;
+    if (active() && s.latest) loadId(s.latest);
+    else if (!s.player && !s.loading) {
+      setError(null);
+      setAttempt((n) => n + 1);
+    }
   }, [loadId]);
   return {
     containerRef,

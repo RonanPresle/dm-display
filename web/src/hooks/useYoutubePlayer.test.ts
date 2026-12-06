@@ -83,6 +83,9 @@ describe("useYoutubePlayer", () => {
     const h2 = mount("v1");
     act(() => void scripts()[0]?.dispatchEvent(new Event("error")));
     await waitFor(() => expect(h2.c().error).toMatch(/Failed to load/));
+    act(() => h2.c().reload());
+    expect(h2.c().error).toBeNull();
+    expect(scripts()).toHaveLength(1);
   });
   it("creates a single player under StrictMode", async () => {
     const { yt, ps } = makeYt();
