@@ -1,5 +1,25 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["oxc", "unicorn", "typescript", "react", "jsx-a11y", "vitest"],
-  "ignorePatterns": ["dist", "coverage"]
+  "ignorePatterns": ["dist", "coverage"],
+  "rules": {
+    "eslint/complexity": ["error", { "max": 15 }],
+    "eslint/no-throw-literal": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-assertions": [
+      "error",
+      { "assertionStyle": "never" }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "e2e/**"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ]
 }
