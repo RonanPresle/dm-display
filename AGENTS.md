@@ -29,3 +29,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 ### UI design
 
 UI work follows the GM Screen v2 design (claude.ai canvas). See `docs/agents/design.md` for the link and how to read it.
+
+### Coding standards
+
+Rules for writing and reviewing code: see `CODING_STANDARDS.md`.

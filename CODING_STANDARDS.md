@@ -1,0 +1,89 @@
+# Coding standards
+
+These are the rules to keep in mind when writing or reviewing code in this repo. Each rule gives the essence and, where it helps, an example from this codebase.
+
+If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
+
+## 1. Types
+
+### 1.1 Every `any` is a leak
+
+- Give a known shape a named type. Give an unknown shape `unknown`, then narrow it.
+- A type assertion (`as T`, `<T>x`, `x!`) is a hidden `any`: it silences the compiler without checking anything. Narrow instead. `as const` and `satisfies` are fine.
+- No `@ts-ignore` or `@ts-expect-error` in production code.
+- Narrow a third-party type once, in a small helper, rather than repeating the assertion at every call site. Example: Node errors are `unknown` in a `catch`. Read their `code` through one helper such as `errCode` in `server/src/music-scanner.ts`, not with `(err as NodeJS.ErrnoException)` in each scanner.
+- In tests, a cast to build a partial fake of a third-party type is tolerated.
+
+### 1.2 Validate untrusted data once, at the edge
+
+- Data from outside the program is `unknown` until it is validated. Here that means files under `DATA_DIR` (NPCs, talents, rules, music), `/api/*` responses read by the web app, `localStorage` and environment variables.
+- Parse it with the zod schemas in `shared/` where it enters, and pass typed values inward. Inner code trusts its types and does not re-check them.
+- The schema is the single source of truth for a shape. Derive the type from it (`z.infer`) rather than writing it twice.
+- Example: `(await res.json()) as ApiDataResponse` in `web/src/hooks/useDmData.ts` trusts whatever the server sent, although `apiDataResponseSchema` exists. Parse with the schema instead.
+
+## 2. Functions stay simple
+
+- Keep cyclomatic complexity at or below 15.
+- Over the limit, extract helpers or move the decision into a lookup table (like `IMAGE_TYPES` in `server/src/app.ts`). Don't silence the linter.
+
+## 3. Errors and async
+
+### 3.1 Throw `Error`s, never swallow the unexpected
+
+- Throw an `Error` or a subclass. A thrown string or plain object loses its stack trace and fails `instanceof Error`.
+- Handle only the failure you expect, and rethrow the rest. Example: a missing optional file (`ENOENT`) becomes an empty result or a validation warning; any other I/O error is rethrown.
+- An invalid data file must not crash the server. It becomes a `ValidationWarning` shown to the GM, and the other files still load.
+
+### 3.2 Every promise is awaited, handled, or marked `void`
+
+- Await a promise, or `.catch` it where it is created.
+- For intentional fire-and-forget (entry points, event handlers), write `void promise` and make sure its errors are handled. Example: `void startServer(...).catch(...)` in `server/src/index.ts`.
+- Don't pass an async function where a void callback is expected, such as `forEach` or a React event handler, unless it handles its own errors.
+- A fetch that can be superseded (refresh, world switch) is aborted, and its late result is ignored. See the `AbortController` in `useDmData`.
+
+## 4. Function signatures
+
+- Be suspicious of optional parameters. Callers forget them, and the default is silently wrong for them.
+- Prefer a required parameter. Correctness beats backward compatibility.
+- An optional parameter is fine when it exists to inject a dependency for tests and the default is the real one (see 5.3).
+
+## 5. Module design
+
+### 5.1 Deep modules
+
+- Give a module a small interface and a rich implementation.
+- Avoid shallow modules made of pass-through functions. Hide complexity inside instead of spreading it across callers.
+
+### 5.2 Global APIs have one owner
+
+- Access `process.env`, `fetch`, `localStorage`, `Date`, `Math.random`, timers and `console` in one place per concern, and inject them elsewhere.
+- Read environment variables at the entry point (`server/src/index.ts`, the `validate:*` CLIs), validate them immediately, and fail with an error that names the variable. Example: `parsePort(process.env.PORT)`.
+
+### 5.3 Design for testability
+
+1. Accept dependencies rather than reaching for globals. Example: `loadCombatState(storage?)` in `web/src/utils/combatState.ts` takes a `Storage`.
+2. Return results rather than producing side effects.
+3. Keep the surface small.
+
+### 5.4 Decisions live in pure functions, not in React state
+
+- Put state transitions in pure functions under `web/src/utils/` and test them directly. Hooks stay thin: they hold the state and call those functions. Example: `useCombat` delegates every change to `combatState.ts`.
+- Derive values with `useMemo` or plain computation. Don't mirror one piece of state into another with `useState` plus `useEffect`.
+- Use `useEffect` only to sync with the outside world (fetch, `localStorage`, the YouTube player, DOM listeners).
+
+## 6. Domain consistency
+
+- When a change alters what an entity is (an NPC, talent, rule, combatant or track gains a field, a new type or a new markup kind), update every place that describes it in the same change:
+  - the zod schema in `shared/` and the server scanners and `validate:*` CLIs;
+  - the views, filters, search and counts in `web/`;
+  - the reference docs in `docs/` (`talents.md`, `rules-and-markup.md`, `music.md`);
+  - the authoring skills in `.agents/skills/` (for example `rpg-create-npc`);
+  - the E2E fixtures in `e2e/fixtures/data/`.
+- Drift between them produces results that are silently wrong, or data files the GM authors that no longer validate.
+
+## 7. Testing
+
+- Test behaviour through public interfaces (rendered components, hook results, HTTP responses), not implementation details.
+- Mock only at system boundaries: `fetch`, `localStorage`, time, the YouTube IFrame API and the file system when a temp directory is impractical. Never mock your own modules. If that is hard, the interface needs redesigning.
+- Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
+- Tests never read the GM's real `DATA_DIR`. Server tests write to a temp directory. E2E tests run against `e2e/fixtures/data/`, and fixtures stay synthetic.
