@@ -7,7 +7,8 @@ import {
   type MusicTrack,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { cmp, errMsg, fmt } from "./rules-scanner.ts";
+import { errCode, errMsg } from "./errors.ts";
+import { cmp, fmt } from "./rules-scanner.ts";
 
 export type MusicScanResult =
   { ok: true; data: ApiMusicResponse } | { ok: false; error: string };
@@ -16,7 +17,6 @@ const FILE = "music.json";
 const SKIP = new Set(["rules", "talents"]);
 const isWorld = (e: Dirent) =>
   e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name.toLowerCase());
-const errCode = (e: unknown) => (e as NodeJS.ErrnoException).code;
 const errResult = (error: string): MusicScanResult => ({ ok: false, error });
 
 async function scanScope(dir: string, world: string | null) {

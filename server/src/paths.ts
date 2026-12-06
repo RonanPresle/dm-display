@@ -1,5 +1,6 @@
 import { realpath, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+import { errCode } from "./errors.ts";
 
 type Err = 400 | 403 | 404 | 503;
 export type ResolveFileResult =
@@ -27,7 +28,8 @@ export async function resolveSafeFile(
   rawSegments: string[],
 ): Promise<ResolveFileResult> {
   const decoded = rawSegments.map(decodeSafeSegment);
-  if (!decoded.length || decoded.includes(null))
+  const segments = decoded.filter((s): s is string => s !== null);
+  if (!segments.length || segments.length !== decoded.length)
     return err(400, "Invalid path");
   const dir = dataDir?.trim();
   if (!dir) return err(503, "DATA_DIR is not configured");
@@ -39,13 +41,13 @@ export async function resolveSafeFile(
     return err(503, "DATA_DIR is not readable");
   }
   const prefix = root.endsWith(sep) ? root : root + sep;
-  const candidate = resolve(root, ...(decoded as string[]));
+  const candidate = resolve(root, ...segments);
   if (!candidate.startsWith(prefix)) return err(403, "Forbidden");
   let target: string;
   try {
     target = await realpath(candidate);
   } catch (e) {
-    const c = (e as NodeJS.ErrnoException).code;
+    const c = errCode(e);
     return c === "ENOENT" || c === "ENOTDIR"
       ? err(404, "Not found")
       : err(403, "Forbidden");

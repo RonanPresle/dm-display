@@ -13,17 +13,17 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { errCode, errMsg } from "./errors.ts";
 
 type Issue = { path: PropertyKey[]; message: string };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 const fmtIssue = (i: Issue) =>
   i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 const fmt = ({ issues }: { issues: Issue[] }) =>
   issues.map(fmtIssue).join("; ");
-export { cmp, errMsg, fmt, isRuleFile };
+export { cmp, fmt, isRuleFile };
 
 export async function scanRulesDir(
   dataDir: string,
@@ -43,8 +43,7 @@ export async function scanRulesDir(
     }
     entries = await readdir(rulesDir, { withFileTypes: true });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT")
-      warn("rules", `Read error: ${errMsg(err)}`);
+    if (errCode(err) !== "ENOENT") warn("rules", `Read error: ${errMsg(err)}`);
     return { rules, warnings };
   }
 
