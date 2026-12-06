@@ -12,6 +12,7 @@ import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
 
 const TAB_TITLES: Record<ScreenTab, string> = {
@@ -95,7 +96,11 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
+  const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
+  const currentTrack = useMemo(
+    () => resolveCurrentTrack(music.tracks, selectedTrack),
+    [music.tracks, selectedTrack],
+  );
   const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
   const scopeLabel = activeWorld || "All worlds";
   const title = TAB_TITLES[activeTab];
@@ -174,7 +179,7 @@ export function App() {
           tracks={music.tracks}
           activeWorld={activeWorld}
           currentTrack={currentTrack}
-          onSelectTrack={setCurrentTrack}
+          onSelectTrack={setSelectedTrack}
           loadError={music.error}
         />
       )}

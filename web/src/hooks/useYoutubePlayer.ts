@@ -56,7 +56,11 @@ export function useYoutubePlayer(videoId: string | null) {
   useEffect(() => {
     const s = r.current;
     s.latest = videoId;
-    if (!videoId || !containerRef.current) return;
+    if (!videoId) {
+      if (s.ready) s.player?.pauseVideo();
+      return;
+    }
+    if (!containerRef.current) return;
     if (s.player) {
       if (s.ready && s.loaded !== videoId) loadId(videoId);
       return;

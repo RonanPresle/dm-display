@@ -52,6 +52,7 @@ describe("useYoutubePlayer", () => {
     expect(p.seekTo).toHaveBeenCalledWith(0, true);
     h.c().restart();
     h.set(null);
+    expect(p.pauseVideo).toHaveBeenCalledTimes(2);
     h.c().restart();
     expect(p.seekTo).toHaveBeenCalledTimes(2);
   });
