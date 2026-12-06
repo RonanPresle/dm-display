@@ -13,7 +13,12 @@ const mount = (init: string | null) => {
   let state!: ReturnType<typeof useYoutubePlayer>;
   const Host = ({ id }: { id: string | null }) => {
     state = useYoutubePlayer(id);
-    return createElement("div", { ref: state.containerRef });
+    // YT.Player replaces the ref node, so React must own only its parent.
+    return createElement(
+      "div",
+      null,
+      createElement("div", { ref: state.containerRef }),
+    );
   };
   const v = render(createElement(Host, { id: init }));
   const set = (id: string | null) => v.rerender(createElement(Host, { id }));
@@ -95,7 +100,7 @@ describe("useYoutubePlayer", () => {
     let ref!: ReturnType<typeof useYoutubePlayer>["containerRef"];
     const Host = () => {
       ref = useYoutubePlayer("v1").containerRef;
-      return createElement("div", { ref });
+      return createElement("div", null, createElement("div", { ref }));
     };
     render(createElement(StrictMode, null, createElement(Host)));
     act(() => {

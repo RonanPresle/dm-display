@@ -87,5 +87,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 
 - Test behaviour through public interfaces (rendered components, hook results, HTTP responses), not implementation details.
 - Mock only at system boundaries: `fetch`, `localStorage`, time, the YouTube IFrame API and the file system when a temp directory is impractical. Never mock your own modules. If that is hard, the interface needs redesigning.
+- A fake of a boundary reproduces the behaviour the code relies on, not just return values: calling convention, DOM changes, event order. Example: the YouTube fake in `web/src/test/fakeYoutube.ts` requires the player as `this` and replaces its element with an `<iframe>`, like the real API.
+- A hook or component whose effect starts async work (a fetch, loading the YouTube API) has a test that mounts it under `<StrictMode>`. StrictMode runs effects twice, and the second run must not duplicate the work.
 - Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
 - Tests never read the GM's real `DATA_DIR`. Server tests write to a temp directory. E2E tests run against `e2e/fixtures/data/`, and fixtures stay synthetic.

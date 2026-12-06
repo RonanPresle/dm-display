@@ -10,17 +10,27 @@ export const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2 };
 export const youtubeScripts = () =>
   document.head.querySelectorAll('script[src*="youtube.com/iframe_api"]');
 
+// Faithful to two YT.Player traits that hide bugs from plain closures:
+// its methods need the player as `this`, and its constructor replaces the
+// element it is given with an <iframe>.
+function method<A extends unknown[]>() {
+  return vi.fn<(this: unknown, ...args: A) => void>(function (this: unknown) {
+    if (!(this instanceof FakePlayer))
+      throw new TypeError("YT.Player method called without its player");
+  });
+}
 class FakePlayer {
-  playVideo = vi.fn<() => void>();
-  pauseVideo = vi.fn<() => void>();
-  seekTo = vi.fn<(s: number, a?: boolean) => void>();
-  loadVideoById = vi.fn<(id: string) => void>();
-  destroy = vi.fn<() => void>();
+  playVideo = method<[]>();
+  pauseVideo = method<[]>();
+  seekTo = method<[s: number, a?: boolean]>();
+  loadVideoById = method<[id: string]>();
+  destroy = method<[]>();
 }
 export type FakeYoutubePlayer = {
   p: FakePlayer;
   o: YtPlayerOptions;
   el: HTMLElement;
+  iframe: HTMLIFrameElement;
 };
 
 export function makeFakeYoutube() {
@@ -28,7 +38,9 @@ export function makeFakeYoutube() {
   class Player extends FakePlayer {
     constructor(el: HTMLElement, o: YtPlayerOptions) {
       super();
-      ps.push({ p: this, o, el });
+      const iframe = document.createElement("iframe");
+      el.replaceWith(iframe);
+      ps.push({ p: this, o, el, iframe });
     }
   }
   const yt: YtApi = { Player, PlayerState: YT_STATE };
