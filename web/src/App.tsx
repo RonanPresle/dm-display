@@ -1,5 +1,5 @@
-import type { MusicTrack } from "@dm-display/shared";
-import { useMemo, useState } from "react";
+import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
+import { useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
@@ -20,6 +20,55 @@ const TAB_TITLES: Record<ScreenTab, string> = {
   scenario: "Scenario",
   talents: "Talents",
 };
+
+function scopeToWorld(
+  selected: string,
+  worlds: WorldSummary[],
+  npcs: NpcRecord[],
+) {
+  const known = worlds.some((w) => w.name === selected);
+  const activeWorld = selected !== ALL_WORLDS && known ? selected : ALL_WORLDS;
+  const scopedNpcs =
+    activeWorld === ALL_WORLDS
+      ? npcs
+      : npcs.filter((n) => n.world === activeWorld);
+  return { activeWorld, scopedNpcs };
+}
+
+type StatusInput = {
+  error: string | null;
+  isLoading: boolean;
+  worlds: unknown[];
+  npcs: unknown[];
+  talents: unknown[];
+  activeTab: ScreenTab;
+};
+
+function dataStatus(d: StatusInput) {
+  const { error, worlds } = d;
+  const isEmpty = !worlds.length && !d.npcs.length && !d.talents.length;
+  if (error)
+    return (
+      <section
+        role="alert"
+        className="rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-red-200"
+      >
+        <p className="font-medium">{error}</p>
+        <p className="mt-1 text-sm text-red-300">
+          Verify DATA_DIR and click Refresh.
+        </p>
+      </section>
+    );
+  if (d.isLoading && isEmpty)
+    return <p className="text-slate-400">Loading data…</p>;
+  if (!worlds.length && d.activeTab !== "talents")
+    return (
+      <p className="text-slate-400">
+        No worlds found in DATA_DIR. Add a world folder and click Refresh.
+      </p>
+    );
+  return null;
+}
 
 export function App() {
   const {
@@ -47,17 +96,18 @@ export function App() {
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
-  const activeWorld =
-    selectedWorld !== ALL_WORLDS && worlds.some((w) => w.name === selectedWorld)
-      ? selectedWorld
-      : ALL_WORLDS;
+  const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
   const scopeLabel = activeWorld || "All worlds";
-  const scopedNpcs =
-    activeWorld === ALL_WORLDS
-      ? npcs
-      : npcs.filter((n) => n.world === activeWorld);
   const title = TAB_TITLES[activeTab];
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
+  const status: ReactNode = dataStatus({
+    error,
+    isLoading,
+    worlds,
+    npcs,
+    talents,
+    activeTab,
+  });
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -75,26 +125,7 @@ export function App() {
       />
       <WarningBanner warnings={[...warnings, ...music.warnings]} />
       <main className={`mx-auto max-w-6xl p-6${showMusicBar ? " pb-24" : ""}`}>
-        {error ? (
-          <section
-            role="alert"
-            className="rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-red-200"
-          >
-            <p className="font-medium">{error}</p>
-            <p className="mt-1 text-sm text-red-300">
-              Verify DATA_DIR and click Refresh.
-            </p>
-          </section>
-        ) : isLoading &&
-          worlds.length === 0 &&
-          npcs.length === 0 &&
-          talents.length === 0 ? (
-          <p className="text-slate-400">Loading data…</p>
-        ) : worlds.length === 0 && activeTab !== "talents" ? (
-          <p className="text-slate-400">
-            No worlds found in DATA_DIR. Add a world folder and click Refresh.
-          </p>
-        ) : (
+        {status ?? (
           <section role="tabpanel" aria-label={title} className="space-y-2">
             <h2 className="text-xl font-semibold">{title}</h2>
             <p className="text-sm text-slate-400">

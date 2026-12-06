@@ -40,17 +40,17 @@ export function hasActiveTalentFilters(f: TalentFilters): boolean {
   );
 }
 
-export function matchesTalentFilters(
-  talent: TalentRecord,
-  f: TalentFilters,
-): boolean {
+function matchesFacets(talent: TalentRecord, f: TalentFilters): boolean {
   if (f.tier !== null && talent.tier !== f.tier) return false;
   if (f.activation !== null && talent.activation !== f.activation) return false;
   if (f.ranked === "ranked" && !talent.ranked) return false;
   if (f.ranked === "unranked" && talent.ranked) return false;
   if (f.origin === "official" && talent.isCustom) return false;
-  if (f.origin === "custom" && !talent.isCustom) return false;
-  const needle = f.query.trim().toLowerCase();
+  return !(f.origin === "custom" && !talent.isCustom);
+}
+
+function matchesQuery(talent: TalentRecord, query: string): boolean {
+  const needle = query.trim().toLowerCase();
   if (!needle) return true;
   const fields = [
     talent.fr?.name,
@@ -60,4 +60,11 @@ export function matchesTalentFilters(
     talent.source,
   ];
   return fields.some((s) => s?.toLowerCase().includes(needle));
+}
+
+export function matchesTalentFilters(
+  talent: TalentRecord,
+  f: TalentFilters,
+): boolean {
+  return matchesFacets(talent, f) && matchesQuery(talent, f.query);
 }
