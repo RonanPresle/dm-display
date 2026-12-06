@@ -1,13 +1,14 @@
-import type {
-  ApiDataResponse,
-  ApiErrorResponse,
-  NpcRecord,
-  SharedRules,
-  TalentRecord,
-  ValidationWarning,
-  WorldSummary,
+import {
+  apiDataResponseSchema,
+  type ApiDataResponse,
+  type NpcRecord,
+  type SharedRules,
+  type TalentRecord,
+  type ValidationWarning,
+  type WorldSummary,
 } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { parseApiBody, readApiError } from "../utils/apiResponse";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 import { createTalentLookup, type TalentLookup } from "../utils/talentLookup";
 
@@ -32,15 +33,6 @@ const EMPTY: ApiDataResponse = {
   warnings: [],
 };
 
-async function readError(res: Response): Promise<string> {
-  const body = (await res
-    .json()
-    .catch(() => ({}))) as Partial<ApiErrorResponse>;
-  return typeof body.error === "string" && body.error.trim()
-    ? body.error
-    : `Failed to load data (HTTP ${res.status})`;
-}
-
 export function useDmData(): DmDataState {
   const [data, setData] = useState(EMPTY);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,17 +49,14 @@ export function useDmData(): DmDataState {
       const res = await fetch("/api/data", init);
       if (stale()) return;
       if (!res.ok) {
-        const msg = await readError(res);
+        const msg = await readApiError(res, "data");
         if (!stale()) setError(msg);
         return;
       }
-      const next = (await res.json()) as ApiDataResponse;
+      const body = await parseApiBody(res, apiDataResponseSchema, "data");
       if (stale()) return;
-      setData({
-        ...next,
-        rules: next.rules ?? {},
-        talents: next.talents ?? [],
-      });
+      if (!body.ok) return setError(body.error);
+      setData(body.data);
       setError(null);
     } catch (err) {
       if (!stale())

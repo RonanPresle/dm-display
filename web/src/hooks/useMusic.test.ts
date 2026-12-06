@@ -51,6 +51,12 @@ describe("useMusic", () => {
     expect((await load()).result.current.error).toBe(msg);
   });
 
+  it("reports an error when /api/music is malformed", async () => {
+    mock(json({ tracks: [{ title: "No id" }] }));
+    const msg = "Invalid music received from the server";
+    expect((await load()).result.current.error).toBe(msg);
+  });
+
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     expect((await load()).result.current.error).toBe("Failed to fetch");

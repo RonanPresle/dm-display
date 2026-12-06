@@ -1,5 +1,9 @@
-import type { ApiErrorResponse, ApiMusicResponse } from "@dm-display/shared";
+import {
+  apiMusicResponseSchema,
+  type ApiMusicResponse,
+} from "@dm-display/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { parseApiBody, readApiError } from "../utils/apiResponse";
 
 export type MusicState = ApiMusicResponse & {
   isLoading: boolean;
@@ -8,11 +12,6 @@ export type MusicState = ApiMusicResponse & {
 };
 
 const EMPTY: ApiMusicResponse = { tracks: [], warnings: [] };
-const readError = async (res: Response) => {
-  const b = (await res.json().catch(() => ({}))) as Partial<ApiErrorResponse>;
-  const msg = typeof b.error === "string" ? b.error.trim() : "";
-  return msg || `Failed to load music (HTTP ${res.status})`;
-};
 
 export function useMusic(): MusicState {
   const [data, setData] = useState(EMPTY);
@@ -28,13 +27,14 @@ export function useMusic(): MusicState {
       const res = await fetch("/api/music", init);
       if (stale()) return;
       if (!res.ok) {
-        const msg = await readError(res);
+        const msg = await readApiError(res, "music");
         if (!stale()) setError(msg);
         return;
       }
-      const next = (await res.json()) as ApiMusicResponse;
+      const body = await parseApiBody(res, apiMusicResponseSchema, "music");
       if (stale()) return;
-      setData({ tracks: next.tracks ?? [], warnings: next.warnings ?? [] });
+      if (!body.ok) return setError(body.error);
+      setData(body.data);
       setError(null);
     } catch (err) {
       if (!stale())
