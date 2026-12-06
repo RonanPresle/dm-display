@@ -11,8 +11,10 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "validate:npc": "node server/src/validate-npc.ts",
-    "validate:talent": "node server/src/validate-talent.ts"
+    "validate:talent": "node server/src/validate-talent.ts",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

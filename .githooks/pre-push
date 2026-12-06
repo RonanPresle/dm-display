@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the same fast checks as CI (minus build and e2e) before a push.
+# Bypass once with `git push --no-verify`.
+set -euo pipefail
+exec pnpm check
