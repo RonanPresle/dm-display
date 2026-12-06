@@ -186,16 +186,24 @@ describe("NpcCard", () => {
       fireEvent.change(qty, { target: { value: "2" } });
       fireEvent.click(btn);
       expect(screen.getByRole("status")).toHaveTextContent("Added 2");
-      act(() => vi.advanceTimersByTime(1000));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
       fireEvent.click(btn);
       expect(screen.getByRole("status")).toHaveTextContent("Added 1");
-      act(() => vi.advanceTimersByTime(1000));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
       expect(screen.getByRole("status")).toHaveTextContent("Added 1");
-      act(() => vi.advanceTimersByTime(500));
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       fireEvent.click(btn);
       unmount();
-      act(() => vi.advanceTimersByTime(1500));
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
     } finally {
       vi.useRealTimers();
     }
