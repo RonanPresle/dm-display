@@ -67,7 +67,7 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
   await expect(btn(bar, "Play")).toBeDisabled();
   await expect(btn(bar, "Restart")).toBeDisabled();
 
-  for (const tab of [/^Combat/, "Talents", "NPCs"]) {
+  for (const tab of [/^Combat/, "Talents", "PNJ"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(bar).toBeVisible();
   }
@@ -143,7 +143,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   page,
 }) => {
   const bar = await openApp(page);
-  const worldFilter = page.getByLabel("World filter");
+  const worldFilter = page.getByLabel("Monde");
 
   await btn(bar, "Open track list").click();
   await btn(bar, /Siege Drums/).click();
@@ -160,7 +160,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   ]);
   await page.keyboard.press("Escape");
 
-  for (const tab of [/^Combat/, "Talents", "NPCs"]) {
+  for (const tab of [/^Combat/, "Talents", "PNJ"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(bar).toBeVisible();
     await expect(bar).toContainText("Siege Drums");

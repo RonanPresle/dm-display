@@ -2,7 +2,12 @@ import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
 import { useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
-import { ALL_WORLDS, NavBar, type ScreenTab } from "./components/NavBar";
+import {
+  ALL_WORLDS,
+  NavBar,
+  PAGE_LABELS,
+  type Page,
+} from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
@@ -15,12 +20,9 @@ import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
 
-const TAB_TITLES: Record<ScreenTab, string> = {
-  npcs: "NPCs",
-  combat: "Combat",
-  scenario: "Scenario",
-  talents: "Talents",
-};
+function EmptyPage({ children }: { children: string }) {
+  return <p className="text-neutral-600">{children}</p>;
+}
 
 function scopeToWorld(
   selected: string,
@@ -42,7 +44,7 @@ type StatusInput = {
   worlds: unknown[];
   npcs: unknown[];
   talents: unknown[];
-  activeTab: ScreenTab;
+  activePage: Page;
 };
 
 function dataStatus(d: StatusInput) {
@@ -56,16 +58,17 @@ function dataStatus(d: StatusInput) {
       >
         <p className="font-medium">{error}</p>
         <p className="mt-1 text-sm text-red-300">
-          Verify DATA_DIR and click Refresh.
+          Vérifiez DATA_DIR puis cliquez sur Actualiser.
         </p>
       </section>
     );
   if (d.isLoading && isEmpty)
-    return <p className="text-slate-400">Loading data…</p>;
-  if (!worlds.length && d.activeTab !== "talents")
+    return <p className="text-slate-400">Chargement des données…</p>;
+  if (!worlds.length && d.activePage !== "talents")
     return (
       <p className="text-slate-400">
-        No worlds found in DATA_DIR. Add a world folder and click Refresh.
+        Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis
+        cliquez sur Actualiser.
       </p>
     );
   return null;
@@ -91,7 +94,7 @@ export function App() {
     () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
     [ruleLookup, talentLookup, talentLanguage],
   );
-  const [activeTab, setActiveTab] = useState<ScreenTab>("npcs");
+  const [activePage, setActivePage] = useState<Page>("scenario");
   const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
@@ -102,8 +105,8 @@ export function App() {
     [music.tracks, selectedTrack],
   );
   const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
-  const scopeLabel = activeWorld || "All worlds";
-  const title = TAB_TITLES[activeTab];
+  const scopeLabel = activeWorld || "Tous les mondes";
+  const title = PAGE_LABELS[activePage];
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
   const status: ReactNode = dataStatus({
     error,
@@ -111,14 +114,14 @@ export function App() {
     worlds,
     npcs,
     talents,
-    activeTab,
+    activePage,
   });
 
   return (
     <div className="min-h-screen">
       <NavBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
+        activePage={activePage}
+        onPageChange={setActivePage}
         worlds={worlds}
         selectedWorld={activeWorld}
         onWorldChange={setSelectedWorld}
@@ -134,9 +137,17 @@ export function App() {
           <section role="tabpanel" aria-label={title} className="space-y-2">
             <h2 className="text-xl font-semibold">{title}</h2>
             <p className="text-sm text-slate-400">
-              {activeTab === "talents" ? "All worlds (global)" : scopeLabel}
+              {activePage === "talents"
+                ? "Tous les mondes (global)"
+                : scopeLabel}
             </p>
-            {activeTab === "npcs" && (
+            {activePage === "scenario" && (
+              <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>
+            )}
+            {activePage === "images" && (
+              <EmptyPage>Aucune image pour l’instant.</EmptyPage>
+            )}
+            {activePage === "npcs" && (
               <NpcCardsView
                 npcs={scopedNpcs}
                 showWorld={activeWorld === ALL_WORLDS}
@@ -147,7 +158,7 @@ export function App() {
                 onAddToCombat={combat.addCombatants}
               />
             )}
-            {activeTab === "combat" && (
+            {activePage === "combat" && (
               <CombatView
                 npcs={scopedNpcs}
                 allNpcs={npcs}
@@ -163,7 +174,7 @@ export function App() {
                 onPortraitClick={setZoomedPortrait}
               />
             )}
-            {activeTab === "talents" && (
+            {activePage === "talents" && (
               <TalentsView
                 talents={talents}
                 language={talentLanguage}

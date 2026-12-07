@@ -40,8 +40,11 @@ const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
   ...overrides,
 });
 
-const worldSelect = () =>
-  screen.getByRole("combobox", { name: "World filter" });
+const worldSelect = () => screen.getByRole("combobox", { name: "Monde" });
+const openNpcs = async () => {
+  fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
+  return screen.findByRole("tabpanel", { name: "PNJ" });
+};
 const pickWorld = (value: string) =>
   fireEvent.change(worldSelect(), { target: { value } });
 
@@ -67,29 +70,51 @@ describe("App", () => {
     return render(<App />);
   };
 
-  it("renders shell defaulting to NPCs tab, All worlds, and loaded NPC count", async () => {
+  it("renders the GM screen header with five French Page tabs and shortcut hints", async () => {
     mountWith(json(sample()));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
-    expect(screen.getByRole("heading", { name: "DM Display" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Écran du MJ" })).toBeVisible();
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      "Scénario1",
+      "Combat2",
+      "PNJ3",
+      "Talents4",
+      "Images5",
+    ]);
+    expect(tabs.map((t) => t.getAttribute("title"))).toEqual(
+      [1, 2, 3, 4, 5].map((n) => `Raccourci : ${n}`),
+    );
+    const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(within(panel).getByText(/Aucun scénario/)).toBeVisible();
+    expect(worldSelect()).toHaveValue("");
+  });
+
+  it("shows each Page when its tab is clicked, with an empty state on Images", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    const panel = await openNpcs();
+    expect(within(panel).getByText("Tous les mondes")).toBeVisible();
+    expect(within(panel).getByText("3 NPCs")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Images" }));
+    const images = screen.getByRole("tabpanel", { name: "Images" });
+    expect(within(images).getByText(/Aucune image/)).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Images" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(worldSelect()).toHaveValue("");
-    expect(within(panel).getByText("All worlds")).toBeVisible();
-    expect(within(panel).getByText("3 NPCs")).toBeVisible();
   });
 
   it("shows a loading state during the initial fetch", () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
     render(<App />);
-    expect(screen.getByText("Loading data…")).toBeVisible();
+    expect(screen.getByText("Chargement des données…")).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });
 
   it("scopes the NPC count when selecting a world", async () => {
     mountWith(json(sample()));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const panel = await openNpcs();
     pickWorld("eberron");
     expect(within(panel).getByText("eberron")).toBeVisible();
     expect(within(panel).getByText("1 NPCs")).toBeVisible();
@@ -97,9 +122,9 @@ describe("App", () => {
 
   it("switches tabs while preserving the selected world filter", async () => {
     mountWith(json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     pickWorld("faerun");
-    for (const tab of ["Combat", "Scenario", "NPCs"]) {
+    for (const tab of ["Combat", "Scénario", "PNJ"]) {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       const panel = screen.getByRole("tabpanel", { name: tab });
       expect(within(panel).getByRole("heading", { name: tab })).toBeVisible();
@@ -113,7 +138,7 @@ describe("App", () => {
       { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
     ];
     mountWith(json(sample({ warnings })));
-    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    expect(await openNpcs()).toBeVisible();
     const banner = screen.getByRole("region", { name: "Data warnings" });
     expect(banner).toHaveTextContent("faerun/bad.json: Invalid JSON");
   });
@@ -122,9 +147,9 @@ describe("App", () => {
     mountWith(json({ error: "DATA_DIR missing" }, 503), json(sample()));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("DATA_DIR missing");
-    expect(alert).toHaveTextContent(/DATA_DIR.*Refresh/i);
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    expect(alert).toHaveTextContent(/DATA_DIR.*Actualiser/i);
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
+    expect(await openNpcs()).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -134,11 +159,11 @@ describe("App", () => {
       npcs: [npc("a", "faerun")],
     });
     mountWith(json(sample()), json(next));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const panel = await openNpcs();
     pickWorld("eberron");
     expect(worldSelect()).toHaveValue("eberron");
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(await within(panel).findByText("All worlds")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
+    expect(await within(panel).findByText("Tous les mondes")).toBeVisible();
     expect(worldSelect()).toHaveValue("");
     expect(within(panel).getByText("1 NPCs")).toBeVisible();
   });
@@ -147,13 +172,15 @@ describe("App", () => {
     mountWith(
       json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
     );
-    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    expect(
+      await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
+    ).toBeVisible();
     expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
   });
 
   it("renders NPC cards filtered by world and toggles world badges", async () => {
     mountWith(json(sample()));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const panel = await openNpcs();
     expect(within(panel).getAllByRole("article")).toHaveLength(3);
     expect(within(panel).getAllByText("faerun")).toHaveLength(2);
     expect(within(panel).getByText("eberron")).toBeVisible();
@@ -169,7 +196,7 @@ describe("App", () => {
 
   it("combines live search with World filter and restores world NPCs when cleared", async () => {
     mountWith(json(sample()));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const panel = await openNpcs();
     pickWorld("faerun");
     fireEvent.change(searchBox(), { target: { value: "b" } });
     expect(within(panel).getByText("1 of 2 NPCs")).toBeVisible();
@@ -181,20 +208,21 @@ describe("App", () => {
 
   it("persists search query across World filter changes and tab switches", async () => {
     mountWith(json(sample()));
-    const panel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const panel = await openNpcs();
     fireEvent.change(searchBox(), { target: { value: "b" } });
     pickWorld("eberron");
     expect(searchBox()).toHaveValue("b");
     expect(within(panel).getByText('No NPCs match "b".')).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
-    fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
+    fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
     expect(searchBox()).toHaveValue("b");
   });
 
   it("opens a player-safe portrait modal on click and closes via Escape and backdrop", async () => {
     const spy = { ...npc("Spy", "faerun"), portrait: "s.png", notes: "Secret" };
     mountWith(json(sample({ npcs: [spy] })));
-    const btn = await screen.findByRole("button", {
+    await openNpcs();
+    const btn = screen.getByRole("button", {
       name: "Zoom portrait of Spy",
     });
     btn.focus();
@@ -215,7 +243,7 @@ describe("App", () => {
 
   it("shows empty combat state and adds multiple independent combatants", async () => {
     mountWith(json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     expect(
@@ -245,7 +273,7 @@ describe("App", () => {
 
   it("scopes combat picker by world without wiping active combatants", async () => {
     mountWith(json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     const opts = () =>
@@ -261,7 +289,7 @@ describe("App", () => {
 
   it("updates wounds and color, removes a combatant, and clears the fight", async () => {
     mountWith(json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     const click = (el: HTMLElement, name: string) =>
@@ -284,7 +312,7 @@ describe("App", () => {
   it("opens combatant stats across worlds and zooms portrait", async () => {
     const spy = { ...npc("Spy", "faerun"), portrait: "s.png", notes: "Secret" };
     mountWith(json(sample({ npcs: [spy, npc("c", "eberron")] })));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     pickWorld("eberron");
@@ -302,18 +330,18 @@ describe("App", () => {
 
   it("adds 1 and N combatants from NPC cards, updates Combat tab badge, and lists them", async () => {
     mountWith(json(sample()));
-    const npcsPanel = await screen.findByRole("tabpanel", { name: "NPCs" });
+    const npcsPanel = await openNpcs();
     const [cardA, cardB] = within(npcsPanel).getAllByRole("article");
     fireEvent.click(
       within(cardA!).getByRole("button", { name: "Add to combat" }),
     );
     expect(within(cardA!).getByRole("status")).toHaveTextContent("Added 1");
-    expect(screen.getByRole("tab", { name: "NPCs" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "PNJ" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(screen.getByRole("tab", { name: /Combat/ })).toHaveTextContent(
-      "Combat1",
+    expect(screen.getByRole("tab", { name: /Combat/ })).toHaveAccessibleName(
+      "Combat 1",
     );
     fireEvent.change(
       within(cardB!).getByRole("spinbutton", { name: "Quantity for b" }),
@@ -324,7 +352,7 @@ describe("App", () => {
     );
     expect(within(cardB!).getByRole("status")).toHaveTextContent("Added 2");
     const combatTab = screen.getByRole("tab", { name: /Combat/ });
-    expect(combatTab).toHaveTextContent("Combat3");
+    expect(combatTab).toHaveAccessibleName("Combat 3");
     fireEvent.click(combatTab);
     const list = screen.getByRole("list", { name: "Active combatants" });
     expect(
@@ -350,20 +378,21 @@ describe("App", () => {
 
   it("renders interactive rule popups in expanded NPC cards", async () => {
     mountWith(json(ruleSample()));
-    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
     expect(openRule()).toHaveTextContent("X");
   });
 
   it("matches resolved rule names in NPC live search", async () => {
     mountWith(json(ruleSample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.change(searchBox(), { target: { value: "chancelant" } });
     expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
   });
 
   it("renders interactive rule popups in Combat quick stats panel", async () => {
     mountWith(json(ruleSample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
@@ -373,8 +402,10 @@ describe("App", () => {
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
     const { rules } = ruleSample();
     mountWith(json({ worlds: [], npcs: [], rules, talents: [], warnings: [] }));
-    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
-    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    expect(
+      await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
+    ).toBeVisible();
+    const rulesBtn = screen.getByRole("button", { name: "Règles" });
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(rulesBtn);
     expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
@@ -384,11 +415,11 @@ describe("App", () => {
 
   it("opens Rules drawer from Combat without losing state and restores focus on Escape", async () => {
     mountWith(json(ruleSample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     pickWorld("eberron");
-    const rulesBtn = screen.getByRole("button", { name: "Rules" });
+    const rulesBtn = screen.getByRole("button", { name: "Règles" });
     rulesBtn.focus();
     fireEvent.click(rulesBtn);
     const dlg = screen.getByRole("dialog", { name: "Rules reference" });
@@ -418,25 +449,25 @@ describe("App", () => {
 
   it("renders all talents in FR regardless of world and preserves world on return", async () => {
     mountWith(json(sample({ talents: [grit] })));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     pickWorld("eberron");
     const panel = openTalents();
-    expect(within(panel).getByText("All worlds (global)")).toBeVisible();
+    expect(within(panel).getByText("Tous les mondes (global)")).toBeVisible();
     expect(within(panel).getByText("Cran")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "NPCs" }));
+    fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
     expect(worldSelect()).toHaveValue("eberron");
   });
 
   it("persists global talent language via localStorage across remount", async () => {
     const first = mountWith(json(sample({ talents: [grit] })));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     openTalents();
     const group = screen.getByRole("group", { name: "Talent language" });
     fireEvent.click(within(group).getByRole("button", { name: "EN" }));
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
     first.unmount();
     mountWith(json(sample({ talents: [grit] })));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     openTalents();
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
   });
@@ -445,7 +476,9 @@ describe("App", () => {
     mountWith(
       json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
     );
-    expect(await screen.findByText(/no worlds found.*DATA_DIR/i)).toBeVisible();
+    expect(
+      await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
+    ).toBeVisible();
     expect(within(openTalents()).getByText("Cran")).toBeVisible();
   });
 
@@ -455,7 +488,7 @@ describe("App", () => {
       fr: { name: "Cran", description: "[[states:staggered]]" },
     };
     mountWith(json({ ...ruleSample(), talents: [t] }));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     expect(openRule(openTalents())).toHaveTextContent("X");
   });
 
@@ -466,7 +499,8 @@ describe("App", () => {
       talents: [grit],
     });
     mountWith(json(data));
-    fireEvent.click(await screen.findByRole("button", { name: "Knight" }));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Grit 2" }));
     expect(screen.getByRole("dialog", { name: "Cran" })).toHaveTextContent(
       "Stress +1.",
@@ -502,13 +536,13 @@ describe("App", () => {
     expect(b).toHaveTextContent(
       /^faerun\/bad\.json: Bad NPCmusic\.json: Bad URL$/,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await screen.findByText(/Fixed/)).toBeVisible();
   });
 
   it("hides music bar when empty, shows it with main padding when tracks exist, and persists across tab and world changes", async () => {
     const first = mountWith(json(sample()));
-    await screen.findByRole("tabpanel", { name: "NPCs" });
+    await openNpcs();
     expect(screen.queryByRole("region", { name: "Music player" })).toBeNull();
     expect(screen.getByRole("main")).not.toHaveClass("pb-24");
     first.unmount();
@@ -531,7 +565,7 @@ describe("App", () => {
   it("shows music bar with inline error on /api/music failure without blocking NPCs", async () => {
     q.music.push(json({ error: "Music dir unreadable" }, 500));
     mountWith(json(sample()));
-    expect(await screen.findByRole("tabpanel", { name: "NPCs" })).toBeVisible();
+    expect(await openNpcs()).toBeVisible();
     const bar = await screen.findByRole("region", { name: "Music player" });
     expect(within(bar).getByRole("status")).toHaveTextContent(
       "Music dir unreadable",

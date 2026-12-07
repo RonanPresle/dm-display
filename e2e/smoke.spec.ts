@@ -6,11 +6,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "DM Display" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Écran du MJ" }),
+  ).toBeVisible();
 
-  const worldFilter = page.getByLabel("World filter");
+  const worldFilter = page.getByLabel("Monde");
   await expect(worldFilter.locator("option")).toHaveText([
-    "All worlds",
+    "Tous les mondes",
     "eldoria",
     "frostholm",
   ]);
@@ -19,7 +21,9 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   await expect(warnings).toBeVisible();
   await expect(warnings).toContainText("eldoria/broken.json");
 
-  const npcsPanel = page.getByRole("tabpanel", { name: "NPCs" });
+  await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  const npcsPanel = page.getByRole("tabpanel", { name: "PNJ" });
   await expect(npcsPanel).toContainText("2 NPCs");
 
   await worldFilter.selectOption("eldoria");
@@ -32,13 +36,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "eldoria",
   );
 
-  await page.getByRole("tab", { name: "Scenario" }).click();
+  await page.getByRole("tab", { name: "Scénario" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
-  await expect(page.getByRole("tabpanel", { name: "Scenario" })).toContainText(
+  await expect(page.getByRole("tabpanel", { name: "Scénario" })).toContainText(
     "eldoria",
   );
 
-  await page.getByRole("tab", { name: "NPCs" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
   await expect(npcsPanel).toContainText("1 NPCs");
 
@@ -63,7 +67,9 @@ test("renders on the dark Classical tokens with self-hosted fonts", async ({
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "DM Display" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Écran du MJ" }),
+  ).toBeVisible();
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS(
@@ -84,3 +90,18 @@ test("renders on the dark Classical tokens with self-hosted fonts", async ({
     .toBe(true);
   expect(fontRequests).toEqual([]);
 });
+
+for (const width of [1024, 800]) {
+  test(`keeps every header control on screen at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 768 });
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    await expect(header.getByRole("tab")).toHaveCount(5);
+    const rights = await header
+      .locator("button, select, h1")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
+    expect(Math.max(...rights)).toBeLessThanOrEqual(width);
+  });
+}

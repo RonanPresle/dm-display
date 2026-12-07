@@ -8,7 +8,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 const FIXTURE_DIR = resolve(__dirname, "fixtures/data");
 const SERVER_ENTRY = resolve(__dirname, "../server/src/index.ts");
 const GUARD_PORTRAIT = "/api/worlds/eldoria/assets/city-guard.png";
-const npcPanel = (page: Page) => page.getByRole("tabpanel", { name: "NPCs" });
+const npcPanel = async (page: Page) => {
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  return page.getByRole("tabpanel", { name: "PNJ" });
+};
 const npcCard = (panel: Locator, name: string) =>
   panel.locator("article", { hasText: name });
 
@@ -49,8 +52,8 @@ async function startTempServer(dataDir: string) {
 
 test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await page.goto("/");
-  const worldFilter = page.getByLabel("World filter");
-  const panel = npcPanel(page);
+  const worldFilter = page.getByLabel("Monde");
+  const panel = await npcPanel(page);
   const guard = npcCard(panel, "City Guard");
   const mage = npcCard(panel, "Frost Mage");
 
@@ -87,7 +90,7 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
 
 test("searches NPCs by name and abilities", async ({ page }) => {
   await page.goto("/");
-  const panel = npcPanel(page);
+  const panel = await npcPanel(page);
   const search = page.getByLabel("Search NPCs");
   const guard = npcCard(panel, "City Guard");
   const mage = npcCard(panel, "Frost Mage");
@@ -115,6 +118,7 @@ test("searches NPCs by name and abilities", async ({ page }) => {
 
 test("opens player-safe portrait modal and closes it", async ({ page }) => {
   await page.goto("/");
+  await npcPanel(page);
   const zoom = page.getByRole("button", {
     name: "Zoom portrait of City Guard",
   });
@@ -166,7 +170,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     });
 
     await page.goto("/");
-    const panel = npcPanel(page);
+    const panel = await npcPanel(page);
     const guard = npcCard(panel, "City Guard");
     await expect(guard).toContainText("Wounds 12");
 
@@ -177,7 +181,7 @@ test("reloads disk edits on Refresh without server restart", async ({
       JSON.stringify({ ...data, name: "Veteran Guard", woundThreshold: 18 }),
     );
 
-    await page.getByRole("button", { name: "Refresh" }).click();
+    await page.getByRole("button", { name: "Actualiser" }).click();
 
     const veteran = npcCard(panel, "Veteran Guard");
     await expect(veteran).toBeVisible();
