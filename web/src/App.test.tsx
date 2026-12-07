@@ -156,6 +156,37 @@ describe("App", () => {
     expect(within(panel).getByText("1 of 3 NPCs")).toBeVisible();
   });
 
+  it("restores the last Page and World after a reload", async () => {
+    const first = mountWith(json(sample()));
+    await openNpcs();
+    pickWorld("eberron");
+    first.unmount();
+    mountWith(json(sample()));
+    const panel = await screen.findByRole("tabpanel", { name: "PNJ" });
+    expect(await within(panel).findByText("1 NPCs")).toBeVisible();
+    expect(worldSelect()).toHaveValue("eberron");
+  });
+
+  it("shows Scénario for an invalid remembered Page", async () => {
+    localStorage.setItem("dm-display:page:v1", "rules");
+    mountWith(json(sample()));
+    expect(
+      await screen.findByRole("tabpanel", { name: "Scénario" }),
+    ).toBeVisible();
+  });
+
+  it("shows all Worlds for a missing remembered World until one is loaded", async () => {
+    localStorage.setItem("dm-display:world:v1", "eberron");
+    const first = mountWith(json(sample({ worlds: [] })));
+    const panel = await openNpcs();
+    expect(await within(panel).findByText("3 NPCs")).toBeVisible();
+    expect(worldSelect()).toHaveValue("");
+    first.unmount();
+    mountWith(json(sample()));
+    expect(await screen.findByText("1 NPCs")).toBeVisible();
+    expect(worldSelect()).toHaveValue("eberron");
+  });
+
   it("scopes the NPC count when selecting a world", async () => {
     mountWith(json(sample()));
     const panel = await openNpcs();

@@ -20,7 +20,11 @@ test("keeps a Page's scroll position across Page switches", async ({
 }) => {
   const npcs = await openPage(page, "PNJ");
   await expect(npcs.locator("article")).toHaveCount(2);
-  const scrolled = await scrollToBottom(npcs);
+  // Scroll partway: the bottom can move by a few px as late layout settles.
+  const scrolled = await npcs.evaluate((el) => {
+    el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
+    return el.scrollTop;
+  });
   expect(scrolled).toBeGreaterThan(0);
 
   await openPage(page, "Combat");
@@ -43,5 +47,21 @@ test("shows the last item of a long Page above the music bar", async ({
   await expect(page.locator("html")).toHaveJSProperty(
     "scrollHeight",
     await page.evaluate(() => window.innerHeight),
+  );
+});
+
+test("restores the last Page and World after a reload", async ({ page }) => {
+  const npcs = await openPage(page, "PNJ");
+  await page.getByLabel("Monde").selectOption("frostholm");
+  await expect(npcs).toContainText("1 NPCs");
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "PNJ" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByLabel("Monde")).toHaveValue("frostholm");
+  await expect(page.getByRole("tabpanel", { name: "PNJ" })).toContainText(
+    "1 NPCs",
   );
 });
