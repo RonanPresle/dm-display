@@ -46,8 +46,9 @@ async function startTempServer(dataDir: string) {
 }
 
 async function expandCityGuard(page: Page) {
+  await page.getByRole("tab", { name: "PNJ" }).click();
   const guard = page
-    .getByRole("tabpanel", { name: "NPCs" })
+    .getByRole("tabpanel", { name: "PNJ" })
     .locator("article", { hasText: "City Guard" });
   await btn(guard, "City Guard").click();
   return guard;
@@ -77,8 +78,8 @@ async function checkPopup(
 
 test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await page.goto("/");
-  const opts = page.getByLabel("World filter").locator("option");
-  await expect(opts).toHaveText(["All worlds", "eldoria", "frostholm"]);
+  const opts = page.getByLabel("Monde").locator("option");
+  await expect(opts).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const warnings = page.getByRole("region", { name: "Data warnings" });
   await expect(warnings).toContainText("eldoria/city-guard.json");
   await expect(warnings).toContainText("states:missing");
@@ -89,7 +90,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await expect(equip).not.toContainText("[[");
   await expect(equip.getByRole("button")).toHaveCount(0);
   const esc = () => page.keyboard.press("Escape");
-  const out = () => page.getByRole("heading", { name: "DM Display" }).click();
+  const out = () => page.getByRole("heading", { name: "Écran du MJ" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
   await checkPopup(page, btn(guard, "Staggered"), STAGGERED, out);
 });
@@ -107,9 +108,9 @@ test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
 
 test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await page.goto("/");
-  const scenarioTab = page.getByRole("tab", { name: "Scenario" });
+  const scenarioTab = page.getByRole("tab", { name: "Scénario" });
   await scenarioTab.click();
-  const rulesBtn = btn(page, "Rules");
+  const rulesBtn = btn(page, "Règles");
   await rulesBtn.click();
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
@@ -139,7 +140,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Scenario" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await expect(rulesBtn).toBeFocused();
 });
 
@@ -160,12 +161,12 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     const qPath = join(tempDir, "rules/qualities.json");
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
-    await btn(page, "Refresh").click();
+    await btn(page, "Actualiser").click();
     const armor = ["Pierce", "Qualities", "armor"] as const;
     const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");
-    await btn(page, "Rules").click();
+    await btn(page, "Règles").click();
     const card = rulesDialog(page).locator("article", { hasText: "Pierce" });
     await expect(card).toContainText("Ignores armor equal to rating.");
     await expect(card.locator("strong")).toHaveText("armor");

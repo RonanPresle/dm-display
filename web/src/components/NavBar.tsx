@@ -1,95 +1,114 @@
 import type { WorldSummary } from "@dm-display/shared";
+import { BookOpen, RefreshCw } from "lucide-react";
+import { Button } from "./ui/Button";
+import { Select } from "./ui/Select";
+import { Tag } from "./ui/Tag";
 
-export type ScreenTab = "npcs" | "combat" | "scenario" | "talents";
+/** Page ids in tab order; the shortcut hint is the 1-based position. */
+export const PAGES = [
+  "scenario",
+  "combat",
+  "npcs",
+  "talents",
+  "images",
+] as const;
+export type Page = (typeof PAGES)[number];
 export const ALL_WORLDS = "";
 
+export const PAGE_LABELS: Record<Page, string> = {
+  scenario: "Scénario",
+  combat: "Combat",
+  npcs: "PNJ",
+  talents: "Talents",
+  images: "Images",
+};
+
 export type NavBarProps = {
-  activeTab: ScreenTab;
-  onTabChange: (tab: ScreenTab) => void;
+  activePage: Page;
+  onPageChange: (page: Page) => void;
   worlds: WorldSummary[];
   selectedWorld: string;
   onWorldChange: (world: string) => void;
   onRefresh: () => void;
   isLoading: boolean;
-  combatCount?: number;
-  onOpenRules?: () => void;
-  rulesOpen?: boolean;
+  combatCount: number;
+  onOpenRules: () => void;
+  rulesOpen: boolean;
 };
 
-const TABS: readonly [ScreenTab, string][] = [
-  ["npcs", "NPCs"],
-  ["combat", "Combat"],
-  ["scenario", "Scenario"],
-  ["talents", "Talents"],
-];
-
-const TAB_CLS = "rounded-md px-3 py-1.5 text-sm font-medium";
-const CTRL_CLS = "rounded-md border border-slate-700 px-3 py-1.5 text-sm";
-const BADGE_CLS =
-  "ml-1.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-300";
+const TAB_CLS =
+  "-mb-px flex cursor-pointer items-center gap-1.5 border-b px-2.5 font-heading text-[17px] font-semibold";
 
 export function NavBar(p: NavBarProps) {
-  const combatCount = p.combatCount ?? 0;
+  const worldOptions = [
+    { value: ALL_WORLDS, label: "Tous les mondes" },
+    ...p.worlds.map(({ name }) => ({ value: name, label: name })),
+  ];
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/90 px-6 py-3 text-slate-100 backdrop-blur">
-      <div className="flex items-center gap-6">
-        <h1 className="text-lg font-semibold">DM Display</h1>
-        <div
-          role="tablist"
-          aria-label="Screens"
-          className="flex gap-1 rounded-lg bg-slate-950/80 p-1"
-        >
-          {TABS.map(([id, label]) => (
+    <header className="flex min-h-[54px] flex-wrap items-stretch gap-x-4 border-b border-divider bg-bg px-4 text-text">
+      <div className="flex flex-none items-center">
+        <h1 className="font-heading text-[22px] font-semibold whitespace-nowrap">
+          Écran du MJ
+        </h1>
+      </div>
+      <div
+        role="tablist"
+        aria-label="Pages"
+        className="mr-auto flex min-h-[54px] items-stretch"
+      >
+        {PAGES.map((id, i) => {
+          const on = p.activePage === id;
+          return (
             <button
               key={id}
               type="button"
               role="tab"
-              aria-selected={p.activeTab === id}
-              onClick={() => p.onTabChange(id)}
-              className={`${TAB_CLS} ${p.activeTab === id ? "bg-slate-800 text-amber-300" : "text-slate-400 hover:text-slate-100"}`}
+              aria-selected={on}
+              title={`Raccourci : ${i + 1}`}
+              onClick={() => p.onPageChange(id)}
+              className={`${TAB_CLS} ${on ? "border-accent text-accent-800" : "border-transparent text-neutral-700 hover:text-text"}`}
             >
-              {label}
-              {id === "combat" && combatCount > 0 && (
-                <span className={BADGE_CLS}>{combatCount}</span>
+              {PAGE_LABELS[id]}
+              {id === "combat" && p.combatCount > 0 && (
+                <>
+                  {" "}
+                  <Tag variant="accent">{p.combatCount}</Tag>
+                </>
               )}
+              <span aria-hidden="true" className="text-[10px] text-neutral-600">
+                {i + 1}
+              </span>
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
-      <div className="flex items-center gap-3">
-        <select
-          aria-label="World filter"
+      <div className="flex flex-none items-center gap-1.5 py-2">
+        <Select
+          label="Monde"
+          hideLabel
           value={p.selectedWorld}
-          onChange={(e) => p.onWorldChange(e.target.value)}
-          className={`${CTRL_CLS} bg-slate-950 focus:border-amber-400 focus:outline-none`}
+          options={worldOptions}
+          onChange={p.onWorldChange}
+          className="w-auto"
+        />
+        <Button
+          variant="secondary"
+          icon={BookOpen}
+          aria-expanded={p.rulesOpen}
+          aria-haspopup="dialog"
+          onClick={p.onOpenRules}
         >
-          <option value={ALL_WORLDS}>All worlds</option>
-          {p.worlds.map(({ name }) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        {p.onOpenRules && (
-          <button
-            type="button"
-            aria-expanded={p.rulesOpen ?? false}
-            aria-haspopup="dialog"
-            onClick={p.onOpenRules}
-            className={`${CTRL_CLS} bg-slate-800 font-medium hover:bg-slate-700`}
-          >
-            Rules
-          </button>
-        )}
-        <button
-          type="button"
+          Règles
+        </Button>
+        <Button
+          variant="ghost"
+          icon={RefreshCw}
+          title="Actualiser"
+          aria-label="Actualiser"
           onClick={p.onRefresh}
           disabled={p.isLoading}
           aria-busy={p.isLoading}
-          className={`${CTRL_CLS} bg-slate-800 font-medium hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          Refresh
-        </button>
+        />
       </div>
     </header>
   );

@@ -22,19 +22,19 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   const panel = combatPanel(page);
 
   await addViaPicker(page, "City Guard (eldoria)", 3);
-  await expect(combatTab(page)).toHaveText(/^Combat\s*3$/);
+  await expect(combatTab(page)).toHaveAccessibleName("Combat 3");
   await expect(panel).toContainText("3 combatants");
   for (const title of ["City Guard #1", "City Guard #2", "City Guard #3"]) {
     await expect(combatantCard(page, title)).toBeVisible();
   }
 
-  await page.getByRole("tab", { name: "NPCs" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
   const mage = page
-    .getByRole("tabpanel", { name: "NPCs" })
+    .getByRole("tabpanel", { name: "PNJ" })
     .locator("article", { hasText: "Frost Mage" });
   await mage.getByRole("button", { name: "Add to combat" }).click();
   await expect(mage).toContainText("Added 1");
-  await expect(combatTab(page)).toHaveText(/^Combat\s*4$/);
+  await expect(combatTab(page)).toHaveAccessibleName("Combat 4");
 
   await combatTab(page).click();
   await expect(panel).toContainText("4 combatants");
@@ -158,7 +158,7 @@ test("persists combat state across browser reload", async ({ page }) => {
   await mage.getByRole("button", { name: "Sky", exact: true }).click();
 
   await page.reload();
-  await expect(combatTab(page)).toHaveText(/^Combat\s*2$/);
+  await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
   await combatTab(page).click();
 
   await expect(guard.getByLabel("Wounds", { exact: true })).toHaveValue("13");
@@ -181,7 +181,7 @@ test("removes combatants individually and clears the fight", async ({
 
   await panel.getByRole("button", { name: "Remove City Guard #1" }).click();
   await expect(combatantCard(page, "City Guard #1")).toHaveCount(0);
-  await expect(combatTab(page)).toHaveText(/^Combat\s*2$/);
+  await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
 
   await panel.getByRole("button", { name: "Clear fight" }).click();
   await panel.getByRole("button", { name: "Cancel" }).click();
@@ -191,5 +191,5 @@ test("removes combatants individually and clears the fight", async ({
   await panel.getByRole("button", { name: "Clear fight" }).click();
   await panel.getByRole("button", { name: "Confirm clear" }).click();
   await expect(panel).toContainText("No combatants in the fight yet.");
-  await expect(combatTab(page)).toHaveText("Combat");
+  await expect(combatTab(page)).toHaveAccessibleName("Combat");
 });

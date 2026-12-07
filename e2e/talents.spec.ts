@@ -50,8 +50,8 @@ async function startTempServer(dataDir: string) {
 
 test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   await page.goto("/");
-  const worlds = page.getByLabel("World filter").locator("option");
-  await expect(worlds).toHaveText(["All worlds", "eldoria", "frostholm"]);
+  const worlds = page.getByLabel("Monde").locator("option");
+  await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
   const lang = panel.getByRole("group", { name: "Talent language" });
   await expect(btn(lang, "FR")).toHaveAttribute("aria-pressed", "true");
@@ -121,7 +121,7 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(disDlg).toBeHidden();
 
-  const npcs = await openTab(page, "NPCs");
+  const npcs = await openTab(page, "PNJ");
   const guard = card(npcs, "City Guard");
   await btn(guard, "City Guard").click();
   const talReg = guard.getByRole("region", { name: "Talents" });
@@ -172,7 +172,7 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
     const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"fr":{"name":"Étincelle arcanique","description":"Canalise l'éther."}}]`;
     await writeFile(join(tempDir, "talents/custom/extra.json"), customJson);
-    await btn(page, "Refresh").click();
+    await btn(page, "Actualiser").click();
     await expect(panel.locator("article")).toHaveCount(4);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
     await expect(panel).not.toContainText("Posture de fer");
