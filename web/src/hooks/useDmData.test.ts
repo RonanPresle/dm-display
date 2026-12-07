@@ -70,8 +70,8 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-const startRefresh = (refresh: () => Promise<void>) => {
-  let promise!: Promise<void>;
+const startRefresh = (refresh: () => Promise<unknown>) => {
+  let promise!: Promise<unknown>;
   act(() => {
     promise = refresh();
   });
@@ -138,7 +138,7 @@ describe("useDmData", () => {
     fetchMock.mockResolvedValueOnce(json(d));
     const { result: r } = await renderLoaded();
     expect(r.current.error).toBe("offline");
-    await act(() => r.current.refresh());
+    expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });
 

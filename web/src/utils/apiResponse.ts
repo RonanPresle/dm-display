@@ -23,3 +23,6 @@ export async function parseApiBody<T>(
     ? { ok: true, data: body.data }
     : { ok: false, error: `Invalid ${what} received from the server` };
 }
+
+/** How a load ended: "superseded" when a newer load replaced it. */
+export type LoadOutcome = "ok" | "failed" | "superseded";

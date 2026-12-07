@@ -14,13 +14,21 @@ import { PageActiveContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
+import { Toast } from "./components/Toast";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
+import {
+  browserTimers,
+  ToastContext,
+  useToastState,
+  type ToastTimers,
+} from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
@@ -111,7 +119,17 @@ function StatusBanner(d: StatusInput) {
   );
 }
 
-export function App() {
+/** The refresh Toast; none when a newer refresh superseded this one. */
+function refreshMessage(outcomes: LoadOutcome[]) {
+  if (outcomes.includes("superseded")) return null;
+  return outcomes.every((o) => o === "ok")
+    ? "Données rechargées"
+    : "Échec du rechargement";
+}
+
+type AppProps = { toastTimers?: ToastTimers };
+
+export function App({ toastTimers = browserTimers }: AppProps) {
   const {
     worlds,
     npcs,
@@ -152,6 +170,13 @@ export function App() {
     [],
   );
   const overlays = useOverlayStack();
+  const toast = useToastState(toastTimers);
+  const refreshAll = async () => {
+    const message = refreshMessage(
+      await Promise.all([refresh(), music.refresh()]),
+    );
+    if (message) toast.show(message);
+  };
   useShellShortcuts(
     useCallback(
       (action: ShellAction) => {
@@ -213,60 +238,63 @@ export function App() {
 
   return (
     <OverlayStackContext value={overlays}>
-      <div className="flex h-screen flex-col overflow-hidden">
-        <NavBar
-          activePage={activePage}
-          onPageChange={goToPage}
-          worlds={worlds}
-          selectedWorld={activeWorld}
-          onWorldChange={pickWorld}
-          onRefresh={() => void Promise.all([refresh(), music.refresh()])}
-          isLoading={isLoading || music.isLoading}
-          combatCount={combat.combatants.length}
-          onOpenRules={() => setDrawer("rules")}
-          rulesOpen={rulesOpen}
-        />
-        <WarningBanner warnings={[...warnings, ...music.warnings]} />
-        <StatusBanner
-          error={error}
-          isLoading={isLoading}
-          worlds={worlds}
-          npcs={npcs}
-          talents={talents}
-        />
-        <main className="relative min-h-0 flex-1">
-          {PAGES.map((page) => (
-            <PagePanel
-              key={page}
-              label={PAGE_LABELS[page]}
-              scope={
-                page === "talents" ? "Tous les mondes (global)" : scopeLabel
-              }
-              active={page === activePage}
-            >
-              {pages[page]}
-            </PagePanel>
-          ))}
-        </main>
-        {showMusicBar && (
-          <MusicPlayer
-            tracks={music.tracks}
-            activeWorld={activeWorld}
-            currentTrack={currentTrack}
-            onSelectTrack={setSelectedTrack}
-            loadError={music.error}
+      <ToastContext value={toast.show}>
+        <div className="flex h-screen flex-col overflow-hidden">
+          <NavBar
+            activePage={activePage}
+            onPageChange={goToPage}
+            worlds={worlds}
+            selectedWorld={activeWorld}
+            onWorldChange={pickWorld}
+            onRefresh={() => void refreshAll()}
+            isLoading={isLoading || music.isLoading}
+            combatCount={combat.combatants.length}
+            onOpenRules={() => setDrawer("rules")}
+            rulesOpen={rulesOpen}
           />
-        )}
-        {rulesOpen && (
-          <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
-        )}
-        {zoomedPortrait && (
-          <PortraitModal
-            src={zoomedPortrait}
-            onClose={() => setZoomedPortrait(null)}
+          <WarningBanner warnings={[...warnings, ...music.warnings]} />
+          <StatusBanner
+            error={error}
+            isLoading={isLoading}
+            worlds={worlds}
+            npcs={npcs}
+            talents={talents}
           />
-        )}
-      </div>
+          <main className="relative min-h-0 flex-1">
+            {PAGES.map((page) => (
+              <PagePanel
+                key={page}
+                label={PAGE_LABELS[page]}
+                scope={
+                  page === "talents" ? "Tous les mondes (global)" : scopeLabel
+                }
+                active={page === activePage}
+              >
+                {pages[page]}
+              </PagePanel>
+            ))}
+            <Toast message={toast.message} />
+          </main>
+          {showMusicBar && (
+            <MusicPlayer
+              tracks={music.tracks}
+              activeWorld={activeWorld}
+              currentTrack={currentTrack}
+              onSelectTrack={setSelectedTrack}
+              loadError={music.error}
+            />
+          )}
+          {rulesOpen && (
+            <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
+          )}
+          {zoomedPortrait && (
+            <PortraitModal
+              src={zoomedPortrait}
+              onClose={() => setZoomedPortrait(null)}
+            />
+          )}
+        </div>
+      </ToastContext>
     </OverlayStackContext>
   );
 }
