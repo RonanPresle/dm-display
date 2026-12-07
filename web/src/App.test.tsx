@@ -167,6 +167,17 @@ describe("App", () => {
     expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   });
 
+  it("shows a non-blocking loading banner while loaded data refreshes", async () => {
+    mountWith(json(sample()));
+    const panel = await openNpcs();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Chargement des données…",
+    );
+    expect(within(panel).getByText("3 NPCs")).toBeVisible();
+  });
+
   it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
     mountWith(json(sample()), json({ error: "DATA_DIR missing" }, 503));
     const panel = await openNpcs();
@@ -686,6 +697,15 @@ describe("App", () => {
     press("Escape");
     expect(rules()).not.toBeInTheDocument();
     expect(portrait()).toBeVisible();
+  });
+
+  it("leaves Escape to the browser when no Overlay is open", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    expect(press("Escape")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Règles" }));
+    expect(press("Escape")).toBe(false);
+    expect(press("Escape")).toBe(true);
   });
 
   it("acts once per keypress under StrictMode", async () => {

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ALL_WORLDS, NavBar, type NavBarProps, type Page } from "./NavBar";
+import { ALL_WORLDS, type Page } from "../utils/pages";
+import { NavBar, type NavBarProps } from "./NavBar";
 import { WarningBanner } from "./WarningBanner";
 
 function renderNavBar(overrides: Partial<NavBarProps> = {}) {

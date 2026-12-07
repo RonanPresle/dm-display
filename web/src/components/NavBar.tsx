@@ -1,28 +1,10 @@
 import type { WorldSummary } from "@dm-display/shared";
 import { BookOpen, Moon, RefreshCw, Sun } from "lucide-react";
+import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "../utils/pages";
 import type { Theme } from "../utils/theme";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
 import { Tag } from "./ui/Tag";
-
-/** Page ids in tab order; the shortcut hint is the 1-based position. */
-export const PAGES = [
-  "scenario",
-  "combat",
-  "npcs",
-  "talents",
-  "images",
-] as const;
-export type Page = (typeof PAGES)[number];
-export const ALL_WORLDS = "";
-
-export const PAGE_LABELS: Record<Page, string> = {
-  scenario: "Scénario",
-  combat: "Combat",
-  npcs: "PNJ",
-  talents: "Talents",
-  images: "Images",
-};
 
 export type NavBarProps = {
   activePage: Page;

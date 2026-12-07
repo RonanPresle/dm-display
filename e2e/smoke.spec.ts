@@ -6,6 +6,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 }) => {
   await page.goto("/");
 
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(
     page.getByRole("heading", { name: "Écran du MJ" }),
   ).toBeVisible();

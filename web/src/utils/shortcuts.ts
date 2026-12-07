@@ -1,4 +1,4 @@
-import { PAGES, type Page } from "../components/NavBar";
+import { PAGES, type Page } from "./pages";
 
 export type ShellAction =
   | { kind: "page"; page: Page }

@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { readPref, writePref, type PrefStorage } from "./prefStorage";
+
 /**
  * Off until the Combat (#186) and NPC (#187) redesigns land: dark is forced,
  * storage is ignored, the button is hidden and `T` does nothing. Turning the
@@ -10,12 +13,12 @@ export const THEME_STORAGE_KEY = "dm-display:theme:v1";
 
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-export type Theme = "light" | "dark";
+const themeSchema = z.enum(["light", "dark"]);
+export type Theme = z.infer<typeof themeSchema>;
 
 /** The GM's stored choice; anything else means "follow the system". */
-export function parseStoredTheme(raw: string | null): Theme | null {
-  return raw === "light" || raw === "dark" ? raw : null;
-}
+export const parseStoredTheme = (raw: string | null): Theme | null =>
+  themeSchema.safeParse(raw).data ?? null;
 
 type ThemeInput = {
   enabled: boolean;
@@ -36,23 +39,13 @@ export function effectiveTheme({
 export const otherTheme = (theme: Theme): Theme =>
   theme === "dark" ? "light" : "dark";
 
-export function loadTheme(storage?: Pick<Storage, "getItem">) {
-  try {
-    return parseStoredTheme(
-      (storage ?? localStorage).getItem(THEME_STORAGE_KEY),
-    );
-  } catch {
-    return null;
-  }
-}
+export const loadTheme = (storage?: Pick<PrefStorage, "getItem">) =>
+  parseStoredTheme(readPref(THEME_STORAGE_KEY, storage));
 
-export function saveTheme(theme: Theme, storage?: Pick<Storage, "setItem">) {
-  try {
-    (storage ?? localStorage).setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    // Ignore storage quota or security errors
-  }
-}
+export const saveTheme = (
+  theme: Theme,
+  storage?: Pick<PrefStorage, "setItem">,
+) => writePref(THEME_STORAGE_KEY, theme, storage);
 
 /**
  * The inline script the HTML entry runs before paint. It repeats
