@@ -45,6 +45,7 @@ const openNpcs = async () => {
   fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
   return screen.findByRole("tabpanel", { name: "PNJ" });
 };
+const searchBox = () => screen.getByRole("searchbox", { name: "Search NPCs" });
 const pickWorld = (value: string) =>
   fireEvent.change(worldSelect(), { target: { value } });
 
@@ -105,11 +106,54 @@ describe("App", () => {
     );
   });
 
-  it("shows a loading state during the initial fetch", () => {
+  it("keeps every Page mounted, hiding inactive ones as inert", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    const panels = screen.getAllByRole("tabpanel", { hidden: true });
+    expect(panels.map((p) => p.getAttribute("aria-label"))).toEqual([
+      "Scénario",
+      "Combat",
+      "PNJ",
+      "Talents",
+      "Images",
+    ]);
+    const hidden = panels.filter((p) => p.hasAttribute("inert"));
+    expect(hidden).toHaveLength(4);
+    for (const p of hidden) expect(p).not.toBeVisible();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("keeps a Page's own state across Page switches", async () => {
+    mountWith(json(sample({ talents: [grit] })));
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const panel = await screen.findByRole("tabpanel", { name: "Talents" });
+    const search = within(panel).getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "blow" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    expect(within(panel).getByRole("searchbox")).toHaveValue("blow");
+  });
+
+  it("shows a loading banner during the initial fetch while Pages stay mounted", () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
     render(<App />);
-    expect(screen.getByText("Chargement des données…")).toBeVisible();
-    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Chargement des données…",
+    );
+    expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
+  });
+
+  it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
+    mountWith(json(sample()), json({ error: "DATA_DIR missing" }, 503));
+    const panel = await openNpcs();
+    fireEvent.change(searchBox(), { target: { value: "b" } });
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "DATA_DIR missing",
+    );
+    expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBe(panel);
+    expect(searchBox()).toHaveValue("b");
+    expect(within(panel).getByText("1 of 3 NPCs")).toBeVisible();
   });
 
   it("scopes the NPC count when selecting a world", async () => {
@@ -168,14 +212,15 @@ describe("App", () => {
     expect(within(panel).getByText("1 NPCs")).toBeVisible();
   });
 
-  it("displays an empty prompt when zero worlds are returned", async () => {
+  it("shows the no-Worlds banner while each Page shows its own empty state", async () => {
     mountWith(
       json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
     );
-    expect(
-      await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
-    ).toBeVisible();
-    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /aucun monde trouvé.*DATA_DIR/i,
+    );
+    const panel = await openNpcs();
+    expect(within(panel).getByText(/No NPCs found/)).toBeVisible();
   });
 
   it("renders NPC cards filtered by world and toggles world badges", async () => {
@@ -190,9 +235,6 @@ describe("App", () => {
     expect(within(card).getByRole("button", { name: "c" })).toBeVisible();
     expect(within(card).queryByText("eberron")).not.toBeInTheDocument();
   });
-
-  const searchBox = () =>
-    screen.getByRole("searchbox", { name: "Search NPCs" });
 
   it("combines live search with World filter and restores world NPCs when cleared", async () => {
     mountWith(json(sample()));
@@ -501,10 +543,12 @@ describe("App", () => {
     mountWith(json(data));
     await openNpcs();
     fireEvent.click(screen.getByRole("button", { name: "Knight" }));
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Grit 2" }));
+    const npcTrigger = screen.getByRole("button", { name: "Grit 2" });
+    fireEvent.mouseEnter(npcTrigger);
     expect(screen.getByRole("dialog", { name: "Cran" })).toHaveTextContent(
       "Stress +1.",
     );
+    fireEvent.mouseLeave(npcTrigger);
     openTalents();
     fireEvent.click(
       within(screen.getByRole("group", { name: "Talent language" })).getByRole(
@@ -540,11 +584,10 @@ describe("App", () => {
     expect(await screen.findByText(/Fixed/)).toBeVisible();
   });
 
-  it("hides music bar when empty, shows it with main padding when tracks exist, and persists across tab and world changes", async () => {
+  it("hides music bar when empty, shows it when tracks exist, and persists across tab and world changes", async () => {
     const first = mountWith(json(sample()));
     await openNpcs();
     expect(screen.queryByRole("region", { name: "Music player" })).toBeNull();
-    expect(screen.getByRole("main")).not.toHaveClass("pb-24");
     first.unmount();
 
     const t = {
@@ -556,7 +599,6 @@ describe("App", () => {
     q.music.push(json({ tracks: [t], warnings: [] }));
     mountWith(json(sample()));
     const bar = await screen.findByRole("region", { name: "Music player" });
-    expect(screen.getByRole("main")).toHaveClass("pb-24");
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     pickWorld("eberron");
     expect(screen.getByRole("region", { name: "Music player" })).toBe(bar);
@@ -570,7 +612,6 @@ describe("App", () => {
     expect(within(bar).getByRole("status")).toHaveTextContent(
       "Music dir unreadable",
     );
-    expect(screen.getByRole("main")).toHaveClass("pb-24");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

@@ -54,7 +54,6 @@ describe("MusicPlayer", () => {
   it("renders empty state with disabled controls, loop indicator, and player container", () => {
     view();
     const bar = screen.getByRole("region", { name: "Music player" });
-    expect(bar).toHaveClass("fixed", "inset-x-0", "bottom-0", "z-30");
     expect(within(bar).getByTestId("youtube-player")).toBeInTheDocument();
     expect(ps).toHaveLength(0);
     expect(within(bar).getByText("No track selected")).toBeVisible();

@@ -6,6 +6,7 @@ import {
   ALL_WORLDS,
   NavBar,
   PAGE_LABELS,
+  PAGES,
   type Page,
 } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
@@ -19,6 +20,32 @@ import { useMusic } from "./hooks/useMusic";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
+
+type PagePanelProps = {
+  label: string;
+  scope: string;
+  active: boolean;
+  children: ReactNode;
+};
+
+/** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
+function PagePanel({ label, scope, active, children }: PagePanelProps) {
+  return (
+    <section
+      role="tabpanel"
+      aria-label={label}
+      inert={!active}
+      style={{ visibility: active ? "visible" : "hidden" }}
+      className="absolute inset-0 overflow-y-auto"
+    >
+      <div className="mx-auto max-w-6xl space-y-2 p-6">
+        <h2 className="text-xl font-semibold">{label}</h2>
+        <p className="text-sm text-slate-400">{scope}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 function EmptyPage({ children }: { children: string }) {
   return <p className="text-neutral-600">{children}</p>;
@@ -44,34 +71,37 @@ type StatusInput = {
   worlds: unknown[];
   npcs: unknown[];
   talents: unknown[];
-  activePage: Page;
 };
 
-function dataStatus(d: StatusInput) {
+const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
+
+/** Loading, load errors and "no Worlds" sit above the Pages, never instead of them. */
+function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
   const isEmpty = !worlds.length && !d.npcs.length && !d.talents.length;
   if (error)
     return (
       <section
         role="alert"
-        className="rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-red-200"
+        className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
         <p className="font-medium">{error}</p>
-        <p className="mt-1 text-sm text-red-300">
+        <p className="mt-1 text-red-300">
           Vérifiez DATA_DIR puis cliquez sur Actualiser.
         </p>
       </section>
     );
-  if (d.isLoading && isEmpty)
-    return <p className="text-slate-400">Chargement des données…</p>;
-  if (!worlds.length && d.activePage !== "talents")
-    return (
-      <p className="text-slate-400">
-        Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis
-        cliquez sur Actualiser.
-      </p>
-    );
-  return null;
+  const message =
+    d.isLoading && isEmpty
+      ? "Chargement des données…"
+      : !worlds.length &&
+        "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.";
+  if (!message) return null;
+  return (
+    <output className={`${BANNER} block border-divider text-slate-400`}>
+      {message}
+    </output>
+  );
 }
 
 export function App() {
@@ -106,19 +136,50 @@ export function App() {
   );
   const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
   const scopeLabel = activeWorld || "Tous les mondes";
-  const title = PAGE_LABELS[activePage];
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
-  const status: ReactNode = dataStatus({
-    error,
-    isLoading,
-    worlds,
-    npcs,
-    talents,
-    activePage,
-  });
+
+  const pages: Record<Page, ReactNode> = {
+    scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
+    combat: (
+      <CombatView
+        npcs={scopedNpcs}
+        allNpcs={npcs}
+        showWorld={activeWorld === ALL_WORLDS}
+        ruleLookup={markupLookup}
+        combatants={combat.combatants}
+        onAdd={combat.addCombatants}
+        onWoundsChange={combat.setWounds}
+        onStrainChange={combat.setStrain}
+        onColorChange={combat.setColor}
+        onRemove={combat.removeCombatant}
+        onClear={combat.clearCombat}
+        onPortraitClick={setZoomedPortrait}
+      />
+    ),
+    npcs: (
+      <NpcCardsView
+        npcs={scopedNpcs}
+        showWorld={activeWorld === ALL_WORLDS}
+        ruleLookup={markupLookup}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onPortraitClick={setZoomedPortrait}
+        onAddToCombat={combat.addCombatants}
+      />
+    ),
+    talents: (
+      <TalentsView
+        talents={talents}
+        language={talentLanguage}
+        onLanguageChange={setTalentLanguage}
+        ruleLookup={markupLookup}
+      />
+    ),
+    images: <EmptyPage>Aucune image pour l’instant.</EmptyPage>,
+  };
 
   return (
-    <div className="min-h-screen">
+    <div className="flex h-screen flex-col overflow-hidden">
       <NavBar
         activePage={activePage}
         onPageChange={setActivePage}
@@ -132,58 +193,24 @@ export function App() {
         rulesOpen={rulesOpen}
       />
       <WarningBanner warnings={[...warnings, ...music.warnings]} />
-      <main className={`mx-auto max-w-6xl p-6${showMusicBar ? " pb-24" : ""}`}>
-        {status ?? (
-          <section role="tabpanel" aria-label={title} className="space-y-2">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-sm text-slate-400">
-              {activePage === "talents"
-                ? "Tous les mondes (global)"
-                : scopeLabel}
-            </p>
-            {activePage === "scenario" && (
-              <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>
-            )}
-            {activePage === "images" && (
-              <EmptyPage>Aucune image pour l’instant.</EmptyPage>
-            )}
-            {activePage === "npcs" && (
-              <NpcCardsView
-                npcs={scopedNpcs}
-                showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={markupLookup}
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                onPortraitClick={setZoomedPortrait}
-                onAddToCombat={combat.addCombatants}
-              />
-            )}
-            {activePage === "combat" && (
-              <CombatView
-                npcs={scopedNpcs}
-                allNpcs={npcs}
-                showWorld={activeWorld === ALL_WORLDS}
-                ruleLookup={markupLookup}
-                combatants={combat.combatants}
-                onAdd={combat.addCombatants}
-                onWoundsChange={combat.setWounds}
-                onStrainChange={combat.setStrain}
-                onColorChange={combat.setColor}
-                onRemove={combat.removeCombatant}
-                onClear={combat.clearCombat}
-                onPortraitClick={setZoomedPortrait}
-              />
-            )}
-            {activePage === "talents" && (
-              <TalentsView
-                talents={talents}
-                language={talentLanguage}
-                onLanguageChange={setTalentLanguage}
-                ruleLookup={markupLookup}
-              />
-            )}
-          </section>
-        )}
+      <StatusBanner
+        error={error}
+        isLoading={isLoading}
+        worlds={worlds}
+        npcs={npcs}
+        talents={talents}
+      />
+      <main className="relative min-h-0 flex-1">
+        {PAGES.map((page) => (
+          <PagePanel
+            key={page}
+            label={PAGE_LABELS[page]}
+            scope={page === "talents" ? "Tous les mondes (global)" : scopeLabel}
+            active={page === activePage}
+          >
+            {pages[page]}
+          </PagePanel>
+        ))}
       </main>
       {showMusicBar && (
         <MusicPlayer

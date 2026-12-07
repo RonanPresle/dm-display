@@ -12,7 +12,7 @@ export type MusicPlayerProps = {
 };
 
 const BAR =
-  "fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-900/95 backdrop-blur";
+  "relative z-30 shrink-0 border-t border-slate-800 bg-slate-900/95 backdrop-blur";
 const TOGGLE =
   "absolute -top-7 right-6 rounded-t-md border border-b-0 border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800";
 const BTN =
