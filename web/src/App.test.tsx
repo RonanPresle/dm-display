@@ -703,6 +703,100 @@ describe("App", () => {
     );
   });
 
+  /** A `matchMedia` fake: `change` events carry `matches`, like the browser's. */
+  const fakeSystemTheme = (dark: boolean) => {
+    const listeners = new Set<(e: { matches: boolean }) => void>();
+    const mql = {
+      matches: dark,
+      addEventListener: (_: "change", fn: (e: { matches: boolean }) => void) =>
+        void listeners.add(fn),
+      removeEventListener: (
+        _: "change",
+        fn: (e: { matches: boolean }) => void,
+      ) => void listeners.delete(fn),
+    };
+    vi.stubGlobal("matchMedia", (query: string) => {
+      expect(query).toBe("(prefers-color-scheme: dark)");
+      return mql;
+    });
+    return {
+      listeners,
+      set: (next: boolean) =>
+        act(() => {
+          mql.matches = next;
+          for (const fn of listeners) fn({ matches: next });
+        }),
+    };
+  };
+  const htmlTheme = () => document.documentElement.dataset.theme;
+  const themeButton = (name: string) => screen.getByRole("button", { name });
+
+  describe("theme", () => {
+    beforeEach(() => delete document.documentElement.dataset.theme);
+
+    it("stays dark with no button and an inert T while the flag is off", async () => {
+      fakeSystemTheme(false);
+      localStorage.setItem("dm-display:theme:v1", "light");
+      mountWith(json(sample()));
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      expect(htmlTheme()).toBe("dark");
+      expect(screen.queryByRole("button", { name: /Thème/ })).toBeNull();
+      press("t");
+      expect(htmlTheme()).toBe("dark");
+    });
+
+    it("follows the system on first load and toggles with the button and T", async () => {
+      fakeSystemTheme(false);
+      q.data.push(json(sample()));
+      render(<App themeToggleEnabled />);
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      expect(htmlTheme()).toBe("light");
+      fireEvent.click(themeButton("Thème sombre"));
+      expect(htmlTheme()).toBe("dark");
+      expect(localStorage.getItem("dm-display:theme:v1")).toBe("dark");
+      press("T");
+      expect(htmlTheme()).toBe("light");
+      expect(themeButton("Thème sombre")).toBeVisible();
+      expect(localStorage.getItem("dm-display:theme:v1")).toBe("light");
+    });
+
+    it("follows system changes until the GM toggles, then keeps their choice", async () => {
+      const system = fakeSystemTheme(false);
+      q.data.push(json(sample()));
+      const first = render(<App themeToggleEnabled />);
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      system.set(true);
+      expect(htmlTheme()).toBe("dark");
+      fireEvent.click(themeButton("Thème clair"));
+      system.set(false);
+      system.set(true);
+      expect(htmlTheme()).toBe("light");
+      first.unmount();
+      q.data.push(json(sample()));
+      render(<App themeToggleEnabled />);
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      expect(htmlTheme()).toBe("light");
+    });
+
+    it("subscribes to the system theme once under StrictMode", async () => {
+      const system = fakeSystemTheme(false);
+      q.data.push(json(sample()));
+      const view = render(
+        <StrictMode>
+          <App themeToggleEnabled />
+        </StrictMode>,
+      );
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      expect(system.listeners.size).toBe(1);
+      system.set(true);
+      expect(htmlTheme()).toBe("dark");
+      press("t");
+      expect(htmlTheme()).toBe("light");
+      view.unmount();
+      expect(system.listeners.size).toBe(0);
+    });
+  });
+
   const grit: TalentRecord = {
     id: "grit",
     tier: 1,

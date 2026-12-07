@@ -1,13 +1,26 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { loadEnv } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { THEME_TOGGLE_ENABLED, themeBootScript } from "./src/utils/theme";
+
+/** Sets `data-theme` before paint, following the same flag as the App. */
+const themeBoot: Plugin = {
+  name: "theme-boot",
+  transformIndexHtml: () => [
+    {
+      tag: "script",
+      children: themeBootScript(THEME_TOGGLE_ENABLED),
+      injectTo: "head-prepend",
+    },
+  ],
+};
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, "..", "");
   const apiPort = env.PORT?.trim() || "3001";
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [themeBoot, react(), tailwindcss()],
     server: {
       proxy: {
         "/api": {

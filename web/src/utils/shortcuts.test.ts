@@ -25,6 +25,11 @@ describe("shortcutFor", () => {
     expect(shortcutFor(press("R"))).toEqual({ kind: "toggleRules" });
   });
 
+  it("maps T, in either case, to toggling the theme", () => {
+    expect(shortcutFor(press("t"))).toEqual({ kind: "toggleTheme" });
+    expect(shortcutFor(press("T"))).toEqual({ kind: "toggleTheme" });
+  });
+
   it("ignores other keys", () => {
     for (const key of ["0", "6", "n", "Enter"])
       expect(shortcutFor(press(key))).toBeNull();
@@ -41,12 +46,14 @@ describe("shortcutFor", () => {
   it("ignores keys typed into a text field", () => {
     expect(shortcutFor(press("1", { target: "editable" }))).toBeNull();
     expect(shortcutFor(press("r", { target: "editable" }))).toBeNull();
+    expect(shortcutFor(press("t", { target: "editable" }))).toBeNull();
   });
 
   it("ignores keys held with Ctrl, Meta or Alt", () => {
     for (const mod of ["ctrlKey", "metaKey", "altKey"] as const) {
       expect(shortcutFor(press("1", { [mod]: true }))).toBeNull();
       expect(shortcutFor(press("r", { [mod]: true }))).toBeNull();
+      expect(shortcutFor(press("t", { [mod]: true }))).toBeNull();
     }
   });
 });
