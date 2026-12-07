@@ -30,11 +30,11 @@ const ruleTitles = () =>
   screen.queryAllByRole("heading", { level: 3 }).map((el) => el.textContent);
 
 describe("RulesDrawer", () => {
-  it("renders sorted rules, safe markdown, and focuses search on mount", () => {
+  it("renders sorted rules, safe markdown, and focuses the drawer on mount", () => {
     render(<button type="button">Open</button>);
     button("Open").focus();
     const { unmount } = renderDrawer();
-    expect(searchBox()).toHaveFocus();
+    expect(dialog()).toHaveFocus();
     expect(searchBox()).toHaveAttribute(
       "placeholder",
       "Search rules by name or description…",
