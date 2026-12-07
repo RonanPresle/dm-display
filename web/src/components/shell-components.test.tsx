@@ -15,6 +15,7 @@ function renderNavBar(overrides: Partial<NavBarProps> = {}) {
     combatCount: 0,
     onOpenRules: vi.fn<() => void>(),
     rulesOpen: false,
+    themeToggle: null,
     ...overrides,
   };
   return { ...render(<NavBar {...props} />), props };

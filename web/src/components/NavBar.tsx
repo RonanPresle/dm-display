@@ -1,5 +1,6 @@
 import type { WorldSummary } from "@dm-display/shared";
-import { BookOpen, RefreshCw } from "lucide-react";
+import { BookOpen, Moon, RefreshCw, Sun } from "lucide-react";
+import type { Theme } from "../utils/theme";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
 import { Tag } from "./ui/Tag";
@@ -34,7 +35,29 @@ export type NavBarProps = {
   combatCount: number;
   onOpenRules: () => void;
   rulesOpen: boolean;
+  /** Null hides the button while the theme toggle is switched off. */
+  themeToggle: { theme: Theme; onToggle: () => void } | null;
 };
+
+/** Labelled by the theme it switches to, like the canvas. */
+function ThemeButton({
+  theme,
+  onToggle,
+}: {
+  theme: Theme;
+  onToggle: () => void;
+}) {
+  const label = theme === "dark" ? "Thème clair" : "Thème sombre";
+  return (
+    <Button
+      variant="ghost"
+      icon={theme === "dark" ? Sun : Moon}
+      title={`${label} (raccourci : T)`}
+      aria-label={label}
+      onClick={onToggle}
+    />
+  );
+}
 
 const TAB_CLS =
   "-mb-px flex cursor-pointer items-center gap-1.5 border-b px-2.5 font-heading text-[17px] font-semibold";
@@ -109,6 +132,7 @@ export function NavBar(p: NavBarProps) {
           disabled={p.isLoading}
           aria-busy={p.isLoading}
         />
+        {p.themeToggle && <ThemeButton {...p.themeToggle} />}
       </div>
     </header>
   );

@@ -28,11 +28,13 @@ import {
   type ToastTimers,
 } from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { useTheme } from "./hooks/useTheme";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
 import type { ShellAction } from "./utils/shortcuts";
+import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
 type PagePanelProps = {
   label: string;
@@ -127,9 +129,12 @@ function refreshMessage(outcomes: LoadOutcome[]) {
     : "Échec du rechargement";
 }
 
-type AppProps = { toastTimers?: ToastTimers };
+type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
 
-export function App({ toastTimers = browserTimers }: AppProps) {
+export function App({
+  toastTimers = browserTimers,
+  themeToggleEnabled = THEME_TOGGLE_ENABLED,
+}: AppProps) {
   const {
     worlds,
     npcs,
@@ -171,6 +176,7 @@ export function App({ toastTimers = browserTimers }: AppProps) {
   );
   const overlays = useOverlayStack();
   const toast = useToastState(toastTimers);
+  const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const refreshAll = async () => {
     const message = refreshMessage(
       await Promise.all([refresh(), music.refresh()]),
@@ -182,9 +188,10 @@ export function App({ toastTimers = browserTimers }: AppProps) {
       (action: ShellAction) => {
         if (action.kind === "page") goToPage(action.page);
         else if (action.kind === "toggleRules") toggleDrawer("rules");
+        else if (action.kind === "toggleTheme") toggleTheme?.();
         else overlays.closeTop();
       },
-      [goToPage, toggleDrawer, overlays],
+      [goToPage, toggleDrawer, toggleTheme, overlays],
     ),
   );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
@@ -251,6 +258,7 @@ export function App({ toastTimers = browserTimers }: AppProps) {
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
+            themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
           <WarningBanner warnings={[...warnings, ...music.warnings]} />
           <StatusBanner

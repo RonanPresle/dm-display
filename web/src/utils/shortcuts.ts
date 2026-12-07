@@ -3,6 +3,7 @@ import { PAGES, type Page } from "../components/NavBar";
 export type ShellAction =
   | { kind: "page"; page: Page }
   | { kind: "toggleRules" }
+  | { kind: "toggleTheme" }
   | { kind: "closeOverlay" };
 
 /** Where the key was pressed: an editable target means the GM is typing. */
@@ -22,7 +23,9 @@ export function shortcutFor(press: KeyPress): ShellAction | null {
   // Escape still closes an Overlay from its own search field.
   if (press.key === "Escape") return { kind: "closeOverlay" };
   if (press.target === "editable") return null;
-  if (press.key.toLowerCase() === "r") return { kind: "toggleRules" };
+  const letter = press.key.toLowerCase();
+  if (letter === "r") return { kind: "toggleRules" };
+  if (letter === "t") return { kind: "toggleTheme" };
   const page = /^[1-9]$/.test(press.key)
     ? PAGES[Number(press.key) - 1]
     : undefined;
