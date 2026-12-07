@@ -20,6 +20,7 @@ import { useMusic } from "./hooks/useMusic";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
+import * as shellPrefs from "./utils/shellPrefs";
 
 type PagePanelProps = {
   label: string;
@@ -124,8 +125,17 @@ export function App() {
     () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
     [ruleLookup, talentLookup, talentLanguage],
   );
-  const [activePage, setActivePage] = useState<Page>("scenario");
-  const [selectedWorld, setSelectedWorld] = useState(ALL_WORLDS);
+  const [activePage, setActivePage] = useState<Page>(shellPrefs.loadPage);
+  const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
+  const goToPage = (page: Page) => {
+    setActivePage(page);
+    shellPrefs.savePage(page);
+  };
+  // Saved only when the GM picks: a stored World still loading isn't dropped.
+  const pickWorld = (world: string) => {
+    setSelectedWorld(world);
+    shellPrefs.saveWorld(world);
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -182,10 +192,10 @@ export function App() {
     <div className="flex h-screen flex-col overflow-hidden">
       <NavBar
         activePage={activePage}
-        onPageChange={setActivePage}
+        onPageChange={goToPage}
         worlds={worlds}
         selectedWorld={activeWorld}
-        onWorldChange={setSelectedWorld}
+        onWorldChange={pickWorld}
         onRefresh={() => void Promise.all([refresh(), music.refresh()])}
         isLoading={isLoading || music.isLoading}
         combatCount={combat.combatants.length}
