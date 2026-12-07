@@ -2,13 +2,7 @@ import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
-import {
-  ALL_WORLDS,
-  NavBar,
-  PAGE_LABELS,
-  PAGES,
-  type Page,
-} from "./components/NavBar";
+import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
@@ -31,6 +25,7 @@ import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useTheme } from "./hooks/useTheme";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
+import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
 import { withTalentLookup } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
 import type { ShellAction } from "./utils/shortcuts";
