@@ -1,0 +1,36 @@
+import { PAGES, type Page } from "../components/NavBar";
+
+export type ShellAction =
+  { kind: "page"; page: Page } | { kind: "toggleRules" };
+
+/** Where the key was pressed: an editable target means the GM is typing. */
+export type KeyTarget = "editable" | "other";
+
+export type KeyPress = {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  target: KeyTarget;
+};
+
+/** The shell action for a keypress, or null when the key isn't a shortcut. */
+export function shortcutFor(press: KeyPress): ShellAction | null {
+  if (press.target === "editable") return null;
+  if (press.ctrlKey || press.metaKey || press.altKey) return null;
+  if (press.key.toLowerCase() === "r") return { kind: "toggleRules" };
+  const page = /^[1-9]$/.test(press.key)
+    ? PAGES[Number(press.key) - 1]
+    : undefined;
+  return page ? { kind: "page", page } : null;
+}
+
+const EDITABLE =
+  'input, select, textarea, [contenteditable]:not([contenteditable="false"])';
+
+/** Classifies a keydown target for the shortcut guard. */
+export function keyTargetOf(target: EventTarget | null): KeyTarget {
+  return target instanceof Element && target.closest(EDITABLE)
+    ? "editable"
+    : "other";
+}

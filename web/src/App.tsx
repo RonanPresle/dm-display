@@ -1,5 +1,5 @@
 import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import {
@@ -10,6 +10,7 @@ import {
   type Page,
 } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
+import { PageActiveContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
@@ -17,10 +18,12 @@ import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
+import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { withTalentLookup } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
+import type { ShellAction } from "./utils/shortcuts";
 
 type PagePanelProps = {
   label: string;
@@ -42,7 +45,7 @@ function PagePanel({ label, scope, active, children }: PagePanelProps) {
       <div className="mx-auto max-w-6xl space-y-2 p-6">
         <h2 className="text-xl font-semibold">{label}</h2>
         <p className="text-sm text-slate-400">{scope}</p>
-        {children}
+        <PageActiveContext value={active}>{children}</PageActiveContext>
       </div>
     </section>
   );
@@ -73,6 +76,8 @@ type StatusInput = {
   npcs: unknown[];
   talents: unknown[];
 };
+
+type Drawer = "rules";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
@@ -127,10 +132,10 @@ export function App() {
   );
   const [activePage, setActivePage] = useState<Page>(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
-  const goToPage = (page: Page) => {
+  const goToPage = useCallback((page: Page) => {
     setActivePage(page);
     shellPrefs.savePage(page);
-  };
+  }, []);
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
     setSelectedWorld(world);
@@ -138,7 +143,20 @@ export function App() {
   };
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
-  const [rulesOpen, setRulesOpen] = useState(false);
+  // One drawer at a time: opening one closes the other (Noms comes in #190).
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
+  const rulesOpen = drawer === "rules";
+  const toggleDrawer = useCallback(
+    (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
+    [],
+  );
+  useShellShortcuts(
+    useCallback(
+      (action: ShellAction) =>
+        action.kind === "page" ? goToPage(action.page) : toggleDrawer("rules"),
+      [goToPage, toggleDrawer],
+    ),
+  );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
   const currentTrack = useMemo(
     () => resolveCurrentTrack(music.tracks, selectedTrack),
@@ -199,7 +217,7 @@ export function App() {
         onRefresh={() => void Promise.all([refresh(), music.refresh()])}
         isLoading={isLoading || music.isLoading}
         combatCount={combat.combatants.length}
-        onOpenRules={() => setRulesOpen(true)}
+        onOpenRules={() => setDrawer("rules")}
         rulesOpen={rulesOpen}
       />
       <WarningBanner warnings={[...warnings, ...music.warnings]} />
@@ -238,7 +256,7 @@ export function App() {
         />
       )}
       {rulesOpen && (
-        <RulesDrawer rules={rules} onClose={() => setRulesOpen(false)} />
+        <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
       )}
     </div>
   );

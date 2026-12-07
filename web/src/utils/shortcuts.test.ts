@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { shortcutFor, type KeyPress } from "./shortcuts";
+
+const press = (key: string, extra: Partial<KeyPress> = {}): KeyPress => ({
+  key,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  target: "other",
+  ...extra,
+});
+
+describe("shortcutFor", () => {
+  it("maps 1 to 5 to the Pages in tab order", () => {
+    expect(["1", "2", "3", "4", "5"].map((k) => shortcutFor(press(k)))).toEqual(
+      ["scenario", "combat", "npcs", "talents", "images"].map((page) => ({
+        kind: "page",
+        page,
+      })),
+    );
+  });
+
+  it("maps R, in either case, to toggling Règles", () => {
+    expect(shortcutFor(press("r"))).toEqual({ kind: "toggleRules" });
+    expect(shortcutFor(press("R"))).toEqual({ kind: "toggleRules" });
+  });
+
+  it("ignores other keys", () => {
+    for (const key of ["0", "6", "n", "Escape", "Enter"])
+      expect(shortcutFor(press(key))).toBeNull();
+  });
+
+  it("ignores keys typed into a text field", () => {
+    expect(shortcutFor(press("1", { target: "editable" }))).toBeNull();
+    expect(shortcutFor(press("r", { target: "editable" }))).toBeNull();
+  });
+
+  it("ignores keys held with Ctrl, Meta or Alt", () => {
+    for (const mod of ["ctrlKey", "metaKey", "altKey"] as const) {
+      expect(shortcutFor(press("1", { [mod]: true }))).toBeNull();
+      expect(shortcutFor(press("r", { [mod]: true }))).toBeNull();
+    }
+  });
+});
