@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useOverlay } from "../hooks/useOverlay";
 
 export type PortraitModalProps = { src: string; onClose: () => void };
 
@@ -15,13 +16,9 @@ export function PortraitModal({ src, onClose }: PortraitModalProps) {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useOverlay(true, onClose);
   return (
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- keyboard dismiss is handled via window Escape listener
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
     <dialog
       ref={ref}
       open

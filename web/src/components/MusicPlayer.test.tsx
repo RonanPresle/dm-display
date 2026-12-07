@@ -144,16 +144,6 @@ describe("MusicPlayer", () => {
     expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("closes the track list and restores focus to toggle on Escape", () => {
-    view();
-    const toggle = btn("Open track list");
-    fireEvent.click(toggle);
-    screen.getByRole("searchbox", { name: "Search tracks" }).focus();
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
-    expect(toggle).toHaveFocus();
-  });
-
   it("reloads the current track when it is picked again after an error", async () => {
     view({ currentTrack: track });
     const { p, o } = await createdPlayer();
@@ -163,23 +153,5 @@ describe("MusicPlayer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
     expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
     expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("leaves the track list open when Escape belongs to a modal", () => {
-    view();
-    fireEvent.click(btn("Open track list"));
-    const modal = document.createElement("dialog");
-    modal.setAttribute("aria-modal", "true");
-    document.body.append(modal);
-    fireEvent.keyDown(window, { key: "Escape" });
-    modal.remove();
-    expect(screen.getByRole("list", { name: "Music tracks" })).toBeVisible();
-    const handled = new KeyboardEvent("keydown", {
-      key: "Escape",
-      cancelable: true,
-    });
-    handled.preventDefault();
-    act(() => void window.dispatchEvent(handled));
-    expect(screen.getByRole("list", { name: "Music tracks" })).toBeVisible();
   });
 });

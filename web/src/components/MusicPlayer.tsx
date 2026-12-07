@@ -1,5 +1,6 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { MusicTrackList } from "./MusicTrackList";
 
@@ -31,17 +32,10 @@ export function MusicPlayer({
   const [listOpen, setListOpen] = useState(false);
   const [query, setQuery] = useState("");
   const toggleRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (!listOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
-      setListOpen(false);
-      toggleRef.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [listOpen]);
+  useOverlay(listOpen, () => {
+    setListOpen(false);
+    toggleRef.current?.focus();
+  });
   const handleSelect = (track: MusicTrack) => {
     if (track.id === currentTrack?.id && player.error) player.reload();
     onSelectTrack(track);

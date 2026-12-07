@@ -1,7 +1,9 @@
 import { PAGES, type Page } from "../components/NavBar";
 
 export type ShellAction =
-  { kind: "page"; page: Page } | { kind: "toggleRules" };
+  | { kind: "page"; page: Page }
+  | { kind: "toggleRules" }
+  | { kind: "closeOverlay" };
 
 /** Where the key was pressed: an editable target means the GM is typing. */
 export type KeyTarget = "editable" | "other";
@@ -16,8 +18,10 @@ export type KeyPress = {
 
 /** The shell action for a keypress, or null when the key isn't a shortcut. */
 export function shortcutFor(press: KeyPress): ShellAction | null {
-  if (press.target === "editable") return null;
   if (press.ctrlKey || press.metaKey || press.altKey) return null;
+  // Escape still closes an Overlay from its own search field.
+  if (press.key === "Escape") return { kind: "closeOverlay" };
+  if (press.target === "editable") return null;
   if (press.key.toLowerCase() === "r") return { kind: "toggleRules" };
   const page = /^[1-9]$/.test(press.key)
     ? PAGES[Number(press.key) - 1]
