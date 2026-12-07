@@ -8,7 +8,7 @@ export async function readApiError(res: Response, what: string) {
   return msg || `Failed to load ${what} (HTTP ${res.status})`;
 }
 
-type Schema<T> = {
+export type Schema<T> = {
   safeParse: (v: unknown) => { success: true; data: T } | { success: false };
 };
 export type ApiBody<T> = { ok: true; data: T } | { ok: false; error: string };
