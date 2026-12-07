@@ -3,6 +3,7 @@ import * as F from "@floating-ui/react";
 import {
   Fragment,
   useCallback,
+  useContext,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -13,6 +14,7 @@ import {
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
+import { PageActiveContext } from "./pageActive";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
@@ -44,6 +46,9 @@ const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
 
 function PopoverNode(p: PopoverProps) {
   const [mode, setMode] = useState<Mode>("closed");
+  // The popup is portaled out of its Page, so it closes when the Page hides.
+  const pageActive = useContext(PageActiveContext);
+  if (!pageActive && mode !== "closed") setMode("closed");
   const isOpen = mode !== "closed";
   const pinned = mode === "pinned";
   const nodeId = F.useFloatingNodeId();

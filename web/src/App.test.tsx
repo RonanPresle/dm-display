@@ -5,6 +5,7 @@ import {
   type TalentRecord,
 } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
@@ -504,6 +505,111 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("eberron");
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     expect(within(panel).getByText("Knight #1")).toBeVisible();
+  });
+
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key,
+      ...init,
+    });
+
+  it("switches Pages with 1 to 5 and remembers the choice", async () => {
+    const first = mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    press("3");
+    expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBeVisible();
+    press("5");
+    expect(screen.getByRole("tabpanel", { name: "Images" })).toBeVisible();
+    press("2");
+    expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
+    first.unmount();
+    mountWith(json(sample()));
+    expect(
+      await screen.findByRole("tabpanel", { name: "Combat" }),
+    ).toBeVisible();
+  });
+
+  it("types digits into a search field instead of switching Pages", async () => {
+    mountWith(json(sample({ talents: [grit] })));
+    const panel = await openNpcs();
+    searchBox().focus();
+    press("4");
+    press("r");
+    expect(within(panel).getByRole("searchbox")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const talents = screen.getByRole("tabpanel", { name: "Talents" });
+    within(talents).getByRole("searchbox").focus();
+    press("1");
+    expect(talents).toBeVisible();
+    worldSelect().focus();
+    press("3");
+    expect(talents).toBeVisible();
+  });
+
+  it("ignores shortcuts held with Ctrl, Meta or Alt", async () => {
+    mountWith(json(sample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    for (const mod of ["ctrlKey", "metaKey", "altKey"]) {
+      press("3", { [mod]: true });
+      press("r", { [mod]: true });
+    }
+    expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("toggles Règles with R and keeps it open across Page switches", async () => {
+    mountWith(json(ruleSample()));
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    const rulesBtn = screen.getByRole("button", { name: "Règles" });
+    press("r");
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
+    // The drawer focuses its search: keys type there until focus leaves it.
+    expect(screen.getByRole("searchbox", { name: /search/i })).toHaveFocus();
+    press("2");
+    expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
+    (document.activeElement as HTMLElement).blur();
+    press("2");
+    expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
+    expect(
+      screen.getByRole("dialog", { name: "Rules reference" }),
+    ).toBeVisible();
+    press("R");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes an open rule popup when a shortcut switches Pages", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    const trigger = screen.getByRole("button", { name: "Chancelant" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+    press("2");
+    expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
+    expect(
+      screen.queryByRole("dialog", { name: "Chancelant" }),
+    ).not.toBeInTheDocument();
+    press("3");
+    expect(
+      screen.queryByRole("dialog", { name: "Chancelant" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("acts once per keypress under StrictMode", async () => {
+    q.data.push(json(sample()));
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    await screen.findByRole("tabpanel", { name: "Scénario" });
+    press("r");
+    expect(screen.getByRole("button", { name: "Règles" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   });
 
   const grit: TalentRecord = {
