@@ -643,19 +643,26 @@ describe("App", () => {
     const rulesBtn = screen.getByRole("button", { name: "Règles" });
     press("r");
     expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
-    // The drawer focuses its search: keys type there until focus leaves it.
-    expect(screen.getByRole("searchbox", { name: /search/i })).toHaveFocus();
-    press("2");
-    expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
-    (document.activeElement as HTMLElement).blur();
+    const drawer = screen.getByRole("dialog", { name: "Rules reference" });
+    // The drawer takes focus itself, so the next R closes it.
+    expect(drawer).toHaveFocus();
+    press("r");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
+    press("r");
     press("2");
     expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
     expect(
       screen.getByRole("dialog", { name: "Rules reference" }),
     ).toBeVisible();
+    screen.getByRole("searchbox", { name: "Search rules" }).focus();
+    press("r");
+    expect(
+      screen.getByRole("dialog", { name: "Rules reference" }),
+    ).toBeVisible();
+    (document.activeElement as HTMLElement).blur();
     press("R");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
   });
 
   it("closes an open rule popup when a shortcut switches Pages", async () => {

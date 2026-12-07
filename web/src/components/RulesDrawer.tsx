@@ -30,11 +30,11 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const prev = document.activeElement;
-    (searchRef.current ?? dialogRef.current)?.focus();
+    // The drawer itself takes focus, not its search, so `R` can close it.
+    dialogRef.current?.focus();
     return () => {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
@@ -89,7 +89,6 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
           <div className="space-y-2 border-b border-slate-800 px-4 py-3">
             <div className="flex items-center gap-2">
               <input
-                ref={searchRef}
                 type="search"
                 aria-label="Search rules"
                 placeholder="Search rules by name or description…"
