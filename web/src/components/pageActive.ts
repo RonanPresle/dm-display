@@ -1,4 +1,7 @@
 import { createContext } from "react";
 
-/** False inside a hidden Page; content outside any Page counts as active. */
-export const PageActiveContext = createContext(true);
+/**
+ * The enclosing Page's current visit, counted up each time the GM switches to
+ * it; null while it is hidden. Content outside any Page is always on visit 0.
+ */
+export const PageVisitContext = createContext<number | null>(0);

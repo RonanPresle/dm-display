@@ -10,7 +10,7 @@ import {
   type Page,
 } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
-import { PageActiveContext } from "./components/pageActive";
+import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
 import { RulesDrawer } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
@@ -40,11 +40,12 @@ type PagePanelProps = {
   label: string;
   scope: string;
   active: boolean;
+  visit: number;
   children: ReactNode;
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
-function PagePanel({ label, scope, active, children }: PagePanelProps) {
+function PagePanel({ label, scope, active, visit, children }: PagePanelProps) {
   return (
     <section
       role="tabpanel"
@@ -56,7 +57,9 @@ function PagePanel({ label, scope, active, children }: PagePanelProps) {
       <div className="mx-auto max-w-6xl space-y-2 p-6">
         <h2 className="text-xl font-semibold">{label}</h2>
         <p className="text-sm text-slate-400">{scope}</p>
-        <PageActiveContext value={active}>{children}</PageActiveContext>
+        <PageVisitContext value={active ? visit : null}>
+          {children}
+        </PageVisitContext>
       </div>
     </section>
   );
@@ -84,8 +87,6 @@ type StatusInput = {
   error: string | null;
   isLoading: boolean;
   worlds: unknown[];
-  npcs: unknown[];
-  talents: unknown[];
 };
 
 type Drawer = "rules";
@@ -95,7 +96,6 @@ const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 /** Loading, load errors and "no Worlds" sit above the Pages, never instead of them. */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
-  const isEmpty = !worlds.length && !d.npcs.length && !d.talents.length;
   if (error)
     return (
       <section
@@ -108,11 +108,10 @@ function StatusBanner(d: StatusInput) {
         </p>
       </section>
     );
-  const message =
-    d.isLoading && isEmpty
-      ? "Chargement des données…"
-      : !worlds.length &&
-        "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.";
+  const message = d.isLoading
+    ? "Chargement des données…"
+    : !worlds.length &&
+      "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.";
   if (!message) return null;
   return (
     <output className={`${BANNER} block border-divider text-slate-400`}>
@@ -154,10 +153,14 @@ export function App({
     () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
     [ruleLookup, talentLookup, talentLanguage],
   );
-  const [activePage, setActivePage] = useState<Page>(shellPrefs.loadPage);
+  const [nav, setNav] = useState(() => ({
+    page: shellPrefs.loadPage(),
+    visit: 0,
+  }));
+  const activePage = nav.page;
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
   const goToPage = useCallback((page: Page) => {
-    setActivePage(page);
+    setNav((n) => (n.page === page ? n : { page, visit: n.visit + 1 }));
     shellPrefs.savePage(page);
   }, []);
   // Saved only when the GM picks: a stored World still loading isn't dropped.
@@ -186,10 +189,14 @@ export function App({
   useShellShortcuts(
     useCallback(
       (action: ShellAction) => {
+        if (action.kind === "closeOverlay") return overlays.closeTop();
+        if (action.kind === "toggleTheme") {
+          toggleTheme?.();
+          return toggleTheme !== null;
+        }
         if (action.kind === "page") goToPage(action.page);
-        else if (action.kind === "toggleRules") toggleDrawer("rules");
-        else if (action.kind === "toggleTheme") toggleTheme?.();
-        else overlays.closeTop();
+        else toggleDrawer("rules");
+        return true;
       },
       [goToPage, toggleDrawer, toggleTheme, overlays],
     ),
@@ -261,13 +268,7 @@ export function App({
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
           <WarningBanner warnings={[...warnings, ...music.warnings]} />
-          <StatusBanner
-            error={error}
-            isLoading={isLoading}
-            worlds={worlds}
-            npcs={npcs}
-            talents={talents}
-          />
+          <StatusBanner error={error} isLoading={isLoading} worlds={worlds} />
           <main className="relative min-h-0 flex-1">
             {PAGES.map((page) => (
               <PagePanel
@@ -277,6 +278,7 @@ export function App({
                   page === "talents" ? "Tous les mondes (global)" : scopeLabel
                 }
                 active={page === activePage}
+                visit={nav.visit}
               >
                 {pages[page]}
               </PagePanel>

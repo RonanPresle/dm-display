@@ -14,7 +14,7 @@ import {
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
-import { PageActiveContext } from "./pageActive";
+import { PageVisitContext } from "./pageActive";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
@@ -45,10 +45,15 @@ const CLOSE_CLS =
 const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
 
 function PopoverNode(p: PopoverProps) {
-  const [mode, setMode] = useState<Mode>("closed");
-  // The popup is portaled out of its Page, so it closes when the Page hides.
-  const pageActive = useContext(PageActiveContext);
-  if (!pageActive && mode !== "closed") setMode("closed");
+  // The popup is portaled out of its Page, so it only lives for the visit it
+  // was opened in: hiding the Page closes it for good.
+  const visit = useContext(PageVisitContext);
+  const [opened, setOpened] = useState<{ mode: Mode; visit: number | null }>({
+    mode: "closed",
+    visit,
+  });
+  const mode = opened.visit === visit ? opened.mode : "closed";
+  const setMode = (next: Mode) => setOpened({ mode: next, visit });
   const isOpen = mode !== "closed";
   const pinned = mode === "pinned";
   const nodeId = F.useFloatingNodeId();

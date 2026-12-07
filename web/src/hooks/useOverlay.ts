@@ -1,17 +1,25 @@
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+} from "react";
 
-type Close = { current: () => void };
+/** Closes one Overlay with its latest `onClose`. */
+type CloseOverlay = () => void;
 
 export type OverlayStack = {
   /** Joins the stack on top; the returned function leaves it. */
-  join: (close: Close) => () => void;
-  /** Closes the topmost Overlay, if any. */
-  closeTop: () => void;
+  join: (close: CloseOverlay) => () => void;
+  /** Closes the topmost Overlay; false when none is open. */
+  closeTop: () => boolean;
 };
 
 /** The shell's Overlay stack, in opening order (GLOSSARY: Overlay). */
 export function useOverlayStack(): OverlayStack {
-  const stack = useRef<Close[]>([]);
+  const stack = useRef<CloseOverlay[]>([]);
   return useMemo(
     () => ({
       join: (close) => {
@@ -20,22 +28,26 @@ export function useOverlayStack(): OverlayStack {
           stack.current = stack.current.filter((c) => c !== close);
         };
       },
-      closeTop: () => stack.current.at(-1)?.current(),
+      closeTop: () => {
+        const top = stack.current.at(-1);
+        top?.();
+        return top !== undefined;
+      },
     }),
     [],
   );
 }
 
-const noStack: OverlayStack = { join: () => () => {}, closeTop: () => {} };
+const noStack: OverlayStack = {
+  join: () => () => {},
+  closeTop: () => false,
+};
 
 export const OverlayStackContext = createContext(noStack);
 
 /** Puts an open Overlay on the shell's stack so `Escape` closes it in turn. */
 export function useOverlay(open: boolean, onClose: () => void) {
   const { join } = useContext(OverlayStackContext);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
+  const close = useEffectEvent(onClose);
   useEffect(() => (open ? join(close) : undefined), [open, join]);
 }
