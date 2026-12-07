@@ -597,6 +597,29 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("closes one Overlay per Escape, the last opened first", async () => {
+    const spy = { ...npc("Spy", "faerun"), portrait: "s.png" };
+    mountWith(json(sample({ npcs: [spy] })));
+    await openNpcs();
+    const zoom = screen.getByRole("button", { name: "Zoom portrait of Spy" });
+    const rules = () =>
+      screen.queryByRole("dialog", { name: "Rules reference" });
+    const portrait = () =>
+      screen.queryByRole("dialog", { name: "Portrait preview" });
+    fireEvent.click(screen.getByRole("button", { name: "Règles" }));
+    fireEvent.click(zoom);
+    press("Escape");
+    expect(portrait()).not.toBeInTheDocument();
+    expect(rules()).toBeVisible();
+    press("Escape");
+    expect(rules()).not.toBeInTheDocument();
+    fireEvent.click(zoom);
+    press("r");
+    press("Escape");
+    expect(rules()).not.toBeInTheDocument();
+    expect(portrait()).toBeVisible();
+  });
+
   it("acts once per keypress under StrictMode", async () => {
     q.data.push(json(sample()));
     render(
@@ -791,5 +814,31 @@ describe("App", () => {
       .getAllByRole("button")
       .map((b) => b.textContent);
     expect(labels).toEqual(["TavernGlobal", "Skyshipeberron"]);
+  });
+
+  it("closes the track list with Escape in turn with the other Overlays", async () => {
+    const t = {
+      id: "g:t",
+      title: "Tavern",
+      videoId: "dQw4w9WgXcQ",
+      world: null,
+    };
+    q.music.push(json({ tracks: [t], warnings: [] }));
+    mountWith(json(sample()));
+    const bar = await screen.findByRole("region", { name: "Music player" });
+    const toggle = within(bar).getByRole("button", { name: "Open track list" });
+    fireEvent.click(toggle);
+    press("r");
+    press("Escape");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      within(bar).getByRole("list", { name: "Music tracks" }),
+    ).toBeVisible();
+    within(bar).getByRole("searchbox", { name: "Search tracks" }).focus();
+    press("Escape");
+    expect(
+      within(bar).queryByRole("list", { name: "Music tracks" }),
+    ).toBeNull();
+    expect(toggle).toHaveFocus();
   });
 });

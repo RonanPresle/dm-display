@@ -59,7 +59,6 @@ describe("RulesDrawer", () => {
   it.each([
     ["close button", () => fireEvent.click(button("Close rules"))],
     ["backdrop click", () => fireEvent.click(dialog())],
-    ["Escape key", () => fireEvent.keyDown(window, { key: "Escape" })],
   ])("dismisses via %s only", (_via, close) => {
     const onClose = vi.fn<() => void>();
     renderDrawer(RULES, onClose);

@@ -18,6 +18,7 @@ import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
+import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { resolveCurrentTrack } from "./utils/currentTrack";
@@ -150,11 +151,15 @@ export function App() {
     (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
     [],
   );
+  const overlays = useOverlayStack();
   useShellShortcuts(
     useCallback(
-      (action: ShellAction) =>
-        action.kind === "page" ? goToPage(action.page) : toggleDrawer("rules"),
-      [goToPage, toggleDrawer],
+      (action: ShellAction) => {
+        if (action.kind === "page") goToPage(action.page);
+        else if (action.kind === "toggleRules") toggleDrawer("rules");
+        else overlays.closeTop();
+      },
+      [goToPage, toggleDrawer, overlays],
     ),
   );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
@@ -207,57 +212,61 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <NavBar
-        activePage={activePage}
-        onPageChange={goToPage}
-        worlds={worlds}
-        selectedWorld={activeWorld}
-        onWorldChange={pickWorld}
-        onRefresh={() => void Promise.all([refresh(), music.refresh()])}
-        isLoading={isLoading || music.isLoading}
-        combatCount={combat.combatants.length}
-        onOpenRules={() => setDrawer("rules")}
-        rulesOpen={rulesOpen}
-      />
-      <WarningBanner warnings={[...warnings, ...music.warnings]} />
-      <StatusBanner
-        error={error}
-        isLoading={isLoading}
-        worlds={worlds}
-        npcs={npcs}
-        talents={talents}
-      />
-      <main className="relative min-h-0 flex-1">
-        {PAGES.map((page) => (
-          <PagePanel
-            key={page}
-            label={PAGE_LABELS[page]}
-            scope={page === "talents" ? "Tous les mondes (global)" : scopeLabel}
-            active={page === activePage}
-          >
-            {pages[page]}
-          </PagePanel>
-        ))}
-      </main>
-      {showMusicBar && (
-        <MusicPlayer
-          tracks={music.tracks}
-          activeWorld={activeWorld}
-          currentTrack={currentTrack}
-          onSelectTrack={setSelectedTrack}
-          loadError={music.error}
+    <OverlayStackContext value={overlays}>
+      <div className="flex h-screen flex-col overflow-hidden">
+        <NavBar
+          activePage={activePage}
+          onPageChange={goToPage}
+          worlds={worlds}
+          selectedWorld={activeWorld}
+          onWorldChange={pickWorld}
+          onRefresh={() => void Promise.all([refresh(), music.refresh()])}
+          isLoading={isLoading || music.isLoading}
+          combatCount={combat.combatants.length}
+          onOpenRules={() => setDrawer("rules")}
+          rulesOpen={rulesOpen}
         />
-      )}
-      {zoomedPortrait && (
-        <PortraitModal
-          src={zoomedPortrait}
-          onClose={() => setZoomedPortrait(null)}
+        <WarningBanner warnings={[...warnings, ...music.warnings]} />
+        <StatusBanner
+          error={error}
+          isLoading={isLoading}
+          worlds={worlds}
+          npcs={npcs}
+          talents={talents}
         />
-      )}
-      {rulesOpen && (
-        <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
-      )}
-    </div>
+        <main className="relative min-h-0 flex-1">
+          {PAGES.map((page) => (
+            <PagePanel
+              key={page}
+              label={PAGE_LABELS[page]}
+              scope={
+                page === "talents" ? "Tous les mondes (global)" : scopeLabel
+              }
+              active={page === activePage}
+            >
+              {pages[page]}
+            </PagePanel>
+          ))}
+        </main>
+        {showMusicBar && (
+          <MusicPlayer
+            tracks={music.tracks}
+            activeWorld={activeWorld}
+            currentTrack={currentTrack}
+            onSelectTrack={setSelectedTrack}
+            loadError={music.error}
+          />
+        )}
+        {rulesOpen && (
+          <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
+        )}
+        {zoomedPortrait && (
+          <PortraitModal
+            src={zoomedPortrait}
+            onClose={() => setZoomedPortrait(null)}
+          />
+        )}
+      </div>
+    </OverlayStackContext>
   );
 }

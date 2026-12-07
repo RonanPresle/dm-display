@@ -26,8 +26,16 @@ describe("shortcutFor", () => {
   });
 
   it("ignores other keys", () => {
-    for (const key of ["0", "6", "n", "Escape", "Enter"])
+    for (const key of ["0", "6", "n", "Enter"])
       expect(shortcutFor(press(key))).toBeNull();
+  });
+
+  it("maps Escape to closing an Overlay, even from a text field", () => {
+    expect(shortcutFor(press("Escape"))).toEqual({ kind: "closeOverlay" });
+    expect(shortcutFor(press("Escape", { target: "editable" }))).toEqual({
+      kind: "closeOverlay",
+    });
+    expect(shortcutFor(press("Escape", { ctrlKey: true }))).toBeNull();
   });
 
   it("ignores keys typed into a text field", () => {
