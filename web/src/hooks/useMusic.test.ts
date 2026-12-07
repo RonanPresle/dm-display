@@ -25,8 +25,8 @@ describe("useMusic", () => {
     await waitFor(() => expect(h.result.current.isLoading).toBe(false));
     return h;
   };
-  const start = (fn: () => Promise<void>) => {
-    let p!: Promise<void>;
+  const start = (fn: () => Promise<unknown>) => {
+    let p!: Promise<unknown>;
     act(() => void (p = fn()));
     return p;
   };
@@ -79,7 +79,7 @@ describe("useMusic", () => {
     mock(json({ error: "offline" }, 503), json(d));
     const { result: r } = await load();
     expect(r.current.error).toBe("offline");
-    await act(() => r.current.refresh());
+    expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });
 

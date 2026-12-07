@@ -4,7 +4,7 @@ import {
   type NpcRecord,
   type TalentRecord,
 } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -49,6 +49,29 @@ const openNpcs = async () => {
 const searchBox = () => screen.getByRole("searchbox", { name: "Search NPCs" });
 const pickWorld = (value: string) =>
   fireEvent.change(worldSelect(), { target: { value } });
+
+/** A hand-driven clock for the Toast's injected timers. */
+const fakeClock = () => {
+  let now = 0;
+  let id = 0;
+  const due = new Map<number, { at: number; fn: () => void }>();
+  return {
+    setTimeout: (fn: () => void, ms: number) => {
+      due.set(++id, { at: now + ms, fn });
+      return id;
+    },
+    clearTimeout: (handle: number) => void due.delete(handle),
+    advance: (ms: number) =>
+      act(() => {
+        now += ms;
+        for (const [h, t] of due)
+          if (t.at <= now) {
+            due.delete(h);
+            t.fn();
+          }
+      }),
+  };
+};
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -227,6 +250,51 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await openNpcs()).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  const refreshWith = async (...responses: Response[]) => {
+    q.data.push(...responses);
+    const refresh = screen.getByRole("button", { name: "Actualiser" });
+    await vi.waitFor(() => expect(refresh).toBeEnabled());
+    fireEvent.click(refresh);
+  };
+
+  it("acknowledges a successful refresh with a Toast that disappears on its own", async () => {
+    const clock = fakeClock();
+    q.data.push(json(sample()));
+    render(<App toastTimers={clock} />);
+    await refreshWith(json(sample()));
+    expect(await screen.findByText("Données rechargées")).toBeVisible();
+    clock.advance(2900);
+    expect(screen.getByText("Données rechargées")).toBeVisible();
+    clock.advance(400);
+    expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
+  });
+
+  it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
+    q.data.push(json(sample()));
+    render(<App toastTimers={fakeClock()} />);
+    await refreshWith(json({ error: "DATA_DIR missing" }, 503));
+    expect(await screen.findByText("Échec du rechargement")).toBeVisible();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("DATA_DIR missing");
+    expect(alert).not.toHaveTextContent("Échec du rechargement");
+  });
+
+  it("replaces the current Toast with a new one, restarting its timer", async () => {
+    const clock = fakeClock();
+    q.data.push(json(sample()));
+    render(<App toastTimers={clock} />);
+    await refreshWith(json(sample()));
+    await screen.findByText("Données rechargées");
+    clock.advance(2000);
+    await refreshWith(json({ error: "offline" }, 503));
+    expect(await screen.findByText("Échec du rechargement")).toBeVisible();
+    expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
+    clock.advance(1500);
+    expect(screen.getByText("Échec du rechargement")).toBeVisible();
+    clock.advance(2000);
+    expect(screen.queryByText("Échec du rechargement")).not.toBeInTheDocument();
   });
 
   it("resets world filter to All worlds when selected world vanishes on refresh", async () => {

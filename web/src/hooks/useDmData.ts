@@ -8,7 +8,11 @@ import {
   type WorldSummary,
 } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { parseApiBody, readApiError } from "../utils/apiResponse";
+import {
+  parseApiBody,
+  readApiError,
+  type LoadOutcome,
+} from "../utils/apiResponse";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 import { createTalentLookup, type TalentLookup } from "../utils/talentLookup";
 
@@ -22,7 +26,7 @@ export type DmDataState = {
   warnings: ValidationWarning[];
   isLoading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<LoadOutcome>;
 };
 
 const EMPTY: ApiDataResponse = {
@@ -39,28 +43,29 @@ export function useDmData(): DmDataState {
   const [error, setError] = useState<string | null>(null);
   const acRef = useRef<AbortController | null>(null);
 
-  const runLoad = useCallback(async () => {
+  const runLoad = useCallback(async (): Promise<LoadOutcome> => {
     acRef.current?.abort();
     const ac = new AbortController();
     acRef.current = ac;
     const stale = () => acRef.current !== ac || ac.signal.aborted;
+    const fail = (msg: string): LoadOutcome => {
+      if (stale()) return "superseded";
+      setError(msg);
+      return "failed";
+    };
     try {
       const init = { cache: "no-store" as const, signal: ac.signal };
       const res = await fetch("/api/data", init);
-      if (stale()) return;
-      if (!res.ok) {
-        const msg = await readApiError(res, "data");
-        if (!stale()) setError(msg);
-        return;
-      }
+      if (stale()) return "superseded";
+      if (!res.ok) return fail(await readApiError(res, "data"));
       const body = await parseApiBody(res, apiDataResponseSchema, "data");
-      if (stale()) return;
-      if (!body.ok) return setError(body.error);
+      if (stale()) return "superseded";
+      if (!body.ok) return fail(body.error);
       setData(body.data);
       setError(null);
+      return "ok";
     } catch (err) {
-      if (!stale())
-        setError(err instanceof Error ? err.message : "Failed to load data");
+      return fail(err instanceof Error ? err.message : "Failed to load data");
     } finally {
       if (!stale()) setIsLoading(false);
     }
@@ -68,7 +73,7 @@ export function useDmData(): DmDataState {
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
-    await runLoad();
+    return runLoad();
   }, [runLoad]);
 
   useEffect(() => {
