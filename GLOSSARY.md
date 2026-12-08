@@ -28,6 +28,10 @@ _Avoid_: Notification, snackbar, flash
 A campaign setting that groups NPCs, scenarios, images and music. Selecting a **World** scopes every **Page** to it.
 _Avoid_: Setting, campaign, universe
 
+**Common**:
+What every **World** shares: rules, talents, and the music and images that belong to no single **World**.
+_Avoid_: Global, shared, library
+
 **Combatant**:
 One copy of an NPC taking part in the current fight on the Combat **Page**.
 _Avoid_: Fighter, participant
