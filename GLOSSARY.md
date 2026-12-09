@@ -43,12 +43,16 @@ _Avoid_: Notification, snackbar, flash
 ### Game
 
 **World**:
-A campaign setting that groups NPCs, scenarios, images and music. Selecting a **World** scopes every **Page** to it.
+A campaign setting that groups NPCs, a **Scenario**, images and music. Selecting a **World** scopes every **Page** to it.
 _Avoid_: Setting, campaign, universe
 
 **Common**:
 What every **World** shares: rules, talents, and the music and images that belong to no single **World**.
 _Avoid_: Global, shared, library
+
+**Scenario**:
+The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs and any image.
+_Avoid_: Adventure, module, notes
 
 **Combatant**:
 One copy of an NPC taking part in the current fight on the Combat **Page**.
