@@ -11,12 +11,30 @@ The whole application as the game master sees it: a header with the **Page** tab
 _Avoid_: App, dashboard
 
 **Page**:
-One of the five top-level views of the **GM screen**: Scénario, Combat, PNJ, Talents and Images. Each one keeps its own state while another **Page** is shown.
+One of the five top-level views of the **GM screen**, labelled in each **Language**: Scénario / Scenario, Combat / Combat, PNJ / NPCs, Talents / Talents and Images / Images. Each one keeps its own state while another **Page** is shown.
 _Avoid_: Screen, tab, view
 
 **Overlay**:
 Something that opens on top of the **Pages** and closes with `Escape`, such as a drawer, a popover or a zoomed portrait.
 _Avoid_: Modal, popup
+
+**Language**:
+French or English: the language the **GM screen** is shown in, chosen by the game master for the whole screen at once.
+_Avoid_: Locale, lang
+
+### Translation
+
+**Source language**:
+The language game data is written in first: French. Text with no **Translation** is shown in the **Source language** whatever the **Language**.
+_Avoid_: Default language, original language
+
+**Translation**:
+The text of a piece of game data in the other **Language**, written next to its **Source language** text. It is optional: a missing one is reported, never an error.
+_Avoid_: Localization, i18n
+
+**Term**:
+A word from the game's fixed vocabulary (a skill, a characteristic, a range, a weapon quality, an adversary type), defined once with its French and English wording and referred to everywhere else.
+_Avoid_: Keyword, label, tag
 
 **Toast**:
 A short message shown briefly at the bottom of the **GM screen**, after the game master does something.
