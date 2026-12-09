@@ -1,8 +1,19 @@
 # UI design
 
-The **Genesys GM Screen Design** canvas is the source of truth for the app's UI. This file only says where it is: never copy design content here.
+The **Genesys GM Screen Design** canvas is the source of truth for the app's UI. This file only says where it is and how to use it: never copy design content here.
 
 - Canvas (private to the owner): https://claude.ai/artifact/Mb3WmiypBbruMMfk7Je8Vz
 - Page to follow: `GM Screen v2`.
 
-Read it with the Artifact tool, not a web fetch: `action: "read"` on the canvas link with `path` = `project/compat.json` for the page list, then `path` = `project/GM Screen v2.dc.html` and the design system files under `project/_ds/`. Read it again at the start of each story: it changes over time.
+## Reading it
+
+Read it with the Artifact tool, not a web fetch: `action: "read"` on the canvas link with `path` = `project/compat.json` for the page list, then `path` = `project/GM Screen v2.dc.html` and the design system files under `project/_ds/`. Read it again at the start of each story: it changes.
+
+## Updating it
+
+The canvas follows the decisions: it changes before the code, never after.
+
+- A planning ticket whose decision changes the screen edits the canvas before it closes, and its resolution comment lists what changed on the page.
+- A story that finds the design must change stops. The change is decided and applied to the canvas first; the story then builds against it and its PR links the change.
+
+To edit, follow the instructions the Artifact tool returns when it reads the canvas: read the page again just before editing (the owner also edits it in the browser), change only files under `project/` (`GM Screen v2.dc.html`, or a shared file only when every page should change), and publish them back to the canvas link in one call. Edit `GM Screen v2` in place: the canvas keeps its own version history.
