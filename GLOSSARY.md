@@ -61,3 +61,15 @@ _Avoid_: Image, asset, picture
 **Combatant**:
 One copy of an NPC taking part in the current fight on the Combat **Page**.
 _Avoid_: Fighter, participant
+
+**Token**:
+The coloured, numbered disc that identifies a **Combatant** for the whole fight; its number is never reused within the fight.
+_Avoid_: Badge, marker, ID
+
+**Initiative slot**:
+A place in the turn order that belongs to a side, PCs or NPCs, never to a **Combatant**. In each **Round**, any **Combatant** of that side that hasn't acted yet may fill it.
+_Avoid_: Turn, initiative entry
+
+**Round**:
+One pass through every **Initiative slot**, in order.
+_Avoid_: Turn
