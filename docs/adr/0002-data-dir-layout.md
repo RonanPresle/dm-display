@@ -1,6 +1,6 @@
 # DATA_DIR holds only `common/` and `worlds/`
 
-DATA_DIR has two folders: `common/` for what every **World** shares (`rules/`, `talents/`, `music.json`, `images.json`, `images/`) and `worlds/`, which holds only **World** folders, each with the same fixed layout (`scenario.md`, `npcs/`, `music.json`, `images.json`, `images/`). The server reads only this layout. Before, **World** folders sat next to reserved names (`rules`, `talents`, a global `music.json`) at the root, so every scanner had to skip those names, and a **World** could not use one of them as its name. With `common/` mirroring a **World**'s music and images, the code handles both as one kind of scope.
+DATA_DIR has two folders: `common/` for what every **World** shares (`rules/`, `talents/`, `music.json`, `illustrations.json`, `images/`) and `worlds/`, which holds only **World** folders, each with the same fixed layout (`scenario.md`, `npcs/`, `music.json`, `illustrations.json`, `images/`). The server reads only this layout. Before, **World** folders sat next to reserved names (`rules`, `talents`, a global `music.json`) at the root, so every scanner had to skip those names, and a **World** could not use one of them as its name. With `common/` mirroring a **World**'s music and images, the code handles both as one kind of scope.
 
 ## Considered options
 
@@ -10,4 +10,4 @@ DATA_DIR has two folders: `common/` for what every **World** shares (`rules/`, `
 ## Consequences
 
 - Existing data must be moved once by hand (a checklist ships with the layout story), and the `rpg-*` skills that write files follow the new tree.
-- Image subfolders are free: an image's category comes from `images.json`, never from its folder.
+- Image subfolders are free: an **Illustration**'s category comes from `illustrations.json`, never from its folder.
