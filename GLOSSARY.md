@@ -1,6 +1,6 @@
 # DM Display
 
-A screen the game master keeps open at the table while running a Genesys session: scenario, combat, NPCs, talents, images, rules and music, in one place.
+A screen the game master keeps open at the table while running a Genesys session: scenario, combat, NPCs, talents, illustrations, rules and music, in one place.
 
 ## Language
 
@@ -11,7 +11,7 @@ The whole application as the game master sees it: a header with the **Page** tab
 _Avoid_: App, dashboard
 
 **Page**:
-One of the five top-level views of the **GM screen**, labelled in each **Language**: Scénario / Scenario, Combat / Combat, PNJ / NPCs, Talents / Talents and Images / Images. Each one keeps its own state while another **Page** is shown.
+One of the five top-level views of the **GM screen**, labelled in each **Language**: Scénario / Scenario, Combat / Combat, PNJ / NPCs, Talents / Talents and Illustrations / Illustrations. Each one keeps its own state while another **Page** is shown.
 _Avoid_: Screen, tab, view
 
 **Overlay**:
@@ -43,16 +43,20 @@ _Avoid_: Notification, snackbar, flash
 ### Game
 
 **World**:
-A campaign setting that groups NPCs, a **Scenario**, images and music. Selecting a **World** scopes every **Page** to it.
+A campaign setting that groups NPCs, a **Scenario**, **Illustrations** and music. Selecting a **World** scopes every **Page** to it.
 _Avoid_: Setting, campaign, universe
 
 **Common**:
-What every **World** shares: rules, talents, and the music and images that belong to no single **World**.
+What every **World** shares: rules, talents, and the music and **Illustrations** that belong to no single **World**.
 _Avoid_: Global, shared, library
 
 **Scenario**:
-The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs and any image.
+The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs and any **Illustration**.
 _Avoid_: Adventure, module, notes
+
+**Illustration**:
+A picture the game master has catalogued for a **World** or for **Common**, with a title and a category, shown on the Illustrations **Page** and citable from a **Scenario**. An NPC's portrait is only an image file, not an **Illustration**, unless it is catalogued too.
+_Avoid_: Image, asset, picture
 
 **Combatant**:
 One copy of an NPC taking part in the current fight on the Combat **Page**.
