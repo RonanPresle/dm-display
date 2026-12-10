@@ -73,3 +73,17 @@ _Avoid_: Turn, initiative entry
 **Round**:
 One pass through every **Initiative slot**, in order.
 _Avoid_: Turn
+
+### Rules
+
+**Rule**:
+An entry of the game's fixed rules reference: a state (such as Staggered) or an item quality (such as Pierce). The set of kinds is fixed; the game master doesn't add new ones.
+_Avoid_: Rule type, keyword
+
+**Critical injury**:
+A lasting effect a character suffers when a hit triggers a critical, read from a fixed d100 table, with +10 to the roll for each **Critical injury** the character already has.
+_Avoid_: Crit, wound
+
+**Reference**:
+A citation inside game text of a **Rule**, a talent, an NPC or an **Illustration**, shown as a link; on a **Rule** or a talent it opens a popover, which can itself hold **References**.
+_Avoid_: Mention, link, markup
