@@ -18,6 +18,10 @@ _Avoid_: Screen, tab, view
 Something that opens on top of the **Pages** and closes with `Escape`, such as a drawer, a popover or a zoomed portrait.
 _Avoid_: Modal, popup
 
+**Filter bar**:
+The row at the top of every list (a **Page**, the rules drawer, the track list) that narrows what it shows: a title, a search, the filters that list offers, `Effacer` / `Clear`, and how many items are shown out of how many. Its filters are forgotten on reload.
+_Avoid_: Toolbar, filter row, search bar
+
 **Language**:
 French or English: the language the **GM screen** is shown in, chosen by the game master for the whole screen at once.
 _Avoid_: Locale, lang
