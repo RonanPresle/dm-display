@@ -1,5 +1,4 @@
 {
-  "label": "Qualities",
   "entries": [
     { "id": "pierce", "name": "Pierce", "description": "Ignores **soak** equal to rating." },
     { "id": "vicious", "name": "Vicious", "description": "Adds **+10** to critical rolls." }

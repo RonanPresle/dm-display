@@ -45,8 +45,7 @@ export const fr = {
     unrecognizedKeys: ({ field, keys }) =>
       `Clés inconnues dans « ${field} » : ${keys}`,
     invalidField: ({ field }) => `Champ « ${field} » invalide`,
-    invalidRuleType: ({ type }) => `Type de règle invalide : ${type}`,
-    reservedRuleType: ({ type }) => `Type de règle réservé : ${type}`,
+    unknownRulesFile: () => "Fichier de règles inconnu, ignoré",
     duplicateRuleType: ({ type }) => `Type de règle en double : ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Identifiant de règle en double dans « ${field} » : ${id}`,
@@ -94,8 +93,7 @@ export const en: Catalog = {
     unrecognizedKeys: ({ field, keys }) =>
       `Unknown keys in “${field}”: ${keys}`,
     invalidField: ({ field }) => `Invalid field “${field}”`,
-    invalidRuleType: ({ type }) => `Invalid rule type: ${type}`,
-    reservedRuleType: ({ type }) => `Reserved rule type: ${type}`,
+    unknownRulesFile: () => "Unknown rules file, ignored",
     duplicateRuleType: ({ type }) => `Duplicate rule type: ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Duplicate rule id in “${field}”: ${id}`,

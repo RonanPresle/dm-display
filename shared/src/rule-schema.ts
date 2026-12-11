@@ -32,8 +32,9 @@ function uniqueIds(
   });
 }
 
+/** A fixed rule file (`states.json`, `qualities.json`); a `label` is ignored. */
 export const ruleFileSchema = z
-  .object({ label: text.optional(), entries: z.array(ruleEntrySchema) })
+  .object({ entries: z.array(ruleEntrySchema) })
   .superRefine(uniqueIds);
 export const ruleCategorySchema = z
   .object({

@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { criticalInjurySchema } from "./critical-injury-schema.ts";
 import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
-import { sharedRulesSchema } from "./rule-schema.ts";
+import { ruleEntrySchema, sharedRulesSchema } from "./rule-schema.ts";
 import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
@@ -30,6 +31,13 @@ export const apiWorldsResponseSchema = z.object({
   worlds: z.array(worldSummarySchema),
   warnings: z.array(validationWarningSchema),
 });
+/** The fixed rule files of `common/rules/` (#189). */
+export const apiRulesResponseSchema = z.object({
+  states: z.array(ruleEntrySchema),
+  qualities: z.array(ruleEntrySchema),
+  criticalInjuries: z.array(criticalInjurySchema),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
@@ -39,5 +47,6 @@ export type ValidationWarning = z.infer<typeof validationWarningSchema>;
 export type ApiDataResponse = z.infer<typeof apiDataResponseSchema>;
 export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
 export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
+export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;

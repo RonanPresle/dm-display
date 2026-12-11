@@ -12,6 +12,14 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     ],
     warnings: [],
   });
+  const rules = await (await request.get("/api/rules")).json();
+  expect(rules.states.map((r: { id: string }) => r.id)).toEqual([
+    "staggered",
+    "disoriented",
+  ]);
+  expect(rules.qualities).toHaveLength(2);
+  expect(rules.criticalInjuries).toHaveLength(3);
+  expect(rules.warnings).toEqual([]);
 
   await page.goto("/");
 

@@ -2,8 +2,10 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  formatDefaultRuleLabel,
   npcSchema,
   type ApiDataResponse,
+  type SharedRules,
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
@@ -12,6 +14,7 @@ import { listWorlds, openDataDir, WORLDS, type ScanResult } from "./layout.ts";
 import {
   cmp,
   scanRulesDir,
+  type Rules,
   validateNpcRuleRefs,
   validateTalentRuleRefs,
 } from "./rules-scanner.ts";
@@ -68,6 +71,17 @@ async function scanWorldNpcs(worldDir: string, world: string) {
   return { npcs, warnings };
 }
 
+/** `/api/data` still serves rules by type until it is removed (#287). */
+const toSharedRules = (rules: Rules): SharedRules =>
+  Object.fromEntries(
+    (["states", "qualities"] as const)
+      .filter((type) => rules[type].length > 0)
+      .map((type) => [
+        type,
+        { type, label: formatDefaultRuleLabel(type), entries: rules[type] },
+      ]),
+  );
+
 export async function scanDataDir(
   dataDir: string | undefined,
 ): Promise<ScanResult<ApiDataResponse>> {
@@ -96,16 +110,16 @@ export async function scanDataDir(
     data: {
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
       npcs,
-      rules: rulesRes.rules,
+      rules: toSharedRules(rulesRes),
       talents: talentsRes.talents,
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
         ...talentsRes.warnings,
-        ...validateNpcRuleRefs(npcs, rulesRes.rules, talentsRes.talents),
+        ...validateNpcRuleRefs(npcs, rulesRes, talentsRes.talents),
         ...validateTalentRuleRefs(
           talentsRes.talents,
-          rulesRes.rules,
+          rulesRes,
           talentsRes.sources,
         ),
       ],
