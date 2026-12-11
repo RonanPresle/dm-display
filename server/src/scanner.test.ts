@@ -44,8 +44,8 @@ const rEntry = (id: string, name = id) => ({ id, name, description: "D" });
 const rf = (...ids: string[]) => ({ entries: ids.map((i) => rEntry(i)) });
 const any = expect.any(String);
 const rWarn = (f: string, code: string, params: object = {}) =>
-  warn(`rules/${f}`, code, params);
-async function mkRules(files: Record<string, unknown>, dir = "rules") {
+  warn(`common/rules/${f}`, code, params);
+async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
   const root = await makeTempDir();
   await mkdir(join(root, dir), { recursive: true });
   for (const [f, v] of Object.entries(files))
@@ -55,8 +55,10 @@ async function mkRules(files: Record<string, unknown>, dir = "rules") {
     );
   return root;
 }
-const scanRules = async (files: Record<string, unknown>, dir = "rules") =>
-  scanOk(await mkRules(files, dir));
+const scanRules = async (
+  files: Record<string, unknown>,
+  dir = "common/rules",
+) => scanOk(await mkRules(files, dir));
 async function scanOk(root: string) {
   const res = await scanDataDir(root);
   expect(res.ok).toBe(true);
@@ -266,17 +268,19 @@ describe("scanDataDir", () => {
     await writeFile(ext, JSON.stringify(rf("x")));
     const f = { "states.json": rf("a"), "a.txt": "hi", ".h.json": rf("h") };
     const root = await mkRules(f);
-    await mkdir(join(root, "rules", "sub.json"));
-    await symlink(ext, join(root, "rules", "link.json"));
+    await mkdir(join(root, "common", "rules", "sub.json"));
+    await symlink(ext, join(root, "common", "rules", "link.json"));
     const d = await scanOk(root);
     expect([Object.keys(d.rules), d.warnings]).toEqual([["states"], []]);
   });
 
   it("warns when rules is a file or symlink instead of a directory", async () => {
     const [fileRoot, linkRoot] = [await makeTempDir(), await makeTempDir()];
-    await writeFile(join(fileRoot, "rules"), "not a dir");
-    await symlink(await makeTempDir(), join(linkRoot, "rules"));
-    const expected = warn("rules", "notADirectory");
+    await mkdir(join(fileRoot, "common"));
+    await mkdir(join(linkRoot, "common"));
+    await writeFile(join(fileRoot, "common", "rules"), "not a dir");
+    await symlink(await makeTempDir(), join(linkRoot, "common", "rules"));
+    const expected = warn("common/rules", "notADirectory");
     expect((await scanOk(fileRoot)).warnings).toEqual(expected);
     expect((await scanOk(linkRoot)).warnings).toEqual(expected);
   });
@@ -428,10 +432,10 @@ describe("scanDataDir", () => {
     const en = { name: "T", description: "D" };
     const b = { tier: 1, activation: "passive", ranked: false, en };
     const t = (id: string) => ({ ...b, id });
-    const root = await mkRules({ "core.json": [t("grit")] }, "talents");
-    await mkdir(join(root, "talents/custom"), { recursive: true });
+    const root = await mkRules({ "core.json": [t("grit")] }, "common/talents");
+    await mkdir(join(root, "common/talents/custom"), { recursive: true });
     const hb = JSON.stringify([t("iron-will")]);
-    await writeFile(join(root, "talents/custom/hb.json"), hb);
+    await writeFile(join(root, "common/talents/custom/hb.json"), hb);
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     expect((await scanOk(root)).warnings).toEqual([]);

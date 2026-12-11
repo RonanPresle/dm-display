@@ -7,7 +7,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
-import { listWorlds, WORLDS } from "./layout.ts";
+import { COMMON, listWorlds, WORLDS } from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export type MusicScanResult =
@@ -22,7 +22,8 @@ async function scanScope(dir: string, world: string | null) {
   const scope = world ?? "";
   const tracks: MusicTrack[] = [];
   const warnings: ValidationWarning[] = [];
-  const rel = world === null ? FILE : `${WORLDS}/${world}/${FILE}`;
+  const rel =
+    world === null ? `${COMMON}/${FILE}` : `${WORLDS}/${world}/${FILE}`;
   const fail = (w: ValidationWarning) => ({ tracks, warnings: [w] });
   const path = join(dir, FILE);
   let raw: unknown;
@@ -59,7 +60,7 @@ export async function scanMusicDataDir(
   }
   const worlds = await listWorlds(dir);
   const scopes = await Promise.all([
-    scanScope(dir, null),
+    scanScope(join(dir, COMMON), null),
     ...worlds.names.map((w) => scanScope(join(dir, WORLDS, w), w)),
   ]);
   const tracks = scopes.flatMap((s) => s.tracks);

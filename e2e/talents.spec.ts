@@ -167,11 +167,14 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await page.goto("/");
     const panel = await openTab(page, "Talents");
     await expect(panel.locator("article")).toHaveCount(3);
-    const corePath = join(tempDir, "talents/core.json");
+    const corePath = join(tempDir, "common/talents/core.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
     const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"fr":{"name":"Étincelle arcanique","description":"Canalise l'éther."}}]`;
-    await writeFile(join(tempDir, "talents/custom/extra.json"), customJson);
+    await writeFile(
+      join(tempDir, "common/talents/custom/extra.json"),
+      customJson,
+    );
     await btn(page, "Actualiser").click();
     await expect(panel.locator("article")).toHaveCount(4);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
