@@ -3,8 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateTalentRuleRefs } from "./rules-scanner.ts";
-import { scanDataDir } from "./scanner.ts";
-import { scanTalentsDir } from "./talents-scanner.ts";
+import { scanTalents, scanTalentsDir } from "./talents-scanner.ts";
 
 type Files = Record<string, unknown>;
 const dirs: string[] = [];
@@ -193,7 +192,7 @@ describe("talents scanner", () => {
     const cus = td("hb", "[[talents:nope]]", "D");
     await mk({ "core.json": [off] }, "talents", root);
     await mk({ "hb.json": [cus] }, "talents/custom", root);
-    const r = await scanDataDir(root);
+    const r = await scanTalents(root);
     expect(r.ok && ids(r.data)).toEqual(["grit", "hb"]);
     expect(r.ok && r.data.warnings).toEqual([
       ...w("common/talents/core.json", "unknownRuleType", { ref: "bogus:x" }),
@@ -210,7 +209,7 @@ describe("talents scanner", () => {
     const cus = td("hb", "[[qualities:pierce]]", "[[TALENTS:Grit]]");
     await mk({ "core.json": [off] }, "talents", root);
     await mk({ "hb.json": [cus] }, "talents/custom", root);
-    const r = await scanDataDir(root);
+    const r = await scanTalents(root);
     expect(r.ok && r.data.warnings).toEqual([]);
   });
 });

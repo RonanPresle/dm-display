@@ -113,7 +113,7 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });
 
-  it("GET /api/data returns talents and reflects disk edits without restart", async () => {
+  it("GET /api/talents returns every talent and reflects disk edits", async () => {
     const root = await mkDir();
     const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
@@ -126,12 +126,40 @@ describe("createAppServer", () => {
       JSON.stringify(body("HB", "hb")),
     );
     const get = await serve(root);
-    expect(asJson(await get("/api/data"))[1].talents).toEqual([
-      { ...body("G1")[0], isCustom: false },
-      { ...body("HB", "hb")[0], isCustom: true },
+    const r = await get("/api/talents");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        talents: [
+          { ...body("G1")[0], isCustom: false },
+          { ...body("HB", "hb")[0], isCustom: true },
+        ],
+        warnings: [],
+      },
     ]);
     await write(file, JSON.stringify(body("G2")));
-    expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
+    const [, second] = asJson(await get("/api/talents"));
+    expect(second.talents[0].en.name).toBe("G2");
+  });
+
+  it("GET /api/talents warns on a talent citing an unknown rule", async () => {
+    const root = await mkDir();
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const en = { name: "Grit", description: "[[states:nope]]" };
+    await write(
+      join(root, "common", "talents", "core.json"),
+      JSON.stringify([{ ...t, en }]),
+    );
+    const get = await serve(root);
+    const ref = {
+      path: "common/talents/core.json",
+      code: "unknownRule",
+      params: { ref: "states:nope" },
+    };
+    expect(asJson(await get("/api/talents"))[1].warnings).toEqual([ref]);
+    // Talent warnings come from /api/talents only.
+    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
@@ -179,6 +207,7 @@ describe("createAppServer", () => {
       for (const url of [
         "/api/worlds",
         "/api/rules",
+        "/api/talents",
         "/api/data",
         "/api/music",
         "/api/worlds/eldoria/scenario",

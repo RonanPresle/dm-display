@@ -16,7 +16,6 @@ import {
   scanRulesDir,
   type Rules,
   validateNpcRuleRefs,
-  validateTalentRuleRefs,
 } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
@@ -114,13 +113,7 @@ export async function scanDataDir(
       talents: talentsRes.talents,
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
-        ...talentsRes.warnings,
         ...validateNpcRuleRefs(npcs, rulesRes, talentsRes.talents),
-        ...validateTalentRuleRefs(
-          talentsRes.talents,
-          rulesRes,
-          talentsRes.sources,
-        ),
       ],
     },
   };
