@@ -17,7 +17,7 @@ Background music tracks are defined as read-only JSON files in `<DATA_DIR>/commo
 - `<DATA_DIR>/worlds/<world>/music.json` defines **world-scoped** tracks, shown when that world or **All worlds** is selected.
 - Only regular files are read (symlinks and directories emit a warning).
 - Missing `music.json` files are valid and produce no warnings.
-- Each folder under `worlds/` is a World.
+- Each folder under `worlds/` is a World; hidden folders (name starting with `.`) are skipped.
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 
 ## JSON schema
