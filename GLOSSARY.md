@@ -63,8 +63,20 @@ The full stat block of one NPC, shown the same way wherever the NPC appears: on 
 _Avoid_: Stat block, details, profile
 
 **Combatant**:
-One copy of an NPC taking part in the current fight on the Combat **Page**.
+One copy of an NPC, or one **Minion group**, taking part in the current fight on the Combat **Page**.
 _Avoid_: Fighter, participant
+
+**Minion group**:
+Several copies of a minion NPC that act as one **Combatant**: one **Token**, one **Initiative slot** per **Round**, and wounds shared by the whole group. Its size is set when it joins the fight.
+_Avoid_: Squad, pack, minion (for the whole group)
+
+**Condition**:
+A lasting effect from the rules, such as Staggered or Prone, marked on a **Combatant** until the game master removes it. On a **Minion group** it affects every member.
+_Avoid_: State, status, effect
+
+**Critical Injury**:
+A result of the critical injury table, kept on a **Combatant** until it is healed. Each one not yet healed makes the next one worse.
+_Avoid_: Crit, critical hit, wound
 
 **Token**:
 The coloured, numbered disc that identifies a **Combatant** for the whole fight; its number is never reused within the fight.
