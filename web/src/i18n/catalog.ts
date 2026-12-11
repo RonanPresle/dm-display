@@ -21,6 +21,11 @@ export type ErrorMessages = {
  */
 export const fr = {
   unknownError: (code: string) => `Erreur inconnue (${code})`,
+  rules: {
+    states: "États",
+    qualities: "Qualités",
+    unavailable: (error: string) => `Règles indisponibles : ${error}`,
+  },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
     dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
@@ -69,6 +74,11 @@ export type Catalog = typeof fr;
 
 export const en: Catalog = {
   unknownError: (code) => `Unknown error (${code})`,
+  rules: {
+    states: "Conditions",
+    qualities: "Qualities",
+    unavailable: (error) => `Rules unavailable: ${error}`,
+  },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",
     dataDirMissing: () => "The DATA_DIR folder does not exist",

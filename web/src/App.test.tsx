@@ -81,8 +81,11 @@ describe("App", () => {
   const q = {
     data: [] as Response[],
     worlds: [] as Response[],
+    rules: [] as Response[],
     music: [] as Response[],
   };
+  const rulesJson = (states: unknown[] = [], warnings: unknown[] = []) =>
+    json({ states, qualities: [], criticalInjuries: [], warnings });
   const musicJson = (warnings: unknown[] = []) =>
     json({ tracks: [], warnings });
   const worldsJson = (
@@ -97,11 +100,13 @@ describe("App", () => {
     localStorage.clear();
     q.data = [];
     q.worlds = [];
+    q.rules = [];
     q.music = [];
-    // Each endpoint pops its own queue; /api/worlds and /api/music have defaults.
+    // Each endpoint pops its own queue; all but /api/data have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/data": () => q.data.shift(),
       "/api/worlds": () => q.worlds.shift() ?? worldsJson(),
+      "/api/rules": () => q.rules.shift() ?? rulesJson(),
       "/api/music": () => q.music.shift() ?? musicJson(),
     };
     const reply = (u: RequestInfo | URL) => {
@@ -576,10 +581,8 @@ describe("App", () => {
   const ruleSample = () => {
     const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
     const talents = [{ name: "Blow", description: "[[states:staggered]]" }];
-    return sample({
-      npcs: [{ ...npc("Knight", "faerun"), talents }],
-      rules: { states: { type: "states", label: "States", entries } },
-    });
+    q.rules.push(rulesJson(entries));
+    return sample({ npcs: [{ ...npc("Knight", "faerun"), talents }] });
   };
   const openRule = (el = document.body) => {
     const t = within(el).getByRole("button", { name: "Chancelant" });
@@ -601,6 +604,38 @@ describe("App", () => {
     expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
   });
 
+  it("shows a rules failure inside the Pages that use rules only", async () => {
+    q.rules.push(apiError("internalError", 500));
+    mountWith(json(ruleSample()));
+    const npcs = await openNpcs();
+    const alert = await within(npcs).findByRole("alert");
+    expect(alert).toHaveTextContent("Règles indisponibles");
+    expect(alert).toHaveTextContent("Erreur interne du serveur");
+    expect(within(npcs).getByRole("button", { name: "Knight" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Scénario" }));
+    const scenario = screen.getByRole("tabpanel", { name: "Scénario" });
+    expect(within(scenario).queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Règles" }));
+    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    expect(within(dlg).getByRole("alert")).toHaveTextContent(
+      "Règles indisponibles",
+    );
+  });
+
+  it("shows /api/rules warnings in the warnings banner", async () => {
+    const rw = {
+      path: "common/rules/x.json",
+      code: "unknownRulesFile",
+      params: {},
+    };
+    q.rules.push(rulesJson([], [rw]));
+    mountWith(json(sample()));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    expect(b).toHaveTextContent(
+      "common/rules/x.json: Fichier de règles inconnu",
+    );
+  });
+
   it("renders interactive rule popups in Combat quick stats panel", async () => {
     mountWith(json(ruleSample()));
     await openNpcs();
@@ -611,9 +646,11 @@ describe("App", () => {
   });
 
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
-    const { rules } = ruleSample();
+    ruleSample();
     q.worlds.push(worldsJson([]));
-    mountWith(json({ worlds: [], npcs: [], rules, talents: [], warnings: [] }));
+    mountWith(
+      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
+    );
     expect(
       await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
     ).toBeVisible();

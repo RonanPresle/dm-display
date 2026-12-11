@@ -22,7 +22,9 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
   common/
     music.json
     rules/
-      <type>.json
+      critical-injuries.json
+      qualities.json
+      states.json
     talents/
       *.json
       custom/

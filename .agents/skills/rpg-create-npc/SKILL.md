@@ -21,7 +21,7 @@ Interactively create `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` and validate i
 
 Before drafting stats, inspect any optional data available (missing or empty directories are normal and must not block creation):
 
-- **Shared rules (`<DATA_DIR>/common/rules/*.json`)**: if present, list rule types (lowercase filename stems, e.g. `qualities`, `states`) and inspect entry IDs.
+- **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, inspect their entry IDs (markup types `states` and `qualities`).
 - **Shared talents (`<DATA_DIR>/common/talents/*.json` and optional `<DATA_DIR>/common/talents/custom/*.json`)**: if present, inspect talent IDs.
 - **World images (`<DATA_DIR>/worlds/<world>/images/`)**: if present, list regular files (non-hidden, non-symlink) matching supported image extensions (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`) so the user can pick an existing portrait or leave `portrait` unset. Search subfolders too: `images/` may be organised in any folders.
 

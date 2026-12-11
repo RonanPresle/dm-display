@@ -107,6 +107,8 @@ describe("createAppServer", () => {
         ],
       },
     ]);
+    // Rule file warnings come from /api/rules only.
+    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
     await put("S2");
     expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });

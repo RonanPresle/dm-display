@@ -7,8 +7,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const FIXTURE_DIR = resolve(__dirname, "fixtures/data");
 const SERVER_ENTRY = resolve(__dirname, "../server/src/index.ts");
-const PIERCE = ["Pierce", "Qualities", "soak"] as const;
-const STAGGERED = ["Staggered", "States", "actions"] as const;
+const PIERCE = ["Pierce", "Qualités", "soak"] as const;
+const STAGGERED = ["Staggered", "États", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -118,8 +118,8 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(cards).toHaveCount(4);
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
-    ["Qualities", 2, "Pierce", "Staggered"],
-    ["States", 2, "Staggered", "Pierce"],
+    ["Qualités", 2, "Pierce", "Staggered"],
+    ["États", 2, "Staggered", "Pierce"],
     ["All", 4, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
@@ -164,7 +164,7 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();
-    const armor = ["Pierce", "Qualities", "armor"] as const;
+    const armor = ["Pierce", "Qualités", "armor"] as const;
     const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");
