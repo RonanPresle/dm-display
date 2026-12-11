@@ -83,7 +83,13 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
   - the E2E fixtures in `e2e/fixtures/data/`.
 - Drift between them produces results that are silently wrong, or data files the GM authors that no longer validate.
 
-## 7. Testing
+## 7. Interface text
+
+- Every string the GM can see goes through the interface catalog in `web/src/i18n/catalog.ts` (ADR 0003), with a French and an English text. `en` is typed from `fr`, so a key missing from either fails `typecheck`.
+- The server never sends display text. An error or warning crosses the API as a code with params; every code and its params are listed in `ERROR_CODES` in `shared/`, and both catalogs must translate each one. The web app shows them with `translateError`, which falls back to "Erreur inconnue (code)" for a code it does not know.
+- Game data (names, descriptions, notes) is not interface text: it carries its own translations.
+
+## 8. Testing
 
 - Test behaviour through public interfaces (rendered components, hook results, HTTP responses), not implementation details.
 - Mock only at system boundaries: `fetch`, `localStorage`, time, the YouTube IFrame API and the file system when a temp directory is impractical. Never mock your own modules. If that is hard, the interface needs redesigning.
