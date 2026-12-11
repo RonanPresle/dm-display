@@ -1,4 +1,3 @@
-import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -8,16 +7,13 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
-import { cmp } from "./rules-scanner.ts";
+import { listWorlds, WORLDS } from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export type MusicScanResult =
   { ok: true; data: ApiMusicResponse } | { ok: false; error: string };
 
 const FILE = "music.json";
-const SKIP = new Set(["rules", "talents"]);
-const isWorld = (e: Dirent) =>
-  e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name.toLowerCase());
 const errResult = (error: string): MusicScanResult => ({ ok: false, error });
 
 async function scanScope(dir: string, world: string | null) {
@@ -26,7 +22,7 @@ async function scanScope(dir: string, world: string | null) {
   const scope = world ?? "";
   const tracks: MusicTrack[] = [];
   const warnings: ValidationWarning[] = [];
-  const rel = world === null ? FILE : `${world}/${FILE}`;
+  const rel = world === null ? FILE : `${WORLDS}/${world}/${FILE}`;
   const fail = (w: ValidationWarning) => ({ tracks, warnings: [w] });
   const path = join(dir, FILE);
   let raw: unknown;
@@ -52,22 +48,21 @@ export async function scanMusicDataDir(
 ): Promise<MusicScanResult> {
   const dir = dataDir?.trim();
   if (!dir) return errResult("DATA_DIR is not configured");
-  let entries: Dirent[];
   try {
     if (!(await stat(dir)).isDirectory())
       return errResult(`DATA_DIR is not a directory: ${dir}`);
-    entries = await readdir(dir, { withFileTypes: true });
+    await readdir(dir);
   } catch (err) {
     const reason =
       errCode(err) === "ENOENT" ? "does not exist" : "is not readable";
     return errResult(`DATA_DIR ${reason}: ${dir}`);
   }
-  const worlds = entries.filter(isWorld).map((e) => e.name);
+  const worlds = await listWorlds(dir);
   const scopes = await Promise.all([
     scanScope(dir, null),
-    ...worlds.sort(cmp).map((w) => scanScope(join(dir, w), w)),
+    ...worlds.names.map((w) => scanScope(join(dir, WORLDS, w), w)),
   ]);
   const tracks = scopes.flatMap((s) => s.tracks);
-  const warnings = scopes.flatMap((s) => s.warnings);
+  const warnings = [...worlds.warnings, ...scopes.flatMap((s) => s.warnings)];
   return { ok: true, data: { tracks, warnings } };
 }

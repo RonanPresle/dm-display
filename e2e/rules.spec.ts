@@ -81,7 +81,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const opts = page.getByLabel("Monde").locator("option");
   await expect(opts).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const warnings = page.getByRole("region", { name: "Data warnings" });
-  await expect(warnings).toContainText("eldoria/npcs/city-guard.json");
+  await expect(warnings).toContainText("worlds/eldoria/npcs/city-guard.json");
   await expect(warnings).toContainText("states:missing");
 
   const guard = await expandCityGuard(page);

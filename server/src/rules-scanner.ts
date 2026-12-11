@@ -106,7 +106,11 @@ export function validateNpcRuleRefs(
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return npcs.flatMap((n) =>
-    checkRefs(extractNpcRuleRefs(n), lu, `${n.world}/npcs/${n.filename}`),
+    checkRefs(
+      extractNpcRuleRefs(n),
+      lu,
+      `worlds/${n.world}/npcs/${n.filename}`,
+    ),
   );
 }
 
