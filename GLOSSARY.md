@@ -32,10 +32,6 @@ _Avoid_: Default language, original language
 The text of a piece of game data in the other **Language**, written next to its **Source language** text. It is optional: a missing one is reported, never an error.
 _Avoid_: Localization, i18n
 
-**Term**:
-A word from the game's fixed vocabulary (a skill, a characteristic, a range, a weapon quality, an adversary type), defined once with its French and English wording and referred to everywhere else.
-_Avoid_: Keyword, label, tag
-
 **Toast**:
 A short message shown briefly at the bottom of the **GM screen**, after the game master does something.
 _Avoid_: Notification, snackbar, flash
@@ -57,6 +53,10 @@ _Avoid_: Adventure, module, notes
 **Illustration**:
 A picture the game master has catalogued for a **World** or for **Common**, with a title and a category, shown on the Illustrations **Page** and citable from a **Scenario**. An NPC's portrait is only an image file, not an **Illustration**, unless it is catalogued too.
 _Avoid_: Image, asset, picture
+
+**Skill**:
+A Genesys skill (Melee (Light), Vigilance, Arcana…), defined once in **Common** with its French and English name and its characteristic, and referred to everywhere else. It is the only game vocabulary the game master can extend; the other fixed words of the game (characteristics, ranges, difficulties, adversary types, activations) belong to the **GM screen** itself.
+_Avoid_: Term, keyword
 
 **NPC sheet**:
 The full stat block of one NPC, shown the same way wherever the NPC appears: on the PNJ **Page**, for a **Combatant** on the Combat **Page**, and in a **Scenario**'s references.
