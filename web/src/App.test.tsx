@@ -245,12 +245,14 @@ describe("App", () => {
 
   it("displays non-blocking warnings alongside the active screen", async () => {
     const warnings = [
-      { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
+      { path: "faerun/npcs/bad.json", code: "notAFile", params: {} },
     ];
     mountWith(json(sample({ warnings })));
     expect(await openNpcs()).toBeVisible();
     const banner = screen.getByRole("region", { name: "Data warnings" });
-    expect(banner).toHaveTextContent("faerun/bad.json: Invalid JSON");
+    expect(banner).toHaveTextContent(
+      "faerun/npcs/bad.json: Ce n'est pas un fichier",
+    );
   });
 
   it("shows error alert on 503 and recovers when Refresh is clicked", async () => {
@@ -919,18 +921,21 @@ describe("App", () => {
   });
 
   it("merges music warnings into WarningBanner and reloads /api/music on Refresh", async () => {
-    const dw = { world: "faerun", filename: "bad.json", message: "Bad NPC" };
-    const mw1 = { world: "", filename: "music.json", message: "Bad URL" };
-    const mw2 = { world: "", filename: "music.json", message: "Fixed" };
+    const dw = { path: "faerun/npcs/bad.json", code: "notAFile", params: {} };
+    const mw = (field: string) => ({
+      path: "music.json",
+      code: "invalidYoutubeUrl",
+      params: { field },
+    });
+    const [mw1, mw2] = [mw("0.url"), mw("1.url")];
     q.music.push(musicJson([mw1]), musicJson([mw2]));
     mountWith(json(sample({ warnings: [dw] })), json(sample()));
     const b = await screen.findByRole("region", { name: "Data warnings" });
-    expect(b).toHaveTextContent("faerun/bad.json: Bad NPC");
     expect(b).toHaveTextContent(
-      /^faerun\/bad\.json: Bad NPCmusic\.json: Bad URL$/,
+      "faerun/npcs/bad.json: Ce n'est pas un fichiermusic.json: URL YouTube invalide dans « 0.url »",
     );
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
-    expect(await screen.findByText(/Fixed/)).toBeVisible();
+    expect(await screen.findByText(/« 1\.url »/)).toBeVisible();
   });
 
   it("hides music bar when empty, shows it when tracks exist, and persists across tab and world changes", async () => {

@@ -59,7 +59,7 @@ const payload = (
   npcs: [npc(name)],
   rules,
   talents,
-  warnings: warn ? [{ world: "w", filename: "b.json", message: warn }] : [],
+  warnings: warn ? [{ path: "w/npcs/b.json", code: warn, params: {} }] : [],
 });
 
 const deferred = () => {

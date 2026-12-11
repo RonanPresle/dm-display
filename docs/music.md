@@ -59,6 +59,6 @@ YouTube playlists and non-YouTube URLs are rejected.
 
 ## Validation, warnings, and Refresh
 
-- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`global/music.json` or `<world>/music.json`) without blocking other scopes.
-- Individual invalid entries are skipped with an `Entry <index>` warning while valid sibling entries still load.
+- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`music.json` or `<world>/music.json`) without blocking other scopes.
+- Individual invalid entries are skipped with a warning naming the field from the entry index (e.g. `3.url`) while valid sibling entries still load.
 - Click **Refresh** in the top bar after editing `music.json` to reload tracks without restarting the server.
