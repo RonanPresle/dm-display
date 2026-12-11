@@ -26,6 +26,9 @@ export const fr = {
     qualities: "Qualités",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
   },
+  talents: {
+    unavailable: (error: string) => `Talents indisponibles : ${error}`,
+  },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
     dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
@@ -78,6 +81,9 @@ export const en: Catalog = {
     states: "Conditions",
     qualities: "Qualities",
     unavailable: (error) => `Rules unavailable: ${error}`,
+  },
+  talents: {
+    unavailable: (error) => `Talents unavailable: ${error}`,
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",

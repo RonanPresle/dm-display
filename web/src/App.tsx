@@ -6,6 +6,7 @@ import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
+import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
@@ -15,6 +16,7 @@ import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useRules } from "./hooks/useRules";
+import { useTalents } from "./hooks/useTalents";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import {
   browserTimers,
@@ -25,6 +27,7 @@ import {
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useTheme } from "./hooks/useTheme";
 import { useWorlds } from "./hooks/useWorlds";
+import { fr } from "./i18n/catalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
@@ -34,6 +37,7 @@ import {
   withTalentLookup,
 } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
+import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
@@ -132,6 +136,21 @@ function refreshMessage(outcomes: LoadOutcome[]) {
     : "Échec du rechargement";
 }
 
+/** Rules and talents both resolve the markup of the Pages that show these. */
+function MarkupAlerts(p: {
+  rulesError: string | null;
+  talentsError: string | null;
+}) {
+  return (
+    <>
+      {p.rulesError && <RulesError error={p.rulesError} />}
+      {p.talentsError && (
+        <ResourceError message={fr.talents.unavailable(p.talentsError)} />
+      )}
+    </>
+  );
+}
+
 type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
 
 export function App({
@@ -144,9 +163,18 @@ export function App({
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   // A DATA_DIR error already shows in the one banner.
   const rulesError = worlds.error ? null : rules.error;
-  const rulesAlert = rulesError && <RulesError error={rulesError} />;
-  const { npcs, talents, talentLookup, warnings, isLoading, error, refresh } =
-    useDmData();
+  const talents = useTalents();
+  const talentLookup = useMemo(
+    () => createTalentLookup(talents.talents),
+    [talents.talents],
+  );
+  const markupAlerts = (
+    <MarkupAlerts
+      rulesError={rulesError}
+      talentsError={worlds.error ? null : talents.error}
+    />
+  );
+  const { npcs, warnings, isLoading, error, refresh } = useDmData();
   const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
@@ -186,6 +214,7 @@ export function App({
       await Promise.all([
         worlds.refresh(),
         rules.refresh(),
+        talents.refresh(),
         refresh(),
         music.refresh(),
       ]),
@@ -224,7 +253,7 @@ export function App({
     scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
     combat: (
       <>
-        {rulesAlert}
+        {markupAlerts}
         <CombatView
           npcs={scopedNpcs}
           allNpcs={npcs}
@@ -243,7 +272,7 @@ export function App({
     ),
     npcs: (
       <>
-        {rulesAlert}
+        {markupAlerts}
         <NpcCardsView
           npcs={scopedNpcs}
           showWorld={activeWorld === ALL_WORLDS}
@@ -257,9 +286,9 @@ export function App({
     ),
     talents: (
       <>
-        {rulesAlert}
+        {markupAlerts}
         <TalentsView
-          talents={talents}
+          talents={talents.talents}
           language={talentLanguage}
           onLanguageChange={setTalentLanguage}
           ruleLookup={markupLookup}
@@ -281,7 +310,8 @@ export function App({
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
             isLoading={
-              isLoading || [worlds, rules, music].some((r) => r.isLoading)
+              isLoading ||
+              [worlds, rules, talents, music].some((r) => r.isLoading)
             }
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
@@ -292,6 +322,7 @@ export function App({
             warnings={[
               ...worlds.warnings,
               ...rules.warnings,
+              ...talents.warnings,
               ...warnings,
               ...music.warnings,
             ]}

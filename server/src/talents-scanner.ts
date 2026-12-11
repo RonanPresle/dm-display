@@ -3,11 +3,18 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   talentSchema,
+  type ApiTalentsResponse,
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
-import { cmp, isRuleFile as isJson } from "./rules-scanner.ts";
+import { openDataDir, type ScanResult } from "./layout.ts";
+import {
+  cmp,
+  isRuleFile as isJson,
+  scanRulesDir,
+  validateTalentRuleRefs,
+} from "./rules-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 /** Talent files live in `common/talents/`, relative to DATA_DIR (ADR 0002). */
@@ -82,4 +89,24 @@ export async function scanTalentsDir(dataDir: string): Promise<{
   }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
   return { talents, warnings, sources };
+}
+
+/**
+ * `GET /api/talents`: every talent, warning on bad files and on references to
+ * unknown Rules or talents. Rule file warnings belong to `/api/rules`.
+ */
+export async function scanTalents(
+  dataDir: string | undefined,
+): Promise<ScanResult<ApiTalentsResponse>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  const [scan, rules] = await Promise.all([
+    scanTalentsDir(open.data),
+    scanRulesDir(open.data),
+  ]);
+  const refs = validateTalentRuleRefs(scan.talents, rules, scan.sources);
+  return {
+    ok: true,
+    data: { talents: scan.talents, warnings: [...scan.warnings, ...refs] },
+  };
 }

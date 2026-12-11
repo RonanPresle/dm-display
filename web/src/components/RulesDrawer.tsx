@@ -2,6 +2,7 @@ import type { SharedRules } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { fr } from "../i18n/catalog";
+import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RulesDrawerProps = {
@@ -30,14 +31,7 @@ const NO_RULES =
 
 /** A rules load failure, inside the Pages and drawer that show rules. */
 export function RulesError({ error }: { error: string }) {
-  return (
-    <p
-      role="alert"
-      className="rounded border border-red-500/40 bg-red-950/40 px-3 py-2 text-sm text-red-200"
-    >
-      {fr.rules.unavailable(error)}
-    </p>
-  );
+  return <ResourceError message={fr.rules.unavailable(error)} />;
 }
 
 const cmp = (a: string, b: string) => a.localeCompare(b);

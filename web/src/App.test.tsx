@@ -82,8 +82,14 @@ describe("App", () => {
     data: [] as Response[],
     worlds: [] as Response[],
     rules: [] as Response[],
+    talents: [] as Response[],
     music: [] as Response[],
   };
+  const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
+    json({ talents, warnings });
+  /** Queues the next `/api/talents` reply. */
+  const serveTalents = (...talents: unknown[]) =>
+    q.talents.push(talentsJson(talents));
   const rulesJson = (states: unknown[] = [], warnings: unknown[] = []) =>
     json({ states, qualities: [], criticalInjuries: [], warnings });
   const musicJson = (warnings: unknown[] = []) =>
@@ -101,12 +107,14 @@ describe("App", () => {
     q.data = [];
     q.worlds = [];
     q.rules = [];
+    q.talents = [];
     q.music = [];
     // Each endpoint pops its own queue; all but /api/data have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/data": () => q.data.shift(),
       "/api/worlds": () => q.worlds.shift() ?? worldsJson(),
       "/api/rules": () => q.rules.shift() ?? rulesJson(),
+      "/api/talents": () => q.talents.shift() ?? talentsJson(),
       "/api/music": () => q.music.shift() ?? musicJson(),
     };
     const reply = (u: RequestInfo | URL) => {
@@ -178,7 +186,8 @@ describe("App", () => {
   });
 
   it("keeps a Page's own state across Page switches", async () => {
-    mountWith(json(sample({ talents: [grit] })));
+    serveTalents(grit);
+    mountWith(json(sample()));
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
     const panel = await screen.findByRole("tabpanel", { name: "Talents" });
     const search = within(panel).getByRole("searchbox");
@@ -636,6 +645,35 @@ describe("App", () => {
     );
   });
 
+  it("shows a talents failure inside the Pages that use talents only", async () => {
+    q.talents.push(apiError("internalError", 500));
+    mountWith(json(ruleSample()));
+    const npcs = await openNpcs();
+    const alert = await within(npcs).findByRole("alert");
+    expect(alert).toHaveTextContent("Talents indisponibles");
+    expect(alert).toHaveTextContent("Erreur interne du serveur");
+    expect(within(npcs).getByRole("button", { name: "Knight" })).toBeVisible();
+    expect(within(openTalents()).getByRole("alert")).toHaveTextContent(
+      "Talents indisponibles",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Scénario" }));
+    const scenario = screen.getByRole("tabpanel", { name: "Scénario" });
+    expect(within(scenario).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows /api/talents warnings in the warnings banner", async () => {
+    const tw = {
+      path: "common/talents/core.json",
+      code: "unknownRule",
+      params: { ref: "states:nope" },
+    };
+    q.talents.push(talentsJson([], [tw]));
+    mountWith(json(sample()));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    expect(b).toHaveTextContent("common/talents/core.json");
+    expect(b).toHaveTextContent("states:nope");
+  });
+
   it("renders interactive rule popups in Combat quick stats panel", async () => {
     mountWith(json(ruleSample()));
     await openNpcs();
@@ -705,7 +743,8 @@ describe("App", () => {
   });
 
   it("types digits into a search field instead of switching Pages", async () => {
-    mountWith(json(sample({ talents: [grit] })));
+    serveTalents(grit);
+    mountWith(json(sample()));
     const panel = await openNpcs();
     searchBox().focus();
     press("4");
@@ -935,7 +974,8 @@ describe("App", () => {
   };
 
   it("renders all talents in FR regardless of world and preserves world on return", async () => {
-    mountWith(json(sample({ talents: [grit] })));
+    serveTalents(grit);
+    mountWith(json(sample()));
     await openNpcs();
     pickWorld("eberron");
     const panel = openTalents();
@@ -946,23 +986,26 @@ describe("App", () => {
   });
 
   it("persists global talent language via localStorage across remount", async () => {
-    const first = mountWith(json(sample({ talents: [grit] })));
+    serveTalents(grit);
+    const first = mountWith(json(sample()));
     await openNpcs();
     openTalents();
     const group = screen.getByRole("group", { name: "Talent language" });
     fireEvent.click(within(group).getByRole("button", { name: "EN" }));
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
     first.unmount();
-    mountWith(json(sample({ talents: [grit] })));
+    serveTalents(grit);
+    mountWith(json(sample()));
     await openNpcs();
     openTalents();
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
   });
 
   it("renders Talents tab even when zero worlds exist", async () => {
+    serveTalents(grit);
     q.worlds.push(worldsJson([]));
     mountWith(
-      json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
+      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
     );
     expect(
       await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
@@ -975,7 +1018,8 @@ describe("App", () => {
       ...grit,
       fr: { name: "Cran", description: "[[states:staggered]]" },
     };
-    mountWith(json({ ...ruleSample(), talents: [t] }));
+    serveTalents(t);
+    mountWith(json(ruleSample()));
     await openNpcs();
     expect(openRule(openTalents())).toHaveTextContent("X");
   });
@@ -984,8 +1028,8 @@ describe("App", () => {
     const t = [{ name: "[[talents:grit|Grit 2]]", description: "Bonus." }];
     const data = sample({
       npcs: [{ ...npc("Knight", "faerun"), talents: t }],
-      talents: [grit],
     });
+    serveTalents(grit);
     mountWith(json(data));
     await openNpcs();
     fireEvent.click(screen.getByRole("button", { name: "Knight" }));
