@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const FIXTURE_DIR = resolve(__dirname, "fixtures/data");
 const SERVER_ENTRY = resolve(__dirname, "../server/src/index.ts");
-const GUARD_PORTRAIT = "/api/worlds/eldoria/assets/city-guard.png";
+const GUARD_PORTRAIT = "/api/worlds/eldoria/images/pnj/city-guard.png";
 const npcPanel = async (page: Page) => {
   await page.getByRole("tab", { name: "PNJ" }).click();
   return page.getByRole("tabpanel", { name: "PNJ" });

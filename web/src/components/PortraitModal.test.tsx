@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PortraitModal } from "./PortraitModal";
 
-const SRC = "/api/worlds/eldoria/assets/guard.png";
+const SRC = "/api/worlds/eldoria/images/guard.png";
 const spy = () => vi.fn<() => void>();
 const dlg = () => screen.getByRole("dialog", { name: "Portrait preview" });
 const modalImg = () => within(dlg()).getByRole("img", { name: "NPC portrait" });

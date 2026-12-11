@@ -74,19 +74,21 @@ describe("validateNpcFile", () => {
     });
   });
 
-  it("verifies portrait exists in sibling assets dir and blocks symlink escape", async () => {
-    const p = await put("npcs", "g.json", npc({ portrait: "guard.png" }));
+  it("verifies portrait exists in sibling images dir and blocks symlink escape", async () => {
+    const p = await put("npcs", "g.json", npc({ portrait: "pnj/guard.png" }));
     expect(await validateNpcFile(p)).toEqual(fail(/^portrait: .*not found/i));
-    await put("assets", "guard.png", "png");
+    await put("assets/pnj", "guard.png", "png");
+    expect(await validateNpcFile(p)).toEqual(fail(/^portrait: .*not found/i));
+    await put("images/pnj", "guard.png", "png");
     expect((await validateNpcFile(p)).ok).toBe(true);
     const outside = await put("", "scenario.md", "# Secret");
-    await symlink(outside, join(root, "eldoria", "assets", "escape.png"));
+    await symlink(outside, join(root, "eldoria", "images", "escape.png"));
     const esc = await put("npcs", "e.json", npc({ portrait: "escape.png" }));
     expect(await validateNpcFile(esc)).toEqual(fail(/^portrait: .*escapes/i));
   });
 
   it("rejects portraits with unsupported image extensions", async () => {
-    await put("assets", "guard.svg", "<svg/>");
+    await put("images", "guard.svg", "<svg/>");
     const p = await put("npcs", "g.json", npc({ portrait: "guard.svg" }));
     expect(await validateNpcFile(p)).toEqual(fail(/^portrait: .*unsupported/i));
   });

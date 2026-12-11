@@ -13,7 +13,7 @@ import { scanTalents } from "./talents-scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
-const ASSET_RE = /^\/api\/worlds\/([^/]*)\/assets\/([^/]*)$/;
+const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
 export const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -67,17 +67,21 @@ const SCANS = new Map<string, Scan>([
   ["/api/music", scanMusicDataDir],
 ]);
 
-async function serveAsset(
+/** Streams `worlds/<rw>/images/<rawPath…>`; every segment is checked. */
+async function serveImage(
   res: ServerResponse,
   dataDir: string | undefined,
   rw: string,
-  rf: string,
+  rawPath: string,
 ) {
-  const file = decodeSafeSegment(rf);
-  if (!decodeSafeSegment(rw) || !file) return fail(res, 400, "invalidPath");
+  const segments = [rw, ...rawPath.split("/")];
+  const decoded = segments.map(decodeSafeSegment);
+  const file = decoded.at(-1);
+  if (!file || decoded.includes(null)) return fail(res, 400, "invalidPath");
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
   if (!mime) return fail(res, 415, "unsupportedMediaType");
-  const r = await resolveSafeFile(dataDir, [WORLDS, rw, "assets", rf]);
+  const [world = "", ...rest] = segments;
+  const r = await resolveSafeFile(dataDir, [WORLDS, world, "images", ...rest]);
   if (!r.ok) return sendError(res, r.status, r.error);
   const s = createReadStream(r.filePath);
   s.on("error", () =>
@@ -116,8 +120,8 @@ export function createAppServer(dataDir: string | undefined): Server {
         if (!r.ok) return sendError(res, r.status, r.error);
         return send(res, 200, await readFile(r.filePath, "utf8"));
       }
-      const a = ASSET_RE.exec(path);
-      if (a) return serveAsset(res, dataDir, a[1] ?? "", a[2] ?? "");
+      const img = IMAGE_RE.exec(path);
+      if (img) return serveImage(res, dataDir, img[1] ?? "", img[2] ?? "");
       fail(res, 404, "notFound");
     })().catch(() => {
       if (!res.headersSent) fail(res, 500, "internalError");

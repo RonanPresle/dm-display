@@ -2,6 +2,7 @@ import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
+import { portraitUrl } from "../utils/portraitUrl";
 
 export type NpcCardProps = {
   npc: NpcRecord;
@@ -31,7 +32,6 @@ const QTY_CLS =
   "w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
 const ADD_BTN =
   "rounded bg-amber-500 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50";
-const enc = encodeURIComponent;
 const initials = (name: string) =>
   name
     .trim()
@@ -58,9 +58,7 @@ export function NpcCard({
     [],
   );
   const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
-  const src = npc.portrait
-    ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
-    : null;
+  const src = portraitUrl(npc);
   const { melee, ranged } = npc.defense;
   const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
   const validQty = Number.isSafeInteger(parsedQty) && parsedQty >= 1;

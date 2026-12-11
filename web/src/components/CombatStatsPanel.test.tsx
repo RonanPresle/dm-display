@@ -24,7 +24,7 @@ const NPC: NpcRecord = {
   filename: "city-guard.json",
 };
 const BASE = addCombatants([], NPC, 2)[1]!;
-const ASSETS = "/api/worlds/eldoria/assets";
+const IMAGES = "/api/worlds/eldoria/images";
 const byRole = (r: string, name: string) => screen.getByRole(r, { name });
 const img = () => byRole("img", "City Guard portrait");
 const zoom = () =>
@@ -78,8 +78,8 @@ describe("CombatStatsPanel", () => {
   it("renders URL-encoded portrait without zoom button by default", () => {
     const { setNpc } = mount();
     expect(screen.queryByRole("img")).toBeNull();
-    setNpc({ ...NPC, world: "old world", portrait: "city guard.png" });
-    const url = "/api/worlds/old%20world/assets/city%20guard.png";
+    setNpc({ ...NPC, world: "old world", portrait: "a b/city guard.png" });
+    const url = "/api/worlds/old%20world/images/a%20b/city%20guard.png";
     expect(img()).toHaveAttribute("src", url);
     expect(zoom()).toBeNull();
   });
@@ -88,7 +88,7 @@ describe("CombatStatsPanel", () => {
     const onPortraitClick = vi.fn<(src: string) => void>();
     mount({ npc: { ...NPC, portrait: "g.png" }, onPortraitClick });
     fireEvent.click(zoom()!);
-    expect(onPortraitClick).toHaveBeenCalledWith(`${ASSETS}/g.png`);
+    expect(onPortraitClick).toHaveBeenCalledWith(`${IMAGES}/g.png`);
   });
 
   it("hides portrait on load error and retries on URL change", () => {
@@ -99,6 +99,6 @@ describe("CombatStatsPanel", () => {
     expect(screen.queryByRole("img")).toBeNull();
     expect(zoom()).toBeNull();
     setNpc({ ...NPC, portrait: "fixed.png" });
-    expect(img()).toHaveAttribute("src", `${ASSETS}/fixed.png`);
+    expect(img()).toHaveAttribute("src", `${IMAGES}/fixed.png`);
   });
 });
