@@ -7,13 +7,14 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode, errMsg } from "./errors.ts";
+import { errCode } from "./errors.ts";
 import {
   scanRulesDir,
   validateNpcRuleRefs,
   validateTalentRuleRefs,
 } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
+import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
@@ -21,8 +22,6 @@ export type ScanResult =
 const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isNpcFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-const fmtIssue = (i: { path: PropertyKey[]; message: string }) =>
-  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
 
 async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
@@ -35,19 +34,18 @@ async function hasScenarioFile(worldDir: string): Promise<boolean> {
 async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
-  const warn = (filename: string, message: string) =>
-    warnings.push({ world, filename, message });
   const npcsDir = join(worldDir, "npcs");
+  const npcsPath = `${world}/npcs`;
   let entries: Dirent[];
   try {
     if (!(await lstat(npcsDir)).isDirectory()) {
-      warn("npcs", "npcs is not a directory");
+      warnings.push(warning(npcsPath, "notADirectory", {}));
       return { npcs, warnings };
     }
     entries = await readdir(npcsDir, { withFileTypes: true });
   } catch (err) {
     if (errCode(err) !== "ENOENT") {
-      warn("npcs", `Read error: ${errMsg(err)}`);
+      warnings.push(fileWarning(npcsPath, err));
     }
     return { npcs, warnings };
   }
@@ -56,17 +54,17 @@ async function scanWorldNpcs(worldDir: string, world: string) {
     .filter(isNpcFile)
     .map((e) => e.name)
     .sort(compareNames)) {
+    const path = `${npcsPath}/${filename}`;
     let rawJson: unknown;
     try {
       rawJson = JSON.parse(await readFile(join(npcsDir, filename), "utf8"));
     } catch (err) {
-      const prefix = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      warn(filename, `${prefix}: ${errMsg(err)}`);
+      warnings.push(fileWarning(path, err));
       continue;
     }
     const parsed = npcSchema.safeParse(rawJson);
     if (!parsed.success) {
-      warn(filename, parsed.error.issues.map(fmtIssue).join("; "));
+      warnings.push(...schemaWarnings(path, parsed.error, []));
       continue;
     }
     npcs.push({

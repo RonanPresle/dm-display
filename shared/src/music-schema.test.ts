@@ -100,7 +100,7 @@ describe("apiMusicResponseSchema", () => {
   it("validates /api/music payloads and rejects invalid tracks or missing warnings", () => {
     const payload = {
       tracks: [track],
-      warnings: [{ world: "", filename: "music.json", message: "Bad URL" }],
+      warnings: [{ path: "music.json", code: "invalidYoutubeUrl", params: {} }],
     };
     expect(apiMusicResponseSchema.parse(payload)).toEqual(payload);
     expect(ok(apiMusicResponseSchema, { tracks: [] })).toBe(false);

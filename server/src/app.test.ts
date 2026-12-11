@@ -77,7 +77,9 @@ describe("createAppServer", () => {
     const d = JSON.parse(r.body);
     expect(d.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
     expect(d.npcs.map((n: { id: string }) => n.id)).toEqual(["eldoria/guard"]);
-    expect(d.warnings).toHaveLength(1);
+    expect(d.warnings).toMatchObject([
+      { path: "eldoria/npcs/bad.json", code: "invalidJson" },
+    ]);
   });
 
   it("GET /api/data returns rules and reflects disk edits without restart", async () => {
@@ -139,11 +141,9 @@ describe("createAppServer", () => {
       { id: "/0", title: "Tavern", videoId: id, world: null },
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
-    expect(d.warnings).toHaveLength(1);
-    expect(d.warnings[0]).toMatchObject({
-      world: "eldoria",
-      filename: "music.json",
-    });
+    expect(d.warnings).toMatchObject([
+      { path: "eldoria/music.json", params: { field: "1.url" } },
+    ]);
   });
 
   it("GET /api/music reflects disk edits without restart", async () => {
