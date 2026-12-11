@@ -5,7 +5,7 @@ description: Generate a structured French GFM scenario.md template for a dm-disp
 
 # RPG Scenario Template
 
-Generate `<DATA_DIR>/<world>/scenario.md` in one shot from the colocated `template.md`. Default all RPG content to French unless the user explicitly asks for another language.
+Generate `<DATA_DIR>/worlds/<world>/scenario.md` in one shot from the colocated `template.md`. Default all RPG content to French unless the user explicitly asks for another language.
 
 ## 1. Resolve `DATA_DIR`
 
@@ -20,18 +20,17 @@ Generate `<DATA_DIR>/<world>/scenario.md` in one shot from the colocated `templa
    - Must be non-empty.
    - Must not start with `.`.
    - Must not contain `..`, `/`, `\`, or null bytes (`\0`).
-3. Reject reserved names `rules` and `talents` (case-insensitive).
-4. If the name fails validation, explain why and ask for a valid world directory name.
+3. If the name fails validation, explain why and ask for a valid world directory name.
 
 ## 3. Check world directory and overwrite safety
 
-Target file: `<DATA_DIR>/<world>/scenario.md`.
+Target file: `<DATA_DIR>/worlds/<world>/scenario.md`.
 
-- **Missing world directory**: if `<DATA_DIR>/<world>/` does not exist yet, do **not** silently create a half-scaffolded world folder. Ask the user whether to:
-  1. Scaffold the full world directory (`npcs/`, `assets/`, and `scenario.md`, matching `rpg-new-world`), or
-  2. Create only `<world>/scenario.md`.
-- **Non-directory path**: if `<DATA_DIR>/<world>` already exists as a file or symlink rather than a directory, stop and warn the user.
-- **Existing `scenario.md`**: if `<DATA_DIR>/<world>/scenario.md` already exists, **never** overwrite it silently. Ask for explicit confirmation before replacing it. If the existing path is a directory or symlink rather than a regular file, stop and warn the user.
+- **Missing world directory**: if `<DATA_DIR>/worlds/<world>/` does not exist yet, do **not** silently create a half-scaffolded world folder. Ask the user whether to:
+  1. Scaffold the full world directory (`npcs/`, `images/`, and `scenario.md`, matching `rpg-new-world`), or
+  2. Create only `worlds/<world>/scenario.md`.
+- **Non-directory path**: if `<DATA_DIR>/worlds/<world>` already exists as a file or symlink rather than a directory, stop and warn the user.
+- **Existing `scenario.md`**: if `<DATA_DIR>/worlds/<world>/scenario.md` already exists, **never** overwrite it silently. Ask for explicit confirmation before replacing it. If the existing path is a directory or symlink rather than a regular file, stop and warn the user.
 
 ## 4. Write `scenario.md` (one-shot)
 
@@ -40,7 +39,7 @@ Target file: `<DATA_DIR>/<world>/scenario.md`.
 3. Keep all sections as clean GitHub Flavored Markdown (GFM), including the `- [ ]` task list under `TODOs`.
 4. Keep French by default; translate headings and prompts only if the user explicitly requested another language.
 5. If the user supplied scenario context (pitch, setting notes, NPCs, scenes, etc.), fill in the relevant sections directly; otherwise leave the placeholder prompts ready to complete.
-6. Write `<DATA_DIR>/<world>/scenario.md` as a regular UTF-8 file (and create `<world>/npcs/` and `<world>/assets/` only if the user chose full scaffolding).
+6. Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file (and create `worlds/<world>/npcs/` and `worlds/<world>/images/` only if the user chose full scaffolding).
 
 ## 5. Report
 
