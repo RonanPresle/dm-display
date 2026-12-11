@@ -43,6 +43,11 @@ export const apiTalentsResponseSchema = z.object({
   talents: z.array(talentRecordSchema),
   warnings: z.array(validationWarningSchema),
 });
+/** Every World's NPCs, each carrying its `world`, with their warnings. */
+export const apiNpcsResponseSchema = z.object({
+  npcs: z.array(npcRecordSchema),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
@@ -54,5 +59,6 @@ export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
 export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
 export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;
 export type ApiTalentsResponse = z.infer<typeof apiTalentsResponseSchema>;
+export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
