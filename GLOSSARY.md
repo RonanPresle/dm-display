@@ -58,9 +58,25 @@ _Avoid_: Image, asset, picture
 A Genesys skill (Melee (Light), Vigilance, Arcana…), defined once in **Common** with its French and English name and its characteristic, and referred to everywhere else. It is the only game vocabulary the game master can extend; the other fixed words of the game (characteristics, ranges, difficulties, adversary types, activations) belong to the **GM screen** itself.
 _Avoid_: Term, keyword
 
+**NPC sheet**:
+The full stat block of one NPC, shown the same way wherever the NPC appears: on the PNJ **Page**, for a **Combatant** on the Combat **Page**, and in a **Scenario**'s references.
+_Avoid_: Stat block, details, profile
+
 **Combatant**:
-One copy of an NPC taking part in the current fight on the Combat **Page**.
+One copy of an NPC, or one **Minion group**, taking part in the current fight on the Combat **Page**.
 _Avoid_: Fighter, participant
+
+**Minion group**:
+Several copies of a minion NPC that act as one **Combatant**: one **Token**, one **Initiative slot** per **Round**, and wounds shared by the whole group. Its size is set when it joins the fight.
+_Avoid_: Squad, pack, minion (for the whole group)
+
+**Condition**:
+A lasting effect from the rules, such as Staggered or Prone, marked on a **Combatant** until the game master removes it. On a **Minion group** it affects every member.
+_Avoid_: State, status, effect
+
+**Critical Injury**:
+A result of the critical injury table, kept on a **Combatant** until it is healed. Each one not yet healed makes the next one worse.
+_Avoid_: Crit, critical hit, wound
 
 **Token**:
 The coloured, numbered disc that identifies a **Combatant** for the whole fight; its number is never reused within the fight.
@@ -73,3 +89,17 @@ _Avoid_: Turn, initiative entry
 **Round**:
 One pass through every **Initiative slot**, in order.
 _Avoid_: Turn
+
+### Rules
+
+**Rule**:
+An entry of the game's fixed rules reference: a state (such as Staggered) or an item quality (such as Pierce). The set of kinds is fixed; the game master doesn't add new ones.
+_Avoid_: Rule type, keyword
+
+**Critical injury**:
+A lasting effect a character suffers when a hit triggers a critical, read from a fixed d100 table, with +10 to the roll for each **Critical injury** the character already has.
+_Avoid_: Crit, wound
+
+**Reference**:
+A citation inside game text of a **Rule**, a talent, an NPC or an **Illustration**, shown as a link; on a **Rule** or a talent it opens a popover, which can itself hold **References**.
+_Avoid_: Mention, link, markup
