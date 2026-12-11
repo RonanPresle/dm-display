@@ -98,10 +98,11 @@ describe("useDmData", () => {
     expect(result.current).toMatchObject({ ...d, error: null });
   });
 
-  it("surfaces error message from non-OK JSON response", async () => {
-    fetchMock.mockResolvedValueOnce(json({ error: "DATA_DIR missing" }, 503));
+  it("translates a coded error body through the catalog", async () => {
+    const error = { code: "dataDirUnreadable", params: {} };
+    fetchMock.mockResolvedValueOnce(json({ error }, 503));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("DATA_DIR missing");
+    expect(result.current.error).toBe("Le dossier DATA_DIR est illisible");
   });
 
   it("falls back to HTTP status when error response is not JSON", async () => {
@@ -134,10 +135,12 @@ describe("useDmData", () => {
 
   it("clears previous error when refresh succeeds", async () => {
     const d = payload("Boba");
-    fetchMock.mockResolvedValueOnce(json({ error: "offline" }, 503));
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: "internalError", params: {} } }, 500),
+    );
     fetchMock.mockResolvedValueOnce(json(d));
     const { result: r } = await renderLoaded();
-    expect(r.current.error).toBe("offline");
+    expect(r.current.error).toBe("Erreur interne du serveur");
     expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });

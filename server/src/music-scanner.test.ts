@@ -17,7 +17,7 @@ afterEach(async () => {
 
 const ID = "dQw4w9WgXcQ";
 const tr = (title: string, url = `https://youtu.be/${ID}`) => ({ title, url });
-const err = (s: string) => ({ ok: false, error: expect.stringContaining(s) });
+const err = (code: string) => ({ ok: false, error: { code, params: {} } });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -38,7 +38,7 @@ async function mk(files: Record<string, unknown>) {
 }
 async function scanOk(root: string) {
   const res = await scan(root);
-  if (!res.ok) throw new Error(res.error);
+  if (!res.ok) throw new Error(res.error.code);
   return res.data;
 }
 const scanF = async (f: Record<string, unknown>) => scanOk(await mk(f));
@@ -53,23 +53,23 @@ async function locked(path: string, fn: () => Promise<void>) {
 
 describe("scanMusicDataDir", () => {
   it("returns error when DATA_DIR is undefined or blank", async () => {
-    const exp = { ok: false, error: "DATA_DIR is not configured" };
+    const exp = err("dataDirNotConfigured");
     for (const v of [undefined, "", "   "]) expect(await scan(v)).toEqual(exp);
   });
   it("returns error when DATA_DIR does not exist", async () => {
     expect(await scan(join(await mkDir(), "no"))).toEqual(
-      err("does not exist"),
+      err("dataDirMissing"),
     );
   });
   it("returns error when DATA_DIR is not a directory", async () => {
     const p = join(await mkDir(), "f.txt");
     await fs.writeFile(p, "x");
-    expect(await scan(p)).toEqual(err("not a directory"));
+    expect(await scan(p)).toEqual(err("dataDirNotDirectory"));
   });
   it("returns error when DATA_DIR is not readable", async () => {
     const d = await mkDir();
     await locked(d, async () => {
-      expect(await scan(d)).toEqual(err("is not readable"));
+      expect(await scan(d)).toEqual(err("dataDirUnreadable"));
     });
   });
   it("scans global music.json with world null and /<index> ids", async () => {

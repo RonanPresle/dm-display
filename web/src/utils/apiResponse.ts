@@ -1,11 +1,14 @@
 import { apiErrorResponseSchema } from "@dm-display/shared";
+import { fr, translateError } from "../i18n/catalog";
 
+/** The catalog text of a coded error body, else a fallback naming the status. */
 export async function readApiError(res: Response, what: string) {
   const body = apiErrorResponseSchema.safeParse(
     await res.json().catch(() => null),
   );
-  const msg = body.success ? body.data.error.trim() : "";
-  return msg || `Failed to load ${what} (HTTP ${res.status})`;
+  if (!body.success) return `Failed to load ${what} (HTTP ${res.status})`;
+  const { code, params } = body.data.error;
+  return translateError(fr, code, params);
 }
 
 export type Schema<T> = {

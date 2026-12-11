@@ -1,15 +1,22 @@
 import { realpath, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
-import { errCode } from "./errors.ts";
+import type { ApiError } from "@dm-display/shared";
+import { apiError, errCode } from "./errors.ts";
+import { openDataDir } from "./layout.ts";
 
 type Err = 400 | 403 | 404 | 503;
 export type ResolveFileResult =
-  { ok: true; filePath: string } | { ok: false; status: Err; error: string };
+  { ok: true; filePath: string } | { ok: false; status: Err; error: ApiError };
 
-const err = (status: Err, error: string): ResolveFileResult => ({
+const ERR_CODES = {
+  400: "invalidPath",
+  403: "forbidden",
+  404: "notFound",
+} as const;
+const err = (status: Exclude<Err, 503>): ResolveFileResult => ({
   ok: false,
   status,
-  error,
+  error: apiError(ERR_CODES[status], {}),
 });
 
 export function decodeSafeSegment(raw: string): string | null {
@@ -29,31 +36,22 @@ export async function resolveSafeFile(
 ): Promise<ResolveFileResult> {
   const decoded = rawSegments.map(decodeSafeSegment);
   const segments = decoded.filter((s): s is string => s !== null);
-  if (!segments.length || segments.length !== decoded.length)
-    return err(400, "Invalid path");
-  const dir = dataDir?.trim();
-  if (!dir) return err(503, "DATA_DIR is not configured");
-  let root: string;
-  try {
-    root = await realpath(dir);
-    if (!(await stat(root)).isDirectory()) return err(503, "Invalid DATA_DIR");
-  } catch {
-    return err(503, "DATA_DIR is not readable");
-  }
+  if (!segments.length || segments.length !== decoded.length) return err(400);
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return { ok: false, status: 503, error: open.error };
+  const root = open.data;
   const prefix = root.endsWith(sep) ? root : root + sep;
   const candidate = resolve(root, ...segments);
-  if (!candidate.startsWith(prefix)) return err(403, "Forbidden");
+  if (!candidate.startsWith(prefix)) return err(403);
   let target: string;
   try {
     target = await realpath(candidate);
   } catch (e) {
     const c = errCode(e);
-    return c === "ENOENT" || c === "ENOTDIR"
-      ? err(404, "Not found")
-      : err(403, "Forbidden");
+    return c === "ENOENT" || c === "ENOTDIR" ? err(404) : err(403);
   }
-  if (!target.startsWith(prefix)) return err(403, "Forbidden");
+  if (!target.startsWith(prefix)) return err(403);
   return (await stat(target)).isFile()
     ? { ok: true, filePath: target }
-    : err(404, "Not found");
+    : err(404);
 }

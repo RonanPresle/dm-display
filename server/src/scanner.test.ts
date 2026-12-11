@@ -62,9 +62,13 @@ const scanRules = async (
 async function scanOk(root: string) {
   const res = await scanDataDir(root);
   expect(res.ok).toBe(true);
-  if (!res.ok) throw new Error(res.error);
+  if (!res.ok) throw new Error(res.error.code);
   return res.data;
 }
+const dataDirErr = (code: string) => ({
+  ok: false,
+  error: { code, params: {} },
+});
 const warn = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -73,7 +77,7 @@ const guardRef = (code: string, ref: string) =>
 
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
-    const expected = { ok: false, error: "DATA_DIR is not configured" };
+    const expected = dataDirErr("dataDirNotConfigured");
     expect(await scanDataDir(undefined)).toEqual(expected);
     expect(await scanDataDir("")).toEqual(expected);
     expect(await scanDataDir("   ")).toEqual(expected);
@@ -81,19 +85,15 @@ describe("scanDataDir", () => {
 
   it("returns an error when DATA_DIR does not exist", async () => {
     const missing = join(await makeTempDir(), "missing");
-    expect(await scanDataDir(missing)).toEqual({
-      ok: false,
-      error: expect.stringContaining("does not exist"),
-    });
+    expect(await scanDataDir(missing)).toEqual(dataDirErr("dataDirMissing"));
   });
 
   it("returns an error when DATA_DIR is not a directory", async () => {
     const filePath = join(await makeTempDir(), "not-a-dir.txt");
     await writeFile(filePath, "hello");
-    expect(await scanDataDir(filePath)).toEqual({
-      ok: false,
-      error: expect.stringContaining("not a directory"),
-    });
+    expect(await scanDataDir(filePath)).toEqual(
+      dataDirErr("dataDirNotDirectory"),
+    );
   });
 
   it("reads Worlds only under worlds/, whatever their names", async () => {

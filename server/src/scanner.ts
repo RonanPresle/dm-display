@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   npcSchema,
@@ -8,7 +8,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
-import { listWorlds, WORLDS } from "./layout.ts";
+import { listWorlds, openDataDir, WORLDS, type ScanResult } from "./layout.ts";
 import {
   cmp,
   scanRulesDir,
@@ -18,12 +18,6 @@ import {
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-export type ScanResult =
-  { ok: true; data: ApiDataResponse } | { ok: false; error: string };
-
-const isNpcFile = (e: Dirent) =>
-  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-
 async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
     return (await lstat(join(worldDir, "scenario.md"))).isFile();
@@ -31,6 +25,9 @@ async function hasScenarioFile(worldDir: string): Promise<boolean> {
     return false;
   }
 }
+
+const isNpcFile = (e: Dirent) =>
+  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
 async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
@@ -80,24 +77,10 @@ async function scanWorldNpcs(worldDir: string, world: string) {
 
 export async function scanDataDir(
   dataDir: string | undefined,
-): Promise<ScanResult> {
-  const dir = dataDir?.trim();
-  if (!dir) {
-    return { ok: false, error: "DATA_DIR is not configured" };
-  }
-
-  try {
-    const info = await stat(dir);
-    if (!info.isDirectory()) {
-      return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
-    }
-    await readdir(dir);
-  } catch (err) {
-    const code = errCode(err);
-    const reason = code === "ENOENT" ? "does not exist" : "is not readable";
-    return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
-  }
-
+): Promise<ScanResult<ApiDataResponse>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  const dir = open.data;
   const rulesPromise = scanRulesDir(dir);
   const talentsPromise = scanTalentsDir(dir);
   const worlds = await listWorlds(dir);

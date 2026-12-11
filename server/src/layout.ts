@@ -1,12 +1,46 @@
-import { lstat, readdir } from "node:fs/promises";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { ValidationWarning } from "@dm-display/shared";
-import { errCode } from "./errors.ts";
+import type { ApiError, ValidationWarning } from "@dm-display/shared";
+import { apiError, errCode } from "./errors.ts";
 import { fileWarning, warning } from "./warnings.ts";
 
 /** DATA_DIR holds only these two folders (ADR 0002). */
 export const COMMON = "common";
 export const WORLDS = "worlds";
+
+/** A resource read from DATA_DIR, or the error that stopped it (a 503). */
+export type ScanResult<T> =
+  { ok: true; data: T } | { ok: false; error: ApiError };
+
+const dataDirError = (
+  code:
+    | "dataDirNotConfigured"
+    | "dataDirMissing"
+    | "dataDirNotDirectory"
+    | "dataDirUnreadable",
+) => ({ ok: false, error: apiError(code, {}) }) as const;
+
+/**
+ * Checks that DATA_DIR is set and is a readable folder, and returns its real
+ * path. Every endpoint fails the same way when it is not.
+ */
+export async function openDataDir(
+  dataDir: string | undefined,
+): Promise<ScanResult<string>> {
+  const dir = dataDir?.trim();
+  if (!dir) return dataDirError("dataDirNotConfigured");
+  try {
+    const root = await realpath(dir);
+    if (!(await stat(root)).isDirectory())
+      return dataDirError("dataDirNotDirectory");
+    await readdir(root);
+    return { ok: true, data: root };
+  } catch (err) {
+    return dataDirError(
+      errCode(err) === "ENOENT" ? "dataDirMissing" : "dataDirUnreadable",
+    );
+  }
+}
 
 /** Every folder under `worlds/` is a World; hidden entries are skipped. */
 export async function listWorlds(

@@ -10,6 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+const apiError = (code: string, status = 503) =>
+  json({ error: { code, params: {} } }, status);
+const MISSING = "Le dossier DATA_DIR n'existe pas";
 
 const npc = (id: string, world: string): NpcRecord => ({
   ...npcSchema.parse({
@@ -179,13 +182,11 @@ describe("App", () => {
   });
 
   it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
-    mountWith(json(sample()), json({ error: "DATA_DIR missing" }, 503));
+    mountWith(json(sample()), apiError("dataDirMissing"));
     const panel = await openNpcs();
     fireEvent.change(searchBox(), { target: { value: "b" } });
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "DATA_DIR missing",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(MISSING);
     expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBe(panel);
     expect(searchBox()).toHaveValue("b");
     expect(within(panel).getByText("1 of 3 NPCs")).toBeVisible();
@@ -256,9 +257,9 @@ describe("App", () => {
   });
 
   it("shows error alert on 503 and recovers when Refresh is clicked", async () => {
-    mountWith(json({ error: "DATA_DIR missing" }, 503), json(sample()));
+    mountWith(apiError("dataDirMissing"), json(sample()));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("DATA_DIR missing");
+    expect(alert).toHaveTextContent(MISSING);
     expect(alert).toHaveTextContent(/DATA_DIR.*Actualiser/i);
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await openNpcs()).toBeVisible();
@@ -287,10 +288,10 @@ describe("App", () => {
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
     q.data.push(json(sample()));
     render(<App toastTimers={fakeClock()} />);
-    await refreshWith(json({ error: "DATA_DIR missing" }, 503));
+    await refreshWith(apiError("dataDirMissing"));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("DATA_DIR missing");
+    expect(alert).toHaveTextContent(MISSING);
     expect(alert).not.toHaveTextContent("Échec du rechargement");
   });
 
@@ -301,7 +302,7 @@ describe("App", () => {
     await refreshWith(json(sample()));
     await screen.findByText("Données rechargées");
     clock.advance(2000);
-    await refreshWith(json({ error: "offline" }, 503));
+    await refreshWith(apiError("internalError", 500));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
     clock.advance(1500);
@@ -959,12 +960,12 @@ describe("App", () => {
   });
 
   it("shows music bar with inline error on /api/music failure without blocking NPCs", async () => {
-    q.music.push(json({ error: "Music dir unreadable" }, 500));
+    q.music.push(apiError("dataDirUnreadable", 500));
     mountWith(json(sample()));
     expect(await openNpcs()).toBeVisible();
     const bar = await screen.findByRole("region", { name: "Music player" });
     expect(within(bar).getByRole("status")).toHaveTextContent(
-      "Music dir unreadable",
+      "Le dossier DATA_DIR est illisible",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
