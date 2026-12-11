@@ -1,4 +1,4 @@
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   musicEntrySchema,
@@ -7,14 +7,16 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
-import { COMMON, listWorlds, WORLDS } from "./layout.ts";
+import {
+  COMMON,
+  listWorlds,
+  openDataDir,
+  WORLDS,
+  type ScanResult,
+} from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-export type MusicScanResult =
-  { ok: true; data: ApiMusicResponse } | { ok: false; error: string };
-
 const FILE = "music.json";
-const errResult = (error: string): MusicScanResult => ({ ok: false, error });
 
 async function scanScope(dir: string, world: string | null) {
   // World names are never empty, so "" keeps global ids ("/0") distinct from
@@ -46,18 +48,10 @@ async function scanScope(dir: string, world: string | null) {
 
 export async function scanMusicDataDir(
   dataDir: string | undefined,
-): Promise<MusicScanResult> {
-  const dir = dataDir?.trim();
-  if (!dir) return errResult("DATA_DIR is not configured");
-  try {
-    if (!(await stat(dir)).isDirectory())
-      return errResult(`DATA_DIR is not a directory: ${dir}`);
-    await readdir(dir);
-  } catch (err) {
-    const reason =
-      errCode(err) === "ENOENT" ? "does not exist" : "is not readable";
-    return errResult(`DATA_DIR ${reason}: ${dir}`);
-  }
+): Promise<ScanResult<ApiMusicResponse>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  const dir = open.data;
   const worlds = await listWorlds(dir);
   const scopes = await Promise.all([
     scanScope(join(dir, COMMON), null),

@@ -43,7 +43,7 @@ const asJson = (r: { status: number; body: string }) => [
   r.status,
   JSON.parse(r.body),
 ];
-const anyErr = { error: expect.any(String) };
+const err = (code: string) => ({ error: { code, params: {} } });
 
 afterEach(async () => {
   await Promise.all([
@@ -118,9 +118,26 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
   });
 
-  it("GET /api/data returns 503 when DATA_DIR is missing", async () => {
-    const get = await serve(join(await mkDir(), "missing"));
-    expect(asJson(await get("/api/data"))).toEqual([503, anyErr]);
+  it("every endpoint answers 503 with the same coded error when DATA_DIR is bad", async () => {
+    const file = join(await mkDir(), "file");
+    await write(file, "x");
+    const cases = [
+      [undefined, "dataDirNotConfigured"],
+      [join(await mkDir(), "missing"), "dataDirMissing"],
+      [file, "dataDirNotDirectory"],
+    ] as const;
+    for (const [dir, code] of cases) {
+      const get = await serve(dir);
+      for (const url of [
+        "/api/data",
+        "/api/music",
+        "/api/worlds/eldoria/scenario",
+      ]) {
+        const r = await get(url);
+        expect(r.headers["cache-control"]).toBe("no-store");
+        expect(asJson(r)).toEqual([503, err(code)]);
+      }
+    }
   });
 
   it("GET /api/music returns 200 with tracks, warnings, and JSON no-store headers", async () => {
@@ -164,30 +181,21 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T2");
   });
 
-  it("GET /api/music returns 503 when DATA_DIR is bad", async () => {
-    for (const dir of [undefined, join(await mkDir(), "missing")]) {
-      const r = await (await serve(dir))("/api/music");
-      expect(r.headers["cache-control"]).toBe("no-store");
-      expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
-      expect(asJson(r)).toEqual([503, anyErr]);
-    }
-  });
-
   it("POST /api/music returns 405 with Allow: GET", async () => {
     const r = await (await serve(await mkDir()))("/api/music", "POST");
     expect(r.headers.allow).toBe("GET");
-    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
+    expect(asJson(r)).toEqual([405, err("methodNotAllowed")]);
   });
 
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
     const r = await (await serve(await mkDir()))("/api/data", "POST");
     expect(r.headers.allow).toBe("GET");
-    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
+    expect(asJson(r)).toEqual([405, err("methodNotAllowed")]);
   });
 
   it("returns 404 JSON for unknown routes", async () => {
     const r = await (await serve(await mkDir()))("/api/unknown");
-    expect(asJson(r)).toEqual([404, { error: "Not found" }]);
+    expect(asJson(r)).toEqual([404, err("notFound")]);
   });
 
   it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
@@ -214,17 +222,9 @@ describe("createAppServer", () => {
     for (const w of ["missing", "empty", "dir", "flat"]) {
       expect(asJson(await get(`/api/worlds/${w}/scenario`))).toEqual([
         404,
-        anyErr,
+        err("notFound"),
       ]);
     }
-  });
-
-  it("GET /api/worlds/:world/scenario returns 503 when DATA_DIR missing", async () => {
-    const get = await serve(join(await mkDir(), "missing"));
-    expect(asJson(await get("/api/worlds/eldoria/scenario"))).toEqual([
-      503,
-      anyErr,
-    ]);
   });
 
   it("rejects traversal and invalid segments without leaking files", async () => {
@@ -236,7 +236,7 @@ describe("createAppServer", () => {
     const get = await serve(root);
     for (const seg of ".. %2e%2e a%2fb a%5cb .hidden a%00b %ZZ ".split(" ")) {
       const r = await get(`/api/worlds/${seg}/scenario`);
-      expect(asJson(r)).toEqual([400, anyErr]);
+      expect(asJson(r)).toEqual([400, err("invalidPath")]);
       expect(r.body).not.toContain("SECRET");
     }
   });
@@ -248,7 +248,7 @@ describe("createAppServer", () => {
     await mkdir(join(root, "worlds", "escape"), { recursive: true });
     await symlink(outside, join(root, "worlds", "escape", "scenario.md"));
     const r = await (await serve(root))("/api/worlds/escape/scenario");
-    expect(asJson(r)).toEqual([403, anyErr]);
+    expect(asJson(r)).toEqual([403, err("forbidden")]);
     expect(r.body).not.toContain("TOP-SECRET");
   });
 
@@ -282,7 +282,7 @@ describe("createAppServer", () => {
     const get = await serve(root);
     for (const n of names) {
       const r = await get(`/api/worlds/w/assets/${n}`);
-      expect(asJson(r)).toEqual([415, { error: "Unsupported media type" }]);
+      expect(asJson(r)).toEqual([415, err("unsupportedMediaType")]);
       expect(r.body).not.toContain("SECRET");
     }
   });
@@ -292,7 +292,10 @@ describe("createAppServer", () => {
     await mkdir(join(root, "worlds", "w", "assets"), { recursive: true });
     const get = await serve(root);
     for (const p of ["w/assets/missing.png", "ghost/assets/a.png"]) {
-      expect(asJson(await get(`/api/worlds/${p}`))).toEqual([404, anyErr]);
+      expect(asJson(await get(`/api/worlds/${p}`))).toEqual([
+        404,
+        err("notFound"),
+      ]);
     }
   });
 
@@ -311,11 +314,11 @@ describe("createAppServer", () => {
       );
     for (const p of bad) {
       const r = await get(`/api/worlds/${p}`);
-      expect(asJson(r)).toEqual([400, anyErr]);
+      expect(asJson(r)).toEqual([400, err("invalidPath")]);
       expect(r.body).not.toContain("SECRET");
     }
     const esc = await get("/api/worlds/w/assets/link.png");
-    expect(asJson(esc)).toEqual([403, anyErr]);
+    expect(asJson(esc)).toEqual([403, err("forbidden")]);
     expect(esc.body).not.toContain("SECRET");
   });
 });

@@ -6,11 +6,9 @@ import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
 // `code` stays a plain string: the server may be newer than the web app.
-const validationWarningSchema = z.object({
-  path: str,
-  code: str,
-  params: z.record(str, z.union([str, z.number()])),
-});
+const coded = { code: str, params: z.record(str, z.union([str, z.number()])) };
+const validationWarningSchema = z.object({ path: str, ...coded });
+const apiErrorSchema = z.object(coded);
 const worldSummarySchema = z.object({ name: str, hasScenario: z.boolean() });
 const npcRecordSchema = npcSchema.extend({
   id: str,
@@ -28,11 +26,13 @@ export const apiMusicResponseSchema = z.object({
   tracks: z.array(musicTrackSchema),
   warnings: z.array(validationWarningSchema),
 });
-export const apiErrorResponseSchema = z.object({ error: str });
+/** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
+export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
 export type NpcRecord = z.infer<typeof npcRecordSchema>;
 export type WorldSummary = z.infer<typeof worldSummarySchema>;
 export type ValidationWarning = z.infer<typeof validationWarningSchema>;
 export type ApiDataResponse = z.infer<typeof apiDataResponseSchema>;
 export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
+export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
