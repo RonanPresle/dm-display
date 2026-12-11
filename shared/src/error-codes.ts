@@ -30,8 +30,7 @@ export const ERROR_CODES = {
   unrecognizedKeys: ["field", "keys"],
   invalidField: ["field"],
   // Business checks
-  invalidRuleType: ["type"],
-  reservedRuleType: ["type"],
+  unknownRulesFile: [],
   duplicateRuleType: ["type"],
   duplicateRuleId: ["field", "id"],
   duplicateTalentId: ["id"],

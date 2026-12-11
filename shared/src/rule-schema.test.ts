@@ -53,14 +53,10 @@ describe("rule schemas", () => {
     expect(formatDefaultRuleLabel("combat-states")).toBe("Combat States");
     expect(formatDefaultRuleLabel("combat_states")).toBe("Combat States");
   });
-  it("parses rule files with optional trimmed label and rejects blank label", () => {
+  it("parses rule files and drops a label", () => {
     const entries = [entry];
     expect(ruleFileSchema.parse({ entries })).toEqual({ entries });
-    expect(ruleFileSchema.parse({ label: " Qualities ", entries })).toEqual({
-      label: "Qualities",
-      entries,
-    });
-    expect(ok(ruleFileSchema, { label: "  ", entries: [] })).toBe(false);
+    expect(ruleFileSchema.parse({ label: "Q", entries })).toEqual({ entries });
   });
   it("rejects duplicate rule ids case-insensitively with duplicate entry path", () => {
     const res = ruleFileSchema.safeParse({

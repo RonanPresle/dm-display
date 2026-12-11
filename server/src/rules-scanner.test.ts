@@ -41,9 +41,12 @@ describe("critical injury table scan", () => {
       "critical-injuries.json": { entries: [nick, dead] },
       "states.json": states,
     });
-    expect(r.criticalInjuries).toEqual([nick, dead]);
-    expect(Object.keys(r.rules)).toEqual(["states"]);
-    expect(r.warnings).toEqual([]);
+    expect(r).toEqual({
+      states: states.entries,
+      qualities: [],
+      criticalInjuries: [nick, dead],
+      warnings: [],
+    });
   });
 
   it("rejects the whole table with a warning per invalid entry", async () => {
@@ -52,7 +55,7 @@ describe("critical injury table scan", () => {
       "states.json": states,
     });
     expect(r.criticalInjuries).toEqual([]);
-    expect(Object.keys(r.rules)).toEqual(["states"]);
+    expect(r.states).toEqual(states.entries);
     expect(r.warnings).toEqual([
       {
         path: PATH,
@@ -78,5 +81,76 @@ describe("critical injury table scan", () => {
     const r = await scanRules({ "states.json": states });
     expect(r.criticalInjuries).toEqual([]);
     expect(r.warnings).toEqual([]);
+  });
+});
+
+const rf = (...ids: string[]) => ({
+  entries: ids.map((id) => ({ id, name: id, description: "D" })),
+});
+const w = (file: string, code: string, params: object = {}) => ({
+  path: `common/rules/${file}`,
+  code,
+  params,
+});
+
+describe("fixed rule files", () => {
+  it("reads states.json and qualities.json, ignoring a label", async () => {
+    const r = await scanRules({
+      "states.json": { label: "Mine", ...rf("prone") },
+      "qualities.json": rf("pierce"),
+    });
+    expect(r).toEqual({
+      states: rf("prone").entries,
+      qualities: rf("pierce").entries,
+      criticalInjuries: [],
+      warnings: [],
+    });
+  });
+
+  it("ignores any other file with an unknown rules file warning", async () => {
+    const r = await scanRules({
+      "magic-effects.json": rf("a"),
+      "bad name.json": rf("b"),
+      "talents.json": rf("c"),
+      "states.json": rf("d"),
+    });
+    expect(r.states).toEqual(rf("d").entries);
+    expect(r.qualities).toEqual([]);
+    expect(r.warnings).toEqual([
+      w("bad name.json", "unknownRulesFile"),
+      w("magic-effects.json", "unknownRulesFile"),
+      w("talents.json", "unknownRulesFile"),
+    ]);
+  });
+
+  it("empties only the block of a bad file", async () => {
+    const r = await scanRules({
+      "states.json": "{",
+      "qualities.json": rf("a", "a"),
+      "critical-injuries.json": { entries: [nick, dead] },
+    });
+    expect([r.states, r.qualities, r.criticalInjuries]).toEqual([
+      [],
+      [],
+      [nick, dead],
+    ]);
+    expect(r.warnings).toEqual([
+      w("qualities.json", "duplicateRuleId", {
+        field: "entries.1.id",
+        id: "a",
+      }),
+      w("states.json", "invalidJson", { detail: expect.any(String) }),
+    ]);
+  });
+
+  it("keeps the first of case-colliding files", async () => {
+    const r = await scanRules({
+      "States.json": rf("1"),
+      "states.json": rf("2"),
+    });
+    expect(r.states).toEqual(rf("1").entries);
+    expect(r.warnings).toEqual([
+      w("states.json", "duplicateRuleType", { type: "states" }),
+    ]);
   });
 });

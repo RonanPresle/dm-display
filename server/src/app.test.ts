@@ -82,19 +82,33 @@ describe("createAppServer", () => {
     ]);
   });
 
-  it("GET /api/data returns rules and reflects disk edits without restart", async () => {
+  it("GET /api/rules returns the fixed rule files and reflects disk edits", async () => {
     const root = await mkDir();
     const file = join(root, "common", "rules", "states.json");
     const e = (name: string) => ({ id: "stunned", name, description: "D" });
-    const put = (n: string) =>
-      write(file, JSON.stringify({ label: "États", entries: [e(n)] }));
+    const put = (n: string) => write(file, JSON.stringify({ entries: [e(n)] }));
     await put("S1");
+    await write(join(root, "common", "rules", "spells.json"), "{}");
     const get = await serve(root);
-    const cat = { type: "states", label: "États", entries: [e("S1")] };
-    expect(asJson(await get("/api/data"))[1].rules).toEqual({ states: cat });
+    const r = await get("/api/rules");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        states: [e("S1")],
+        qualities: [],
+        criticalInjuries: [],
+        warnings: [
+          {
+            path: "common/rules/spells.json",
+            code: "unknownRulesFile",
+            params: {},
+          },
+        ],
+      },
+    ]);
     await put("S2");
-    const [, second] = asJson(await get("/api/data"));
-    expect(second.rules.states.entries[0].name).toBe("S2");
+    expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });
 
   it("GET /api/data returns talents and reflects disk edits without restart", async () => {
@@ -162,6 +176,7 @@ describe("createAppServer", () => {
       const get = await serve(dir);
       for (const url of [
         "/api/worlds",
+        "/api/rules",
         "/api/data",
         "/api/music",
         "/api/worlds/eldoria/scenario",

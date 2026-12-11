@@ -5,102 +5,105 @@ import {
   criticalInjuryTableSchema,
   extractNpcRuleRefs,
   extractTalentRuleRefs,
-  formatDefaultRuleLabel,
   ruleFileSchema,
-  ruleTypeSchema,
-  type CriticalInjury,
+  type ApiRulesResponse,
   type NpcRecord,
   type RuleReference,
-  type SharedRules,
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
+import { openDataDir, type ScanResult } from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 /** Rule files live in `common/rules/`, relative to DATA_DIR (ADR 0002). */
 const RULES = "common/rules";
-/** The critical injury table's stem: its own schema, not a rule type (#189). */
-const CRITICAL_INJURIES = "critical-injuries";
+/** The only files `common/rules/` holds (#189), by lowercase stem. */
+const RULE_FILES = ["states", "qualities", "critical-injuries"] as const;
+const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
+  RULE_FILES.some((f) => f === stem);
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 export { cmp, isRuleFile };
 
-export async function scanRulesDir(dataDir: string): Promise<{
-  rules: SharedRules;
-  criticalInjuries: CriticalInjury[];
-  warnings: ValidationWarning[];
-}> {
-  const rules: SharedRules = {};
-  let criticalInjuries: CriticalInjury[] | undefined;
-  const warnings: ValidationWarning[] = [];
-  const result = () => ({
-    rules,
-    criticalInjuries: criticalInjuries ?? [],
-    warnings,
-  });
+/** The Rules NPCs and talents can cite, by markup type. */
+export type Rules = Pick<ApiRulesResponse, "states" | "qualities">;
+
+/**
+ * Reads the three fixed rule files. A bad file empties only its own block;
+ * any other file is ignored with a warning.
+ */
+export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
+  const r: ApiRulesResponse = {
+    states: [],
+    qualities: [],
+    criticalInjuries: [],
+    warnings: [],
+  };
   const rulesDir = join(dataDir, RULES);
   let entries: Dirent[];
   try {
     if (!(await lstat(rulesDir)).isDirectory()) {
-      warnings.push(warning(RULES, "notADirectory", {}));
-      return result();
+      r.warnings.push(warning(RULES, "notADirectory", {}));
+      return r;
     }
     entries = await readdir(rulesDir, { withFileTypes: true });
   } catch (err) {
-    if (errCode(err) !== "ENOENT") warnings.push(fileWarning(RULES, err));
-    return result();
+    if (errCode(err) !== "ENOENT") r.warnings.push(fileWarning(RULES, err));
+    return r;
   }
 
+  const seen = new Set<string>();
   const scanFile = async (filename: string) => {
     const path = `${RULES}/${filename}`;
-    const stem = filename.slice(0, -5);
-    const typeRes = ruleTypeSchema.safeParse(stem);
-    if (!typeRes.success)
-      return warnings.push(warning(path, "invalidRuleType", { type: stem }));
-    const type = typeRes.data;
-    if (type === "talents")
-      return warnings.push(warning(path, "reservedRuleType", { type }));
-    const isTable = type === CRITICAL_INJURIES;
-    if (isTable ? criticalInjuries : Object.hasOwn(rules, type))
-      return warnings.push(warning(path, "duplicateRuleType", { type }));
+    const stem = filename.slice(0, -5).toLowerCase();
+    if (!isFixedStem(stem))
+      return r.warnings.push(warning(path, "unknownRulesFile", {}));
+    if (seen.has(stem))
+      return r.warnings.push(
+        warning(path, "duplicateRuleType", { type: stem }),
+      );
+    seen.add(stem);
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
     } catch (err) {
-      if (isTable) criticalInjuries = [];
-      return warnings.push(fileWarning(path, err));
+      return r.warnings.push(fileWarning(path, err));
     }
-    if (isTable) {
+    if (stem === "critical-injuries") {
       const table = criticalInjuryTableSchema.safeParse(raw);
-      criticalInjuries = table.success ? table.data.entries : [];
-      if (!table.success)
-        warnings.push(...schemaWarnings(path, table.error, []));
+      if (table.success) r.criticalInjuries = table.data.entries;
+      else r.warnings.push(...schemaWarnings(path, table.error, []));
       return;
     }
-    const parsed = ruleFileSchema.safeParse(raw);
-    if (!parsed.success)
-      return warnings.push(...schemaWarnings(path, parsed.error, []));
-    const label = parsed.data.label ?? formatDefaultRuleLabel(type);
-    rules[type] = { type, label, entries: parsed.data.entries };
+    const file = ruleFileSchema.safeParse(raw);
+    if (file.success) r[stem] = file.data.entries;
+    else r.warnings.push(...schemaWarnings(path, file.error, []));
   };
 
   const names = entries.filter(isRuleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
-  return result();
+  return r;
 }
 
-const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
-  const lookup = new Map<string, Set<string>>(
-    Object.entries(rules).map(([type, cat]) => [
-      type,
-      new Set(cat.entries.map((e) => e.id)),
-    ]),
-  );
-  lookup.set("talents", new Set(talents.map((t) => t.id)));
-  return lookup;
-};
+/** `GET /api/rules`: the fixed rule files, or the DATA_DIR error. */
+export async function scanRules(
+  dataDir: string | undefined,
+): Promise<ScanResult<ApiRulesResponse>> {
+  const open = await openDataDir(dataDir);
+  return open.ok ? { ok: true, data: await scanRulesDir(open.data) } : open;
+}
+
+const idSet = (entries: readonly { id: string }[]) =>
+  new Set(entries.map((e) => e.id));
+/** The markup types are a fixed set: `states`, `qualities`, `talents` (#189). */
+const buildRefLookup = (rules: Rules, talents: TalentRecord[] = []) =>
+  new Map<string, Set<string>>([
+    ["states", idSet(rules.states)],
+    ["qualities", idSet(rules.qualities)],
+    ["talents", idSet(talents)],
+  ]);
 
 const checkRefs = (
   refs: RuleReference[],
@@ -122,7 +125,7 @@ const checkRefs = (
 
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
-  rules: SharedRules,
+  rules: Rules,
   talents: TalentRecord[] = [],
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
@@ -137,7 +140,7 @@ export function validateNpcRuleRefs(
 
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
-  rules: SharedRules,
+  rules: Rules,
   sources?: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);

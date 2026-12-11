@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRulesDir, validateTalentRuleRefs } from "./rules-scanner.ts";
+import { validateTalentRuleRefs } from "./rules-scanner.ts";
 import { scanDataDir } from "./scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
@@ -45,15 +45,6 @@ async function mk(files: Files, sub = "talents", r?: string) {
 const scanT = async (f: Files) => scanTalentsDir(await mk(f));
 
 describe("talents scanner", () => {
-  it("skips rules/talents.json as reserved rule type with warning", async () => {
-    const rf = { entries: [{ id: "a", name: "A", description: "D" }] };
-    const d = await mk({ "talents.json": rf, "states.json": rf }, "rules");
-    const r = await scanRulesDir(d);
-    expect(Object.keys(r.rules)).toEqual(["states"]);
-    expect(r.warnings).toEqual(
-      w("common/rules/talents.json", "reservedRuleType", { type: "talents" }),
-    );
-  });
   it("returns empty talents and warnings when talents folder is missing", async () => {
     const r = await scanTalentsDir(await mkDir());
     expect(r).toEqual({ talents: [], warnings: [], sources: new Map() });
@@ -190,7 +181,7 @@ describe("talents scanner", () => {
   });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
     const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
-    const rules = { states: { type: "states", label: "States", entries: [] } };
+    const rules = { states: [], qualities: [] };
     expect(validateTalentRuleRefs([{ ...d, isCustom: false }], rules)).toEqual([
       ...w("common/talents", "unknownRuleType", { ref: "bogus:x" }),
       ...w("common/talents", "unknownRule", { ref: "states:bad" }),
