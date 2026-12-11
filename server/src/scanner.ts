@@ -114,7 +114,6 @@ export async function scanDataDir(
       talents: talentsRes.talents,
       warnings: [
         ...scanned.flatMap((w) => w.warnings),
-        ...rulesRes.warnings,
         ...talentsRes.warnings,
         ...validateNpcRuleRefs(npcs, rulesRes, talentsRes.talents),
         ...validateTalentRuleRefs(

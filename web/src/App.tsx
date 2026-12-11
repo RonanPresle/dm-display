@@ -6,7 +6,7 @@ import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
-import { RulesDrawer } from "./components/RulesDrawer";
+import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { WarningBanner } from "./components/WarningBanner";
@@ -14,6 +14,7 @@ import { useCombat } from "./hooks/useCombat";
 import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
+import { useRules } from "./hooks/useRules";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import {
   browserTimers,
@@ -27,7 +28,11 @@ import { useWorlds } from "./hooks/useWorlds";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
-import { withTalentLookup } from "./utils/ruleLookup";
+import {
+  createRuleLookup,
+  ruleCategories,
+  withTalentLookup,
+} from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
@@ -134,17 +139,14 @@ export function App({
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
 }: AppProps) {
   const worlds = useWorlds();
-  const {
-    npcs,
-    rules,
-    ruleLookup,
-    talents,
-    talentLookup,
-    warnings,
-    isLoading,
-    error,
-    refresh,
-  } = useDmData();
+  const rules = useRules();
+  const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
+  const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
+  // A DATA_DIR error already shows in the one banner.
+  const rulesError = worlds.error ? null : rules.error;
+  const rulesAlert = rulesError && <RulesError error={rulesError} />;
+  const { npcs, talents, talentLookup, warnings, isLoading, error, refresh } =
+    useDmData();
   const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
@@ -181,7 +183,12 @@ export function App({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const refreshAll = async () => {
     const message = refreshMessage(
-      await Promise.all([worlds.refresh(), refresh(), music.refresh()]),
+      await Promise.all([
+        worlds.refresh(),
+        rules.refresh(),
+        refresh(),
+        music.refresh(),
+      ]),
     );
     if (message) toast.show(message);
   };
@@ -216,39 +223,48 @@ export function App({
   const pages: Record<Page, ReactNode> = {
     scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
     combat: (
-      <CombatView
-        npcs={scopedNpcs}
-        allNpcs={npcs}
-        showWorld={activeWorld === ALL_WORLDS}
-        ruleLookup={markupLookup}
-        combatants={combat.combatants}
-        onAdd={combat.addCombatants}
-        onWoundsChange={combat.setWounds}
-        onStrainChange={combat.setStrain}
-        onColorChange={combat.setColor}
-        onRemove={combat.removeCombatant}
-        onClear={combat.clearCombat}
-        onPortraitClick={setZoomedPortrait}
-      />
+      <>
+        {rulesAlert}
+        <CombatView
+          npcs={scopedNpcs}
+          allNpcs={npcs}
+          showWorld={activeWorld === ALL_WORLDS}
+          ruleLookup={markupLookup}
+          combatants={combat.combatants}
+          onAdd={combat.addCombatants}
+          onWoundsChange={combat.setWounds}
+          onStrainChange={combat.setStrain}
+          onColorChange={combat.setColor}
+          onRemove={combat.removeCombatant}
+          onClear={combat.clearCombat}
+          onPortraitClick={setZoomedPortrait}
+        />
+      </>
     ),
     npcs: (
-      <NpcCardsView
-        npcs={scopedNpcs}
-        showWorld={activeWorld === ALL_WORLDS}
-        ruleLookup={markupLookup}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onPortraitClick={setZoomedPortrait}
-        onAddToCombat={combat.addCombatants}
-      />
+      <>
+        {rulesAlert}
+        <NpcCardsView
+          npcs={scopedNpcs}
+          showWorld={activeWorld === ALL_WORLDS}
+          ruleLookup={markupLookup}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onPortraitClick={setZoomedPortrait}
+          onAddToCombat={combat.addCombatants}
+        />
+      </>
     ),
     talents: (
-      <TalentsView
-        talents={talents}
-        language={talentLanguage}
-        onLanguageChange={setTalentLanguage}
-        ruleLookup={markupLookup}
-      />
+      <>
+        {rulesAlert}
+        <TalentsView
+          talents={talents}
+          language={talentLanguage}
+          onLanguageChange={setTalentLanguage}
+          ruleLookup={markupLookup}
+        />
+      </>
     ),
     images: <EmptyPage>Aucune image pour l’instant.</EmptyPage>,
   };
@@ -264,14 +280,21 @@ export function App({
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={worlds.isLoading || isLoading || music.isLoading}
+            isLoading={
+              isLoading || [worlds, rules, music].some((r) => r.isLoading)
+            }
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
           <WarningBanner
-            warnings={[...worlds.warnings, ...warnings, ...music.warnings]}
+            warnings={[
+              ...worlds.warnings,
+              ...rules.warnings,
+              ...warnings,
+              ...music.warnings,
+            ]}
           />
           <StatusBanner
             error={worlds.error ?? error}
@@ -304,7 +327,11 @@ export function App({
             />
           )}
           {rulesOpen && (
-            <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
+            <RulesDrawer
+              rules={ruleCats}
+              error={rulesError}
+              onClose={() => setDrawer(null)}
+            />
           )}
           {zoomedPortrait && (
             <PortraitModal

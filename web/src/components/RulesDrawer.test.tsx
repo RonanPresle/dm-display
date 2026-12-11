@@ -53,7 +53,9 @@ describe("RulesDrawer", () => {
   it("shows empty state when no rules exist", () => {
     renderDrawer({});
     expect(dialog()).toHaveFocus();
-    expect(dialog()).toHaveTextContent("No rules found in DATA_DIR/rules.");
+    expect(dialog()).toHaveTextContent(
+      "No rules found in DATA_DIR/common/rules.",
+    );
   });
 
   it.each([

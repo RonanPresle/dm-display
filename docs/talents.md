@@ -13,7 +13,9 @@ Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept
       custom/
         homebrew.json
     rules/
-      <type>.json
+      critical-injuries.json
+      qualities.json
+      states.json
   worlds/
     <world>/
       npcs/
@@ -25,7 +27,7 @@ Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept
 - `<DATA_DIR>/common/talents/custom/*.json` files (case-insensitive `custom/` subfolder) load into the same list as custom talents (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**).
 - Only regular, non-hidden `.json` files directly inside `talents/` and `talents/custom/` are scanned; symlinks, non-`.json` files, and any other subfolders under `talents/` are ignored.
 - Missing `talents/` or `talents/custom/` folders are valid and produce no warnings.
-- `common/rules/talents.json` is reserved and skipped with a warning so `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents/`.
+- `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents/`; a `common/rules/talents.json` is ignored with an "unknown rules file" warning.
 
 ## Talent file JSON schema
 

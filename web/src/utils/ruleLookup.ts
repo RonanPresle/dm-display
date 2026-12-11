@@ -1,4 +1,10 @@
-import type { RuleEntry, SharedRules, TalentRecord } from "@dm-display/shared";
+import type {
+  ApiRulesResponse,
+  RuleEntry,
+  SharedRules,
+  TalentRecord,
+} from "@dm-display/shared";
+import { fr } from "../i18n/catalog";
 import { resolveTalentLocale, type TalentLanguage } from "./talentDisplay";
 import type { TalentLookup } from "./talentLookup";
 
@@ -33,6 +39,19 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
     get: (type, id) => byType.get(normalize(type))?.get(normalize(id)),
   };
 }
+
+/** The citable Rules by markup type, labelled by the catalog; empty blocks dropped. */
+export const ruleCategories = (
+  rules: Pick<ApiRulesResponse, "states" | "qualities">,
+): SharedRules =>
+  Object.fromEntries(
+    (["states", "qualities"] as const)
+      .filter((type) => rules[type].length > 0)
+      .map((type) => [
+        type,
+        { type, label: fr.rules[type], entries: rules[type] },
+      ]),
+  );
 
 export const EMPTY_RULE_LOOKUP: RuleLookup = createRuleLookup({});
 

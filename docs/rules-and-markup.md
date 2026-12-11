@@ -11,7 +11,6 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
       critical-injuries.json
       qualities.json
       states.json
-      <custom-type>.json
   worlds/
     <world>/
       npcs/
@@ -20,17 +19,17 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
-- Each filename stem (normalized lowercase) becomes the markup `<type>` key: `qualities.json` -> `qualities`, `states.json` -> `states`.
-- Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`. The `talents` type is reserved for `<DATA_DIR>/common/talents/` (see [docs/talents.md](talents.md)).
+- `common/rules/` holds exactly these three files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
+- `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. With `talents` (see [docs/talents.md](talents.md)), these are the only markup types.
+- `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block.
 - `critical-injuries.json` is not a rule type: it holds the critical injury table (see [below](#critical-injury-table-critical-injuriesjson)) and cannot be cited with `[[…]]`.
 
 ## Rule file JSON schema
 
-Each `<type>.json` file must match `ruleFileSchema`:
+`states.json` and `qualities.json` must match `ruleFileSchema`. Their chip names ("États", "Qualités") come from the interface catalog; a `label` field in the file is ignored.
 
 | Field                   | Required | Rules                                                                |
 | ----------------------- | -------- | -------------------------------------------------------------------- |
-| `label`                 | No       | Trimmed non-empty display label; defaults to title-cased `<type>`    |
 | `entries`               | Yes      | Array of rule entries (duplicate case-insensitive `id`s are invalid) |
 | `entries[].id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed and normalized lowercase)      |
 | `entries[].name`        | Yes      | Trimmed non-empty display name                                       |
@@ -40,7 +39,6 @@ Each `<type>.json` file must match `ruleFileSchema`:
 
 ```json
 {
-  "label": "Item Qualities",
   "entries": [
     {
       "id": "pierce",
@@ -75,11 +73,9 @@ Each `<type>.json` file must match `ruleFileSchema`:
 }
 ```
 
-(`label` is omitted above, so it defaults to `"States"`.)
-
 ## Critical injury table: `critical-injuries.json`
 
-`common/rules/critical-injuries.json` holds the d100 critical injury table (Genesys Core Rulebook p. 115) and must match `criticalInjuryTableSchema`. It is read with the rules but not served yet; Combat will use it.
+`common/rules/critical-injuries.json` holds the d100 critical injury table (Genesys Core Rulebook p. 115) and must match `criticalInjuryTableSchema`. It is served by `GET /api/rules` as `criticalInjuries`; Combat will use it.
 
 | Field                   | Required | Rules                                                                                 |
 | ----------------------- | -------- | ------------------------------------------------------------------------------------- |
@@ -167,6 +163,7 @@ Rules:
 
 ## Warnings and Refresh
 
-- Malformed JSON, schema violations, duplicate entry `id`s inside a file, invalid filename stems, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
+- Malformed JSON, schema violations, duplicate entry `id`s inside a file, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
+- If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
 - After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.

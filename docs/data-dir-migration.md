@@ -14,7 +14,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 ## Shared data to `common/`
 
 - [ ] Create `common/`.
-- [ ] Move `rules/` to `common/rules/`.
+- [ ] Move `rules/` to `common/rules/`. Keep only `states.json`, `qualities.json` and `critical-injuries.json` there (any other file is ignored with a warning); a `label` field is ignored.
 - [ ] Move `talents/` (with its `custom/` subfolder) to `common/talents/`.
 - [ ] Move the root `music.json`, if any, to `common/music.json`.
 - [ ] Create `common/images/` (empty for now; it holds images that belong to no

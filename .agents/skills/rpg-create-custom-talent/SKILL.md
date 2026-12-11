@@ -13,7 +13,7 @@ Interactively author a custom Genesys talent in `<DATA_DIR>/common/talents/custo
 2. Verify the resolved path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 3. Inspect existing optional folders (missing or empty directories are normal and must not block creation):
    - **Official talents (`<DATA_DIR>/common/talents/*.json`)** and **custom talents (`<DATA_DIR>/common/talents/custom/*.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions, and list existing regular `.json` files in `talents/custom/` so the user can choose to append to an existing file or create a new one.
-   - **Shared rules (`<DATA_DIR>/common/rules/*.json`)**: if present, list rule types (lowercase filename stems, excluding reserved `talents`) and entry IDs for valid inline markup.
+   - **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, list their entry IDs for valid inline markup (types `states` and `qualities`).
 
 ## 2. Interactive Q&A
 
