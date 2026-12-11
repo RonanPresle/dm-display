@@ -1,0 +1,132 @@
+import {
+  ERROR_CODES,
+  isErrorCode,
+  type ErrorCode,
+  type ParamValue,
+} from "@dm-display/shared";
+
+type ParamName = (typeof ERROR_CODES)[ErrorCode][number];
+type ParamsOf<C extends ErrorCode> = Readonly<
+  Record<(typeof ERROR_CODES)[C][number], string>
+>;
+
+/** One message per error code, so a catalog missing a code fails `typecheck`. */
+export type ErrorMessages = {
+  readonly [C in ErrorCode]: (params: ParamsOf<C>) => string;
+};
+
+/**
+ * The interface catalog (ADR 0003): every visible string of the web app.
+ * `en` is typed from `fr`, so both must hold the same keys.
+ */
+export const fr = {
+  unknownError: (code: string) => `Erreur inconnue (${code})`,
+  errors: {
+    dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
+    dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
+    dataDirNotDirectory: () => "DATA_DIR n'est pas un dossier",
+    dataDirUnreadable: () => "Le dossier DATA_DIR est illisible",
+    invalidPath: () => "Chemin invalide",
+    forbidden: () => "Accès interdit",
+    notFound: () => "Introuvable",
+    unsupportedMediaType: () => "Type de fichier non pris en charge",
+    methodNotAllowed: () => "Méthode non autorisée",
+    internalError: () => "Erreur interne du serveur",
+    notADirectory: () => "Ce n'est pas un dossier",
+    notAFile: () => "Ce n'est pas un fichier",
+    readError: ({ detail }) => `Lecture impossible : ${detail}`,
+    invalidJson: ({ detail }) => `JSON invalide : ${detail}`,
+    expectedArray: () => "Le fichier doit contenir une liste",
+    invalidType: ({ field }) => `Type invalide pour « ${field} »`,
+    tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
+    tooBig: ({ field }) => `Valeur trop grande dans « ${field} »`,
+    invalidFormat: ({ field }) => `Format invalide pour « ${field} »`,
+    invalidValue: ({ field }) => `Valeur invalide pour « ${field} »`,
+    unrecognizedKeys: ({ field, keys }) =>
+      `Clés inconnues dans « ${field} » : ${keys}`,
+    invalidField: ({ field }) => `Champ « ${field} » invalide`,
+    invalidRuleType: ({ type }) => `Type de règle invalide : ${type}`,
+    reservedRuleType: ({ type }) => `Type de règle réservé : ${type}`,
+    duplicateRuleType: ({ type }) => `Type de règle en double : ${type}`,
+    duplicateRuleId: ({ field, id }) =>
+      `Identifiant de règle en double dans « ${field} » : ${id}`,
+    duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
+    talentWithoutText: ({ field }) => `Talent sans texte dans « ${field} »`,
+    invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
+    unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
+    unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
+    unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
+    unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
+  } satisfies ErrorMessages,
+};
+
+export type Catalog = typeof fr;
+
+export const en: Catalog = {
+  unknownError: (code) => `Unknown error (${code})`,
+  errors: {
+    dataDirNotConfigured: () => "DATA_DIR is not configured",
+    dataDirMissing: () => "The DATA_DIR folder does not exist",
+    dataDirNotDirectory: () => "DATA_DIR is not a folder",
+    dataDirUnreadable: () => "The DATA_DIR folder cannot be read",
+    invalidPath: () => "Invalid path",
+    forbidden: () => "Access forbidden",
+    notFound: () => "Not found",
+    unsupportedMediaType: () => "Unsupported file type",
+    methodNotAllowed: () => "Method not allowed",
+    internalError: () => "Internal server error",
+    notADirectory: () => "Not a folder",
+    notAFile: () => "Not a file",
+    readError: ({ detail }) => `Cannot read: ${detail}`,
+    invalidJson: ({ detail }) => `Invalid JSON: ${detail}`,
+    expectedArray: () => "The file must hold a list",
+    invalidType: ({ field }) => `Invalid type for “${field}”`,
+    tooSmall: ({ field }) => `Value too small in “${field}”`,
+    tooBig: ({ field }) => `Value too big in “${field}”`,
+    invalidFormat: ({ field }) => `Invalid format for “${field}”`,
+    invalidValue: ({ field }) => `Invalid value for “${field}”`,
+    unrecognizedKeys: ({ field, keys }) =>
+      `Unknown keys in “${field}”: ${keys}`,
+    invalidField: ({ field }) => `Invalid field “${field}”`,
+    invalidRuleType: ({ type }) => `Invalid rule type: ${type}`,
+    reservedRuleType: ({ type }) => `Reserved rule type: ${type}`,
+    duplicateRuleType: ({ type }) => `Duplicate rule type: ${type}`,
+    duplicateRuleId: ({ field, id }) =>
+      `Duplicate rule id in “${field}”: ${id}`,
+    duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
+    talentWithoutText: ({ field }) => `Talent without text in “${field}”`,
+    invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
+    unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
+    unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
+    unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
+    unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
+  },
+};
+
+/** Every param any code takes, a missing one shown as "?". */
+const fillParams = (
+  params: Readonly<Record<string, ParamValue>>,
+): Record<ParamName, string> => {
+  const value = (name: ParamName) => String(params[name] ?? "?");
+  return {
+    detail: value("detail"),
+    field: value("field"),
+    keys: value("keys"),
+    type: value("type"),
+    id: value("id"),
+    ref: value("ref"),
+  };
+};
+
+/**
+ * Translates an error code from the API. The code is a plain string because
+ * the server may be newer than the web app: an unknown one gets a fallback.
+ */
+export const translateError = (
+  catalog: Catalog,
+  code: string,
+  params: Readonly<Record<string, ParamValue>>,
+): string =>
+  isErrorCode(code)
+    ? catalog.errors[code](fillParams(params))
+    : catalog.unknownError(code);
