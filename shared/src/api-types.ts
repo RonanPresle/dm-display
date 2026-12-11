@@ -5,10 +5,11 @@ import { sharedRulesSchema } from "./rule-schema.ts";
 import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
+// `code` stays a plain string: the server may be newer than the web app.
 const validationWarningSchema = z.object({
-  world: str,
-  filename: str,
-  message: str,
+  path: str,
+  code: str,
+  params: z.record(str, z.union([str, z.number()])),
 });
 const worldSummarySchema = z.object({ name: str, hasScenario: z.boolean() });
 const npcRecordSchema = npcSchema.extend({

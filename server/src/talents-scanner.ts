@@ -6,8 +6,9 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode, errMsg } from "./errors.ts";
-import { cmp, fmt, isRuleFile as isJson } from "./rules-scanner.ts";
+import { errCode } from "./errors.ts";
+import { cmp, isRuleFile as isJson } from "./rules-scanner.ts";
+import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export async function scanTalentsDir(
   dataDir: string,
@@ -20,37 +21,36 @@ export async function scanTalentsDir(
   const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const sources = new Map<string, string>();
-  const warn = (filename: string, message: string) =>
-    warnings.push({ world: "talents", filename, message });
   const dir = join(dataDir, talentsEntryName);
   let entries: Dirent[];
   try {
     if (!(await lstat(dir)).isDirectory()) {
-      warn("talents", "talents is not a directory");
+      warnings.push(warning(talentsEntryName, "notADirectory", {}));
       return { talents, warnings, sources };
     }
     entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
     if (errCode(err) !== "ENOENT")
-      warn("talents", `Read error: ${errMsg(err)}`);
+      warnings.push(fileWarning(talentsEntryName, err));
     return { talents, warnings, sources };
   }
-  const scanFile = async (fileDir: string, f: string, isCustom: boolean) => {
-    const wf = isCustom ? `custom/${f}` : f;
+  // `relDir` is the folder relative to DATA_DIR, for warnings and sources.
+  const scanFile = async (fileDir: string, relDir: string, f: string) => {
+    const wf = `${relDir}/${f}`;
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(join(fileDir, f), "utf8"));
     } catch (e) {
-      const k = e instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      return warn(wf, `${k}: ${errMsg(e)}`);
+      return warnings.push(fileWarning(wf, e));
     }
     if (!Array.isArray(raw))
-      return warn(wf, "Expected a JSON array of talents");
+      return warnings.push(warning(wf, "expectedArray", {}));
+    const isCustom = relDir !== talentsEntryName;
     for (const [i, item] of raw.entries()) {
       const p = talentSchema.safeParse(item);
-      if (!p.success) warn(wf, `Entry ${i}: ${fmt(p.error)}`);
+      if (!p.success) warnings.push(...schemaWarnings(wf, p.error, [i]));
       else if (sources.has(p.data.id))
-        warn(wf, `Duplicate talent id "${p.data.id}"`);
+        warnings.push(warning(wf, "duplicateTalentId", { id: p.data.id }));
       else {
         sources.set(p.data.id, wf);
         talents.push({ ...p.data, isCustom });
@@ -58,27 +58,27 @@ export async function scanTalentsDir(
     }
   };
   const names = entries.filter(isJson).map((e) => e.name);
-  for (const f of names.sort(cmp)) await scanFile(dir, f, false);
+  for (const f of names.sort(cmp)) await scanFile(dir, talentsEntryName, f);
   const custom = entries
     .filter((e) => e.name.toLowerCase() === "custom")
     .map((e) => e.name)
     .sort(cmp)[0];
   if (custom) {
     const cDir = join(dir, custom);
+    const cRel = `${talentsEntryName}/${custom}`;
     try {
       if (!(await lstat(cDir)).isDirectory()) {
-        warn("custom", "talents/custom is not a directory");
+        warnings.push(warning(cRel, "notADirectory", {}));
       } else {
         const cEntries = await readdir(cDir, { withFileTypes: true });
         for (const f of cEntries
           .filter(isJson)
           .map((e) => e.name)
           .sort(cmp))
-          await scanFile(cDir, f, true);
+          await scanFile(cDir, cRel, f);
       }
     } catch (err) {
-      if (errCode(err) !== "ENOENT")
-        warn("custom", `Read error: ${errMsg(err)}`);
+      if (errCode(err) !== "ENOENT") warnings.push(fileWarning(cRel, err));
     }
   }
   talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));

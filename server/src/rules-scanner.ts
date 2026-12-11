@@ -13,17 +13,13 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode, errMsg } from "./errors.ts";
+import { errCode } from "./errors.ts";
+import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-type Issue = { path: PropertyKey[]; message: string };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-const fmtIssue = (i: Issue) =>
-  i.path.length ? `${i.path.map(String).join(".")}: ${i.message}` : i.message;
-const fmt = ({ issues }: { issues: Issue[] }) =>
-  issues.map(fmtIssue).join("; ");
-export { cmp, fmt, isRuleFile };
+export { cmp, isRuleFile };
 
 export async function scanRulesDir(
   dataDir: string,
@@ -31,42 +27,40 @@ export async function scanRulesDir(
 ): Promise<{ rules: SharedRules; warnings: ValidationWarning[] }> {
   const rules: SharedRules = {};
   const warnings: ValidationWarning[] = [];
-  const warn = (f: string, message: string) => {
-    warnings.push({ world: "rules", filename: f, message });
-  };
   const rulesDir = join(dataDir, rulesEntryName);
   let entries: Dirent[];
   try {
     if (!(await lstat(rulesDir)).isDirectory()) {
-      warn("rules", "rules is not a directory");
+      warnings.push(warning(rulesEntryName, "notADirectory", {}));
       return { rules, warnings };
     }
     entries = await readdir(rulesDir, { withFileTypes: true });
   } catch (err) {
-    if (errCode(err) !== "ENOENT") warn("rules", `Read error: ${errMsg(err)}`);
+    if (errCode(err) !== "ENOENT")
+      warnings.push(fileWarning(rulesEntryName, err));
     return { rules, warnings };
   }
 
   const scanFile = async (filename: string) => {
-    const typeRes = ruleTypeSchema.safeParse(filename.slice(0, -5));
-    if (!typeRes.success) return warn(filename, fmt(typeRes.error));
+    const path = `${rulesEntryName}/${filename}`;
+    const stem = filename.slice(0, -5);
+    const typeRes = ruleTypeSchema.safeParse(stem);
+    if (!typeRes.success)
+      return warnings.push(warning(path, "invalidRuleType", { type: stem }));
     const type = typeRes.data;
     if (type === "talents")
-      return warn(
-        filename,
-        'Reserved rule type "talents"; place talents in DATA_DIR/talents/',
-      );
+      return warnings.push(warning(path, "reservedRuleType", { type }));
     if (Object.hasOwn(rules, type))
-      return warn(filename, `Duplicate rule type "${type}"`);
+      return warnings.push(warning(path, "duplicateRuleType", { type }));
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
     } catch (err) {
-      const p = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-      return warn(filename, `${p}: ${errMsg(err)}`);
+      return warnings.push(fileWarning(path, err));
     }
     const parsed = ruleFileSchema.safeParse(raw);
-    if (!parsed.success) return warn(filename, fmt(parsed.error));
+    if (!parsed.success)
+      return warnings.push(...schemaWarnings(path, parsed.error, []));
     const label = parsed.data.label ?? formatDefaultRuleLabel(type);
     rules[type] = { type, label, entries: parsed.data.entries };
   };
@@ -90,20 +84,18 @@ const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {
 const checkRefs = (
   refs: RuleReference[],
   lu: Map<string, Set<string>>,
-  world: string,
-  filename: string,
-  pre = "",
+  path: string,
 ): ValidationWarning[] => {
   const seen = new Set<string>();
-  const mk = (m: string) => [{ world, filename, message: `${pre}${m}` }];
   return refs.flatMap(({ type, id }) => {
     const k = `${type}:${id}`;
     if (seen.has(k)) return [];
     seen.add(k);
     const ids = lu.get(type);
-    if (!ids) return mk(`Unknown rule type "${type}" in "${k}"`);
+    if (!ids) return [warning(path, "unknownRuleType", { ref: k })];
     if (ids.has(id)) return [];
-    return mk(`Unknown ${type === "talents" ? "talent" : "rule"} "${k}"`);
+    const code = type === "talents" ? "unknownTalent" : "unknownRule";
+    return [warning(path, code, { ref: k })];
   });
 };
 
@@ -114,7 +106,7 @@ export function validateNpcRuleRefs(
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return npcs.flatMap((n) =>
-    checkRefs(extractNpcRuleRefs(n), lu, n.world, n.filename),
+    checkRefs(extractNpcRuleRefs(n), lu, `${n.world}/npcs/${n.filename}`),
   );
 }
 
@@ -125,8 +117,7 @@ export function validateTalentRuleRefs(
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return talents.flatMap((t) => {
-    const f = sources?.get(t.id) ?? "talents";
-    const p = `Talent "${t.id}": `;
-    return checkRefs(extractTalentRuleRefs(t), lu, "talents", f, p);
+    const path = sources?.get(t.id) ?? "talents";
+    return checkRefs(extractTalentRuleRefs(t), lu, path);
   });
 }

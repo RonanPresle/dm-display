@@ -3,15 +3,9 @@ import {
   type ErrorCode,
   type ErrorParams,
   type ParamValue,
+  type ValidationWarning,
 } from "@dm-display/shared";
 import { errMsg } from "./errors.ts";
-
-/** A validation warning as a code with params (ADR 0003). */
-export type ValidationWarning = {
-  path: string;
-  code: string;
-  params: Record<string, ParamValue>;
-};
 
 /** The part of a zod issue the mapping reads. */
 type SchemaIssue = {

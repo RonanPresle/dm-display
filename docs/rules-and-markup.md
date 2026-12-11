@@ -125,5 +125,5 @@ Rules:
 ## Warnings and Refresh
 
 - Malformed JSON, schema violations, duplicate entry `id`s inside a file, invalid filename stems, or case-colliding rule filenames reject only that file and emit a non-blocking `rules/<filename>` warning in the top banner.
-- Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `<world>/<npc>.json` warning without dropping the NPC.
+- Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `<world>/npcs/<npc>.json` warning without dropping the NPC.
 - After editing `<DATA_DIR>/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.

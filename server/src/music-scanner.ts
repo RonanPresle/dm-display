@@ -7,8 +7,9 @@ import {
   type MusicTrack,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode, errMsg } from "./errors.ts";
-import { cmp, fmt } from "./rules-scanner.ts";
+import { errCode } from "./errors.ts";
+import { cmp } from "./rules-scanner.ts";
+import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export type MusicScanResult =
   { ok: true; data: ApiMusicResponse } | { ok: false; error: string };
@@ -20,27 +21,27 @@ const isWorld = (e: Dirent) =>
 const errResult = (error: string): MusicScanResult => ({ ok: false, error });
 
 async function scanScope(dir: string, world: string | null) {
-  // World names are never empty, so "" keeps global ids ("/0") and warning
-  // labels (rendered as "music.json") distinct from a world folder named "global".
+  // World names are never empty, so "" keeps global ids ("/0") distinct from
+  // a world folder named "global".
   const scope = world ?? "";
   const tracks: MusicTrack[] = [];
   const warnings: ValidationWarning[] = [];
-  const mkW = (message: string) => ({ world: scope, filename: FILE, message });
-  const fail = (msg: string) => ({ tracks, warnings: [mkW(msg)] });
+  const rel = world === null ? FILE : `${world}/${FILE}`;
+  const fail = (w: ValidationWarning) => ({ tracks, warnings: [w] });
   const path = join(dir, FILE);
   let raw: unknown;
   try {
-    if (!(await lstat(path)).isFile()) return fail(`${FILE} is not a file`);
+    if (!(await lstat(path)).isFile())
+      return fail(warning(rel, "notAFile", {}));
     raw = JSON.parse(await readFile(path, "utf8"));
   } catch (err) {
     if (errCode(err) === "ENOENT") return { tracks, warnings };
-    const k = err instanceof SyntaxError ? "Invalid JSON" : "Read error";
-    return fail(`${k}: ${errMsg(err)}`);
+    return fail(fileWarning(rel, err));
   }
-  if (!Array.isArray(raw)) return fail("Expected a JSON array of tracks");
+  if (!Array.isArray(raw)) return fail(warning(rel, "expectedArray", {}));
   for (const [i, item] of raw.entries()) {
     const p = musicEntrySchema.safeParse(item);
-    if (!p.success) warnings.push(mkW(`Entry ${i}: ${fmt(p.error)}`));
+    if (!p.success) warnings.push(...schemaWarnings(rel, p.error, [i]));
     else tracks.push({ id: `${scope}/${i}`, ...p.data, world });
   }
   return { tracks, warnings };

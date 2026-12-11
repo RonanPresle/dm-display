@@ -26,9 +26,12 @@ const td = (id: string, fr: string, en: string) => ({
   en: { name: id, description: en },
 });
 const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
-const w = (filename: string, message: unknown, world = "talents") => [
-  { world, filename, message },
+const w = (path: string, code: string, params: object = {}) => [
+  { path, code, params },
 ];
+const detail = { detail: expect.any(String) };
+const dupId = (path: string, id: string) =>
+  w(path, "duplicateTalentId", { id });
 const ids = (r: { talents: { id: string }[] }) => r.talents.map((t) => t.id);
 async function mk(files: Files, sub = "talents", r?: string) {
   const root = r ?? (await mkDir());
@@ -46,10 +49,10 @@ describe("talents scanner", () => {
     const rf = { entries: [{ id: "a", name: "A", description: "D" }] };
     const d = await mk({ "talents.json": rf, "states.json": rf }, "rules");
     const r = await scanRulesDir(d);
-    const m =
-      'Reserved rule type "talents"; place talents in DATA_DIR/talents/';
     expect(Object.keys(r.rules)).toEqual(["states"]);
-    expect(r.warnings).toEqual(w("talents.json", m, "rules"));
+    expect(r.warnings).toEqual(
+      w("rules/talents.json", "reservedRuleType", { type: "talents" }),
+    );
   });
   it("excludes talents dirs from worlds case-insensitively", async () => {
     const root = await mkDir();
@@ -84,31 +87,33 @@ describe("talents scanner", () => {
     const [fRoot, lRoot] = [await mkDir(), await mkDir()];
     await writeFile(join(fRoot, "talents"), "x");
     await symlink(await mkDir(), join(lRoot, "talents"));
-    const exp = w("talents", "talents is not a directory");
+    const exp = w("talents", "notADirectory");
     expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
     expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
   });
   it("warns on malformed JSON without dropping valid talent files", async () => {
     const r = await scanT({ "bad.json": "{", "ok.json": [tal("ok")] });
-    const m = expect.stringMatching(/invalid json/i);
-    expect([ids(r), r.warnings]).toEqual([["ok"], w("bad.json", m)]);
+    const exp = w("talents/bad.json", "invalidJson", detail);
+    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns when a talent file root is not a JSON array", async () => {
     const r = await scanT({ "obj.json": {}, "ok.json": [tal("ok")] });
-    const m = "Expected a JSON array of talents";
-    expect([ids(r), r.warnings]).toEqual([["ok"], w("obj.json", m)]);
+    const exp = w("talents/obj.json", "expectedArray");
+    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns with entry index on schema errors keeping valid siblings", async () => {
     const r = await scanT({ "m.json": [tal("a"), tal("b", 9), tal("c")] });
-    const m = expect.stringMatching(/1.*tier:/);
-    expect([ids(r), r.warnings]).toEqual([["a", "c"], w("m.json", m)]);
+    const exp = w("talents/m.json", "tooBig", { field: "1.tier" });
+    expect([ids(r), r.warnings]).toEqual([["a", "c"], exp]);
   });
   it("keeps first entry and warns on duplicate ids within and across files", async () => {
     const a = [tal("g", 1, "1"), tal("G", 2, "2")];
     const r = await scanT({ "a.json": a, "b.json": [tal("G", 3, "3")] });
-    const m = 'Duplicate talent id "g"';
     expect(r.talents.map((t) => `${t.id}:${t.en?.name}`)).toEqual(["g:1"]);
-    expect(r.warnings).toEqual([...w("a.json", m), ...w("b.json", m)]);
+    expect(r.warnings).toEqual([
+      ...dupId("talents/a.json", "g"),
+      ...dupId("talents/b.json", "g"),
+    ]);
   });
   it("tags official talents with isCustom: false when talents/custom is missing", async () => {
     const r = await scanT({ "core.json": [tal("grit")] });
@@ -143,7 +148,7 @@ describe("talents scanner", () => {
     const [fRoot, lRoot] = [await mk({}), await mk({})];
     await writeFile(join(fRoot, "talents", "custom"), "x");
     await symlink(await mkDir(), join(lRoot, "talents", "custom"));
-    const exp = w("custom", "talents/custom is not a directory");
+    const exp = w("talents/custom", "notADirectory");
     expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
     expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
   });
@@ -158,8 +163,8 @@ describe("talents scanner", () => {
     const got = r.talents.map((t) => `${t.id}:${t.en?.name}:${t.isCustom}`);
     expect(got).toEqual(["g:Off:false", "hb:HB1:true"]);
     expect(r.warnings).toEqual([
-      ...w("custom/a.json", 'Duplicate talent id "g"'),
-      ...w("custom/b.json", 'Duplicate talent id "hb"'),
+      ...dupId("talents/custom/a.json", "g"),
+      ...dupId("talents/custom/b.json", "hb"),
     ]);
   });
   it("warns on malformed custom files and bad entries keeping valid talents", async () => {
@@ -171,23 +176,26 @@ describe("talents scanner", () => {
     const r = await scanTalentsDir(await mk(c, "talents/custom"));
     expect(r.talents).toEqual([{ ...tal("ok"), isCustom: true }]);
     expect(r.warnings).toEqual([
-      ...w("custom/bad.json", expect.stringMatching(/invalid json/i)),
-      ...w("custom/mix.json", expect.stringMatching(/1.*tier:/)),
-      ...w("custom/obj.json", "Expected a JSON array of talents"),
+      ...w("talents/custom/bad.json", "invalidJson", detail),
+      ...w("talents/custom/mix.json", "tooBig", { field: "1.tier" }),
+      ...w("talents/custom/obj.json", "expectedArray"),
     ]);
   });
   it("returns sources map of talent ids to official and custom filenames", async () => {
     const root = await mk({ "core.json": [tal("Grit")] });
     await mk({ "hb.json": [tal("HB")] }, "talents/custom", root);
     const got = Object.fromEntries((await scanTalentsDir(root)).sources);
-    expect(got).toEqual({ grit: "core.json", hb: "custom/hb.json" });
+    expect(got).toEqual({
+      grit: "talents/core.json",
+      hb: "talents/custom/hb.json",
+    });
   });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
     const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
     const rules = { states: { type: "states", label: "States", entries: [] } };
     expect(validateTalentRuleRefs([{ ...d, isCustom: false }], rules)).toEqual([
-      ...w("talents", 'Talent "grit": Unknown rule type "bogus" in "bogus:x"'),
-      ...w("talents", 'Talent "grit": Unknown rule "states:bad"'),
+      ...w("talents", "unknownRuleType", { ref: "bogus:x" }),
+      ...w("talents", "unknownRule", { ref: "states:bad" }),
     ]);
   });
   it("warns on unresolved rule and talent refs in official and custom talents", async () => {
@@ -199,12 +207,9 @@ describe("talents scanner", () => {
     const r = await scanDataDir(root);
     expect(r.ok && ids(r.data)).toEqual(["grit", "hb"]);
     expect(r.ok && r.data.warnings).toEqual([
-      ...w(
-        "core.json",
-        'Talent "grit": Unknown rule type "bogus" in "bogus:x"',
-      ),
-      ...w("core.json", 'Talent "grit": Unknown rule "states:bad"'),
-      ...w("custom/hb.json", 'Talent "hb": Unknown talent "talents:nope"'),
+      ...w("talents/core.json", "unknownRuleType", { ref: "bogus:x" }),
+      ...w("talents/core.json", "unknownRule", { ref: "states:bad" }),
+      ...w("talents/custom/hb.json", "unknownTalent", { ref: "talents:nope" }),
     ]);
   });
   it("produces zero warnings for valid rule and talent refs in talent descriptions", async () => {

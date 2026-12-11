@@ -42,8 +42,9 @@ async function writeNpc(root: string, world: string, file: string, v: unknown) {
 }
 const rEntry = (id: string, name = id) => ({ id, name, description: "D" });
 const rf = (...ids: string[]) => ({ entries: ids.map((i) => rEntry(i)) });
-const has = (s: string) => expect.stringContaining(s);
-const rWarn = (f: string, m: unknown) => warn("rules", f, m);
+const any = expect.any(String);
+const rWarn = (f: string, code: string, params: object = {}) =>
+  warn(`rules/${f}`, code, params);
 async function mkRules(files: Record<string, unknown>, dir = "rules") {
   const root = await makeTempDir();
   await mkdir(join(root, dir), { recursive: true });
@@ -62,9 +63,11 @@ async function scanOk(root: string) {
   if (!res.ok) throw new Error(res.error);
   return res.data;
 }
-const warn = (world: string, filename: string, message: unknown) => [
-  { world, filename, message },
+const warn = (path: string, code: string, params: object = {}) => [
+  { path, code, params },
 ];
+const guardRef = (code: string, ref: string) =>
+  warn("alpha/npcs/guard.json", code, { ref });
 
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
@@ -177,8 +180,10 @@ describe("scanDataDir", () => {
     await writeNpc(root, "alpha", "guard.json", npc("Guard"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    const msg = expect.stringMatching(/invalid json/i);
-    expect(data.warnings).toEqual(warn("alpha", "broken.json", msg));
+    const params = { detail: any };
+    expect(data.warnings).toEqual(
+      warn("alpha/npcs/broken.json", "invalidJson", params),
+    );
   });
 
   it("warns with field path on schema errors while loading valid NPCs", async () => {
@@ -187,8 +192,9 @@ describe("scanDataDir", () => {
     await writeNpc(root, "alpha", "good.json", npc("Good"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/good"]);
-    const msg = expect.stringContaining("woundThreshold:");
-    expect(data.warnings).toEqual(warn("alpha", "bad.json", msg));
+    expect(data.warnings).toEqual(
+      warn("alpha/npcs/bad.json", "tooSmall", { field: "woundThreshold" }),
+    );
   });
 
   it("warns on non-directory npcs and ignores missing npcs dir", async () => {
@@ -199,8 +205,7 @@ describe("scanDataDir", () => {
     await mkdir(join(root, "gamma"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["beta/guard"]);
-    const msg = expect.stringContaining("not a directory");
-    expect(data.warnings).toEqual(warn("alpha", "npcs", msg));
+    expect(data.warnings).toEqual(warn("alpha/npcs", "notADirectory"));
   });
 
   it("picks up external edits, additions, and fixes on re-scan", async () => {
@@ -251,16 +256,17 @@ describe("scanDataDir", () => {
     const [fileRoot, linkRoot] = [await makeTempDir(), await makeTempDir()];
     await writeFile(join(fileRoot, "rules"), "not a dir");
     await symlink(await makeTempDir(), join(linkRoot, "rules"));
-    const expected = rWarn("rules", "rules is not a directory");
+    const expected = warn("rules", "notADirectory");
     expect((await scanOk(fileRoot)).warnings).toEqual(expected);
     expect((await scanOk(linkRoot)).warnings).toEqual(expected);
   });
 
   it("warns on malformed rule JSON without dropping valid rules", async () => {
     const d = await scanRules({ "broken.json": "{", "s.json": rf("a") });
-    const msg = expect.stringMatching(/invalid json/i);
     expect(Object.keys(d.rules)).toEqual(["s"]);
-    expect(d.warnings).toEqual(rWarn("broken.json", msg));
+    expect(d.warnings).toEqual(
+      rWarn("broken.json", "invalidJson", { detail: any }),
+    );
   });
 
   it("warns on rule schema violations and duplicate entry IDs", async () => {
@@ -269,15 +275,21 @@ describe("scanDataDir", () => {
     const d = await scanRules(f);
     expect(Object.keys(d.rules)).toEqual(["ok"]);
     expect(d.warnings).toEqual([
-      ...rWarn("bad.json", has("entries.0.")),
-      ...rWarn("dup.json", has("Duplicate rule id")),
+      ...rWarn("bad.json", "tooSmall", { field: "entries.0.name" }),
+      ...rWarn("bad.json", "invalidType", { field: "entries.0.description" }),
+      ...rWarn("dup.json", "duplicateRuleId", {
+        field: "entries.1.id",
+        id: "a",
+      }),
     ]);
   });
 
   it("warns on invalid rule filename stem and skips it", async () => {
     const d = await scanRules({ "bad name.json": rf("a"), "s.json": rf("b") });
     expect(Object.keys(d.rules)).toEqual(["s"]);
-    expect(d.warnings).toEqual(rWarn("bad name.json", has("lowercase slug")));
+    expect(d.warnings).toEqual(
+      rWarn("bad name.json", "invalidRuleType", { type: "bad name" }),
+    );
   });
 
   it("keeps first file and warns on case-colliding rule filenames", async () => {
@@ -285,7 +297,7 @@ describe("scanDataDir", () => {
     const d = await scanRules(f);
     expect(d.rules.states?.entries.map((e) => e.id)).toEqual(["1"]);
     expect(d.warnings).toEqual(
-      rWarn("states.json", has("Duplicate rule type")),
+      rWarn("states.json", "duplicateRuleType", { type: "states" }),
     );
   });
 
@@ -307,13 +319,7 @@ describe("scanDataDir", () => {
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(d.warnings).toEqual(
-      warn(
-        "alpha",
-        "guard.json",
-        'Unknown rule type "states" in "states:staggered"',
-      ),
-    );
+    expect(d.warnings).toEqual(guardRef("unknownRuleType", "states:staggered"));
   });
 
   it("produces zero warnings for valid NPC rule references across fields", async () => {
@@ -360,9 +366,7 @@ describe("scanDataDir", () => {
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(d.warnings).toEqual(
-      warn("alpha", "guard.json", 'Unknown rule type "bogus" in "bogus:foo"'),
-    );
+    expect(d.warnings).toEqual(guardRef("unknownRuleType", "bogus:foo"));
   });
 
   it("warns on unknown rule ID within a known type without dropping the NPC", async () => {
@@ -373,9 +377,7 @@ describe("scanDataDir", () => {
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(d.warnings).toEqual(
-      warn("alpha", "guard.json", 'Unknown rule "states:missing"'),
-    );
+    expect(d.warnings).toEqual(guardRef("unknownRule", "states:missing"));
   });
 
   it("warns on broken refs across NPC fields and deduplicates repeats per NPC", async () => {
@@ -399,15 +401,11 @@ describe("scanDataDir", () => {
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(d.warnings).toEqual([
-      ...warn("alpha", "guard.json", 'Unknown rule "states:bad1"'),
-      ...warn("alpha", "guard.json", 'Unknown rule "states:missing"'),
-      ...warn("alpha", "guard.json", 'Unknown rule type "bogus" in "bogus:x"'),
-      ...warn(
-        "alpha",
-        "guard.json",
-        'Unknown rule type "qualities" in "qualities:pierce"',
-      ),
-      ...warn("alpha", "guard.json", 'Unknown rule "states:bad2"'),
+      ...guardRef("unknownRule", "states:bad1"),
+      ...guardRef("unknownRule", "states:missing"),
+      ...guardRef("unknownRuleType", "bogus:x"),
+      ...guardRef("unknownRuleType", "qualities:pierce"),
+      ...guardRef("unknownRule", "states:bad2"),
     ]);
   });
 
@@ -429,7 +427,9 @@ describe("scanDataDir", () => {
     const notes = "[[talents:missing]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     const d = await scanOk(root);
-    const exp = warn("alpha", "g.json", 'Unknown talent "talents:missing"');
+    const exp = warn("alpha/npcs/g.json", "unknownTalent", {
+      ref: "talents:missing",
+    });
     expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([["alpha/g"], exp]);
   });
 });

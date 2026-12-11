@@ -6,7 +6,7 @@ import { useMusic } from "./useMusic";
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const payload = (title: string, m?: string): ApiMusicResponse => ({
   tracks: [{ id: `g/${title}`, title, videoId: "dQw4w9WgXcQ", world: null }],
-  warnings: m ? [{ world: "global", filename: "music.json", message: m }] : [],
+  warnings: m ? [{ path: "music.json", code: m, params: {} }] : [],
 });
 const deferred = () => {
   let resolve!: (res: Response) => void;

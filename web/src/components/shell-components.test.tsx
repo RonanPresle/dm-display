@@ -1,3 +1,4 @@
+import type { ValidationWarning } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ALL_WORLDS, type Page } from "../utils/pages";
@@ -108,10 +109,15 @@ describe("WarningBanner", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders each warning with world, filename, and message", () => {
-    const warnings = [
-      { world: "faerun", filename: "bad.json", message: "Invalid JSON" },
-      { world: "eberron", filename: "npc.json", message: "Missing name" },
+  it("renders each warning with its path and French catalog text", () => {
+    const warnings: ValidationWarning[] = [
+      { path: "faerun/npcs/bad.json", code: "notAFile", params: {} },
+      {
+        path: "eberron/npcs/npc.json",
+        code: "tooSmall",
+        params: { field: "woundThreshold" },
+      },
+      { path: "music.json", code: "brandNewCode", params: {} },
     ];
     render(<WarningBanner warnings={warnings} />);
     const region = screen.getByRole("region", { name: "Data warnings" });
@@ -119,8 +125,9 @@ describe("WarningBanner", () => {
       .getAllByRole("listitem")
       .map((e) => e.textContent);
     expect(items).toEqual([
-      "faerun/bad.json: Invalid JSON",
-      "eberron/npc.json: Missing name",
+      "faerun/npcs/bad.json: Ce n'est pas un fichier",
+      "eberron/npcs/npc.json: Valeur trop petite dans « woundThreshold »",
+      "music.json: Erreur inconnue (brandNewCode)",
     ]);
   });
 });
