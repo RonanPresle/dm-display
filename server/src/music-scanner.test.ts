@@ -23,10 +23,13 @@ const w = (path: string, code: string, params: object = {}) => [
 ];
 const detail = { detail: expect.any(String) };
 const ids = (d: { tracks: { id: string }[] }) => d.tracks.map((t) => t.id);
+// Scope "." is DATA_DIR itself, any other scope is a World under `worlds/`.
+const scopeDir = (root: string, scope: string) =>
+  scope === "." ? root : join(root, "worlds", scope);
 async function mk(files: Record<string, unknown>) {
   const root = await mkDir();
   for (const [scope, v] of Object.entries(files)) {
-    const d = join(root, scope);
+    const d = scopeDir(root, scope);
     await fs.mkdir(d, { recursive: true });
     const s = typeof v === "string" ? v : JSON.stringify(v);
     await fs.writeFile(join(d, "music.json"), s);
@@ -77,27 +80,32 @@ describe("scanMusicDataDir", () => {
   });
   it("returns empty tracks and warnings when music.json is missing", async () => {
     const root = await mkDir();
-    await fs.mkdir(join(root, "alpha"));
+    await fs.mkdir(join(root, "worlds", "alpha"), { recursive: true });
     expect(await scanOk(root)).toEqual({ tracks: [], warnings: [] });
   });
-  it("scans sorted worlds and skips hidden, rules, and talents dirs", async () => {
-    const skip = ".git rules Rules talents Talents".split(" ");
-    const sk = Object.fromEntries(skip.map((k) => [k, [tr("Skip")]]));
-    const f = { ...sk, ".": [tr("G")], z: [tr("Z")], a: [tr("A")] };
-    const d = await scanF(f);
+  it("scans sorted worlds, whatever their names, and skips hidden dirs", async () => {
+    const f = {
+      ".git": [tr("S")],
+      ".": [tr("G")],
+      z: [tr("Z")],
+      rules: [tr("R")],
+    };
+    const root = await mk({ ...f, a: [tr("A")] });
+    const d = await scanOk(root);
     const got = d.tracks.map((t) => `${t.id}:${t.world}`);
-    const exp = ["/0:null", "a/0:a", "z/0:z"];
+    const exp = ["/0:null", "a/0:a", "rules/0:rules", "z/0:z"];
     expect([got, d.warnings]).toEqual([exp, []]);
   });
   it("warns when music.json is a directory or symlink", async () => {
     const root = await mk({ beta: [tr("Ok")] });
     const ext = join(await mk({ ".": [tr("Ext")] }), "music.json");
-    for (const d of ["music.json", "alpha"]) await fs.mkdir(join(root, d));
-    await fs.symlink(ext, join(root, "alpha", "music.json"));
+    await fs.mkdir(join(root, "music.json"));
+    await fs.mkdir(join(root, "worlds", "alpha"));
+    await fs.symlink(ext, join(root, "worlds", "alpha", "music.json"));
     const d = await scanOk(root);
     const exp = [
       ...w("music.json", "notAFile"),
-      ...w("alpha/music.json", "notAFile"),
+      ...w("worlds/alpha/music.json", "notAFile"),
     ];
     expect([ids(d), d.warnings]).toEqual([["beta/0"], exp]);
   });
@@ -124,7 +132,9 @@ describe("scanMusicDataDir", () => {
     const d = await scanF({ alpha: [tr("A"), bad, tr("C")] });
     const got = d.tracks.map((t) => `${t.id}:${t.title}`);
     const exp = ["alpha/0:A", "alpha/2:C"];
-    const warn = w("alpha/music.json", "invalidYoutubeUrl", { field: "1.url" });
+    const warn = w("worlds/alpha/music.json", "invalidYoutubeUrl", {
+      field: "1.url",
+    });
     expect([got, d.warnings]).toEqual([exp, warn]);
   });
   it("keeps global ids distinct from a world named global", async () => {

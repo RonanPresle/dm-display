@@ -54,12 +54,6 @@ describe("talents scanner", () => {
       w("rules/talents.json", "reservedRuleType", { type: "talents" }),
     );
   });
-  it("excludes talents dirs from worlds case-insensitively", async () => {
-    const root = await mkDir();
-    for (const d of ["alpha", "talents", "Talents"]) await mkdir(join(root, d));
-    const r = await scanDataDir(root);
-    expect(r.ok && r.data.worlds.map((x) => x.name)).toEqual(["alpha"]);
-  });
   it("returns empty talents and warnings when talents folder is missing", async () => {
     const r = await scanTalentsDir(await mkDir());
     expect(r).toEqual({ talents: [], warnings: [], sources: new Map() });
