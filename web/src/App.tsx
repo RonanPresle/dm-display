@@ -12,8 +12,8 @@ import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
-import { useDmData } from "./hooks/useDmData";
 import { useMusic } from "./hooks/useMusic";
+import { useNpcs } from "./hooks/useNpcs";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useRules } from "./hooks/useRules";
 import { useTalents } from "./hooks/useTalents";
@@ -99,8 +99,8 @@ type Drawer = "rules";
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
 /**
- * The DATA_DIR banner: loading, the `/api/worlds` error (else the data error)
- * and "no Worlds" sit above the Pages, never instead of them.
+ * The DATA_DIR banner: loading, the `/api/worlds` error and "no Worlds" sit
+ * above the Pages, never instead of them.
  */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
@@ -174,7 +174,11 @@ export function App({
       talentsError={worlds.error ? null : talents.error}
     />
   );
-  const { npcs, warnings, isLoading, error, refresh } = useDmData();
+  const npcLoad = useNpcs();
+  const { npcs } = npcLoad;
+  const npcsAlert = !worlds.error && npcLoad.error && (
+    <ResourceError message={fr.npcs.unavailable(npcLoad.error)} />
+  );
   const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
@@ -215,7 +219,7 @@ export function App({
         worlds.refresh(),
         rules.refresh(),
         talents.refresh(),
-        refresh(),
+        npcLoad.refresh(),
         music.refresh(),
       ]),
     );
@@ -253,6 +257,7 @@ export function App({
     scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
     combat: (
       <>
+        {npcsAlert}
         {markupAlerts}
         <CombatView
           npcs={scopedNpcs}
@@ -272,6 +277,7 @@ export function App({
     ),
     npcs: (
       <>
+        {npcsAlert}
         {markupAlerts}
         <NpcCardsView
           npcs={scopedNpcs}
@@ -309,10 +315,9 @@ export function App({
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={
-              isLoading ||
-              [worlds, rules, talents, music].some((r) => r.isLoading)
-            }
+            isLoading={[worlds, rules, talents, npcLoad, music].some(
+              (r) => r.isLoading,
+            )}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
@@ -323,13 +328,13 @@ export function App({
               ...worlds.warnings,
               ...rules.warnings,
               ...talents.warnings,
-              ...warnings,
+              ...npcLoad.warnings,
               ...music.warnings,
             ]}
           />
           <StatusBanner
-            error={worlds.error ?? error}
-            isLoading={worlds.isLoading || isLoading}
+            error={worlds.error}
+            isLoading={worlds.isLoading}
             worlds={worlds.worlds}
           />
           <main className="relative min-h-0 flex-1">

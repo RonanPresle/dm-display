@@ -65,20 +65,41 @@ const npcJson = JSON.stringify({
 });
 
 describe("createAppServer", () => {
-  it("GET /api/data returns 200 with worlds, NPCs, warnings, no-store", async () => {
+  it("GET /api/npcs returns every World's NPCs and warnings, no-store", async () => {
     const root = await mkDir();
-    await write(join(root, "worlds", "eldoria", "scenario.md"), "# Intro");
-    await write(join(root, "worlds", "eldoria", "npcs", "guard.json"), npcJson);
-    await write(join(root, "worlds", "eldoria", "npcs", "bad.json"), "{");
-    const r = await (await serve(root))("/api/data");
+    const npcs = (w: string) => join(root, "worlds", w, "npcs");
+    await write(join(npcs("eldoria"), "guard.json"), npcJson);
+    await write(join(npcs("eldoria"), "bad.json"), "{");
+    await write(join(npcs("frostholm"), "mage.json"), npcJson);
+    const get = await serve(root);
+    const r = await get("/api/npcs");
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(r.headers["content-type"]).toContain("application/json");
     const d = JSON.parse(r.body);
-    expect(d.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
-    expect(d.npcs.map((n: { id: string }) => n.id)).toEqual(["eldoria/guard"]);
+    expect(
+      d.npcs.map((n: { id: string; world: string }) => [n.id, n.world]),
+    ).toEqual([
+      ["eldoria/guard", "eldoria"],
+      ["frostholm/mage", "frostholm"],
+    ]);
     expect(d.warnings).toMatchObject([
       { path: "worlds/eldoria/npcs/bad.json", code: "invalidJson" },
+    ]);
+    // NPC warnings come from /api/npcs only.
+    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
+  });
+
+  it("GET /api/npcs warns on an NPC citing an unknown rule or talent", async () => {
+    const root = await mkDir();
+    const notes = "[[states:nope]] [[talents:ghost]]";
+    const guard = { ...JSON.parse(npcJson), notes };
+    const file = join(root, "worlds", "w", "npcs", "guard.json");
+    await write(file, JSON.stringify(guard));
+    const path = "worlds/w/npcs/guard.json";
+    expect(asJson(await (await serve(root))("/api/npcs"))[1].warnings).toEqual([
+      { path, code: "unknownRule", params: { ref: "states:nope" } },
+      { path, code: "unknownTalent", params: { ref: "talents:ghost" } },
     ]);
   });
 
@@ -208,6 +229,7 @@ describe("createAppServer", () => {
         "/api/worlds",
         "/api/rules",
         "/api/talents",
+        "/api/npcs",
         "/api/data",
         "/api/music",
         "/api/worlds/eldoria/scenario",

@@ -5,6 +5,7 @@ import {
   formatDefaultRuleLabel,
   npcSchema,
   type ApiDataResponse,
+  type ApiNpcsResponse,
   type SharedRules,
   type NpcRecord,
   type ValidationWarning,
@@ -102,19 +103,43 @@ export async function scanDataDir(
   );
   const rulesRes = await rulesPromise;
   const talentsRes = await talentsPromise;
-  const npcs = scanned.flatMap((w) => w.npcs);
 
   return {
     ok: true,
     data: {
       worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
-      npcs,
+      npcs: scanned.flatMap((w) => w.npcs),
       rules: toSharedRules(rulesRes),
       talents: talentsRes.talents,
-      warnings: [
-        ...scanned.flatMap((w) => w.warnings),
-        ...validateNpcRuleRefs(npcs, rulesRes, talentsRes.talents),
-      ],
+      // NPC warnings come from /api/npcs; the web no longer reads /api/data.
+      warnings: [],
     },
+  };
+}
+
+/**
+ * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
+ * to unknown Rules or talents. Rule and talent file warnings belong to their
+ * own endpoints.
+ */
+export async function scanNpcs(
+  dataDir: string | undefined,
+): Promise<ScanResult<ApiNpcsResponse>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  const dir = open.data;
+  const [worlds, rules, talents] = await Promise.all([
+    listWorlds(dir),
+    scanRulesDir(dir),
+    scanTalentsDir(dir),
+  ]);
+  const scanned = await Promise.all(
+    worlds.names.map((name) => scanWorldNpcs(join(dir, WORLDS, name), name)),
+  );
+  const npcs = scanned.flatMap((w) => w.npcs);
+  const refs = validateNpcRuleRefs(npcs, rules, talents.talents);
+  return {
+    ok: true,
+    data: { npcs, warnings: [...scanned.flatMap((w) => w.warnings), ...refs] },
   };
 }

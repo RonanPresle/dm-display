@@ -27,6 +27,16 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "shield-ward",
   ]);
   expect(talents.warnings).toEqual([]);
+  const npcs = await (await request.get("/api/npcs")).json();
+  expect(
+    npcs.npcs.map((n: { id: string; world: string }) => [n.id, n.world]),
+  ).toEqual([
+    ["eldoria/city-guard", "eldoria"],
+    ["frostholm/frost-mage", "frostholm"],
+  ]);
+  expect(
+    npcs.warnings.map((w: { path: string; code: string }) => w.code),
+  ).toEqual(["invalidJson", "unknownRule"]);
 
   await page.goto("/");
 

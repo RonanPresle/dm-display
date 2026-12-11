@@ -1,6 +1,6 @@
 import {
   npcSchema,
-  type ApiDataResponse,
+  type ApiNpcsResponse,
   type NpcRecord,
   type TalentRecord,
 } from "@dm-display/shared";
@@ -35,11 +35,9 @@ const npc = (id: string, world: string): NpcRecord => ({
   filename: `${id}.json`,
 });
 
-const sample = (overrides: Partial<ApiDataResponse> = {}): ApiDataResponse => ({
-  worlds: ["faerun", "eberron"].map((name) => ({ name, hasScenario: false })),
+/** An `/api/npcs` body; the Worlds come from `/api/worlds` (`worldsJson`). */
+const sample = (overrides: Partial<ApiNpcsResponse> = {}): ApiNpcsResponse => ({
   npcs: [npc("a", "faerun"), npc("b", "faerun"), npc("c", "eberron")],
-  rules: {},
-  talents: [],
   warnings: [],
   ...overrides,
 });
@@ -79,7 +77,7 @@ const fakeClock = () => {
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
   const q = {
-    data: [] as Response[],
+    npcs: [] as Response[],
     worlds: [] as Response[],
     rules: [] as Response[],
     talents: [] as Response[],
@@ -104,14 +102,14 @@ describe("App", () => {
     });
   beforeEach(() => {
     localStorage.clear();
-    q.data = [];
+    q.npcs = [];
     q.worlds = [];
     q.rules = [];
     q.talents = [];
     q.music = [];
-    // Each endpoint pops its own queue; all but /api/data have defaults.
+    // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
-      "/api/data": () => q.data.shift(),
+      "/api/npcs": () => q.npcs.shift(),
       "/api/worlds": () => q.worlds.shift() ?? worldsJson(),
       "/api/rules": () => q.rules.shift() ?? rulesJson(),
       "/api/talents": () => q.talents.shift() ?? talentsJson(),
@@ -129,7 +127,7 @@ describe("App", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const mountWith = (...responses: Response[]) => {
-    q.data.push(...responses);
+    q.npcs.push(...responses);
     return render(<App />);
   };
 
@@ -218,6 +216,7 @@ describe("App", () => {
   });
 
   it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
+    q.worlds.push(worldsJson(), apiError("dataDirMissing"));
     mountWith(json(sample()), apiError("dataDirMissing"));
     const panel = await openNpcs();
     fireEvent.change(searchBox(), { target: { value: "b" } });
@@ -250,7 +249,7 @@ describe("App", () => {
   it("shows all Worlds for a missing remembered World until one is loaded", async () => {
     localStorage.setItem("dm-display:world:v1", "eberron");
     q.worlds.push(worldsJson([]));
-    const first = mountWith(json(sample({ worlds: [] })));
+    const first = mountWith(json(sample()));
     const panel = await openNpcs();
     expect(await within(panel).findByText("3 NPCs")).toBeVisible();
     expect(worldSelect()).toHaveValue("");
@@ -334,7 +333,7 @@ describe("App", () => {
   });
 
   const refreshWith = async (...responses: Response[]) => {
-    q.data.push(...responses);
+    q.npcs.push(...responses);
     const refresh = screen.getByRole("button", { name: "Actualiser" });
     await vi.waitFor(() => expect(refresh).toBeEnabled());
     fireEvent.click(refresh);
@@ -342,7 +341,7 @@ describe("App", () => {
 
   it("acknowledges a successful refresh with a Toast that disappears on its own", async () => {
     const clock = fakeClock();
-    q.data.push(json(sample()));
+    q.npcs.push(json(sample()));
     render(<App toastTimers={clock} />);
     await refreshWith(json(sample()));
     expect(await screen.findByText("Données rechargées")).toBeVisible();
@@ -353,7 +352,8 @@ describe("App", () => {
   });
 
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
-    q.data.push(json(sample()));
+    q.npcs.push(json(sample()));
+    q.worlds.push(worldsJson(), apiError("dataDirMissing"));
     render(<App toastTimers={fakeClock()} />);
     await refreshWith(apiError("dataDirMissing"));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
@@ -364,7 +364,7 @@ describe("App", () => {
 
   it("replaces the current Toast with a new one, restarting its timer", async () => {
     const clock = fakeClock();
-    q.data.push(json(sample()));
+    q.npcs.push(json(sample()));
     render(<App toastTimers={clock} />);
     await refreshWith(json(sample()));
     await screen.findByText("Données rechargées");
@@ -379,10 +379,7 @@ describe("App", () => {
   });
 
   it("resets world filter to All worlds when selected world vanishes on refresh", async () => {
-    const next = sample({
-      worlds: [{ name: "faerun", hasScenario: false }],
-      npcs: [npc("a", "faerun")],
-    });
+    const next = sample({ npcs: [npc("a", "faerun")] });
     q.worlds.push(worldsJson(), worldsJson(["faerun"]));
     mountWith(json(sample()), json(next));
     const panel = await openNpcs();
@@ -396,9 +393,7 @@ describe("App", () => {
 
   it("shows the no-Worlds banner while each Page shows its own empty state", async () => {
     q.worlds.push(worldsJson([]));
-    mountWith(
-      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
-    );
+    mountWith(json({ npcs: [], warnings: [] }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       /aucun monde trouvé.*DATA_DIR/i,
     );
@@ -661,6 +656,23 @@ describe("App", () => {
     expect(within(scenario).queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("shows an NPC failure inside the NPC and Combat Pages only", async () => {
+    serveTalents(grit);
+    mountWith(apiError("internalError", 500));
+    const npcs = await openNpcs();
+    const alert = await within(npcs).findByRole("alert");
+    expect(alert).toHaveTextContent("PNJ indisponibles");
+    expect(alert).toHaveTextContent("Erreur interne du serveur");
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    const combat = screen.getByRole("tabpanel", { name: "Combat" });
+    expect(within(combat).getByRole("alert")).toHaveTextContent(
+      "PNJ indisponibles",
+    );
+    const talents = openTalents();
+    expect(within(talents).queryByRole("alert")).not.toBeInTheDocument();
+    expect(within(talents).getByText("Cran")).toBeVisible();
+  });
+
   it("shows /api/talents warnings in the warnings banner", async () => {
     const tw = {
       path: "common/talents/core.json",
@@ -686,9 +698,7 @@ describe("App", () => {
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
     ruleSample();
     q.worlds.push(worldsJson([]));
-    mountWith(
-      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
-    );
+    mountWith(json({ npcs: [], warnings: [] }));
     expect(
       await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
     ).toBeVisible();
@@ -851,7 +861,7 @@ describe("App", () => {
   });
 
   it("acts once per keypress under StrictMode", async () => {
-    q.data.push(json(sample()));
+    q.npcs.push(json(sample()));
     render(
       <StrictMode>
         <App />
@@ -909,7 +919,7 @@ describe("App", () => {
 
     it("follows the system on first load and toggles with the button and T", async () => {
       fakeSystemTheme(false);
-      q.data.push(json(sample()));
+      q.npcs.push(json(sample()));
       render(<App themeToggleEnabled />);
       await screen.findByRole("tabpanel", { name: "Scénario" });
       expect(htmlTheme()).toBe("light");
@@ -924,7 +934,7 @@ describe("App", () => {
 
     it("follows system changes until the GM toggles, then keeps their choice", async () => {
       const system = fakeSystemTheme(false);
-      q.data.push(json(sample()));
+      q.npcs.push(json(sample()));
       const first = render(<App themeToggleEnabled />);
       await screen.findByRole("tabpanel", { name: "Scénario" });
       system.set(true);
@@ -934,7 +944,7 @@ describe("App", () => {
       system.set(true);
       expect(htmlTheme()).toBe("light");
       first.unmount();
-      q.data.push(json(sample()));
+      q.npcs.push(json(sample()));
       render(<App themeToggleEnabled />);
       await screen.findByRole("tabpanel", { name: "Scénario" });
       expect(htmlTheme()).toBe("light");
@@ -942,7 +952,7 @@ describe("App", () => {
 
     it("subscribes to the system theme once under StrictMode", async () => {
       const system = fakeSystemTheme(false);
-      q.data.push(json(sample()));
+      q.npcs.push(json(sample()));
       const view = render(
         <StrictMode>
           <App themeToggleEnabled />
@@ -1004,9 +1014,7 @@ describe("App", () => {
   it("renders Talents tab even when zero worlds exist", async () => {
     serveTalents(grit);
     q.worlds.push(worldsJson([]));
-    mountWith(
-      json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
-    );
+    mountWith(json({ npcs: [], warnings: [] }));
     expect(
       await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
     ).toBeVisible();

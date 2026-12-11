@@ -29,6 +29,9 @@ export const fr = {
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
   },
+  npcs: {
+    unavailable: (error: string) => `PNJ indisponibles : ${error}`,
+  },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
     dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
@@ -84,6 +87,9 @@ export const en: Catalog = {
   },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
+  },
+  npcs: {
+    unavailable: (error) => `NPCs unavailable: ${error}`,
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",
