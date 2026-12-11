@@ -109,14 +109,11 @@ describe("scanDataDir", () => {
     ]);
   });
 
-  it("warns when worlds is not a directory", async () => {
+  it("leaves the warning on a worlds/ file to /api/worlds", async () => {
     const root = await makeTempDir();
     await writeFile(join(root, "worlds"), "not a dir");
     const d = await scanOk(root);
-    expect([d.worlds, d.warnings]).toEqual([
-      [],
-      warn("worlds", "notADirectory"),
-    ]);
+    expect([d.worlds, d.warnings]).toEqual([[], []]);
   });
 
   it("discovers sorted world directories and ignores files and hidden entries", async () => {

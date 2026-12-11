@@ -58,6 +58,6 @@ export async function scanMusicDataDir(
     ...worlds.names.map((w) => scanScope(join(dir, WORLDS, w), w)),
   ]);
   const tracks = scopes.flatMap((s) => s.tracks);
-  const warnings = [...worlds.warnings, ...scopes.flatMap((s) => s.warnings)];
+  const warnings = scopes.flatMap((s) => s.warnings);
   return { ok: true, data: { tracks, warnings } };
 }

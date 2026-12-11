@@ -4,6 +4,15 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   page,
   request,
 }) => {
+  const worlds = await request.get("/api/worlds");
+  expect(await worlds.json()).toEqual({
+    worlds: [
+      { name: "eldoria", hasScenario: true },
+      { name: "frostholm", hasScenario: false },
+    ],
+    warnings: [],
+  });
+
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");

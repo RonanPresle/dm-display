@@ -72,6 +72,11 @@ describe("scanMusicDataDir", () => {
       expect(await scan(d)).toEqual(err("dataDirUnreadable"));
     });
   });
+  it("leaves the warning on a worlds/ file to /api/worlds", async () => {
+    const root = await mkDir();
+    await fs.writeFile(join(root, "worlds"), "x");
+    expect(await scanOk(root)).toEqual({ tracks: [], warnings: [] });
+  });
   it("scans global music.json with world null and /<index> ids", async () => {
     const d = await scanF({ ".": [tr("Tavern"), tr("Boss", ID)] });
     const t0 = { id: "/0", title: "Tavern", videoId: ID, world: null };

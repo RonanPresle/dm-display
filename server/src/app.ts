@@ -8,6 +8,7 @@ import { WORLDS, type ScanResult } from "./layout.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
+import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const ASSET_RE = /^\/api\/worlds\/([^/]*)\/assets\/([^/]*)$/;
@@ -57,6 +58,7 @@ const fail = (
 
 type Scan = (dataDir: string | undefined) => Promise<ScanResult<unknown>>;
 const SCANS = new Map<string, Scan>([
+  ["/api/worlds", scanWorlds],
   ["/api/data", scanDataDir],
   ["/api/music", scanMusicDataDir],
 ]);

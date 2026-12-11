@@ -118,6 +118,38 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
   });
 
+  it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds", "eldoria", "scenario.md"), "# Intro");
+    await mkdir(join(root, "worlds", "frostholm", "npcs"), { recursive: true });
+    await write(join(root, "worlds", "frostholm", "npcs", "bad.json"), "{");
+    const r = await (await serve(root))("/api/worlds");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        worlds: [
+          { name: "eldoria", hasScenario: true },
+          { name: "frostholm", hasScenario: false },
+        ],
+        warnings: [],
+      },
+    ]);
+  });
+
+  it("GET /api/worlds warns when worlds/ is not a folder", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds"), "not a folder");
+    const r = await (await serve(root))("/api/worlds");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        worlds: [],
+        warnings: [{ path: "worlds", code: "notADirectory", params: {} }],
+      },
+    ]);
+  });
+
   it("every endpoint answers 503 with the same coded error when DATA_DIR is bad", async () => {
     const file = join(await mkDir(), "file");
     await write(file, "x");
@@ -129,6 +161,7 @@ describe("createAppServer", () => {
     for (const [dir, code] of cases) {
       const get = await serve(dir);
       for (const url of [
+        "/api/worlds",
         "/api/data",
         "/api/music",
         "/api/worlds/eldoria/scenario",
