@@ -174,7 +174,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     const guard = npcCard(panel, "City Guard");
     await expect(guard).toContainText("Wounds 12");
 
-    const guardPath = join(tempDir, "eldoria/npcs/city-guard.json");
+    const guardPath = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
     const data = JSON.parse(await readFile(guardPath, "utf8")) as object;
     await writeFile(
       guardPath,

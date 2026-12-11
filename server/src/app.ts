@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
+import { WORLDS } from "./layout.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanDataDir } from "./scanner.ts";
@@ -52,7 +53,7 @@ async function serveAsset(
     return send(res, 400, { error: "Invalid path" });
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
   if (!mime) return send(res, 415, { error: "Unsupported media type" });
-  const r = await resolveSafeFile(dataDir, [rw, "assets", rf]);
+  const r = await resolveSafeFile(dataDir, [WORLDS, rw, "assets", rf]);
   if (!r.ok) return send(res, r.status, { error: r.error });
   const s = createReadStream(r.filePath);
   s.on("error", () =>
@@ -85,7 +86,11 @@ export function createAppServer(dataDir: string | undefined): Server {
       }
       const m = SCENARIO_RE.exec(path);
       if (m) {
-        const r = await resolveSafeFile(dataDir, [m[1] ?? "", "scenario.md"]);
+        const r = await resolveSafeFile(dataDir, [
+          WORLDS,
+          m[1] ?? "",
+          "scenario.md",
+        ]);
         if (!r.ok) return send(res, r.status, { error: r.error });
         return send(res, 200, await readFile(r.filePath, "utf8"));
       }

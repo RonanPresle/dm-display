@@ -8,7 +8,9 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
+import { listWorlds, WORLDS } from "./layout.ts";
 import {
+  cmp,
   scanRulesDir,
   validateNpcRuleRefs,
   validateTalentRuleRefs,
@@ -19,7 +21,6 @@ import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 export type ScanResult =
   { ok: true; data: ApiDataResponse } | { ok: false; error: string };
 
-const compareNames = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isNpcFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
@@ -35,7 +36,7 @@ async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const npcsDir = join(worldDir, "npcs");
-  const npcsPath = `${world}/npcs`;
+  const npcsPath = `${WORLDS}/${world}/npcs`;
   let entries: Dirent[];
   try {
     if (!(await lstat(npcsDir)).isDirectory()) {
@@ -53,7 +54,7 @@ async function scanWorldNpcs(worldDir: string, world: string) {
   for (const filename of entries
     .filter(isNpcFile)
     .map((e) => e.name)
-    .sort(compareNames)) {
+    .sort(cmp)) {
     const path = `${npcsPath}/${filename}`;
     let rawJson: unknown;
     try {
@@ -85,41 +86,24 @@ export async function scanDataDir(
     return { ok: false, error: "DATA_DIR is not configured" };
   }
 
-  let entries: Dirent[];
   try {
     const info = await stat(dir);
     if (!info.isDirectory()) {
       return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
     }
-    entries = await readdir(dir, { withFileTypes: true });
+    await readdir(dir);
   } catch (err) {
     const code = errCode(err);
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
 
-  const isRules = (e: Dirent) => e.name.toLowerCase() === "rules";
-  const isTalents = (e: Dirent) => e.name.toLowerCase() === "talents";
-  const skip = (e: Dirent) =>
-    e.name.startsWith(".") || isRules(e) || isTalents(e);
-  const worldNames = entries
-    .filter((e) => e.isDirectory() && !skip(e))
-    .map((entry) => entry.name)
-    .sort(compareNames);
-  const rulesEntry = entries
-    .filter(isRules)
-    .map((e) => e.name)
-    .sort(compareNames)[0];
-  const talentsEntry = entries
-    .filter(isTalents)
-    .map((e) => e.name)
-    .sort(compareNames)[0];
-  const rulesPromise = scanRulesDir(dir, rulesEntry);
-  const talentsPromise = scanTalentsDir(dir, talentsEntry);
-
+  const rulesPromise = scanRulesDir(dir);
+  const talentsPromise = scanTalentsDir(dir);
+  const worlds = await listWorlds(dir);
   const scanned = await Promise.all(
-    worldNames.map(async (name) => {
-      const worldDir = join(dir, name);
+    worlds.names.map(async (name) => {
+      const worldDir = join(dir, WORLDS, name);
       const [hasScenario, res] = await Promise.all([
         hasScenarioFile(worldDir),
         scanWorldNpcs(worldDir, name),
@@ -139,6 +123,7 @@ export async function scanDataDir(
       rules: rulesRes.rules,
       talents: talentsRes.talents,
       warnings: [
+        ...worlds.warnings,
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
         ...talentsRes.warnings,

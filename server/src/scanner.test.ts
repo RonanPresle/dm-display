@@ -33,7 +33,7 @@ const npc = (name: string, woundThreshold = 10) => ({
   defense: { melee: 1, ranged: 0 },
 });
 async function writeNpc(root: string, world: string, file: string, v: unknown) {
-  const dir = join(root, world, "npcs");
+  const dir = join(root, "worlds", world, "npcs");
   await mkdir(dir, { recursive: true });
   await writeFile(
     join(dir, file),
@@ -44,8 +44,8 @@ const rEntry = (id: string, name = id) => ({ id, name, description: "D" });
 const rf = (...ids: string[]) => ({ entries: ids.map((i) => rEntry(i)) });
 const any = expect.any(String);
 const rWarn = (f: string, code: string, params: object = {}) =>
-  warn(`rules/${f}`, code, params);
-async function mkRules(files: Record<string, unknown>, dir = "rules") {
+  warn(`common/rules/${f}`, code, params);
+async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
   const root = await makeTempDir();
   await mkdir(join(root, dir), { recursive: true });
   for (const [f, v] of Object.entries(files))
@@ -55,8 +55,10 @@ async function mkRules(files: Record<string, unknown>, dir = "rules") {
     );
   return root;
 }
-const scanRules = async (files: Record<string, unknown>, dir = "rules") =>
-  scanOk(await mkRules(files, dir));
+const scanRules = async (
+  files: Record<string, unknown>,
+  dir = "common/rules",
+) => scanOk(await mkRules(files, dir));
 async function scanOk(root: string) {
   const res = await scanDataDir(root);
   expect(res.ok).toBe(true);
@@ -67,7 +69,7 @@ const warn = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
 const guardRef = (code: string, ref: string) =>
-  warn("alpha/npcs/guard.json", code, { ref });
+  warn("worlds/alpha/npcs/guard.json", code, { ref });
 
 describe("scanDataDir", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
@@ -94,13 +96,36 @@ describe("scanDataDir", () => {
     });
   });
 
+  it("reads Worlds only under worlds/, whatever their names", async () => {
+    const root = await makeTempDir();
+    await writeNpc(root, "rules", "guard.json", npc("Guard"));
+    await mkdir(join(root, "stray", "npcs"), { recursive: true });
+    await writeFile(join(root, "stray", "npcs", "x.json"), "{");
+    const d = await scanOk(root);
+    expect([d.worlds, d.npcs.map((n) => n.id), d.warnings]).toEqual([
+      [{ name: "rules", hasScenario: false }],
+      ["rules/guard"],
+      [],
+    ]);
+  });
+
+  it("warns when worlds is not a directory", async () => {
+    const root = await makeTempDir();
+    await writeFile(join(root, "worlds"), "not a dir");
+    const d = await scanOk(root);
+    expect([d.worlds, d.warnings]).toEqual([
+      [],
+      warn("worlds", "notADirectory"),
+    ]);
+  });
+
   it("discovers sorted world directories and ignores files and hidden entries", async () => {
     const root = await makeTempDir();
-    await mkdir(join(root, "zephyr"));
-    await mkdir(join(root, "alder"));
-    await mkdir(join(root, ".hidden"));
-    await writeFile(join(root, "readme.txt"), "top-level file");
-    await writeFile(join(root, ".DS_Store"), "");
+    await mkdir(join(root, "worlds", "zephyr"), { recursive: true });
+    await mkdir(join(root, "worlds", "alder"));
+    await mkdir(join(root, "worlds", ".hidden"));
+    await writeFile(join(root, "worlds", "readme.txt"), "top-level file");
+    await writeFile(join(root, "worlds", ".DS_Store"), "");
 
     expect(await scanDataDir(root)).toEqual({
       ok: true,
@@ -121,12 +146,14 @@ describe("scanDataDir", () => {
     const root = await makeTempDir();
     const outside = join(await makeTempDir(), "secret.md");
     await writeFile(outside, "# Secret");
-    await mkdir(join(root, "alpha"));
-    await writeFile(join(root, "alpha", "scenario.md"), "# Intro");
-    await mkdir(join(root, "beta"));
-    await mkdir(join(root, "gamma", "scenario.md"), { recursive: true });
-    await mkdir(join(root, "delta"));
-    await symlink(outside, join(root, "delta", "scenario.md"));
+    await mkdir(join(root, "worlds", "alpha"), { recursive: true });
+    await writeFile(join(root, "worlds", "alpha", "scenario.md"), "# Intro");
+    await mkdir(join(root, "worlds", "beta"));
+    await mkdir(join(root, "worlds", "gamma", "scenario.md"), {
+      recursive: true,
+    });
+    await mkdir(join(root, "worlds", "delta"));
+    await symlink(outside, join(root, "worlds", "delta", "scenario.md"));
 
     expect(await scanDataDir(root)).toEqual({
       ok: true,
@@ -167,8 +194,8 @@ describe("scanDataDir", () => {
     await writeNpc(root, "alpha", "guard.json", npc("Guard"));
     await writeNpc(root, "alpha", "notes.txt", "hello");
     await writeNpc(root, "alpha", ".hidden.json", npc("Hidden"));
-    await mkdir(join(root, "alpha", "npcs", "sub.json"));
-    await symlink(ext, join(root, "alpha", "npcs", "link.json"));
+    await mkdir(join(root, "worlds", "alpha", "npcs", "sub.json"));
+    await symlink(ext, join(root, "worlds", "alpha", "npcs", "link.json"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(data.warnings).toEqual([]);
@@ -182,7 +209,7 @@ describe("scanDataDir", () => {
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     const params = { detail: any };
     expect(data.warnings).toEqual(
-      warn("alpha/npcs/broken.json", "invalidJson", params),
+      warn("worlds/alpha/npcs/broken.json", "invalidJson", params),
     );
   });
 
@@ -193,19 +220,21 @@ describe("scanDataDir", () => {
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/good"]);
     expect(data.warnings).toEqual(
-      warn("alpha/npcs/bad.json", "tooSmall", { field: "woundThreshold" }),
+      warn("worlds/alpha/npcs/bad.json", "tooSmall", {
+        field: "woundThreshold",
+      }),
     );
   });
 
   it("warns on non-directory npcs and ignores missing npcs dir", async () => {
     const root = await makeTempDir();
-    await mkdir(join(root, "alpha"));
-    await writeFile(join(root, "alpha", "npcs"), "not a dir");
+    await mkdir(join(root, "worlds", "alpha"), { recursive: true });
+    await writeFile(join(root, "worlds", "alpha", "npcs"), "not a dir");
     await writeNpc(root, "beta", "guard.json", npc("Guard"));
-    await mkdir(join(root, "gamma"));
+    await mkdir(join(root, "worlds", "gamma"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["beta/guard"]);
-    expect(data.warnings).toEqual(warn("alpha/npcs", "notADirectory"));
+    expect(data.warnings).toEqual(warn("worlds/alpha/npcs", "notADirectory"));
   });
 
   it("picks up external edits, additions, and fixes on re-scan", async () => {
@@ -227,13 +256,6 @@ describe("scanDataDir", () => {
     ]);
   });
 
-  it("excludes rules directories from discovered worlds case-insensitively", async () => {
-    const root = await makeTempDir();
-    for (const d of ["alpha", "rules", "Rules"]) await mkdir(join(root, d));
-    const { worlds } = await scanOk(root);
-    expect(worlds).toEqual([{ name: "alpha", hasScenario: false }]);
-  });
-
   it("defaults rule category label from type when omitted", async () => {
     const [type, e] = ["item-qualities", rEntry("accurate", "Précis")];
     const d = await scanRules({ [`${type}.json`]: { entries: [e] } });
@@ -246,17 +268,19 @@ describe("scanDataDir", () => {
     await writeFile(ext, JSON.stringify(rf("x")));
     const f = { "states.json": rf("a"), "a.txt": "hi", ".h.json": rf("h") };
     const root = await mkRules(f);
-    await mkdir(join(root, "rules", "sub.json"));
-    await symlink(ext, join(root, "rules", "link.json"));
+    await mkdir(join(root, "common", "rules", "sub.json"));
+    await symlink(ext, join(root, "common", "rules", "link.json"));
     const d = await scanOk(root);
     expect([Object.keys(d.rules), d.warnings]).toEqual([["states"], []]);
   });
 
   it("warns when rules is a file or symlink instead of a directory", async () => {
     const [fileRoot, linkRoot] = [await makeTempDir(), await makeTempDir()];
-    await writeFile(join(fileRoot, "rules"), "not a dir");
-    await symlink(await makeTempDir(), join(linkRoot, "rules"));
-    const expected = warn("rules", "notADirectory");
+    await mkdir(join(fileRoot, "common"));
+    await mkdir(join(linkRoot, "common"));
+    await writeFile(join(fileRoot, "common", "rules"), "not a dir");
+    await symlink(await makeTempDir(), join(linkRoot, "common", "rules"));
+    const expected = warn("common/rules", "notADirectory");
     expect((await scanOk(fileRoot)).warnings).toEqual(expected);
     expect((await scanOk(linkRoot)).warnings).toEqual(expected);
   });
@@ -299,11 +323,6 @@ describe("scanDataDir", () => {
     expect(d.warnings).toEqual(
       rWarn("states.json", "duplicateRuleType", { type: "states" }),
     );
-  });
-
-  it("scans rules from a case-insensitive Rules directory", async () => {
-    const d = await scanRules({ "states.json": rf("stunned") }, "Rules");
-    expect([Object.keys(d.rules), d.worlds]).toEqual([["states"], []]);
   });
 
   it("returns empty rules and warnings when rules folder is missing", async () => {
@@ -413,10 +432,10 @@ describe("scanDataDir", () => {
     const en = { name: "T", description: "D" };
     const b = { tier: 1, activation: "passive", ranked: false, en };
     const t = (id: string) => ({ ...b, id });
-    const root = await mkRules({ "core.json": [t("grit")] }, "talents");
-    await mkdir(join(root, "talents/custom"), { recursive: true });
+    const root = await mkRules({ "core.json": [t("grit")] }, "common/talents");
+    await mkdir(join(root, "common/talents/custom"), { recursive: true });
     const hb = JSON.stringify([t("iron-will")]);
-    await writeFile(join(root, "talents/custom/hb.json"), hb);
+    await writeFile(join(root, "common/talents/custom/hb.json"), hb);
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     expect((await scanOk(root)).warnings).toEqual([]);
@@ -427,7 +446,7 @@ describe("scanDataDir", () => {
     const notes = "[[talents:missing]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     const d = await scanOk(root);
-    const exp = warn("alpha/npcs/g.json", "unknownTalent", {
+    const exp = warn("worlds/alpha/npcs/g.json", "unknownTalent", {
       ref: "talents:missing",
     });
     expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([["alpha/g"], exp]);

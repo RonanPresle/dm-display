@@ -20,7 +20,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 
   const warnings = page.getByRole("region", { name: "Data warnings" });
   await expect(warnings).toBeVisible();
-  await expect(warnings).toContainText("eldoria/npcs/broken.json");
+  await expect(warnings).toContainText("worlds/eldoria/npcs/broken.json");
 
   await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await page.getByRole("tab", { name: "PNJ" }).click();

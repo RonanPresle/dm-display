@@ -10,10 +10,10 @@ import { errCode } from "./errors.ts";
 import { cmp, isRuleFile as isJson } from "./rules-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-export async function scanTalentsDir(
-  dataDir: string,
-  talentsEntryName = "talents",
-): Promise<{
+/** Talent files live in `common/talents/`, relative to DATA_DIR (ADR 0002). */
+const TALENTS = "common/talents";
+
+export async function scanTalentsDir(dataDir: string): Promise<{
   talents: TalentRecord[];
   warnings: ValidationWarning[];
   sources: Map<string, string>;
@@ -21,17 +21,16 @@ export async function scanTalentsDir(
   const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const sources = new Map<string, string>();
-  const dir = join(dataDir, talentsEntryName);
+  const dir = join(dataDir, TALENTS);
   let entries: Dirent[];
   try {
     if (!(await lstat(dir)).isDirectory()) {
-      warnings.push(warning(talentsEntryName, "notADirectory", {}));
+      warnings.push(warning(TALENTS, "notADirectory", {}));
       return { talents, warnings, sources };
     }
     entries = await readdir(dir, { withFileTypes: true });
   } catch (err) {
-    if (errCode(err) !== "ENOENT")
-      warnings.push(fileWarning(talentsEntryName, err));
+    if (errCode(err) !== "ENOENT") warnings.push(fileWarning(TALENTS, err));
     return { talents, warnings, sources };
   }
   // `relDir` is the folder relative to DATA_DIR, for warnings and sources.
@@ -45,7 +44,7 @@ export async function scanTalentsDir(
     }
     if (!Array.isArray(raw))
       return warnings.push(warning(wf, "expectedArray", {}));
-    const isCustom = relDir !== talentsEntryName;
+    const isCustom = relDir !== TALENTS;
     for (const [i, item] of raw.entries()) {
       const p = talentSchema.safeParse(item);
       if (!p.success) warnings.push(...schemaWarnings(wf, p.error, [i]));
@@ -58,14 +57,14 @@ export async function scanTalentsDir(
     }
   };
   const names = entries.filter(isJson).map((e) => e.name);
-  for (const f of names.sort(cmp)) await scanFile(dir, talentsEntryName, f);
+  for (const f of names.sort(cmp)) await scanFile(dir, TALENTS, f);
   const custom = entries
     .filter((e) => e.name.toLowerCase() === "custom")
     .map((e) => e.name)
     .sort(cmp)[0];
   if (custom) {
     const cDir = join(dir, custom);
-    const cRel = `${talentsEntryName}/${custom}`;
+    const cRel = `${TALENTS}/${custom}`;
     try {
       if (!(await lstat(cDir)).isDirectory()) {
         warnings.push(warning(cRel, "notADirectory", {}));

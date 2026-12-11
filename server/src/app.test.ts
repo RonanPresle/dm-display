@@ -67,9 +67,9 @@ const npcJson = JSON.stringify({
 describe("createAppServer", () => {
   it("GET /api/data returns 200 with worlds, NPCs, warnings, no-store", async () => {
     const root = await mkDir();
-    await write(join(root, "eldoria", "scenario.md"), "# Intro");
-    await write(join(root, "eldoria", "npcs", "guard.json"), npcJson);
-    await write(join(root, "eldoria", "npcs", "bad.json"), "{");
+    await write(join(root, "worlds", "eldoria", "scenario.md"), "# Intro");
+    await write(join(root, "worlds", "eldoria", "npcs", "guard.json"), npcJson);
+    await write(join(root, "worlds", "eldoria", "npcs", "bad.json"), "{");
     const r = await (await serve(root))("/api/data");
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
@@ -78,13 +78,13 @@ describe("createAppServer", () => {
     expect(d.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
     expect(d.npcs.map((n: { id: string }) => n.id)).toEqual(["eldoria/guard"]);
     expect(d.warnings).toMatchObject([
-      { path: "eldoria/npcs/bad.json", code: "invalidJson" },
+      { path: "worlds/eldoria/npcs/bad.json", code: "invalidJson" },
     ]);
   });
 
   it("GET /api/data returns rules and reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "rules", "states.json");
+    const file = join(root, "common", "rules", "states.json");
     const e = (name: string) => ({ id: "stunned", name, description: "D" });
     const put = (n: string) =>
       write(file, JSON.stringify({ label: "États", entries: [e(n)] }));
@@ -99,14 +99,14 @@ describe("createAppServer", () => {
 
   it("GET /api/data returns talents and reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "talents", "core.json");
+    const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "grit") => [
       { ...t, id, en: { name, description: "D" } },
     ];
     await write(file, JSON.stringify(body("G1")));
     await write(
-      join(root, "talents", "custom", "hb.json"),
+      join(root, "common", "talents", "custom", "hb.json"),
       JSON.stringify(body("HB", "hb")),
     );
     const get = await serve(root);
@@ -127,9 +127,12 @@ describe("createAppServer", () => {
     const root = await mkDir();
     const id = "dQw4w9WgXcQ";
     const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
-    await write(join(root, "music.json"), JSON.stringify([t("Tavern")]));
     await write(
-      join(root, "eldoria", "music.json"),
+      join(root, "common", "music.json"),
+      JSON.stringify([t("Tavern")]),
+    );
+    await write(
+      join(root, "worlds", "eldoria", "music.json"),
       JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
     );
     const r = await (await serve(root))("/api/music");
@@ -142,13 +145,13 @@ describe("createAppServer", () => {
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toMatchObject([
-      { path: "eldoria/music.json", params: { field: "1.url" } },
+      { path: "worlds/eldoria/music.json", params: { field: "1.url" } },
     ]);
   });
 
   it("GET /api/music reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "music.json");
+    const file = join(root, "common", "music.json");
     const put = (title: string) =>
       write(
         file,
@@ -189,7 +192,10 @@ describe("createAppServer", () => {
 
   it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
     const root = await mkDir();
-    await write(join(root, "iron vale", "scenario.md"), "# Session 1\nHi");
+    await write(
+      join(root, "worlds", "iron vale", "scenario.md"),
+      "# Session 1\nHi",
+    );
     const r = await (await serve(root))("/api/worlds/iron%20vale/scenario");
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toBe("text/markdown; charset=utf-8");
@@ -197,12 +203,15 @@ describe("createAppServer", () => {
     expect(r.body).toBe("# Session 1\nHi");
   });
 
-  it("GET /api/worlds/:world/scenario returns 404 when missing or dir", async () => {
+  it("GET /api/worlds/:world/scenario returns 404 when missing, dir or outside worlds/", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "empty"));
-    await mkdir(join(root, "dir", "scenario.md"), { recursive: true });
+    await mkdir(join(root, "worlds", "empty"), { recursive: true });
+    await mkdir(join(root, "worlds", "dir", "scenario.md"), {
+      recursive: true,
+    });
+    await write(join(root, "flat", "scenario.md"), "# Old layout");
     const get = await serve(root);
-    for (const w of ["missing", "empty", "dir"]) {
+    for (const w of ["missing", "empty", "dir", "flat"]) {
       expect(asJson(await get(`/api/worlds/${w}/scenario`))).toEqual([
         404,
         anyErr,
@@ -222,8 +231,8 @@ describe("createAppServer", () => {
     const parent = await mkDir();
     const root = join(parent, "data");
     await write(join(parent, "scenario.md"), "SECRET");
-    await write(join(root, ".hidden", "scenario.md"), "SECRET");
-    await write(join(root, "a", "b", "scenario.md"), "SECRET");
+    await write(join(root, "worlds", ".hidden", "scenario.md"), "SECRET");
+    await write(join(root, "worlds", "a", "b", "scenario.md"), "SECRET");
     const get = await serve(root);
     for (const seg of ".. %2e%2e a%2fb a%5cb .hidden a%00b %ZZ ".split(" ")) {
       const r = await get(`/api/worlds/${seg}/scenario`);
@@ -236,8 +245,8 @@ describe("createAppServer", () => {
     const outside = join(await mkDir(), "secret.md");
     await writeFile(outside, "TOP-SECRET");
     const root = await mkDir();
-    await mkdir(join(root, "escape"));
-    await symlink(outside, join(root, "escape", "scenario.md"));
+    await mkdir(join(root, "worlds", "escape"), { recursive: true });
+    await symlink(outside, join(root, "worlds", "escape", "scenario.md"));
     const r = await (await serve(root))("/api/worlds/escape/scenario");
     expect(asJson(r)).toEqual([403, anyErr]);
     expect(r.body).not.toContain("TOP-SECRET");
@@ -251,7 +260,7 @@ describe("createAppServer", () => {
         .map((c) => c.split(":") as [string, string]);
     const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
     for (const [n] of cases)
-      await write(join(root, "iron vale", "assets", n), bytes);
+      await write(join(root, "worlds", "iron vale", "assets", n), bytes);
     const get = await serve(root);
     for (const [n, sub] of cases) {
       const r = await get(`/api/worlds/iron%20vale/assets/${n}`);
@@ -268,7 +277,8 @@ describe("createAppServer", () => {
   it("rejects non-allowlisted asset extensions with 415", async () => {
     const root = await mkDir();
     const names = ["x.svg", "note.txt", "page.html"];
-    for (const n of names) await write(join(root, "w", "assets", n), "SECRET");
+    for (const n of names)
+      await write(join(root, "worlds", "w", "assets", n), "SECRET");
     const get = await serve(root);
     for (const n of names) {
       const r = await get(`/api/worlds/w/assets/${n}`);
@@ -279,7 +289,7 @@ describe("createAppServer", () => {
 
   it("returns 404 when portrait file or world is missing", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "w", "assets"), { recursive: true });
+    await mkdir(join(root, "worlds", "w", "assets"), { recursive: true });
     const get = await serve(root);
     for (const p of ["w/assets/missing.png", "ghost/assets/a.png"]) {
       expect(asJson(await get(`/api/worlds/${p}`))).toEqual([404, anyErr]);
@@ -291,9 +301,9 @@ describe("createAppServer", () => {
     const root = join(parent, "data");
     const outside = join(parent, "secret.png");
     await write(outside, "SECRET");
-    await write(join(root, "w", "secret.png"), "SECRET");
-    await mkdir(join(root, "w", "assets"), { recursive: true });
-    await symlink(outside, join(root, "w", "assets", "link.png"));
+    await write(join(root, "worlds", "w", "secret.png"), "SECRET");
+    await mkdir(join(root, "worlds", "w", "assets"), { recursive: true });
+    await symlink(outside, join(root, "worlds", "w", "assets", "link.png"));
     const get = await serve(root);
     const bad =
       "../assets/secret.png %2e%2e/assets/secret.png w/assets/.. w/assets/%2e%2e w/assets/..%2fsecret.png w/assets/a%5cb.png".split(
