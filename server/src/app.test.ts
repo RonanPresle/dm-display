@@ -331,18 +331,20 @@ describe("createAppServer", () => {
     expect(r.body).not.toContain("TOP-SECRET");
   });
 
-  it("streams valid raster portraits with exact bytes and headers", async () => {
+  it("streams nested images with exact bytes and headers", async () => {
     const root = await mkDir();
     const cases =
       "a.png:png b.PNG:png c.jpg:jpeg d.jpeg:jpeg e.webp:webp f.gif:gif g.avif:avif"
         .split(" ")
         .map((c) => c.split(":") as [string, string]);
     const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
-    for (const [n] of cases)
-      await write(join(root, "worlds", "iron vale", "assets", n), bytes);
+    const images = join(root, "worlds", "iron vale", "images");
+    for (const [n] of cases) await write(join(images, "pnj", "a b", n), bytes);
+    await write(join(images, "top.png"), bytes);
     const get = await serve(root);
-    for (const [n, sub] of cases) {
-      const r = await get(`/api/worlds/iron%20vale/assets/${n}`);
+    const urls = cases.map(([n, sub]) => [`pnj/a%20b/${n}`, sub]);
+    for (const [p, sub] of [...urls, ["top.png", "png"]]) {
+      const r = await get(`/api/worlds/iron%20vale/images/${p}`);
       expect(r.status).toBe(200);
       expect(r.headers).toMatchObject({
         "content-type": `image/${sub}`,
@@ -353,24 +355,37 @@ describe("createAppServer", () => {
     }
   });
 
-  it("rejects non-allowlisted asset extensions with 415", async () => {
+  it("no longer serves the old assets/ route", async () => {
     const root = await mkDir();
-    const names = ["x.svg", "note.txt", "page.html"];
+    await write(join(root, "worlds", "w", "assets", "a.png"), "png");
+    await write(join(root, "worlds", "w", "images", "a.png"), "png");
+    const r = await (await serve(root))("/api/worlds/w/assets/a.png");
+    expect(asJson(r)).toEqual([404, err("notFound")]);
+  });
+
+  it("rejects non-allowlisted image extensions with 415", async () => {
+    const root = await mkDir();
+    const names = ["x.svg", "note.txt", "page.html", "sub/x.svg"];
     for (const n of names)
-      await write(join(root, "worlds", "w", "assets", n), "SECRET");
+      await write(join(root, "worlds", "w", "images", n), "SECRET");
     const get = await serve(root);
     for (const n of names) {
-      const r = await get(`/api/worlds/w/assets/${n}`);
+      const r = await get(`/api/worlds/w/images/${n}`);
       expect(asJson(r)).toEqual([415, err("unsupportedMediaType")]);
       expect(r.body).not.toContain("SECRET");
     }
   });
 
-  it("returns 404 when portrait file or world is missing", async () => {
+  it("returns 404 when the image, its folder or its World is missing", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "worlds", "w", "assets"), { recursive: true });
+    await mkdir(join(root, "worlds", "w", "images"), { recursive: true });
     const get = await serve(root);
-    for (const p of ["w/assets/missing.png", "ghost/assets/a.png"]) {
+    const paths = [
+      "w/images/missing.png",
+      "w/images/no/a.png",
+      "ghost/images/a.png",
+    ];
+    for (const p of paths) {
       expect(asJson(await get(`/api/worlds/${p}`))).toEqual([
         404,
         err("notFound"),
@@ -378,26 +393,40 @@ describe("createAppServer", () => {
     }
   });
 
-  it("rejects asset traversal with 400 and symlink escape with 403", async () => {
+  it("rejects image traversal with 400 and symlink escape with 403", async () => {
     const parent = await mkDir();
     const root = join(parent, "data");
     const outside = join(parent, "secret.png");
     await write(outside, "SECRET");
     await write(join(root, "worlds", "w", "secret.png"), "SECRET");
-    await mkdir(join(root, "worlds", "w", "assets"), { recursive: true });
-    await symlink(outside, join(root, "worlds", "w", "assets", "link.png"));
+    const images = join(root, "worlds", "w", "images");
+    await mkdir(join(images, "sub"), { recursive: true });
+    await symlink(outside, join(images, "link.png"));
+    await symlink(outside, join(images, "sub", "link.png"));
+    await symlink(parent, join(images, "out"));
     const get = await serve(root);
-    const bad =
-      "../assets/secret.png %2e%2e/assets/secret.png w/assets/.. w/assets/%2e%2e w/assets/..%2fsecret.png w/assets/a%5cb.png".split(
-        " ",
-      );
+    const bad = [
+      "../images/secret.png",
+      "%2e%2e/images/secret.png",
+      "w/images/..",
+      "w/images/%2e%2e",
+      "w/images/..%2fsecret.png",
+      "w/images/a%5cb.png",
+      "w/images/../secret.png",
+      "w/images/sub/../../secret.png",
+      "w/images/sub/%2e%2e/x.png",
+      "w/images/sub//x.png",
+      "w/images/.hidden/x.png",
+    ];
     for (const p of bad) {
       const r = await get(`/api/worlds/${p}`);
-      expect(asJson(r)).toEqual([400, err("invalidPath")]);
+      expect([p, ...asJson(r)]).toEqual([p, 400, err("invalidPath")]);
       expect(r.body).not.toContain("SECRET");
     }
-    const esc = await get("/api/worlds/w/assets/link.png");
-    expect(asJson(esc)).toEqual([403, err("forbidden")]);
-    expect(esc.body).not.toContain("SECRET");
+    for (const p of ["link.png", "sub/link.png", "out/secret.png"]) {
+      const esc = await get(`/api/worlds/w/images/${p}`);
+      expect([p, ...asJson(esc)]).toEqual([p, 403, err("forbidden")]);
+      expect(esc.body).not.toContain("SECRET");
+    }
   });
 });

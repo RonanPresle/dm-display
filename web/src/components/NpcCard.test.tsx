@@ -66,9 +66,9 @@ describe("NpcCard", () => {
   });
 
   it("renders URL-encoded portrait image outside the expand button", () => {
-    renderCard({ world: "old world", portrait: "city guard.png" });
+    renderCard({ world: "old world", portrait: "pnj/city guard.png" });
     const img = imgByName("City Guard portrait");
-    const url = "/api/worlds/old%20world/assets/city%20guard.png";
+    const url = "/api/worlds/old%20world/images/pnj/city%20guard.png";
     expect(img).toHaveAttribute("src", url);
     expect(screen.getByRole("button")).not.toContainElement(img);
   });
@@ -84,7 +84,7 @@ describe("NpcCard", () => {
     fireEvent.error(imgByName("City Guard portrait"));
     expect(imgByName("City Guard portrait placeholder")).toBeVisible();
     rerender(<NpcCard npc={{ ...BASE_NPC, portrait: "fixed.png" }} />);
-    const fixed = "/api/worlds/eldoria/assets/fixed.png";
+    const fixed = "/api/worlds/eldoria/images/fixed.png";
     expect(imgByName("City Guard portrait")).toHaveAttribute("src", fixed);
   });
 
@@ -110,7 +110,7 @@ describe("NpcCard", () => {
       <NpcCard npc={{ ...BASE_NPC, portrait: "g.png" }} onPortraitClick={fn} />,
     );
     fireEvent.click(zoom()!);
-    expect(fn).toHaveBeenCalledWith("/api/worlds/eldoria/assets/g.png");
+    expect(fn).toHaveBeenCalledWith("/api/worlds/eldoria/images/g.png");
     const btn = screen.getByRole("button", { name: "City Guard" });
     expect(btn).toHaveAttribute("aria-expanded", "false");
   });

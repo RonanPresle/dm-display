@@ -219,7 +219,7 @@ describe("CombatView", () => {
     fireEvent.click(btn("City Guard #1"));
     fireEvent.click(btn("Zoom portrait of City Guard"));
     expect(onPortraitClick).toHaveBeenCalledWith(
-      "/api/worlds/eldoria/assets/guard.png",
+      "/api/worlds/eldoria/images/guard.png",
     );
   });
 });

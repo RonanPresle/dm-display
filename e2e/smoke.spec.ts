@@ -76,9 +76,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(scenario.headers()["content-type"]).toContain("text/markdown");
   expect(await scenario.text()).toContain("# Siege of Eldoria");
 
-  const asset = await request.get("/api/worlds/eldoria/assets/city-guard.png");
-  expect(asset.status()).toBe(200);
-  expect(asset.headers()["content-type"]).toContain("image/png");
+  const image = await request.get(
+    "/api/worlds/eldoria/images/pnj/city-guard.png",
+  );
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toContain("image/png");
+  const old = await request.get("/api/worlds/eldoria/assets/city-guard.png");
+  expect(old.status()).toBe(404);
 });
 
 test("renders on the dark Classical tokens with self-hosted fonts", async ({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   musicEntrySchema,
-  portraitFilenameSchema,
+  portraitPathSchema,
   ruleFileSchema,
   talentSchema,
 } from "@dm-display/shared";
@@ -35,7 +35,7 @@ describe("schemaWarnings", () => {
     const rules = ruleFileSchema.safeParse({ entries: [dup, dup] });
     const talent = { id: "t", tier: 1, activation: "passive", ranked: false };
     const music = musicEntrySchema.safeParse({ title: "T", url: "nope" });
-    const npc = portraitFilenameSchema.safeParse("../x.png");
+    const npc = portraitPathSchema.safeParse("../x.png");
     expect([
       ...schemaWarnings("p", issuesOf(rules), []),
       ...schemaWarnings("p", issuesOf(talentSchema.safeParse(talent)), [0]),

@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Combatant } from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
+import { portraitUrl } from "../utils/portraitUrl";
 
 export type CombatStatsPanelProps = {
   combatant: Combatant;
@@ -28,15 +29,12 @@ const ZOOM =
   "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const MISSING =
   "Full NPC stats are unavailable because this NPC is no longer in the loaded data.";
-const enc = encodeURIComponent;
 
 export function CombatStatsPanel(props: CombatStatsPanelProps) {
   const { combatant, npc, ruleLookup, onClose, onPortraitClick } = props;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [label, cls] = TYPE_BADGE[combatant.type];
-  const src = npc?.portrait
-    ? `/api/worlds/${enc(npc.world)}/assets/${enc(npc.portrait)}`
-    : null;
+  const src = npc ? portraitUrl(npc) : null;
   const img = npc && src && failedSrc !== src && (
     <img
       src={src}

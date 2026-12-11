@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const GUARD_PORTRAIT = "/api/worlds/eldoria/assets/city-guard.png";
+const GUARD_PORTRAIT = "/api/worlds/eldoria/images/pnj/city-guard.png";
 const combatTab = (page: Page) => page.getByRole("tab", { name: /^Combat/ });
 const combatPanel = (page: Page) =>
   page.getByRole("tabpanel", { name: "Combat" });

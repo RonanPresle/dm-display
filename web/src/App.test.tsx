@@ -454,7 +454,7 @@ describe("App", () => {
     fireEvent.click(btn);
     const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
     const img = within(dlg).getByRole("img", { name: "NPC portrait" });
-    expect(img).toHaveAttribute("src", "/api/worlds/faerun/assets/s.png");
+    expect(img).toHaveAttribute("src", "/api/worlds/faerun/images/s.png");
     expect(dlg).toHaveTextContent("");
     expect(within(dlg).queryByText(/Spy|Secret|Soak/)).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
@@ -548,7 +548,7 @@ describe("App", () => {
     const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
     expect(within(dlg).getByRole("img")).toHaveAttribute(
       "src",
-      "/api/worlds/faerun/assets/s.png",
+      "/api/worlds/faerun/images/s.png",
     );
     expect(dlg).toHaveTextContent("");
   });
