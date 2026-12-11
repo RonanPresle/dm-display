@@ -58,6 +58,10 @@ _Avoid_: Adventure, module, notes
 A picture the game master has catalogued for a **World** or for **Common**, with a title and a category, shown on the Illustrations **Page** and citable from a **Scenario**. An NPC's portrait is only an image file, not an **Illustration**, unless it is catalogued too.
 _Avoid_: Image, asset, picture
 
+**NPC sheet**:
+The full stat block of one NPC, shown the same way wherever the NPC appears: on the PNJ **Page**, for a **Combatant** on the Combat **Page**, and in a **Scenario**'s references.
+_Avoid_: Stat block, details, profile
+
 **Combatant**:
 One copy of an NPC taking part in the current fight on the Combat **Page**.
 _Avoid_: Fighter, participant
