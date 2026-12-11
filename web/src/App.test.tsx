@@ -78,17 +78,39 @@ const fakeClock = () => {
 
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  const q = { data: [] as Response[], music: [] as Response[] };
+  const q = {
+    data: [] as Response[],
+    worlds: [] as Response[],
+    music: [] as Response[],
+  };
   const musicJson = (warnings: unknown[] = []) =>
     json({ tracks: [], warnings });
+  const worldsJson = (
+    names = ["faerun", "eberron"],
+    warnings: unknown[] = [],
+  ) =>
+    json({
+      worlds: names.map((name) => ({ name, hasScenario: false })),
+      warnings,
+    });
   beforeEach(() => {
     localStorage.clear();
     q.data = [];
+    q.worlds = [];
     q.music = [];
-    const reply = (u: RequestInfo | URL) =>
-      Promise.resolve(
-        u === "/api/music" ? (q.music.shift() ?? musicJson()) : q.data.shift()!,
-      );
+    // Each endpoint pops its own queue; /api/worlds and /api/music have defaults.
+    const routes: Record<string, () => Response | undefined> = {
+      "/api/data": () => q.data.shift(),
+      "/api/worlds": () => q.worlds.shift() ?? worldsJson(),
+      "/api/music": () => q.music.shift() ?? musicJson(),
+    };
+    const reply = (u: RequestInfo | URL) => {
+      const url = typeof u === "string" ? u : "";
+      const res = routes[url]?.();
+      return res
+        ? Promise.resolve(res)
+        : Promise.reject(new Error(`No fake response for ${url}`));
+    };
     vi.stubGlobal("fetch", fetchMock.mockReset().mockImplementation(reply));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -213,6 +235,7 @@ describe("App", () => {
 
   it("shows all Worlds for a missing remembered World until one is loaded", async () => {
     localStorage.setItem("dm-display:world:v1", "eberron");
+    q.worlds.push(worldsJson([]));
     const first = mountWith(json(sample({ worlds: [] })));
     const panel = await openNpcs();
     expect(await within(panel).findByText("3 NPCs")).toBeVisible();
@@ -256,14 +279,44 @@ describe("App", () => {
     );
   });
 
-  it("shows error alert on 503 and recovers when Refresh is clicked", async () => {
+  it("shows one DATA_DIR banner on 503 and recovers when Refresh is clicked", async () => {
+    q.worlds.push(apiError("dataDirMissing"));
     mountWith(apiError("dataDirMissing"), json(sample()));
     const alert = await screen.findByRole("alert");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(alert).toHaveTextContent(MISSING);
     expect(alert).toHaveTextContent(/DATA_DIR.*Actualiser/i);
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await openNpcs()).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("lists the Worlds of /api/worlds in the World selection", async () => {
+    q.worlds.push(worldsJson(["eberron", "khorvaire"]));
+    mountWith(json(sample()));
+    const select = worldSelect();
+    await within(select).findByRole("option", { name: "khorvaire" });
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Tous les mondes", "eberron", "khorvaire"]);
+  });
+
+  it("drives the DATA_DIR banner from /api/worlds", async () => {
+    q.worlds.push(apiError("dataDirUnreadable"));
+    mountWith(json(sample()));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Le dossier DATA_DIR est illisible",
+    );
+  });
+
+  it("shows /api/worlds warnings in the warnings banner", async () => {
+    const ww = { path: "worlds", code: "notADirectory", params: {} };
+    q.worlds.push(worldsJson([], [ww]));
+    mountWith(json(sample()));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    expect(b).toHaveTextContent("worlds: Ce n'est pas un dossier");
   });
 
   const refreshWith = async (...responses: Response[]) => {
@@ -316,6 +369,7 @@ describe("App", () => {
       worlds: [{ name: "faerun", hasScenario: false }],
       npcs: [npc("a", "faerun")],
     });
+    q.worlds.push(worldsJson(), worldsJson(["faerun"]));
     mountWith(json(sample()), json(next));
     const panel = await openNpcs();
     pickWorld("eberron");
@@ -327,6 +381,7 @@ describe("App", () => {
   });
 
   it("shows the no-Worlds banner while each Page shows its own empty state", async () => {
+    q.worlds.push(worldsJson([]));
     mountWith(
       json({ worlds: [], npcs: [], rules: {}, talents: [], warnings: [] }),
     );
@@ -557,6 +612,7 @@ describe("App", () => {
 
   it("opens Rules drawer even when no worlds exist in DATA_DIR", async () => {
     const { rules } = ruleSample();
+    q.worlds.push(worldsJson([]));
     mountWith(json({ worlds: [], npcs: [], rules, talents: [], warnings: [] }));
     expect(
       await screen.findByText(/aucun monde trouvé.*DATA_DIR/i),
@@ -867,6 +923,7 @@ describe("App", () => {
   });
 
   it("renders Talents tab even when zero worlds exist", async () => {
+    q.worlds.push(worldsJson([]));
     mountWith(
       json({ worlds: [], npcs: [], rules: {}, talents: [grit], warnings: [] }),
     );

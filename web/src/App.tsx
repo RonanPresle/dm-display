@@ -23,6 +23,7 @@ import {
 } from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useTheme } from "./hooks/useTheme";
+import { useWorlds } from "./hooks/useWorlds";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
@@ -88,7 +89,10 @@ type Drawer = "rules";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
-/** Loading, load errors and "no Worlds" sit above the Pages, never instead of them. */
+/**
+ * The DATA_DIR banner: loading, the `/api/worlds` error (else the data error)
+ * and "no Worlds" sit above the Pages, never instead of them.
+ */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
   if (error)
@@ -129,8 +133,8 @@ export function App({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
 }: AppProps) {
+  const worlds = useWorlds();
   const {
-    worlds,
     npcs,
     rules,
     ruleLookup,
@@ -177,7 +181,7 @@ export function App({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const refreshAll = async () => {
     const message = refreshMessage(
-      await Promise.all([refresh(), music.refresh()]),
+      await Promise.all([worlds.refresh(), refresh(), music.refresh()]),
     );
     if (message) toast.show(message);
   };
@@ -201,7 +205,11 @@ export function App({
     () => resolveCurrentTrack(music.tracks, selectedTrack),
     [music.tracks, selectedTrack],
   );
-  const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
+  const { activeWorld, scopedNpcs } = scopeToWorld(
+    selectedWorld,
+    worlds.worlds,
+    npcs,
+  );
   const scopeLabel = activeWorld || "Tous les mondes";
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
@@ -252,18 +260,24 @@ export function App({
           <NavBar
             activePage={activePage}
             onPageChange={goToPage}
-            worlds={worlds}
+            worlds={worlds.worlds}
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={isLoading || music.isLoading}
+            isLoading={worlds.isLoading || isLoading || music.isLoading}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
-          <WarningBanner warnings={[...warnings, ...music.warnings]} />
-          <StatusBanner error={error} isLoading={isLoading} worlds={worlds} />
+          <WarningBanner
+            warnings={[...worlds.warnings, ...warnings, ...music.warnings]}
+          />
+          <StatusBanner
+            error={worlds.error ?? error}
+            isLoading={worlds.isLoading || isLoading}
+            worlds={worlds.worlds}
+          />
           <main className="relative min-h-0 flex-1">
             {PAGES.map((page) => (
               <PagePanel

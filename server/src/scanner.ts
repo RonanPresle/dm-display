@@ -17,14 +17,7 @@ import {
 } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
-
-async function hasScenarioFile(worldDir: string): Promise<boolean> {
-  try {
-    return (await lstat(join(worldDir, "scenario.md"))).isFile();
-  } catch {
-    return false;
-  }
-}
+import { hasScenarioFile } from "./worlds-scanner.ts";
 
 const isNpcFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
@@ -106,7 +99,6 @@ export async function scanDataDir(
       rules: rulesRes.rules,
       talents: talentsRes.talents,
       warnings: [
-        ...worlds.warnings,
         ...scanned.flatMap((w) => w.warnings),
         ...rulesRes.warnings,
         ...talentsRes.warnings,

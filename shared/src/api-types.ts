@@ -26,6 +26,10 @@ export const apiMusicResponseSchema = z.object({
   tracks: z.array(musicTrackSchema),
   warnings: z.array(validationWarningSchema),
 });
+export const apiWorldsResponseSchema = z.object({
+  worlds: z.array(worldSummarySchema),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
@@ -34,5 +38,6 @@ export type WorldSummary = z.infer<typeof worldSummarySchema>;
 export type ValidationWarning = z.infer<typeof validationWarningSchema>;
 export type ApiDataResponse = z.infer<typeof apiDataResponseSchema>;
 export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
+export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
