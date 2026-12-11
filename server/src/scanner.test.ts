@@ -323,7 +323,7 @@ describe("scanDataDir", () => {
   });
 
   it("returns empty rules and warnings when rules folder is missing", async () => {
-    const empty = { rules: {}, warnings: [] };
+    const empty = { rules: {}, criticalInjuries: [], warnings: [] };
     expect(await scanRulesDir(await makeTempDir())).toEqual(empty);
   });
 
