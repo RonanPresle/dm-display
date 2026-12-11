@@ -8,6 +8,7 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 <DATA_DIR>/
   common/
     rules/
+      critical-injuries.json
       qualities.json
       states.json
       <custom-type>.json
@@ -21,6 +22,7 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
 - Each filename stem (normalized lowercase) becomes the markup `<type>` key: `qualities.json` -> `qualities`, `states.json` -> `states`.
 - Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`. The `talents` type is reserved for `<DATA_DIR>/common/talents/` (see [docs/talents.md](talents.md)).
+- `critical-injuries.json` is not a rule type: it holds the critical injury table (see [below](#critical-injury-table-critical-injuriesjson)) and cannot be cited with `[[…]]`.
 
 ## Rule file JSON schema
 
@@ -74,6 +76,45 @@ Each `<type>.json` file must match `ruleFileSchema`:
 ```
 
 (`label` is omitted above, so it defaults to `"States"`.)
+
+## Critical injury table: `critical-injuries.json`
+
+`common/rules/critical-injuries.json` holds the d100 critical injury table (Genesys Core Rulebook p. 115) and must match `criticalInjuryTableSchema`. It is read with the rules but not served yet; Combat will use it.
+
+| Field                   | Required | Rules                                                                                 |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `entries`               | Yes      | Rows in roll order                                                                    |
+| `entries[].min`         | Yes      | Integer; the first row starts at 1, each next row at the previous `max` + 1           |
+| `entries[].max`         | No       | Integer not below `min`; only the last row may omit it (open-ended, shown as `151+`)  |
+| `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one               |
+| `entries[].description` | Yes      | Free text, like `name`                                                                |
+| `entries[].severity`    | No       | Difficulty to heal: `easy`, `average`, `hard` or `daunting`; omitted for death (151+) |
+
+Any gap, overlap, misplaced open row or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
+
+```json
+{
+  "entries": [
+    {
+      "min": 1,
+      "max": 5,
+      "name": { "fr": "Égratignure", "en": "Minor Nick" },
+      "description": {
+        "fr": "La cible subit 1 point de stress.",
+        "en": "The target suffers 1 strain."
+      },
+      "severity": "easy"
+    },
+    {
+      "min": 151,
+      "name": "Dead",
+      "description": "Complete, obliterated death."
+    }
+  ]
+}
+```
+
+(The example skips rows 6–150, so as written it would be rejected for the gap.)
 
 ## Explicit type-linked markup syntax
 
