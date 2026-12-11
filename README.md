@@ -19,21 +19,29 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 
 ```text
 <DATA_DIR>/
-  music.json
-  rules/
-    <type>.json
-  talents/
-    *.json
-    custom/
-      *.json
-  <world>/
+  common/
     music.json
-    npcs/
+    rules/
+      <type>.json
+    talents/
       *.json
-    assets/
-      <portrait>
-    scenario.md
+      custom/
+        *.json
+    images/
+  worlds/
+    <world>/
+      music.json
+      npcs/
+        *.json
+      images/
+        <portrait path>
+      scenario.md
 ```
+
+DATA_DIR holds only `common/` (what every World shares) and `worlds/` (one
+folder per World); see [ADR 0002](docs/adr/0002-data-dir-layout.md).
+Moving from the older flat layout? Follow
+[docs/data-dir-migration.md](docs/data-dir-migration.md).
 
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
 file format and `[[type:id]]` NPC markup syntax,
@@ -61,7 +69,7 @@ pnpm dev
 | `pnpm test`                   | Run tests with Vitest                                                    |
 | `pnpm check`                  | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
 | `pnpm build`                  | Type-check and build workspaces                                          |
-| `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and assets                 |
+| `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and images                 |
 | `pnpm validate:talent <path>` | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
 
 ## RPG authoring skills
@@ -71,10 +79,10 @@ another language is requested (`rpg-chatgpt-image-prompt` runs Q&A in French and
 outputs English image prompts by default) and read `DATA_DIR` from `.env` (or
 the `DATA_DIR` environment variable; optional for standalone image prompts):
 
-| Skill                      | Purpose                                                                                              |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `rpg-new-world`            | Scaffold `<DATA_DIR>/<world>/` with `npcs/`, `assets/`, and a French GFM `scenario.md`               |
-| `rpg-scenario-template`    | Generate `<DATA_DIR>/<world>/scenario.md` from the colocated GFM template                            |
-| `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (with optional rules/talents markup) and validate it    |
-| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/talents/custom/` and validate it       |
-| `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context |
+| Skill                      | Purpose                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `rpg-new-world`            | Scaffold `<DATA_DIR>/worlds/<world>/` with `npcs/`, `images/`, and a French GFM `scenario.md`         |
+| `rpg-scenario-template`    | Generate `<DATA_DIR>/worlds/<world>/scenario.md` from the colocated GFM template                      |
+| `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (with optional rules/talents markup) and validate it     |
+| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it |
+| `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context  |

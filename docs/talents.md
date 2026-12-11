@@ -1,29 +1,31 @@
 # Genesys Talents & Bilingual Markup
 
-Shared Genesys talents live outside playable worlds in `<DATA_DIR>/talents/` (kept out of git). They power the global **Talents** tab (bilingual FR/EN) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
+Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). They power the global **Talents** tab (bilingual FR/EN) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
 
 ## Folder layout
 
 ```text
 <DATA_DIR>/
-  talents/
-    core.json
-    terrinoth.json
-    custom/
-      homebrew.json
-  rules/
-    <type>.json
-  <world>/
-    npcs/
-      *.json
+  common/
+    talents/
+      core.json
+      terrinoth.json
+      custom/
+        homebrew.json
+    rules/
+      <type>.json
+  worlds/
+    <world>/
+      npcs/
+        *.json
 ```
 
-- `talents/` is reserved (case-insensitive) and is never listed as a playable world.
-- `<DATA_DIR>/talents/*.json` files load as official talents (`isCustom: false`).
-- `<DATA_DIR>/talents/custom/*.json` files (case-insensitive `custom/` subfolder) load into the same list as custom talents (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**).
+- `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
+- `<DATA_DIR>/common/talents/*.json` files load as official talents (`isCustom: false`).
+- `<DATA_DIR>/common/talents/custom/*.json` files (case-insensitive `custom/` subfolder) load into the same list as custom talents (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**).
 - Only regular, non-hidden `.json` files directly inside `talents/` and `talents/custom/` are scanned; symlinks, non-`.json` files, and any other subfolders under `talents/` are ignored.
 - Missing `talents/` or `talents/custom/` folders are valid and produce no warnings.
-- `rules/talents.json` is reserved and skipped with a warning so `[[talents:<id>]]` always resolves to `<DATA_DIR>/talents/`.
+- `common/rules/talents.json` is reserved and skipped with a warning so `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents/`.
 
 ## Talent file JSON schema
 
@@ -41,7 +43,7 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
 
 \* At least one of `fr` or `en` is required. The **Talents** tab defaults to **FR** (persisted in `localStorage`) and falls back to the available language with an `EN only` / `FR only` badge when the active language is missing.
 
-### Example: `talents/core.json` (synthetic)
+### Example: `common/talents/core.json` (synthetic)
 
 ```json
 [
@@ -73,7 +75,7 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
 ]
 ```
 
-### Example: `talents/custom/homebrew.json` (synthetic)
+### Example: `common/talents/custom/homebrew.json` (synthetic)
 
 ```json
 [
@@ -115,8 +117,8 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 
 ## Validation, warnings, and Refresh
 
-- **Per-entry isolation**: invalid JSON or a non-array root rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `talents/<file>` (or `talents/custom/<file>`) warning.
+- **Per-entry isolation**: invalid JSON or a non-array root rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
 - **Duplicate IDs**: official `talents/*.json` files are scanned before `talents/custom/*.json` (alphabetically). The first entry wins and later case-insensitive duplicates emit a non-blocking warning (custom talents never override official IDs).
 - **Broken links**: unresolved `[[talents:<id>]]` tokens in NPCs and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: validate any talent file (schema + intra/cross-file duplicate IDs) locally with `pnpm validate:talent <path>`.
-- **Reload**: click **Refresh** in the top bar after editing files in `<DATA_DIR>/talents/` to reload immediately without restarting the server.
+- **Reload**: click **Refresh** in the top bar after editing files in `<DATA_DIR>/common/talents/` to reload immediately without restarting the server.

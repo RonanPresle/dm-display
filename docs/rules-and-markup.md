@@ -1,24 +1,26 @@
 # Shared Rules & NPC Markup
 
-Shared game rules live outside playable worlds in `<DATA_DIR>/rules/` (kept out of git). They power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
+Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of git). They power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
 
 ## Folder layout
 
 ```text
 <DATA_DIR>/
-  rules/
-    qualities.json
-    states.json
-    <custom-type>.json
-  <world>/
-    npcs/
-      *.json
+  common/
+    rules/
+      qualities.json
+      states.json
+      <custom-type>.json
+  worlds/
+    <world>/
+      npcs/
+        *.json
 ```
 
-- `rules/` is reserved (case-insensitive) and is never listed as a playable world.
-- Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
+- `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
+- Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
 - Each filename stem (normalized lowercase) becomes the markup `<type>` key: `qualities.json` -> `qualities`, `states.json` -> `states`.
-- Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`. The `talents` type is reserved for `<DATA_DIR>/talents/` (see [docs/talents.md](talents.md)).
+- Add any custom rule type (for example `magic-effects.json`) without code changes; stems must match `^[a-z0-9][a-z0-9_-]*$`. The `talents` type is reserved for `<DATA_DIR>/common/talents/` (see [docs/talents.md](talents.md)).
 
 ## Rule file JSON schema
 
@@ -32,7 +34,7 @@ Each `<type>.json` file must match `ruleFileSchema`:
 | `entries[].name`        | Yes      | Trimmed non-empty display name                                       |
 | `entries[].description` | Yes      | Trimmed non-empty GFM Markdown description (raw HTML is escaped)     |
 
-### Example: `rules/qualities.json`
+### Example: `common/rules/qualities.json`
 
 ```json
 {
@@ -52,7 +54,7 @@ Each `<type>.json` file must match `ruleFileSchema`:
 }
 ```
 
-### Example: `rules/states.json`
+### Example: `common/rules/states.json`
 
 ```json
 {
@@ -124,6 +126,6 @@ Rules:
 
 ## Warnings and Refresh
 
-- Malformed JSON, schema violations, duplicate entry `id`s inside a file, invalid filename stems, or case-colliding rule filenames reject only that file and emit a non-blocking `rules/<filename>` warning in the top banner.
-- Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `<world>/npcs/<npc>.json` warning without dropping the NPC.
-- After editing `<DATA_DIR>/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.
+- Malformed JSON, schema violations, duplicate entry `id`s inside a file, invalid filename stems, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
+- Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
+- After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.

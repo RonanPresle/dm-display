@@ -1,21 +1,24 @@
 # Background Music (`music.json`)
 
-Background music tracks are defined as read-only JSON files in `<DATA_DIR>` (kept out of git) and served by `GET /api/music`. They power the persistent bottom YouTube player bar.
+Background music tracks are defined as read-only JSON files in `<DATA_DIR>/common/` and each World folder (kept out of git) and served by `GET /api/music`. They power the persistent bottom YouTube player bar.
 
 ## File locations
 
 ```text
 <DATA_DIR>/
-  music.json
-  <world>/
+  common/
     music.json
+  worlds/
+    <world>/
+      music.json
 ```
 
-- `<DATA_DIR>/music.json` defines **global** tracks (`world: null`), available regardless of the selected world.
-- `<DATA_DIR>/<world>/music.json` defines **world-scoped** tracks, shown when that world or **All worlds** is selected.
+- `<DATA_DIR>/common/music.json` defines **Common** tracks (`world: null`), available regardless of the selected world.
+- `<DATA_DIR>/worlds/<world>/music.json` defines **world-scoped** tracks, shown when that world or **All worlds** is selected.
 - Only regular files are read (symlinks and directories emit a warning).
 - Missing `music.json` files are valid and produce no warnings.
-- Reserved folders (`rules/`, `talents/`, and hidden dot-directories) are ignored when scanning worlds.
+- Each folder under `worlds/` is a World; hidden folders (name starting with `.`) are skipped.
+- `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 
 ## JSON schema
 
@@ -38,7 +41,7 @@ The server normalizes every `url` to its 11-character YouTube video ID (`[A-Za-z
 
 YouTube playlists and non-YouTube URLs are rejected.
 
-### Example: `<DATA_DIR>/music.json`
+### Example: `<DATA_DIR>/common/music.json`
 
 ```json
 [
@@ -59,6 +62,6 @@ YouTube playlists and non-YouTube URLs are rejected.
 
 ## Validation, warnings, and Refresh
 
-- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`music.json` or `<world>/music.json`) without blocking other scopes.
+- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`common/music.json` or `worlds/<world>/music.json`) without blocking other scopes.
 - Individual invalid entries are skipped with a warning naming the field from the entry index (e.g. `3.url`) while valid sibling entries still load.
 - Click **Refresh** in the top bar after editing `music.json` to reload tracks without restarting the server.
