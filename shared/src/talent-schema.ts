@@ -22,7 +22,10 @@ export const localizedTalentTextSchema = z.object({
 });
 
 const hasLocale = (t: { fr?: unknown; en?: unknown }) => Boolean(t.fr || t.en);
-const localeMsg = "Talent must include at least one of fr or en";
+const localeMsg = {
+  message: "Talent must include at least one of fr or en",
+  params: { code: "talentWithoutText" },
+};
 
 const talentBaseSchema = z.object({
   id: talentIdSchema,

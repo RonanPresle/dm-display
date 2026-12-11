@@ -39,6 +39,7 @@ const youtubeUrlSchema = z.string().transform((val, ctx) => {
     ctx.addIssue({
       code: "custom",
       message: "Invalid YouTube URL or video id",
+      params: { code: "invalidYoutubeUrl" },
     });
     return z.NEVER;
   }

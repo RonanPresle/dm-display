@@ -26,6 +26,7 @@ function uniqueIds(
         code: "custom",
         path: ["entries", i, "id"],
         message: `Duplicate rule id "${id}"`,
+        params: { code: "duplicateRuleId", id },
       });
     } else seen.add(id);
   });
