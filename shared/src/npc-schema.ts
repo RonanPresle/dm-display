@@ -30,7 +30,10 @@ export const weaponSchema = z.object({
 });
 export const portraitFilenameSchema = text.refine(
   (v) => !/[\\/\0]/.test(v) && !v.startsWith(".") && !v.includes(".."),
-  "Portrait must be a safe filename",
+  {
+    message: "Portrait must be a safe filename",
+    params: { code: "unsafePortrait" },
+  },
 );
 
 export const npcSchema = z.object({
