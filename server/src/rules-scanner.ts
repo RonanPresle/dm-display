@@ -2,11 +2,13 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  criticalInjuryTableSchema,
   extractNpcRuleRefs,
   extractTalentRuleRefs,
   formatDefaultRuleLabel,
   ruleFileSchema,
   ruleTypeSchema,
+  type CriticalInjury,
   type NpcRecord,
   type RuleReference,
   type SharedRules,
@@ -18,27 +20,37 @@ import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 /** Rule files live in `common/rules/`, relative to DATA_DIR (ADR 0002). */
 const RULES = "common/rules";
+/** The critical injury table's stem: its own schema, not a rule type (#189). */
+const CRITICAL_INJURIES = "critical-injuries";
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 export { cmp, isRuleFile };
 
-export async function scanRulesDir(
-  dataDir: string,
-): Promise<{ rules: SharedRules; warnings: ValidationWarning[] }> {
+export async function scanRulesDir(dataDir: string): Promise<{
+  rules: SharedRules;
+  criticalInjuries: CriticalInjury[];
+  warnings: ValidationWarning[];
+}> {
   const rules: SharedRules = {};
+  let criticalInjuries: CriticalInjury[] | undefined;
   const warnings: ValidationWarning[] = [];
+  const result = () => ({
+    rules,
+    criticalInjuries: criticalInjuries ?? [],
+    warnings,
+  });
   const rulesDir = join(dataDir, RULES);
   let entries: Dirent[];
   try {
     if (!(await lstat(rulesDir)).isDirectory()) {
       warnings.push(warning(RULES, "notADirectory", {}));
-      return { rules, warnings };
+      return result();
     }
     entries = await readdir(rulesDir, { withFileTypes: true });
   } catch (err) {
     if (errCode(err) !== "ENOENT") warnings.push(fileWarning(RULES, err));
-    return { rules, warnings };
+    return result();
   }
 
   const scanFile = async (filename: string) => {
@@ -50,13 +62,22 @@ export async function scanRulesDir(
     const type = typeRes.data;
     if (type === "talents")
       return warnings.push(warning(path, "reservedRuleType", { type }));
-    if (Object.hasOwn(rules, type))
+    const isTable = type === CRITICAL_INJURIES;
+    if (isTable ? criticalInjuries : Object.hasOwn(rules, type))
       return warnings.push(warning(path, "duplicateRuleType", { type }));
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
     } catch (err) {
+      if (isTable) criticalInjuries = [];
       return warnings.push(fileWarning(path, err));
+    }
+    if (isTable) {
+      const table = criticalInjuryTableSchema.safeParse(raw);
+      criticalInjuries = table.success ? table.data.entries : [];
+      if (!table.success)
+        warnings.push(...schemaWarnings(path, table.error, []));
+      return;
     }
     const parsed = ruleFileSchema.safeParse(raw);
     if (!parsed.success)
@@ -67,7 +88,7 @@ export async function scanRulesDir(
 
   const names = entries.filter(isRuleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
-  return { rules, warnings };
+  return result();
 }
 
 const buildRefLookup = (rules: SharedRules, talents: TalentRecord[] = []) => {

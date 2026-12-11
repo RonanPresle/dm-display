@@ -57,6 +57,12 @@ export const fr = {
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
+    criticalInjuryRangeGap: ({ field, expected }) =>
+      `La ligne « ${field} » doit commencer à ${expected}`,
+    criticalInjuryOpenRange: ({ field }) =>
+      `Seule la dernière ligne peut omettre « ${field} »`,
+    criticalInjuryRangeOrder: ({ field }) =>
+      `« ${field} » est inférieur au début de la ligne`,
   } satisfies ErrorMessages,
 };
 
@@ -100,6 +106,12 @@ export const en: Catalog = {
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
+    criticalInjuryRangeGap: ({ field, expected }) =>
+      `Row “${field}” must start at ${expected}`,
+    criticalInjuryOpenRange: ({ field }) =>
+      `Only the last row may omit “${field}”`,
+    criticalInjuryRangeOrder: ({ field }) =>
+      `“${field}” is below the start of the row`,
   },
 };
 
@@ -115,6 +127,7 @@ const fillParams = (
     type: value("type"),
     id: value("id"),
     ref: value("ref"),
+    expected: value("expected"),
   };
 };
 

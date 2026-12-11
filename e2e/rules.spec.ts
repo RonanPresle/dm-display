@@ -83,6 +83,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const warnings = page.getByRole("region", { name: "Data warnings" });
   await expect(warnings).toContainText("worlds/eldoria/npcs/city-guard.json");
   await expect(warnings).toContainText("states:missing");
+  await expect(warnings).not.toContainText("critical-injuries.json");
 
   const guard = await expandCityGuard(page);
   const equip = guard.getByRole("region", { name: "Equipment" });
@@ -115,6 +116,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
   await expect(cards).toHaveCount(4);
+  await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
     ["Qualities", 2, "Pierce", "Staggered"],
     ["States", 2, "Staggered", "Pierce"],
