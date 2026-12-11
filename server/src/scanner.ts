@@ -86,26 +86,20 @@ export async function scanDataDir(
     return { ok: false, error: "DATA_DIR is not configured" };
   }
 
-  let entries: Dirent[];
   try {
     const info = await stat(dir);
     if (!info.isDirectory()) {
       return { ok: false, error: `DATA_DIR is not a directory: ${dir}` };
     }
-    entries = await readdir(dir, { withFileTypes: true });
+    await readdir(dir);
   } catch (err) {
     const code = errCode(err);
     const reason = code === "ENOENT" ? "does not exist" : "is not readable";
     return { ok: false, error: `DATA_DIR ${reason}: ${dir}` };
   }
 
-  const firstNamed = (name: string) =>
-    entries
-      .map((e) => e.name)
-      .filter((n) => n.toLowerCase() === name)
-      .sort(cmp)[0];
-  const rulesPromise = scanRulesDir(dir, firstNamed("rules"));
-  const talentsPromise = scanTalentsDir(dir, firstNamed("talents"));
+  const rulesPromise = scanRulesDir(dir);
+  const talentsPromise = scanTalentsDir(dir);
   const worlds = await listWorlds(dir);
   const scanned = await Promise.all(
     worlds.names.map(async (name) => {

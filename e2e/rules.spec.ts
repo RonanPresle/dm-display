@@ -158,7 +158,7 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     });
     await page.goto("/");
     const guard = await expandCityGuard(page);
-    const qPath = join(tempDir, "rules/qualities.json");
+    const qPath = join(tempDir, "common/rules/qualities.json");
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();

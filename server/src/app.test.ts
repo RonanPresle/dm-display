@@ -84,7 +84,7 @@ describe("createAppServer", () => {
 
   it("GET /api/data returns rules and reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "rules", "states.json");
+    const file = join(root, "common", "rules", "states.json");
     const e = (name: string) => ({ id: "stunned", name, description: "D" });
     const put = (n: string) =>
       write(file, JSON.stringify({ label: "États", entries: [e(n)] }));
@@ -99,14 +99,14 @@ describe("createAppServer", () => {
 
   it("GET /api/data returns talents and reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "talents", "core.json");
+    const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "grit") => [
       { ...t, id, en: { name, description: "D" } },
     ];
     await write(file, JSON.stringify(body("G1")));
     await write(
-      join(root, "talents", "custom", "hb.json"),
+      join(root, "common", "talents", "custom", "hb.json"),
       JSON.stringify(body("HB", "hb")),
     );
     const get = await serve(root);
@@ -127,7 +127,10 @@ describe("createAppServer", () => {
     const root = await mkDir();
     const id = "dQw4w9WgXcQ";
     const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
-    await write(join(root, "music.json"), JSON.stringify([t("Tavern")]));
+    await write(
+      join(root, "common", "music.json"),
+      JSON.stringify([t("Tavern")]),
+    );
     await write(
       join(root, "worlds", "eldoria", "music.json"),
       JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
@@ -148,7 +151,7 @@ describe("createAppServer", () => {
 
   it("GET /api/music reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "music.json");
+    const file = join(root, "common", "music.json");
     const put = (title: string) =>
       write(
         file,

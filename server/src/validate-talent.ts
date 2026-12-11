@@ -31,7 +31,9 @@ async function resolveTalentsDir(p: string, o?: Opts) {
   const dd = process.env.DATA_DIR?.trim();
   const ef = o?.envFile ?? resolve(".env");
   const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
-  return v ? resolve(dd ? "." : dirname(ef), v, "talents") : undefined;
+  return v
+    ? resolve(dd ? "." : dirname(ef), v, "common", "talents")
+    : undefined;
 }
 async function collectPeerIds(tDir: string, selfPath: string) {
   const peers = new Map<string, string>();

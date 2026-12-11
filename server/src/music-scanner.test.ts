@@ -23,9 +23,9 @@ const w = (path: string, code: string, params: object = {}) => [
 ];
 const detail = { detail: expect.any(String) };
 const ids = (d: { tracks: { id: string }[] }) => d.tracks.map((t) => t.id);
-// Scope "." is DATA_DIR itself, any other scope is a World under `worlds/`.
+// Scope "." is `common/`, any other scope is a World under `worlds/`.
 const scopeDir = (root: string, scope: string) =>
-  scope === "." ? root : join(root, "worlds", scope);
+  scope === "." ? join(root, "common") : join(root, "worlds", scope);
 async function mk(files: Record<string, unknown>) {
   const root = await mkDir();
   for (const [scope, v] of Object.entries(files)) {
@@ -91,6 +91,7 @@ describe("scanMusicDataDir", () => {
       rules: [tr("R")],
     };
     const root = await mk({ ...f, a: [tr("A")] });
+    await fs.writeFile(join(root, "music.json"), JSON.stringify([tr("Old")]));
     const d = await scanOk(root);
     const got = d.tracks.map((t) => `${t.id}:${t.world}`);
     const exp = ["/0:null", "a/0:a", "rules/0:rules", "z/0:z"];
@@ -98,33 +99,33 @@ describe("scanMusicDataDir", () => {
   });
   it("warns when music.json is a directory or symlink", async () => {
     const root = await mk({ beta: [tr("Ok")] });
-    const ext = join(await mk({ ".": [tr("Ext")] }), "music.json");
-    await fs.mkdir(join(root, "music.json"));
+    const ext = join(await mk({ ".": [tr("Ext")] }), "common", "music.json");
+    await fs.mkdir(join(root, "common", "music.json"), { recursive: true });
     await fs.mkdir(join(root, "worlds", "alpha"));
     await fs.symlink(ext, join(root, "worlds", "alpha", "music.json"));
     const d = await scanOk(root);
     const exp = [
-      ...w("music.json", "notAFile"),
+      ...w("common/music.json", "notAFile"),
       ...w("worlds/alpha/music.json", "notAFile"),
     ];
     expect([ids(d), d.warnings]).toEqual([["beta/0"], exp]);
   });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
-    const exp = w("music.json", "invalidJson", detail);
+    const exp = w("common/music.json", "invalidJson", detail);
     expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
   });
   it("warns when music.json is unreadable", async () => {
     const root = await mk({ ".": [tr("No")] });
-    await locked(join(root, "music.json"), async () => {
+    await locked(join(root, "common", "music.json"), async () => {
       const d = await scanOk(root);
-      const exp = w("music.json", "readError", detail);
+      const exp = w("common/music.json", "readError", detail);
       expect([d.tracks, d.warnings]).toEqual([[], exp]);
     });
   });
   it("warns when music.json root is not a JSON array", async () => {
     const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
-    const exp = w("music.json", "expectedArray");
+    const exp = w("common/music.json", "expectedArray");
     expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {

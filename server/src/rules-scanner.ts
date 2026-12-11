@@ -16,6 +16,8 @@ import {
 import { errCode } from "./errors.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
+/** Rule files live in `common/rules/`, relative to DATA_DIR (ADR 0002). */
+const RULES = "common/rules";
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isRuleFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
@@ -23,26 +25,24 @@ export { cmp, isRuleFile };
 
 export async function scanRulesDir(
   dataDir: string,
-  rulesEntryName = "rules",
 ): Promise<{ rules: SharedRules; warnings: ValidationWarning[] }> {
   const rules: SharedRules = {};
   const warnings: ValidationWarning[] = [];
-  const rulesDir = join(dataDir, rulesEntryName);
+  const rulesDir = join(dataDir, RULES);
   let entries: Dirent[];
   try {
     if (!(await lstat(rulesDir)).isDirectory()) {
-      warnings.push(warning(rulesEntryName, "notADirectory", {}));
+      warnings.push(warning(RULES, "notADirectory", {}));
       return { rules, warnings };
     }
     entries = await readdir(rulesDir, { withFileTypes: true });
   } catch (err) {
-    if (errCode(err) !== "ENOENT")
-      warnings.push(fileWarning(rulesEntryName, err));
+    if (errCode(err) !== "ENOENT") warnings.push(fileWarning(RULES, err));
     return { rules, warnings };
   }
 
   const scanFile = async (filename: string) => {
-    const path = `${rulesEntryName}/${filename}`;
+    const path = `${RULES}/${filename}`;
     const stem = filename.slice(0, -5);
     const typeRes = ruleTypeSchema.safeParse(stem);
     if (!typeRes.success)
@@ -121,7 +121,7 @@ export function validateTalentRuleRefs(
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return talents.flatMap((t) => {
-    const path = sources?.get(t.id) ?? "talents";
+    const path = sources?.get(t.id) ?? "common/talents";
     return checkRefs(extractTalentRuleRefs(t), lu, path);
   });
 }

@@ -71,7 +71,7 @@ describe("validateTalentFile", () => {
   });
   it("falls back to DATA_DIR from env or .env outside talents/", async () => {
     const data = join(root, "data");
-    await put("data/talents/core.json", [tal("grit")]);
+    await put("data/common/talents/core.json", [tal("grit")]);
     const out = await put("out/c.json", [tal("grit")]);
     const envFile = await put(".env", `DATA_DIR="${data}"\n`);
     vi.stubEnv("DATA_DIR", "");
