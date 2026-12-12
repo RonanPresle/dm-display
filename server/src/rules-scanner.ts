@@ -12,27 +12,28 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { openDataDir, type ScanResult } from "./layout.ts";
+import {
+  npcsDir,
+  openDataDir,
+  RULES_DIR as RULES,
+  TALENTS_DIR,
+  type ScanResult,
+} from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-/** Rule files live in `common/rules/`, relative to DATA_DIR (ADR 0002). */
-const RULES = "common/rules";
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
 const RULE_FILES = ["states", "qualities", "critical-injuries"] as const;
 const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
   RULE_FILES.some((f) => f === stem);
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const isRuleFile = (e: Dirent) =>
-  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
-export { cmp, isRuleFile };
 
 /** The Rules NPCs and talents can cite, by markup type. */
 export type Rules = Pick<ApiRulesResponse, "states" | "qualities">;
 
 /**
  * Reads the three fixed rule files. A bad file empties only its own block;
- * any other file is ignored with a warning.
+ * any other visible file, JSON or not, is ignored with a warning.
  */
 export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   const r: ApiRulesResponse = {
@@ -57,8 +58,8 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   const seen = new Set<string>();
   const scanFile = async (filename: string) => {
     const path = `${RULES}/${filename}`;
-    const stem = filename.slice(0, -5).toLowerCase();
-    if (!isFixedStem(stem))
+    const stem = filename.toLowerCase().replace(/\.json$/, "");
+    if (!filename.endsWith(".json") || !isFixedStem(stem))
       return r.warnings.push(warning(path, "unknownRulesFile", {}));
     if (seen.has(stem))
       return r.warnings.push(
@@ -82,7 +83,7 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
     else r.warnings.push(...schemaWarnings(path, file.error, []));
   };
 
-  const names = entries.filter(isRuleFile).map((e) => e.name);
+  const names = entries.filter(isVisibleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
   return r;
 }
@@ -98,7 +99,7 @@ export async function scanRules(
 const idSet = (entries: readonly { id: string }[]) =>
   new Set(entries.map((e) => e.id));
 /** The markup types are a fixed set: `states`, `qualities`, `talents` (#189). */
-const buildRefLookup = (rules: Rules, talents: TalentRecord[] = []) =>
+const buildRefLookup = (rules: Rules, talents: TalentRecord[]) =>
   new Map<string, Set<string>>([
     ["states", idSet(rules.states)],
     ["qualities", idSet(rules.qualities)],
@@ -126,26 +127,22 @@ const checkRefs = (
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
   rules: Rules,
-  talents: TalentRecord[] = [],
+  talents: TalentRecord[],
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return npcs.flatMap((n) =>
-    checkRefs(
-      extractNpcRuleRefs(n),
-      lu,
-      `worlds/${n.world}/npcs/${n.filename}`,
-    ),
+    checkRefs(extractNpcRuleRefs(n), lu, `${npcsDir(n.world)}/${n.filename}`),
   );
 }
 
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
   rules: Rules,
-  sources?: ReadonlyMap<string, string>,
+  sources: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
   return talents.flatMap((t) => {
-    const path = sources?.get(t.id) ?? "common/talents";
+    const path = sources.get(t.id) ?? TALENTS_DIR;
     return checkRefs(extractTalentRuleRefs(t), lu, path);
   });
 }

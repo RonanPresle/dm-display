@@ -23,20 +23,12 @@ export const IMAGE_TYPES: Record<string, string> = {
   ".avif": "image/avif",
 };
 
-function send(
-  res: ServerResponse,
-  status: number,
-  body: unknown,
-  allow?: string,
-) {
+function send(res: ServerResponse, status: number, body: unknown) {
   const md = typeof body === "string";
   const ct = `${md ? "text/markdown" : "application/json"}; charset=utf-8`;
-  const h: Record<string, string> = {
-    "Content-Type": ct,
-    "Cache-Control": "no-store",
-  };
-  if (allow) h.Allow = allow;
-  res.writeHead(status, h).end(md ? body : JSON.stringify(body));
+  res
+    .writeHead(status, { "Content-Type": ct, "Cache-Control": "no-store" })
+    .end(md ? body : JSON.stringify(body));
 }
 
 /** Every error body is `{ error: { code, params } }` (ADR 0003). */
@@ -51,12 +43,8 @@ type HttpCode = Extract<
   | "notFound"
   | "internalError"
 >;
-const fail = (
-  res: ServerResponse,
-  status: number,
-  code: HttpCode,
-  allow?: string,
-) => send(res, status, { error: apiError(code, {}) }, allow);
+const fail = (res: ServerResponse, status: number, code: HttpCode) =>
+  sendError(res, status, apiError(code, {}));
 
 type Scan = (dataDir: string | undefined) => Promise<ScanResult<unknown>>;
 const SCANS = new Map<string, Scan>([
@@ -102,7 +90,8 @@ export function createAppServer(dataDir: string | undefined): Server {
   return createServer((req, res) => {
     void (async () => {
       if (req.method !== "GET") {
-        return fail(res, 405, "methodNotAllowed", "GET");
+        res.setHeader("Allow", "GET");
+        return fail(res, 405, "methodNotAllowed");
       }
       const path = (req.url ?? "/").split("?")[0] ?? "/";
       const scan = SCANS.get(path);

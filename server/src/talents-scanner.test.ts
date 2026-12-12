@@ -28,7 +28,6 @@ const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
-const detail = { detail: expect.any(String) };
 const dupId = (path: string, id: string) =>
   w(path, "duplicateTalentId", { id });
 const ids = (r: { talents: { id: string }[] }) => r.talents.map((t) => t.id);
@@ -77,7 +76,7 @@ describe("talents scanner", () => {
   });
   it("warns on malformed JSON without dropping valid talent files", async () => {
     const r = await scanT({ "bad.json": "{", "ok.json": [tal("ok")] });
-    const exp = w("common/talents/bad.json", "invalidJson", detail);
+    const exp = w("common/talents/bad.json", "invalidJson");
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns when a talent file root is not a JSON array", async () => {
@@ -164,7 +163,7 @@ describe("talents scanner", () => {
     const r = await scanTalentsDir(await mk(c, "talents/custom"));
     expect(r.talents).toEqual([{ ...tal("ok"), isCustom: true }]);
     expect(r.warnings).toEqual([
-      ...w("common/talents/custom/bad.json", "invalidJson", detail),
+      ...w("common/talents/custom/bad.json", "invalidJson"),
       ...w("common/talents/custom/mix.json", "tooBig", { field: "1.tier" }),
       ...w("common/talents/custom/obj.json", "expectedArray"),
     ]);
@@ -181,9 +180,11 @@ describe("talents scanner", () => {
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
     const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
     const rules = { states: [], qualities: [] };
-    expect(validateTalentRuleRefs([{ ...d, isCustom: false }], rules)).toEqual([
-      ...w("common/talents", "unknownRuleType", { ref: "bogus:x" }),
-      ...w("common/talents", "unknownRule", { ref: "states:bad" }),
+    const src = new Map([["grit", "common/talents/core.json"]]);
+    const talents = [{ ...d, isCustom: false }];
+    expect(validateTalentRuleRefs(talents, rules, src)).toEqual([
+      ...w("common/talents/core.json", "unknownRuleType", { ref: "bogus:x" }),
+      ...w("common/talents/core.json", "unknownRule", { ref: "states:bad" }),
     ]);
   });
   it("warns on unresolved rule and talent refs in official and custom talents", async () => {

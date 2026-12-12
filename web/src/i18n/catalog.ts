@@ -45,8 +45,8 @@ export const fr = {
     internalError: () => "Erreur interne du serveur",
     notADirectory: () => "Ce n'est pas un dossier",
     notAFile: () => "Ce n'est pas un fichier",
-    readError: ({ detail }) => `Lecture impossible : ${detail}`,
-    invalidJson: ({ detail }) => `JSON invalide : ${detail}`,
+    readError: () => "Lecture impossible",
+    invalidJson: () => "JSON invalide",
     expectedArray: () => "Le fichier doit contenir une liste",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
@@ -73,6 +73,8 @@ export const fr = {
       `Seule la dernière ligne peut omettre « ${field} »`,
     criticalInjuryRangeOrder: ({ field }) =>
       `« ${field} » est inférieur au début de la ligne`,
+    criticalInjurySeverityMissing: ({ field }) =>
+      `« ${field} » est obligatoire, sauf sur la dernière ligne ouverte`,
   } satisfies ErrorMessages,
 };
 
@@ -104,8 +106,8 @@ export const en: Catalog = {
     internalError: () => "Internal server error",
     notADirectory: () => "Not a folder",
     notAFile: () => "Not a file",
-    readError: ({ detail }) => `Cannot read: ${detail}`,
-    invalidJson: ({ detail }) => `Invalid JSON: ${detail}`,
+    readError: () => "Cannot read the file",
+    invalidJson: () => "Invalid JSON",
     expectedArray: () => "The file must hold a list",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
@@ -132,6 +134,8 @@ export const en: Catalog = {
       `Only the last row may omit “${field}”`,
     criticalInjuryRangeOrder: ({ field }) =>
       `“${field}” is below the start of the row`,
+    criticalInjurySeverityMissing: ({ field }) =>
+      `“${field}” is required except on the open-ended last row`,
   },
 };
 
@@ -141,7 +145,6 @@ const fillParams = (
 ): Record<ParamName, string> => {
   const value = (name: ParamName) => String(params[name] ?? "?");
   return {
-    detail: value("detail"),
     field: value("field"),
     keys: value("keys"),
     type: value("type"),

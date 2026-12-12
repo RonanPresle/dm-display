@@ -7,20 +7,24 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { cmp, isJsonFile as isNpcFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { listWorlds, openDataDir, WORLDS, type ScanResult } from "./layout.ts";
-import { cmp, scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import {
+  listWorlds,
+  npcsDir as npcsPathOf,
+  openDataDir,
+  WORLDS,
+  type ScanResult,
+} from "./layout.ts";
+import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
-
-const isNpcFile = (e: Dirent) =>
-  e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
 
 async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const npcsDir = join(worldDir, "npcs");
-  const npcsPath = `${WORLDS}/${world}/npcs`;
+  const npcsPath = npcsPathOf(world);
   let entries: Dirent[];
   try {
     if (!(await lstat(npcsDir)).isDirectory()) {
