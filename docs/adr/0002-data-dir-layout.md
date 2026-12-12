@@ -10,4 +10,5 @@ DATA_DIR has two folders: `common/` for what every **World** shares (`rules/`, `
 ## Consequences
 
 - Existing data must be moved once by hand (a checklist ships with the layout story), and the `rpg-*` skills that write files follow the new tree.
+- Hidden folders (name starting with `.`) under `worlds/` are skipped: they are never **Worlds**.
 - Image subfolders are free: an **Illustration**'s category comes from `illustrations.json`, never from its folder.
