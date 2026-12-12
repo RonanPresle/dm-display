@@ -21,7 +21,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Data from outside the program is `unknown` until it is validated. Here that means files under `DATA_DIR` (NPCs, talents, rules, music), `/api/*` responses read by the web app, `localStorage` and environment variables.
 - Parse it with the zod schemas in `shared/` where it enters, and pass typed values inward. Inner code trusts its types and does not re-check them.
 - The schema is the single source of truth for a shape. Derive the type from it (`z.infer`) rather than writing it twice.
-- Example: `(await res.json()) as ApiDataResponse` in `web/src/hooks/useDmData.ts` trusts whatever the server sent, although `apiDataResponseSchema` exists. Parse with the schema instead.
+- Example: `useApiResource` parses each `/api/*` body with its schema (`apiWorldsResponseSchema`, `apiNpcsResponseSchema`, ...) instead of trusting `(await res.json()) as ApiWorldsResponse`.
 
 ## 2. Functions stay simple
 
@@ -41,7 +41,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Await a promise, or `.catch` it where it is created.
 - For intentional fire-and-forget (entry points, event handlers), write `void promise` and make sure its errors are handled. Example: `void startServer(...).catch(...)` in `server/src/index.ts`.
 - Don't pass an async function where a void callback is expected, such as `forEach` or a React event handler, unless it handles its own errors.
-- A fetch that can be superseded (refresh, world switch) is aborted, and its late result is ignored. See the `AbortController` in `useDmData`.
+- A fetch that can be superseded (refresh, world switch) is aborted, and its late result is ignored. See the `AbortController` in `useApiResource`.
 
 ## 4. Function signatures
 
