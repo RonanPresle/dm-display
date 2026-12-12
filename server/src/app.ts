@@ -8,7 +8,7 @@ import { WORLDS, type ScanResult } from "./layout.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanRules } from "./rules-scanner.ts";
-import { scanDataDir, scanNpcs } from "./scanner.ts";
+import { scanNpcs } from "./scanner.ts";
 import { scanTalents } from "./talents-scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
@@ -64,7 +64,6 @@ const SCANS = new Map<string, Scan>([
   ["/api/rules", scanRules],
   ["/api/talents", scanTalents],
   ["/api/npcs", scanNpcs],
-  ["/api/data", scanDataDir],
   ["/api/music", scanMusicDataDir],
 ]);
 

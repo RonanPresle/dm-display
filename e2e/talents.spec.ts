@@ -37,7 +37,7 @@ async function startTempServer(dataDir: string) {
   const url = `http://127.0.0.1:${port}`;
   const ready = async () => {
     if (child.exitCode !== null) throw new Error(`Exit: ${child.exitCode}`);
-    return (await fetch(`${url}/api/data`).catch(() => null))?.status;
+    return (await fetch(`${url}/api/worlds`).catch(() => null))?.status;
   };
   try {
     await expect.poll(ready).toBe(200);

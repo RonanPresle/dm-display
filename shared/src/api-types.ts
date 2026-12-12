@@ -2,7 +2,7 @@ import { z } from "zod";
 import { criticalInjurySchema } from "./critical-injury-schema.ts";
 import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
-import { ruleEntrySchema, sharedRulesSchema } from "./rule-schema.ts";
+import { ruleEntrySchema } from "./rule-schema.ts";
 import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
@@ -15,13 +15,6 @@ const npcRecordSchema = npcSchema.extend({
   id: str,
   world: str,
   filename: str,
-});
-export const apiDataResponseSchema = z.object({
-  worlds: z.array(worldSummarySchema),
-  npcs: z.array(npcRecordSchema),
-  rules: sharedRulesSchema,
-  talents: z.array(talentRecordSchema),
-  warnings: z.array(validationWarningSchema),
 });
 export const apiMusicResponseSchema = z.object({
   tracks: z.array(musicTrackSchema),
@@ -54,7 +47,6 @@ export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 export type NpcRecord = z.infer<typeof npcRecordSchema>;
 export type WorldSummary = z.infer<typeof worldSummarySchema>;
 export type ValidationWarning = z.infer<typeof validationWarningSchema>;
-export type ApiDataResponse = z.infer<typeof apiDataResponseSchema>;
 export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
 export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
 export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;

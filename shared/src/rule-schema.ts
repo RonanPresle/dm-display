@@ -45,14 +45,6 @@ export const ruleCategorySchema = z
   .superRefine(uniqueIds);
 export const sharedRulesSchema = z.record(ruleTypeSchema, ruleCategorySchema);
 
-export const formatDefaultRuleLabel = (type: string): string =>
-  type
-    .trim()
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(" ");
-
 export type RuleId = z.infer<typeof ruleIdSchema>;
 export type RuleType = z.infer<typeof ruleTypeSchema>;
 export type RuleEntry = z.infer<typeof ruleEntrySchema>;
