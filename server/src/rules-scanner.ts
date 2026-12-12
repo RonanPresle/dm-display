@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   criticalInjuryTableSchema,
@@ -21,6 +21,7 @@ import {
   TALENTS_DIR,
   type ScanResult,
 } from "./layout.ts";
+import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
@@ -68,7 +69,7 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
     seen.add(stem);
     let raw: unknown;
     try {
-      raw = JSON.parse(await readFile(join(rulesDir, filename), "utf8"));
+      raw = await readJsonFile(join(rulesDir, filename));
     } catch (err) {
       return r.warnings.push(fileWarning(path, err));
     }

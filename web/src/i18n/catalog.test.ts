@@ -31,6 +31,19 @@ describe("translateError", () => {
     );
   });
 
+  it("shows where a file's JSON breaks and why it could not be read", () => {
+    const at = { line: 3, column: 5 };
+    expect(translateError(fr, "invalidJson", at)).toBe(
+      "JSON invalide (ligne 3, colonne 5)",
+    );
+    expect(translateError(en, "invalidJson", at)).toBe(
+      "Invalid JSON (line 3, column 5)",
+    );
+    expect(translateError(en, "readError", { errno: "EIO" })).toBe(
+      "Cannot read the file (EIO)",
+    );
+  });
+
   it("marks a param the server left out", () => {
     expect(translateError(en, "unknownRule", {})).toBe("Unknown rule: ?");
   });

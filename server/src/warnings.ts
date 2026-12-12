@@ -5,6 +5,8 @@ import {
   type ParamValue,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { errCode } from "./errors.ts";
+import { InvalidJsonError } from "./json-file.ts";
 
 /** The part of a zod issue the mapping reads. */
 type SchemaIssue = {
@@ -71,7 +73,14 @@ export const schemaWarnings = (
 
 /**
  * A file that could not be read or parsed as JSON. The error's own message is
- * English display text, so it does not cross the API (ADR 0003).
+ * English display text, so only its location or errno crosses the API
+ * (ADR 0003).
  */
-export const fileWarning = (path: string, err: unknown): ValidationWarning =>
-  warning(path, err instanceof SyntaxError ? "invalidJson" : "readError", {});
+export const fileWarning = (path: string, err: unknown): ValidationWarning => {
+  if (err instanceof InvalidJsonError)
+    return warning(path, "invalidJson", { line: err.line, column: err.column });
+  const errno = errCode(err) ?? "unknown";
+  return errno === "EACCES" || errno === "EPERM"
+    ? warning(path, "readDenied", {})
+    : warning(path, "readError", { errno });
+};

@@ -5,7 +5,7 @@ import {
   ruleFileSchema,
   talentSchema,
 } from "@dm-display/shared";
-import { schemaWarnings } from "./warnings.ts";
+import { fileWarning, schemaWarnings } from "./warnings.ts";
 
 const issuesOf = <E>(r: { success: true } | { success: false; error: E }) => {
   if (r.success) throw new Error("expected a schema failure");
@@ -59,6 +59,22 @@ describe("schemaWarnings", () => {
       w("unrecognizedKeys", { field: "stats", keys: "a, b" }),
       w("invalidField", { field: "skills.0" }),
       w("invalidField", { field: "x" }),
+    ]);
+  });
+});
+
+describe("fileWarning", () => {
+  const sysErr = (code: string) => Object.assign(new Error("boom"), { code });
+
+  it("names the errno of a read failure, not its message", () => {
+    expect([
+      fileWarning("p", sysErr("EIO")),
+      fileWarning("p", sysErr("EPERM")),
+      fileWarning("p", new Error("no code")),
+    ]).toEqual([
+      w("readError", { errno: "EIO" }),
+      w("readDenied", {}),
+      w("readError", { errno: "unknown" }),
     ]);
   });
 });

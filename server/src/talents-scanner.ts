@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   talentSchema,
@@ -15,6 +15,7 @@ import {
   type ScanResult,
 } from "./layout.ts";
 import { scanRulesDir, validateTalentRuleRefs } from "./rules-scanner.ts";
+import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export async function scanTalentsDir(dataDir: string): Promise<{
@@ -42,7 +43,7 @@ export async function scanTalentsDir(dataDir: string): Promise<{
     const wf = `${relDir}/${f}`;
     let raw: unknown;
     try {
-      raw = JSON.parse(await readFile(join(fileDir, f), "utf8"));
+      raw = await readJsonFile(join(fileDir, f));
     } catch (e) {
       return warnings.push(fileWarning(wf, e));
     }

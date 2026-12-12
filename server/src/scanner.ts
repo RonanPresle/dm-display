@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   npcSchema,
@@ -18,6 +18,7 @@ import {
 } from "./layout.ts";
 import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
+import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 async function scanWorldNpcs(worldDir: string, world: string) {
@@ -46,7 +47,7 @@ async function scanWorldNpcs(worldDir: string, world: string) {
     const path = `${npcsPath}/${filename}`;
     let rawJson: unknown;
     try {
-      rawJson = JSON.parse(await readFile(join(npcsDir, filename), "utf8"));
+      rawJson = await readJsonFile(join(npcsDir, filename));
     } catch (err) {
       warnings.push(fileWarning(path, err));
       continue;
