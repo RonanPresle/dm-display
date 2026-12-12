@@ -1,0 +1,68 @@
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { join } from "node:path";
+import type { ApiError, ValidationWarning } from "@dm-display/shared";
+import { apiError, errCode } from "./errors.ts";
+import { fileWarning, warning } from "./warnings.ts";
+
+/** DATA_DIR holds only these two folders (ADR 0002). */
+export const COMMON = "common";
+export const WORLDS = "worlds";
+
+/** Folders and files relative to DATA_DIR, as warnings name them (ADR 0002). */
+export const RULES_DIR = `${COMMON}/rules`;
+export const TALENTS_DIR = `${COMMON}/talents`;
+export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
+
+/** A resource read from DATA_DIR, or the error that stopped it (a 503). */
+export type ScanResult<T> =
+  { ok: true; data: T } | { ok: false; error: ApiError };
+
+const dataDirError = (
+  code:
+    | "dataDirNotConfigured"
+    | "dataDirMissing"
+    | "dataDirNotDirectory"
+    | "dataDirUnreadable",
+) => ({ ok: false, error: apiError(code, {}) }) as const;
+
+/**
+ * Checks that DATA_DIR is set and is a readable folder, and returns its real
+ * path. Every endpoint fails the same way when it is not.
+ */
+export async function openDataDir(
+  dataDir: string | undefined,
+): Promise<ScanResult<string>> {
+  const dir = dataDir?.trim();
+  if (!dir) return dataDirError("dataDirNotConfigured");
+  try {
+    const root = await realpath(dir);
+    if (!(await stat(root)).isDirectory())
+      return dataDirError("dataDirNotDirectory");
+    await readdir(root);
+    return { ok: true, data: root };
+  } catch (err) {
+    return dataDirError(
+      errCode(err) === "ENOENT" ? "dataDirMissing" : "dataDirUnreadable",
+    );
+  }
+}
+
+/** Every folder under `worlds/` is a World; hidden entries are skipped. */
+export async function listWorlds(
+  dataDir: string,
+): Promise<{ names: string[]; warnings: ValidationWarning[] }> {
+  const dir = join(dataDir, WORLDS);
+  try {
+    if (!(await lstat(dir)).isDirectory())
+      return { names: [], warnings: [warning(WORLDS, "notADirectory", {})] };
+    const entries = await readdir(dir, { withFileTypes: true });
+    const names = entries
+      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+      .map((e) => e.name);
+    return { names: names.sort(), warnings: [] };
+  } catch (err) {
+    const warnings =
+      errCode(err) === "ENOENT" ? [] : [fileWarning(WORLDS, err)];
+    return { names: [], warnings };
+  }
+}

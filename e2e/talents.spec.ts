@@ -37,7 +37,7 @@ async function startTempServer(dataDir: string) {
   const url = `http://127.0.0.1:${port}`;
   const ready = async () => {
     if (child.exitCode !== null) throw new Error(`Exit: ${child.exitCode}`);
-    return (await fetch(`${url}/api/data`).catch(() => null))?.status;
+    return (await fetch(`${url}/api/worlds`).catch(() => null))?.status;
   };
   try {
     await expect.poll(ready).toBe(200);
@@ -112,7 +112,7 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   const disBtn = btn(card(panel, "Posture de fer"), "Disoriented");
   const disDlg = dlg(page, "Disoriented");
   await disBtn.hover();
-  await expect(disDlg).toContainText("States");
+  await expect(disDlg).toContainText("États");
   await expect(disDlg).toContainText("Adds 1 setback die.");
   await disBtn.click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
@@ -167,11 +167,14 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await page.goto("/");
     const panel = await openTab(page, "Talents");
     await expect(panel.locator("article")).toHaveCount(3);
-    const corePath = join(tempDir, "talents/core.json");
+    const corePath = join(tempDir, "common/talents/core.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
     const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"fr":{"name":"Étincelle arcanique","description":"Canalise l'éther."}}]`;
-    await writeFile(join(tempDir, "talents/custom/extra.json"), customJson);
+    await writeFile(
+      join(tempDir, "common/talents/custom/extra.json"),
+      customJson,
+    );
     await btn(page, "Actualiser").click();
     await expect(panel.locator("article")).toHaveCount(4);
     await expect(card(panel, "Posture d'acier")).toBeVisible();

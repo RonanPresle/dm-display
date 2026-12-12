@@ -4,6 +4,40 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   page,
   request,
 }) => {
+  const worlds = await request.get("/api/worlds");
+  expect(await worlds.json()).toEqual({
+    worlds: [
+      { name: "eldoria", hasScenario: true },
+      { name: "frostholm", hasScenario: false },
+    ],
+    warnings: [],
+  });
+  const rules = await (await request.get("/api/rules")).json();
+  expect(rules.states.map((r: { id: string }) => r.id)).toEqual([
+    "staggered",
+    "disoriented",
+  ]);
+  expect(rules.qualities).toHaveLength(2);
+  expect(rules.criticalInjuries).toHaveLength(3);
+  expect(rules.warnings).toEqual([]);
+  const talents = await (await request.get("/api/talents")).json();
+  expect(talents.talents.map((t: { id: string }) => t.id).sort()).toEqual([
+    "iron-stance",
+    "quick-step",
+    "shield-ward",
+  ]);
+  expect(talents.warnings).toEqual([]);
+  const npcs = await (await request.get("/api/npcs")).json();
+  expect(
+    npcs.npcs.map((n: { id: string; world: string }) => [n.id, n.world]),
+  ).toEqual([
+    ["eldoria/city-guard", "eldoria"],
+    ["frostholm/frost-mage", "frostholm"],
+  ]);
+  expect(
+    npcs.warnings.map((w: { path: string; code: string }) => w.code),
+  ).toEqual(["invalidJson", "unknownRule"]);
+
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
@@ -20,7 +54,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 
   const warnings = page.getByRole("region", { name: "Data warnings" });
   await expect(warnings).toBeVisible();
-  await expect(warnings).toContainText("eldoria/broken.json");
+  await expect(warnings).toContainText("worlds/eldoria/npcs/broken.json");
 
   await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await page.getByRole("tab", { name: "PNJ" }).click();
@@ -52,9 +86,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(scenario.headers()["content-type"]).toContain("text/markdown");
   expect(await scenario.text()).toContain("# Siege of Eldoria");
 
-  const asset = await request.get("/api/worlds/eldoria/assets/city-guard.png");
-  expect(asset.status()).toBe(200);
-  expect(asset.headers()["content-type"]).toContain("image/png");
+  const image = await request.get(
+    "/api/worlds/eldoria/images/pnj/city-guard.png",
+  );
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toContain("image/png");
+  const old = await request.get("/api/worlds/eldoria/assets/city-guard.png");
+  expect(old.status()).toBe(404);
 });
 
 test("renders on the dark Classical tokens with self-hosted fonts", async ({

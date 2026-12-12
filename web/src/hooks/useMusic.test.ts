@@ -1,12 +1,12 @@
 import type { ApiMusicResponse } from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useMusic } from "./useMusic";
+import { useMusic } from "./resources";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const payload = (title: string, m?: string): ApiMusicResponse => ({
   tracks: [{ id: `g/${title}`, title, videoId: "dQw4w9WgXcQ", world: null }],
-  warnings: m ? [{ world: "global", filename: "music.json", message: m }] : [],
+  warnings: m ? [{ path: "music.json", code: m, params: {} }] : [],
 });
 const deferred = () => {
   let resolve!: (res: Response) => void;
@@ -40,26 +40,33 @@ describe("useMusic", () => {
     expect(result.current).toMatchObject({ ...d, error: null });
   });
 
-  it("surfaces error message from non-OK JSON response", async () => {
-    mock(json({ error: "DATA_DIR missing" }, 503));
-    expect((await load()).result.current.error).toBe("DATA_DIR missing");
+  it("translates a coded error body through the catalog", async () => {
+    mock(json({ error: { code: "dataDirMissing", params: {} } }, 503));
+    const msg = "Le dossier DATA_DIR n'existe pas";
+    expect((await load()).result.current.error).toBe(msg);
+  });
+
+  it("shows the code of an error the catalog does not know", async () => {
+    mock(json({ error: { code: "newCode", params: {} } }, 503));
+    const msg = "Erreur inconnue (newCode)";
+    expect((await load()).result.current.error).toBe(msg);
   });
 
   it("falls back to HTTP status when error response is not JSON", async () => {
     mock(new Response("boom", { status: 500 }));
-    const msg = "Failed to load music (HTTP 500)";
+    const msg = "Échec du chargement (HTTP 500)";
     expect((await load()).result.current.error).toBe(msg);
   });
 
   it("reports an error when /api/music is malformed", async () => {
     mock(json({ tracks: [{ title: "No id" }] }));
-    const msg = "Invalid music received from the server";
+    const msg = "Réponse invalide du serveur";
     expect((await load()).result.current.error).toBe(msg);
   });
 
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    expect((await load()).result.current.error).toBe("Failed to fetch");
+    expect((await load()).result.current.error).toBe("Serveur injoignable");
   });
 
   it("re-fetches on refresh while keeping prior tracks during load", async () => {
@@ -76,9 +83,9 @@ describe("useMusic", () => {
 
   it("clears previous error when refresh succeeds", async () => {
     const d = payload("Boss");
-    mock(json({ error: "offline" }, 503), json(d));
+    mock(json({ error: { code: "internalError", params: {} } }, 500), json(d));
     const { result: r } = await load();
-    expect(r.current.error).toBe("offline");
+    expect(r.current.error).toBe("Erreur interne du serveur");
     expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });

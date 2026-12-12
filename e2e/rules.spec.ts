@@ -7,8 +7,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const FIXTURE_DIR = resolve(__dirname, "fixtures/data");
 const SERVER_ENTRY = resolve(__dirname, "../server/src/index.ts");
-const PIERCE = ["Pierce", "Qualities", "soak"] as const;
-const STAGGERED = ["Staggered", "States", "actions"] as const;
+const PIERCE = ["Pierce", "Qualités", "soak"] as const;
+const STAGGERED = ["Staggered", "États", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -34,7 +34,7 @@ async function startTempServer(dataDir: string) {
   const url = `http://127.0.0.1:${port}`;
   const ready = async () => {
     if (child.exitCode !== null) throw new Error(`Exit: ${child.exitCode}`);
-    return (await fetch(`${url}/api/data`).catch(() => null))?.status;
+    return (await fetch(`${url}/api/worlds`).catch(() => null))?.status;
   };
   try {
     await expect.poll(ready).toBe(200);
@@ -81,8 +81,9 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const opts = page.getByLabel("Monde").locator("option");
   await expect(opts).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const warnings = page.getByRole("region", { name: "Data warnings" });
-  await expect(warnings).toContainText("eldoria/city-guard.json");
+  await expect(warnings).toContainText("worlds/eldoria/npcs/city-guard.json");
   await expect(warnings).toContainText("states:missing");
+  await expect(warnings).not.toContainText("critical-injuries.json");
 
   const guard = await expandCityGuard(page);
   const equip = guard.getByRole("region", { name: "Equipment" });
@@ -115,9 +116,10 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
   await expect(cards).toHaveCount(4);
+  await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
-    ["Qualities", 2, "Pierce", "Staggered"],
-    ["States", 2, "Staggered", "Pierce"],
+    ["Qualités", 2, "Pierce", "Staggered"],
+    ["États", 2, "Staggered", "Pierce"],
     ["All", 4, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
@@ -158,11 +160,11 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     });
     await page.goto("/");
     const guard = await expandCityGuard(page);
-    const qPath = join(tempDir, "rules/qualities.json");
+    const qPath = join(tempDir, "common/rules/qualities.json");
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();
-    const armor = ["Pierce", "Qualities", "armor"] as const;
+    const armor = ["Pierce", "Qualités", "armor"] as const;
     const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");

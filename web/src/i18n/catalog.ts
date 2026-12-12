@@ -1,0 +1,209 @@
+import {
+  ERROR_CODES,
+  isErrorCode,
+  type ErrorCode,
+  type ParamValue,
+} from "@dm-display/shared";
+
+type ParamName = (typeof ERROR_CODES)[ErrorCode][number];
+type ParamsOf<C extends ErrorCode> = Readonly<
+  Record<(typeof ERROR_CODES)[C][number], string>
+>;
+
+/** One message per error code, so a catalog missing a code fails `typecheck`. */
+export type ErrorMessages = {
+  readonly [C in ErrorCode]: (params: ParamsOf<C>) => string;
+};
+
+/**
+ * The interface catalog (ADR 0003): every visible string of the web app.
+ * `en` is typed from `fr`, so both must hold the same keys.
+ */
+export const fr = {
+  unknownError: (code: string) => `Erreur inconnue (${code})`,
+  load: {
+    httpError: (status: number) => `Échec du chargement (HTTP ${status})`,
+    invalidResponse: "Réponse invalide du serveur",
+    unreachable: "Serveur injoignable",
+  },
+  dataDir: {
+    loading: "Chargement des données…",
+    noWorlds:
+      "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.",
+    checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
+  },
+  refresh: {
+    done: "Données rechargées",
+    failed: "Échec du rechargement",
+  },
+  rules: {
+    states: "États",
+    qualities: "Qualités",
+    unavailable: (error: string) => `Règles indisponibles : ${error}`,
+    empty:
+      "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
+  },
+  talents: {
+    unavailable: (error: string) => `Talents indisponibles : ${error}`,
+  },
+  npcs: {
+    unavailable: (error: string) => `PNJ indisponibles : ${error}`,
+  },
+  errors: {
+    dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
+    dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
+    dataDirNotDirectory: () => "DATA_DIR n'est pas un dossier",
+    dataDirUnreadable: () => "Le dossier DATA_DIR est illisible",
+    invalidPath: () => "Chemin invalide",
+    forbidden: () => "Accès interdit",
+    notFound: () => "Introuvable",
+    unsupportedMediaType: () => "Type de fichier non pris en charge",
+    methodNotAllowed: () => "Méthode non autorisée",
+    internalError: () => "Erreur interne du serveur",
+    notADirectory: () => "Ce n'est pas un dossier",
+    notAFile: () => "Ce n'est pas un fichier",
+    readDenied: () => "Lecture refusée : permission insuffisante",
+    readError: ({ errno }) => `Lecture impossible (${errno})`,
+    invalidJson: ({ line, column }) =>
+      `JSON invalide (ligne ${line}, colonne ${column})`,
+    expectedArray: () => "Le fichier doit contenir une liste",
+    invalidType: ({ field }) => `Type invalide pour « ${field} »`,
+    tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
+    tooBig: ({ field }) => `Valeur trop grande dans « ${field} »`,
+    invalidFormat: ({ field }) => `Format invalide pour « ${field} »`,
+    invalidValue: ({ field }) => `Valeur invalide pour « ${field} »`,
+    unrecognizedKeys: ({ field, keys }) =>
+      `Clés inconnues dans « ${field} » : ${keys}`,
+    invalidField: ({ field }) => `Champ « ${field} » invalide`,
+    unknownRulesFile: () => "Fichier de règles inconnu, ignoré",
+    duplicateRuleType: ({ type }) => `Type de règle en double : ${type}`,
+    duplicateRuleId: ({ field, id }) =>
+      `Identifiant de règle en double dans « ${field} » : ${id}`,
+    duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
+    talentWithoutText: ({ field }) => `Talent sans texte dans « ${field} »`,
+    invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
+    unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
+    unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
+    unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
+    unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
+    criticalInjuryRangeGap: ({ field, expected }) =>
+      `La ligne « ${field} » doit commencer à ${expected}`,
+    criticalInjuryOpenRange: ({ field }) =>
+      `Seule la dernière ligne peut omettre « ${field} »`,
+    criticalInjuryRangeOrder: ({ field }) =>
+      `« ${field} » est inférieur au début de la ligne`,
+    criticalInjurySeverityMissing: ({ field }) =>
+      `« ${field} » est obligatoire, sauf sur la dernière ligne ouverte`,
+  } satisfies ErrorMessages,
+};
+
+export type Catalog = typeof fr;
+
+export const en: Catalog = {
+  unknownError: (code) => `Unknown error (${code})`,
+  load: {
+    httpError: (status) => `Loading failed (HTTP ${status})`,
+    invalidResponse: "Invalid response from the server",
+    unreachable: "Server unreachable",
+  },
+  dataDir: {
+    loading: "Loading data…",
+    noWorlds:
+      "No Worlds found in DATA_DIR. Add a World folder and click Refresh.",
+    checkAndRefresh: "Check DATA_DIR, then click Refresh.",
+  },
+  refresh: {
+    done: "Data reloaded",
+    failed: "Reload failed",
+  },
+  rules: {
+    states: "Conditions",
+    qualities: "Qualities",
+    unavailable: (error) => `Rules unavailable: ${error}`,
+    empty:
+      "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
+  },
+  talents: {
+    unavailable: (error) => `Talents unavailable: ${error}`,
+  },
+  npcs: {
+    unavailable: (error) => `NPCs unavailable: ${error}`,
+  },
+  errors: {
+    dataDirNotConfigured: () => "DATA_DIR is not configured",
+    dataDirMissing: () => "The DATA_DIR folder does not exist",
+    dataDirNotDirectory: () => "DATA_DIR is not a folder",
+    dataDirUnreadable: () => "The DATA_DIR folder cannot be read",
+    invalidPath: () => "Invalid path",
+    forbidden: () => "Access forbidden",
+    notFound: () => "Not found",
+    unsupportedMediaType: () => "Unsupported file type",
+    methodNotAllowed: () => "Method not allowed",
+    internalError: () => "Internal server error",
+    notADirectory: () => "Not a folder",
+    notAFile: () => "Not a file",
+    readDenied: () => "Cannot read the file: permission denied",
+    readError: ({ errno }) => `Cannot read the file (${errno})`,
+    invalidJson: ({ line, column }) =>
+      `Invalid JSON (line ${line}, column ${column})`,
+    expectedArray: () => "The file must hold a list",
+    invalidType: ({ field }) => `Invalid type for “${field}”`,
+    tooSmall: ({ field }) => `Value too small in “${field}”`,
+    tooBig: ({ field }) => `Value too big in “${field}”`,
+    invalidFormat: ({ field }) => `Invalid format for “${field}”`,
+    invalidValue: ({ field }) => `Invalid value for “${field}”`,
+    unrecognizedKeys: ({ field, keys }) =>
+      `Unknown keys in “${field}”: ${keys}`,
+    invalidField: ({ field }) => `Invalid field “${field}”`,
+    unknownRulesFile: () => "Unknown rules file, ignored",
+    duplicateRuleType: ({ type }) => `Duplicate rule type: ${type}`,
+    duplicateRuleId: ({ field, id }) =>
+      `Duplicate rule id in “${field}”: ${id}`,
+    duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
+    talentWithoutText: ({ field }) => `Talent without text in “${field}”`,
+    invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
+    unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
+    unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
+    unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
+    unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
+    criticalInjuryRangeGap: ({ field, expected }) =>
+      `Row “${field}” must start at ${expected}`,
+    criticalInjuryOpenRange: ({ field }) =>
+      `Only the last row may omit “${field}”`,
+    criticalInjuryRangeOrder: ({ field }) =>
+      `“${field}” is below the start of the row`,
+    criticalInjurySeverityMissing: ({ field }) =>
+      `“${field}” is required except on the open-ended last row`,
+  },
+};
+
+/** Every param any code takes, a missing one shown as "?". */
+const fillParams = (
+  params: Readonly<Record<string, ParamValue>>,
+): Record<ParamName, string> => {
+  const value = (name: ParamName) => String(params[name] ?? "?");
+  return {
+    field: value("field"),
+    keys: value("keys"),
+    type: value("type"),
+    id: value("id"),
+    ref: value("ref"),
+    expected: value("expected"),
+    errno: value("errno"),
+    line: value("line"),
+    column: value("column"),
+  };
+};
+
+/**
+ * Translates an error code from the API. The code is a plain string because
+ * the server may be newer than the web app: an unknown one gets a fallback.
+ */
+export const translateError = (
+  catalog: Catalog,
+  code: string,
+  params: Readonly<Record<string, ParamValue>>,
+): string =>
+  isErrorCode(code)
+    ? catalog.errors[code](fillParams(params))
+    : catalog.unknownError(code);

@@ -1,37 +1,56 @@
 import { z } from "zod";
+import { criticalInjurySchema } from "./critical-injury-schema.ts";
 import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
-import { sharedRulesSchema } from "./rule-schema.ts";
+import { ruleEntrySchema } from "./rule-schema.ts";
 import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
-const validationWarningSchema = z.object({
-  world: str,
-  filename: str,
-  message: str,
-});
+// `code` stays a plain string: the server may be newer than the web app.
+const coded = { code: str, params: z.record(str, z.union([str, z.number()])) };
+const validationWarningSchema = z.object({ path: str, ...coded });
+const apiErrorSchema = z.object(coded);
 const worldSummarySchema = z.object({ name: str, hasScenario: z.boolean() });
 const npcRecordSchema = npcSchema.extend({
   id: str,
   world: str,
   filename: str,
 });
-export const apiDataResponseSchema = z.object({
-  worlds: z.array(worldSummarySchema),
-  npcs: z.array(npcRecordSchema),
-  rules: sharedRulesSchema,
-  talents: z.array(talentRecordSchema),
-  warnings: z.array(validationWarningSchema),
-});
 export const apiMusicResponseSchema = z.object({
   tracks: z.array(musicTrackSchema),
   warnings: z.array(validationWarningSchema),
 });
-export const apiErrorResponseSchema = z.object({ error: str });
+export const apiWorldsResponseSchema = z.object({
+  worlds: z.array(worldSummarySchema),
+  warnings: z.array(validationWarningSchema),
+});
+/** The fixed rule files of `common/rules/` (#189). */
+export const apiRulesResponseSchema = z.object({
+  states: z.array(ruleEntrySchema),
+  qualities: z.array(ruleEntrySchema),
+  criticalInjuries: z.array(criticalInjurySchema),
+  warnings: z.array(validationWarningSchema),
+});
+/** Every talent of `common/talents/` (+ `custom/`), with its warnings. */
+export const apiTalentsResponseSchema = z.object({
+  talents: z.array(talentRecordSchema),
+  warnings: z.array(validationWarningSchema),
+});
+/** Every World's NPCs, each carrying its `world`, with their warnings. */
+export const apiNpcsResponseSchema = z.object({
+  npcs: z.array(npcRecordSchema),
+  warnings: z.array(validationWarningSchema),
+});
+/** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
+export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
 export type NpcRecord = z.infer<typeof npcRecordSchema>;
 export type WorldSummary = z.infer<typeof worldSummarySchema>;
 export type ValidationWarning = z.infer<typeof validationWarningSchema>;
-export type ApiDataResponse = z.infer<typeof apiDataResponseSchema>;
 export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
+export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
+export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;
+export type ApiTalentsResponse = z.infer<typeof apiTalentsResponseSchema>;
+export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
+export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;

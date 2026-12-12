@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  apiDataResponseSchema,
-  formatDefaultRuleLabel,
   ruleCategorySchema,
   ruleEntrySchema,
   ruleFileSchema,
@@ -12,7 +10,6 @@ import {
 
 const entry = { id: "pierce", name: "Pierce", description: "Ignore soak." };
 const cat = { type: "qualities", label: "Qualities", entries: [entry] };
-const emptyApi = { worlds: [], npcs: [], talents: [], warnings: [] };
 const ok = (
   s: { safeParse: (v: unknown) => { success: boolean } },
   v: unknown,
@@ -48,19 +45,10 @@ describe("rule schemas", () => {
     expect(ok(ruleEntrySchema, { ...entry, description: "  " })).toBe(false);
     expect(ok(ruleEntrySchema, { id: "pierce" })).toBe(false);
   });
-  it("formats default rule labels from rule type slugs", () => {
-    expect(formatDefaultRuleLabel("qualities")).toBe("Qualities");
-    expect(formatDefaultRuleLabel("combat-states")).toBe("Combat States");
-    expect(formatDefaultRuleLabel("combat_states")).toBe("Combat States");
-  });
-  it("parses rule files with optional trimmed label and rejects blank label", () => {
+  it("parses rule files and drops a label", () => {
     const entries = [entry];
     expect(ruleFileSchema.parse({ entries })).toEqual({ entries });
-    expect(ruleFileSchema.parse({ label: " Qualities ", entries })).toEqual({
-      label: "Qualities",
-      entries,
-    });
-    expect(ok(ruleFileSchema, { label: "  ", entries: [] })).toBe(false);
+    expect(ruleFileSchema.parse({ label: "Q", entries })).toEqual({ entries });
   });
   it("rejects duplicate rule ids case-insensitively with duplicate entry path", () => {
     const res = ruleFileSchema.safeParse({
@@ -78,18 +66,5 @@ describe("rule schemas", () => {
     const rules = { qualities: cat };
     expect(sharedRulesSchema.parse(rules)).toEqual(rules);
     expect(ok(sharedRulesSchema, { "bad:type": cat })).toBe(false);
-  });
-  it("validates a valid /api/data payload with rules", () => {
-    const data = {
-      ...emptyApi,
-      worlds: [{ name: "w", hasScenario: false }],
-      rules: { qualities: cat },
-    };
-    expect(apiDataResponseSchema.parse(data)).toEqual(data);
-  });
-  it("rejects /api/data payloads with missing or invalid rules", () => {
-    expect(ok(apiDataResponseSchema, emptyApi)).toBe(false);
-    const rules = { bad: { type: "bad", label: "", entries: [] } };
-    expect(ok(apiDataResponseSchema, { ...emptyApi, rules })).toBe(false);
   });
 });

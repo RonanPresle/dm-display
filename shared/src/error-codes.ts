@@ -1,0 +1,59 @@
+/**
+ * Every error and warning code the server sends, with the names of its
+ * params (ADR 0003). The web app translates each code through its interface
+ * catalog, which must cover them all.
+ */
+export const ERROR_CODES = {
+  // DATA_DIR and HTTP errors
+  dataDirNotConfigured: [],
+  dataDirMissing: [],
+  dataDirNotDirectory: [],
+  dataDirUnreadable: [],
+  invalidPath: [],
+  forbidden: [],
+  notFound: [],
+  unsupportedMediaType: [],
+  methodNotAllowed: [],
+  internalError: [],
+  // Files and folders under DATA_DIR
+  notADirectory: [],
+  notAFile: [],
+  readDenied: [],
+  // `errno` is the Node error code, e.g. EIO
+  readError: ["errno"],
+  invalidJson: ["line", "column"],
+  expectedArray: [],
+  // Schema issues, `field` being the dotted path inside the file
+  invalidType: ["field"],
+  tooSmall: ["field"],
+  tooBig: ["field"],
+  invalidFormat: ["field"],
+  invalidValue: ["field"],
+  unrecognizedKeys: ["field", "keys"],
+  invalidField: ["field"],
+  // Business checks
+  unknownRulesFile: [],
+  duplicateRuleType: ["type"],
+  duplicateRuleId: ["field", "id"],
+  duplicateTalentId: ["id"],
+  talentWithoutText: ["field"],
+  invalidYoutubeUrl: ["field"],
+  unsafePortrait: ["field"],
+  unknownRuleType: ["ref"],
+  unknownRule: ["ref"],
+  unknownTalent: ["ref"],
+  criticalInjuryRangeGap: ["field", "expected"],
+  criticalInjuryOpenRange: ["field"],
+  criticalInjuryRangeOrder: ["field"],
+  criticalInjurySeverityMissing: ["field"],
+} as const satisfies Record<string, readonly string[]>;
+
+export type ErrorCode = keyof typeof ERROR_CODES;
+export type ParamValue = string | number;
+export type ErrorParams<C extends ErrorCode> = Record<
+  (typeof ERROR_CODES)[C][number],
+  ParamValue
+>;
+
+export const isErrorCode = (code: string): code is ErrorCode =>
+  Object.hasOwn(ERROR_CODES, code);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  apiDataResponseSchema,
+  apiTalentsResponseSchema,
   localizedTalentTextSchema,
   talentActivationSchema,
   talentFileSchema,
@@ -108,13 +108,13 @@ describe("talent schemas", () => {
     expect(ok(talentRecordSchema, { ...base, isCustom: false })).toBe(false);
   });
 
-  it("requires valid talent records with isCustom in apiDataResponseSchema", () => {
-    const api = { worlds: [], npcs: [], rules: {}, warnings: [] };
+  it("requires valid talent records with isCustom in apiTalentsResponseSchema", () => {
+    const api = { warnings: [] };
     const withTalents = { ...api, talents: [{ ...talent, isCustom: false }] };
-    expect(apiDataResponseSchema.parse(withTalents)).toEqual(withTalents);
-    expect(ok(apiDataResponseSchema, { ...api, talents: [talent] })).toBe(
+    expect(apiTalentsResponseSchema.parse(withTalents)).toEqual(withTalents);
+    expect(ok(apiTalentsResponseSchema, { ...api, talents: [talent] })).toBe(
       false,
     );
-    expect(ok(apiDataResponseSchema, api)).toBe(false);
+    expect(ok(apiTalentsResponseSchema, api)).toBe(false);
   });
 });

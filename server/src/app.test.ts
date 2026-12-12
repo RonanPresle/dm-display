@@ -43,7 +43,7 @@ const asJson = (r: { status: number; body: string }) => [
   r.status,
   JSON.parse(r.body),
 ];
-const anyErr = { error: expect.any(String) };
+const err = (code: string) => ({ error: { code, params: {} } });
 
 afterEach(async () => {
   await Promise.all([
@@ -65,69 +65,185 @@ const npcJson = JSON.stringify({
 });
 
 describe("createAppServer", () => {
-  it("GET /api/data returns 200 with worlds, NPCs, warnings, no-store", async () => {
+  it("GET /api/npcs returns every World's NPCs and warnings, no-store", async () => {
     const root = await mkDir();
-    await write(join(root, "eldoria", "scenario.md"), "# Intro");
-    await write(join(root, "eldoria", "npcs", "guard.json"), npcJson);
-    await write(join(root, "eldoria", "npcs", "bad.json"), "{");
-    const r = await (await serve(root))("/api/data");
+    const npcs = (w: string) => join(root, "worlds", w, "npcs");
+    await write(join(npcs("eldoria"), "guard.json"), npcJson);
+    await write(join(npcs("eldoria"), "bad.json"), "{");
+    await write(join(npcs("frostholm"), "mage.json"), npcJson);
+    const get = await serve(root);
+    const r = await get("/api/npcs");
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(r.headers["content-type"]).toContain("application/json");
     const d = JSON.parse(r.body);
-    expect(d.worlds).toEqual([{ name: "eldoria", hasScenario: true }]);
-    expect(d.npcs.map((n: { id: string }) => n.id)).toEqual(["eldoria/guard"]);
-    expect(d.warnings).toHaveLength(1);
+    expect(
+      d.npcs.map((n: { id: string; world: string }) => [n.id, n.world]),
+    ).toEqual([
+      ["eldoria/guard", "eldoria"],
+      ["frostholm/mage", "frostholm"],
+    ]);
+    expect(d.warnings).toMatchObject([
+      { path: "worlds/eldoria/npcs/bad.json", code: "invalidJson" },
+    ]);
   });
 
-  it("GET /api/data returns rules and reflects disk edits without restart", async () => {
+  it("GET /api/npcs warns on an NPC citing an unknown rule or talent", async () => {
     const root = await mkDir();
-    const file = join(root, "rules", "states.json");
+    const notes = "[[states:nope]] [[talents:ghost]]";
+    const guard = { ...JSON.parse(npcJson), notes };
+    const file = join(root, "worlds", "w", "npcs", "guard.json");
+    await write(file, JSON.stringify(guard));
+    const path = "worlds/w/npcs/guard.json";
+    expect(asJson(await (await serve(root))("/api/npcs"))[1].warnings).toEqual([
+      { path, code: "unknownRule", params: { ref: "states:nope" } },
+      { path, code: "unknownTalent", params: { ref: "talents:ghost" } },
+    ]);
+  });
+
+  it("GET /api/rules returns the fixed rule files and reflects disk edits", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "rules", "states.json");
     const e = (name: string) => ({ id: "stunned", name, description: "D" });
-    const put = (n: string) =>
-      write(file, JSON.stringify({ label: "États", entries: [e(n)] }));
+    const put = (n: string) => write(file, JSON.stringify({ entries: [e(n)] }));
     await put("S1");
+    await write(join(root, "common", "rules", "spells.json"), "{}");
     const get = await serve(root);
-    const cat = { type: "states", label: "États", entries: [e("S1")] };
-    expect(asJson(await get("/api/data"))[1].rules).toEqual({ states: cat });
+    const r = await get("/api/rules");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        states: [e("S1")],
+        qualities: [],
+        criticalInjuries: [],
+        warnings: [
+          {
+            path: "common/rules/spells.json",
+            code: "unknownRulesFile",
+            params: {},
+          },
+        ],
+      },
+    ]);
     await put("S2");
-    const [, second] = asJson(await get("/api/data"));
-    expect(second.rules.states.entries[0].name).toBe("S2");
+    expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });
 
-  it("GET /api/data returns talents and reflects disk edits without restart", async () => {
+  it("GET /api/talents returns every talent and reflects disk edits", async () => {
     const root = await mkDir();
-    const file = join(root, "talents", "core.json");
+    const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "grit") => [
       { ...t, id, en: { name, description: "D" } },
     ];
     await write(file, JSON.stringify(body("G1")));
     await write(
-      join(root, "talents", "custom", "hb.json"),
+      join(root, "common", "talents", "custom", "hb.json"),
       JSON.stringify(body("HB", "hb")),
     );
     const get = await serve(root);
-    expect(asJson(await get("/api/data"))[1].talents).toEqual([
-      { ...body("G1")[0], isCustom: false },
-      { ...body("HB", "hb")[0], isCustom: true },
+    const r = await get("/api/talents");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        talents: [
+          { ...body("G1")[0], isCustom: false },
+          { ...body("HB", "hb")[0], isCustom: true },
+        ],
+        warnings: [],
+      },
     ]);
     await write(file, JSON.stringify(body("G2")));
-    expect(asJson(await get("/api/data"))[1].talents[0].en.name).toBe("G2");
+    const [, second] = asJson(await get("/api/talents"));
+    expect(second.talents[0].en.name).toBe("G2");
   });
 
-  it("GET /api/data returns 503 when DATA_DIR is missing", async () => {
-    const get = await serve(join(await mkDir(), "missing"));
-    expect(asJson(await get("/api/data"))).toEqual([503, anyErr]);
+  it("GET /api/talents warns on a talent citing an unknown rule", async () => {
+    const root = await mkDir();
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const en = { name: "Grit", description: "[[states:nope]]" };
+    await write(
+      join(root, "common", "talents", "core.json"),
+      JSON.stringify([{ ...t, en }]),
+    );
+    const get = await serve(root);
+    const ref = {
+      path: "common/talents/core.json",
+      code: "unknownRule",
+      params: { ref: "states:nope" },
+    };
+    expect(asJson(await get("/api/talents"))[1].warnings).toEqual([ref]);
+  });
+
+  it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds", "eldoria", "scenario.md"), "# Intro");
+    await mkdir(join(root, "worlds", "frostholm", "npcs"), { recursive: true });
+    await write(join(root, "worlds", "frostholm", "npcs", "bad.json"), "{");
+    const r = await (await serve(root))("/api/worlds");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        worlds: [
+          { name: "eldoria", hasScenario: true },
+          { name: "frostholm", hasScenario: false },
+        ],
+        warnings: [],
+      },
+    ]);
+  });
+
+  it("GET /api/worlds warns when worlds/ is not a folder", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds"), "not a folder");
+    const r = await (await serve(root))("/api/worlds");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        worlds: [],
+        warnings: [{ path: "worlds", code: "notADirectory", params: {} }],
+      },
+    ]);
+  });
+
+  it("every endpoint answers 503 with the same coded error when DATA_DIR is bad", async () => {
+    const file = join(await mkDir(), "file");
+    await write(file, "x");
+    const cases = [
+      [undefined, "dataDirNotConfigured"],
+      [join(await mkDir(), "missing"), "dataDirMissing"],
+      [file, "dataDirNotDirectory"],
+    ] as const;
+    for (const [dir, code] of cases) {
+      const get = await serve(dir);
+      for (const url of [
+        "/api/worlds",
+        "/api/rules",
+        "/api/talents",
+        "/api/npcs",
+        "/api/music",
+        "/api/worlds/eldoria/scenario",
+      ]) {
+        const r = await get(url);
+        expect(r.headers["cache-control"]).toBe("no-store");
+        expect(asJson(r)).toEqual([503, err(code)]);
+      }
+    }
   });
 
   it("GET /api/music returns 200 with tracks, warnings, and JSON no-store headers", async () => {
     const root = await mkDir();
     const id = "dQw4w9WgXcQ";
     const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
-    await write(join(root, "music.json"), JSON.stringify([t("Tavern")]));
     await write(
-      join(root, "eldoria", "music.json"),
+      join(root, "common", "music.json"),
+      JSON.stringify([t("Tavern")]),
+    );
+    await write(
+      join(root, "worlds", "eldoria", "music.json"),
       JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
     );
     const r = await (await serve(root))("/api/music");
@@ -139,16 +255,14 @@ describe("createAppServer", () => {
       { id: "/0", title: "Tavern", videoId: id, world: null },
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
-    expect(d.warnings).toHaveLength(1);
-    expect(d.warnings[0]).toMatchObject({
-      world: "eldoria",
-      filename: "music.json",
-    });
+    expect(d.warnings).toMatchObject([
+      { path: "worlds/eldoria/music.json", params: { field: "1.url" } },
+    ]);
   });
 
   it("GET /api/music reflects disk edits without restart", async () => {
     const root = await mkDir();
-    const file = join(root, "music.json");
+    const file = join(root, "common", "music.json");
     const put = (title: string) =>
       write(
         file,
@@ -161,35 +275,34 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/music"))[1].tracks[0].title).toBe("T2");
   });
 
-  it("GET /api/music returns 503 when DATA_DIR is bad", async () => {
-    for (const dir of [undefined, join(await mkDir(), "missing")]) {
-      const r = await (await serve(dir))("/api/music");
-      expect(r.headers["cache-control"]).toBe("no-store");
-      expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
-      expect(asJson(r)).toEqual([503, anyErr]);
-    }
-  });
-
   it("POST /api/music returns 405 with Allow: GET", async () => {
     const r = await (await serve(await mkDir()))("/api/music", "POST");
     expect(r.headers.allow).toBe("GET");
-    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
+    expect(asJson(r)).toEqual([405, err("methodNotAllowed")]);
   });
 
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
-    const r = await (await serve(await mkDir()))("/api/data", "POST");
+    const r = await (await serve(await mkDir()))("/api/worlds", "POST");
     expect(r.headers.allow).toBe("GET");
-    expect(asJson(r)).toEqual([405, { error: "Method not allowed" }]);
+    expect(asJson(r)).toEqual([405, err("methodNotAllowed")]);
   });
 
   it("returns 404 JSON for unknown routes", async () => {
     const r = await (await serve(await mkDir()))("/api/unknown");
-    expect(asJson(r)).toEqual([404, { error: "Not found" }]);
+    expect(asJson(r)).toEqual([404, err("notFound")]);
+  });
+
+  it("answers 404 for the removed GET /api/data", async () => {
+    const r = await (await serve(await mkDir()))("/api/data");
+    expect(asJson(r)).toEqual([404, err("notFound")]);
   });
 
   it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
     const root = await mkDir();
-    await write(join(root, "iron vale", "scenario.md"), "# Session 1\nHi");
+    await write(
+      join(root, "worlds", "iron vale", "scenario.md"),
+      "# Session 1\nHi",
+    );
     const r = await (await serve(root))("/api/worlds/iron%20vale/scenario");
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toBe("text/markdown; charset=utf-8");
@@ -197,37 +310,32 @@ describe("createAppServer", () => {
     expect(r.body).toBe("# Session 1\nHi");
   });
 
-  it("GET /api/worlds/:world/scenario returns 404 when missing or dir", async () => {
+  it("GET /api/worlds/:world/scenario returns 404 when missing, dir or outside worlds/", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "empty"));
-    await mkdir(join(root, "dir", "scenario.md"), { recursive: true });
+    await mkdir(join(root, "worlds", "empty"), { recursive: true });
+    await mkdir(join(root, "worlds", "dir", "scenario.md"), {
+      recursive: true,
+    });
+    await write(join(root, "flat", "scenario.md"), "# Old layout");
     const get = await serve(root);
-    for (const w of ["missing", "empty", "dir"]) {
+    for (const w of ["missing", "empty", "dir", "flat"]) {
       expect(asJson(await get(`/api/worlds/${w}/scenario`))).toEqual([
         404,
-        anyErr,
+        err("notFound"),
       ]);
     }
-  });
-
-  it("GET /api/worlds/:world/scenario returns 503 when DATA_DIR missing", async () => {
-    const get = await serve(join(await mkDir(), "missing"));
-    expect(asJson(await get("/api/worlds/eldoria/scenario"))).toEqual([
-      503,
-      anyErr,
-    ]);
   });
 
   it("rejects traversal and invalid segments without leaking files", async () => {
     const parent = await mkDir();
     const root = join(parent, "data");
     await write(join(parent, "scenario.md"), "SECRET");
-    await write(join(root, ".hidden", "scenario.md"), "SECRET");
-    await write(join(root, "a", "b", "scenario.md"), "SECRET");
+    await write(join(root, "worlds", ".hidden", "scenario.md"), "SECRET");
+    await write(join(root, "worlds", "a", "b", "scenario.md"), "SECRET");
     const get = await serve(root);
     for (const seg of ".. %2e%2e a%2fb a%5cb .hidden a%00b %ZZ ".split(" ")) {
       const r = await get(`/api/worlds/${seg}/scenario`);
-      expect(asJson(r)).toEqual([400, anyErr]);
+      expect(asJson(r)).toEqual([400, err("invalidPath")]);
       expect(r.body).not.toContain("SECRET");
     }
   });
@@ -236,25 +344,27 @@ describe("createAppServer", () => {
     const outside = join(await mkDir(), "secret.md");
     await writeFile(outside, "TOP-SECRET");
     const root = await mkDir();
-    await mkdir(join(root, "escape"));
-    await symlink(outside, join(root, "escape", "scenario.md"));
+    await mkdir(join(root, "worlds", "escape"), { recursive: true });
+    await symlink(outside, join(root, "worlds", "escape", "scenario.md"));
     const r = await (await serve(root))("/api/worlds/escape/scenario");
-    expect(asJson(r)).toEqual([403, anyErr]);
+    expect(asJson(r)).toEqual([403, err("forbidden")]);
     expect(r.body).not.toContain("TOP-SECRET");
   });
 
-  it("streams valid raster portraits with exact bytes and headers", async () => {
+  it("streams nested images with exact bytes and headers", async () => {
     const root = await mkDir();
     const cases =
       "a.png:png b.PNG:png c.jpg:jpeg d.jpeg:jpeg e.webp:webp f.gif:gif g.avif:avif"
         .split(" ")
         .map((c) => c.split(":") as [string, string]);
     const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
-    for (const [n] of cases)
-      await write(join(root, "iron vale", "assets", n), bytes);
+    const images = join(root, "worlds", "iron vale", "images");
+    for (const [n] of cases) await write(join(images, "pnj", "a b", n), bytes);
+    await write(join(images, "top.png"), bytes);
     const get = await serve(root);
-    for (const [n, sub] of cases) {
-      const r = await get(`/api/worlds/iron%20vale/assets/${n}`);
+    const urls = cases.map(([n, sub]) => [`pnj/a%20b/${n}`, sub]);
+    for (const [p, sub] of [...urls, ["top.png", "png"]]) {
+      const r = await get(`/api/worlds/iron%20vale/images/${p}`);
       expect(r.status).toBe(200);
       expect(r.headers).toMatchObject({
         "content-type": `image/${sub}`,
@@ -265,47 +375,78 @@ describe("createAppServer", () => {
     }
   });
 
-  it("rejects non-allowlisted asset extensions with 415", async () => {
+  it("no longer serves the old assets/ route", async () => {
     const root = await mkDir();
-    const names = ["x.svg", "note.txt", "page.html"];
-    for (const n of names) await write(join(root, "w", "assets", n), "SECRET");
+    await write(join(root, "worlds", "w", "assets", "a.png"), "png");
+    await write(join(root, "worlds", "w", "images", "a.png"), "png");
+    const r = await (await serve(root))("/api/worlds/w/assets/a.png");
+    expect(asJson(r)).toEqual([404, err("notFound")]);
+  });
+
+  it("rejects non-allowlisted image extensions with 415", async () => {
+    const root = await mkDir();
+    const names = ["x.svg", "note.txt", "page.html", "sub/x.svg"];
+    for (const n of names)
+      await write(join(root, "worlds", "w", "images", n), "SECRET");
     const get = await serve(root);
     for (const n of names) {
-      const r = await get(`/api/worlds/w/assets/${n}`);
-      expect(asJson(r)).toEqual([415, { error: "Unsupported media type" }]);
+      const r = await get(`/api/worlds/w/images/${n}`);
+      expect(asJson(r)).toEqual([415, err("unsupportedMediaType")]);
       expect(r.body).not.toContain("SECRET");
     }
   });
 
-  it("returns 404 when portrait file or world is missing", async () => {
+  it("returns 404 when the image, its folder or its World is missing", async () => {
     const root = await mkDir();
-    await mkdir(join(root, "w", "assets"), { recursive: true });
+    await mkdir(join(root, "worlds", "w", "images"), { recursive: true });
     const get = await serve(root);
-    for (const p of ["w/assets/missing.png", "ghost/assets/a.png"]) {
-      expect(asJson(await get(`/api/worlds/${p}`))).toEqual([404, anyErr]);
+    const paths = [
+      "w/images/missing.png",
+      "w/images/no/a.png",
+      "ghost/images/a.png",
+    ];
+    for (const p of paths) {
+      expect(asJson(await get(`/api/worlds/${p}`))).toEqual([
+        404,
+        err("notFound"),
+      ]);
     }
   });
 
-  it("rejects asset traversal with 400 and symlink escape with 403", async () => {
+  it("rejects image traversal with 400 and symlink escape with 403", async () => {
     const parent = await mkDir();
     const root = join(parent, "data");
     const outside = join(parent, "secret.png");
     await write(outside, "SECRET");
-    await write(join(root, "w", "secret.png"), "SECRET");
-    await mkdir(join(root, "w", "assets"), { recursive: true });
-    await symlink(outside, join(root, "w", "assets", "link.png"));
+    await write(join(root, "worlds", "w", "secret.png"), "SECRET");
+    const images = join(root, "worlds", "w", "images");
+    await mkdir(join(images, "sub"), { recursive: true });
+    await symlink(outside, join(images, "link.png"));
+    await symlink(outside, join(images, "sub", "link.png"));
+    await symlink(parent, join(images, "out"));
     const get = await serve(root);
-    const bad =
-      "../assets/secret.png %2e%2e/assets/secret.png w/assets/.. w/assets/%2e%2e w/assets/..%2fsecret.png w/assets/a%5cb.png".split(
-        " ",
-      );
+    const bad = [
+      "../images/secret.png",
+      "%2e%2e/images/secret.png",
+      "w/images/..",
+      "w/images/%2e%2e",
+      "w/images/..%2fsecret.png",
+      "w/images/a%5cb.png",
+      "w/images/../secret.png",
+      "w/images/sub/../../secret.png",
+      "w/images/sub/%2e%2e/x.png",
+      "w/images/sub//x.png",
+      "w/images/.hidden/x.png",
+    ];
     for (const p of bad) {
       const r = await get(`/api/worlds/${p}`);
-      expect(asJson(r)).toEqual([400, anyErr]);
+      expect([p, ...asJson(r)]).toEqual([p, 400, err("invalidPath")]);
       expect(r.body).not.toContain("SECRET");
     }
-    const esc = await get("/api/worlds/w/assets/link.png");
-    expect(asJson(esc)).toEqual([403, anyErr]);
-    expect(esc.body).not.toContain("SECRET");
+    for (const p of ["link.png", "sub/link.png", "out/secret.png"]) {
+      const esc = await get(`/api/worlds/w/images/${p}`);
+      expect([p, ...asJson(esc)]).toEqual([p, 403, err("forbidden")]);
+      expect(esc.body).not.toContain("SECRET");
+    }
   });
 });

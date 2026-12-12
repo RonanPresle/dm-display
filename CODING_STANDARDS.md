@@ -21,7 +21,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Data from outside the program is `unknown` until it is validated. Here that means files under `DATA_DIR` (NPCs, talents, rules, music), `/api/*` responses read by the web app, `localStorage` and environment variables.
 - Parse it with the zod schemas in `shared/` where it enters, and pass typed values inward. Inner code trusts its types and does not re-check them.
 - The schema is the single source of truth for a shape. Derive the type from it (`z.infer`) rather than writing it twice.
-- Example: `(await res.json()) as ApiDataResponse` in `web/src/hooks/useDmData.ts` trusts whatever the server sent, although `apiDataResponseSchema` exists. Parse with the schema instead.
+- Example: `useApiResource` parses each `/api/*` body with its schema (`apiWorldsResponseSchema`, `apiNpcsResponseSchema`, ...) instead of trusting `(await res.json()) as ApiWorldsResponse`.
 
 ## 2. Functions stay simple
 
@@ -41,7 +41,7 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Await a promise, or `.catch` it where it is created.
 - For intentional fire-and-forget (entry points, event handlers), write `void promise` and make sure its errors are handled. Example: `void startServer(...).catch(...)` in `server/src/index.ts`.
 - Don't pass an async function where a void callback is expected, such as `forEach` or a React event handler, unless it handles its own errors.
-- A fetch that can be superseded (refresh, world switch) is aborted, and its late result is ignored. See the `AbortController` in `useDmData`.
+- A fetch that can be superseded (refresh, world switch) is aborted, and its late result is ignored. See the `AbortController` in `useApiResource`.
 
 ## 4. Function signatures
 
@@ -83,7 +83,13 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
   - the E2E fixtures in `e2e/fixtures/data/`.
 - Drift between them produces results that are silently wrong, or data files the GM authors that no longer validate.
 
-## 7. Testing
+## 7. Interface text
+
+- Every string the GM can see goes through the interface catalog in `web/src/i18n/catalog.ts` (ADR 0003), with a French and an English text. `en` is typed from `fr`, so a key missing from either fails `typecheck`.
+- The server never sends display text. An error or warning crosses the API as a code with params; every code and its params are listed in `ERROR_CODES` in `shared/`, and both catalogs must translate each one. The web app shows them with `translateError`, which falls back to "Erreur inconnue (code)" for a code it does not know.
+- Game data (names, descriptions, notes) is not interface text: it carries its own translations.
+
+## 8. Testing
 
 - Test behaviour through public interfaces (rendered components, hook results, HTTP responses), not implementation details.
 - Mock only at system boundaries: `fetch`, `localStorage`, time, the YouTube IFrame API and the file system when a temp directory is impractical. Never mock your own modules. If that is hard, the interface needs redesigning.

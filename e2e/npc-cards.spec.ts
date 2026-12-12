@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const FIXTURE_DIR = resolve(__dirname, "fixtures/data");
 const SERVER_ENTRY = resolve(__dirname, "../server/src/index.ts");
-const GUARD_PORTRAIT = "/api/worlds/eldoria/assets/city-guard.png";
+const GUARD_PORTRAIT = "/api/worlds/eldoria/images/pnj/city-guard.png";
 const npcPanel = async (page: Page) => {
   await page.getByRole("tab", { name: "PNJ" }).click();
   return page.getByRole("tabpanel", { name: "PNJ" });
@@ -40,7 +40,7 @@ async function startTempServer(dataDir: string) {
       .poll(async () => {
         if (child.exitCode !== null)
           throw new Error(`Server exited: ${child.exitCode}`);
-        return (await fetch(`${url}/api/data`).catch(() => null))?.status;
+        return (await fetch(`${url}/api/worlds`).catch(() => null))?.status;
       })
       .toBe(200);
   } catch (err) {
@@ -174,7 +174,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     const guard = npcCard(panel, "City Guard");
     await expect(guard).toContainText("Wounds 12");
 
-    const guardPath = join(tempDir, "eldoria/npcs/city-guard.json");
+    const guardPath = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
     const data = JSON.parse(await readFile(guardPath, "utf8")) as object;
     await writeFile(
       guardPath,

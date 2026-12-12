@@ -5,7 +5,8 @@ import { parseEnv } from "node:util";
 import type { Talent } from "@dm-display/shared";
 import { talentFileSchema, talentIdSchema } from "@dm-display/shared";
 import { errCode, errMsg } from "./errors.ts";
-import { cmp, isRuleFile as isJson } from "./rules-scanner.ts";
+import { cmp, isJsonFile as isJson } from "./dir-entries.ts";
+import { TALENTS_DIR } from "./layout.ts";
 
 export type ValidateTalentResult =
   | { ok: true; talents: Talent[]; filePath: string }
@@ -31,7 +32,7 @@ async function resolveTalentsDir(p: string, o?: Opts) {
   const dd = process.env.DATA_DIR?.trim();
   const ef = o?.envFile ?? resolve(".env");
   const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
-  return v ? resolve(dd ? "." : dirname(ef), v, "talents") : undefined;
+  return v ? resolve(dd ? "." : dirname(ef), v, TALENTS_DIR) : undefined;
 }
 async function collectPeerIds(tDir: string, selfPath: string) {
   const peers = new Map<string, string>();

@@ -72,8 +72,14 @@ describe("npcSchema", () => {
     const e = [{ weapons: [{ ...blade, critical: 0 }] }];
     for (const p of [...a, ...b, ...c, ...d, ...e]) expect(ok(p)).toBe(false);
   });
-  it("rejects unsafe or blank portrait filenames", () => {
-    const bad = ["", " ", ".", ".env", "../a", "a/b", "a\\b", "a\0b"];
-    for (const portrait of bad) expect(ok({ portrait })).toBe(false);
+  it("accepts a portrait path relative to the World's images/", () => {
+    for (const portrait of ["boss.png", "pnj/capitaine.png", "a b/c/d.png"])
+      expect(ok({ portrait })).toBe(true);
+  });
+  it("rejects unsafe or blank portrait paths", () => {
+    const bad = ["", " ", ".", ".env", "../a", "a/../b", "a/.x", "/a", "a/"];
+    const more = ["a//b", "a\\b", "a\0b"];
+    for (const portrait of [...bad, ...more])
+      expect(ok({ portrait })).toBe(false);
   });
 });

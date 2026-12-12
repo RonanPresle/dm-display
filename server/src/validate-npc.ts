@@ -43,13 +43,14 @@ export async function validateNpcFile(
     const ext = extname(portrait).toLowerCase();
     if (!IMAGE_TYPES[ext])
       return fail(`portrait: Unsupported image extension: ${ext || "(none)"}`);
-    const assets = resolve(dirname(resolved), "..", "assets");
-    const asset = await resolveSafeFile(assets, [encodeURIComponent(portrait)]);
-    if (!asset.ok) {
+    const images = resolve(dirname(resolved), "..", "images");
+    const segments = portrait.split("/").map(encodeURIComponent);
+    const image = await resolveSafeFile(images, segments);
+    if (!image.ok) {
       const msg =
-        asset.status === 403
-          ? `Portrait escapes assets directory: ${portrait}`
-          : `Portrait file not found in ${assets}: ${portrait}`;
+        image.status === 403
+          ? `Portrait escapes images directory: ${portrait}`
+          : `Portrait file not found in ${images}: ${portrait}`;
       return fail(`portrait: ${msg}`);
     }
   }

@@ -5,24 +5,25 @@ import {
   type LoadOutcome,
   type Schema,
 } from "../utils/apiResponse";
+import { fr } from "../i18n/catalog";
 
-export type ApiResource<T> = {
-  data: T;
+/** Where a load stands, beside the data it last produced. */
+export type LoadState = {
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<LoadOutcome>;
 };
+export type ApiResource<T> = T & LoadState;
 
 /**
  * Loads one `/api/*` endpoint on mount and on `refresh`, validating the body
  * with `schema`. A newer load aborts the older one, whose result is ignored.
- * `what` names the resource in error messages; `empty` stands in until the
- * first load succeeds.
+ * `empty` stands in until the first load succeeds. Every error message comes
+ * from the interface catalog.
  */
-export function useApiResource<T>(
+export function useApiResource<T extends object>(
   url: string,
   schema: Schema<T>,
-  what: string,
   empty: T,
 ): ApiResource<T> {
   const [data, setData] = useState(empty);
@@ -43,21 +44,20 @@ export function useApiResource<T>(
     try {
       const res = await fetch(url, { cache: "no-store", signal: ac.signal });
       if (stale()) return "superseded";
-      if (!res.ok) return fail(await readApiError(res, what));
-      const body = await parseApiBody(res, schema, what);
+      if (!res.ok) return fail(await readApiError(res));
+      const body = await parseApiBody(res, schema);
       if (stale()) return "superseded";
       if (!body.ok) return fail(body.error);
       setData(body.data);
       setError(null);
       return "ok";
-    } catch (err) {
-      return fail(
-        err instanceof Error ? err.message : `Failed to load ${what}`,
-      );
+    } catch {
+      // fetch rejects only when the server cannot be reached (or on abort).
+      return fail(fr.load.unreachable);
     } finally {
       if (!stale()) setIsLoading(false);
     }
-  }, [url, schema, what]);
+  }, [url, schema]);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -73,5 +73,5 @@ export function useApiResource<T>(
     };
   }, [runLoad]);
 
-  return { data, isLoading, error, refresh };
+  return { ...data, isLoading, error, refresh };
 }

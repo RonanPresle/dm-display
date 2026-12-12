@@ -6,14 +6,20 @@ import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
-import { RulesDrawer } from "./components/RulesDrawer";
+import { ResourceError } from "./components/ResourceError";
+import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
-import { useDmData } from "./hooks/useDmData";
-import { useMusic } from "./hooks/useMusic";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
+import {
+  useMusic,
+  useNpcs,
+  useRules,
+  useTalents,
+  useWorlds,
+} from "./hooks/resources";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import {
   browserTimers,
@@ -23,11 +29,17 @@ import {
 } from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useTheme } from "./hooks/useTheme";
+import { fr } from "./i18n/catalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
-import { withTalentLookup } from "./utils/ruleLookup";
+import {
+  createRuleLookup,
+  ruleCategories,
+  withTalentLookup,
+} from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
+import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
@@ -88,7 +100,10 @@ type Drawer = "rules";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
-/** Loading, load errors and "no Worlds" sit above the Pages, never instead of them. */
+/**
+ * The DATA_DIR banner: loading, the `/api/worlds` error and "no Worlds" sit
+ * above the Pages, never instead of them.
+ */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
   if (error)
@@ -98,15 +113,12 @@ function StatusBanner(d: StatusInput) {
         className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
         <p className="font-medium">{error}</p>
-        <p className="mt-1 text-red-300">
-          Vérifiez DATA_DIR puis cliquez sur Actualiser.
-        </p>
+        <p className="mt-1 text-red-300">{fr.dataDir.checkAndRefresh}</p>
       </section>
     );
   const message = d.isLoading
-    ? "Chargement des données…"
-    : !worlds.length &&
-      "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.";
+    ? fr.dataDir.loading
+    : !worlds.length && fr.dataDir.noWorlds;
   if (!message) return null;
   return (
     <output className={`${BANNER} block border-divider text-slate-400`}>
@@ -119,8 +131,23 @@ function StatusBanner(d: StatusInput) {
 function refreshMessage(outcomes: LoadOutcome[]) {
   if (outcomes.includes("superseded")) return null;
   return outcomes.every((o) => o === "ok")
-    ? "Données rechargées"
-    : "Échec du rechargement";
+    ? fr.refresh.done
+    : fr.refresh.failed;
+}
+
+/** Rules and talents both resolve the markup of the Pages that show these. */
+function MarkupAlerts(p: {
+  rulesError: string | null;
+  talentsError: string | null;
+}) {
+  return (
+    <>
+      {p.rulesError && <RulesError error={p.rulesError} />}
+      {p.talentsError && (
+        <ResourceError message={fr.talents.unavailable(p.talentsError)} />
+      )}
+    </>
+  );
 }
 
 type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
@@ -129,19 +156,30 @@ export function App({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
 }: AppProps) {
-  const {
-    worlds,
-    npcs,
-    rules,
-    ruleLookup,
-    talents,
-    talentLookup,
-    warnings,
-    isLoading,
-    error,
-    refresh,
-  } = useDmData();
+  const worlds = useWorlds();
+  const rules = useRules();
+  const talents = useTalents();
+  const npcLoad = useNpcs();
   const music = useMusic();
+  const resources = [worlds, rules, talents, npcLoad, music];
+  // A DATA_DIR error already shows in the one banner, so no other load error.
+  const loadError = (r: { error: string | null }) =>
+    worlds.error ? null : r.error;
+  const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
+  const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
+  const rulesError = loadError(rules);
+  const talentLookup = useMemo(
+    () => createTalentLookup(talents.talents),
+    [talents.talents],
+  );
+  const markupAlerts = (
+    <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
+  );
+  const { npcs } = npcLoad;
+  const npcsError = loadError(npcLoad);
+  const npcsAlert = npcsError && (
+    <ResourceError message={fr.npcs.unavailable(npcsError)} />
+  );
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
@@ -177,7 +215,7 @@ export function App({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const refreshAll = async () => {
     const message = refreshMessage(
-      await Promise.all([refresh(), music.refresh()]),
+      await Promise.all(resources.map((r) => r.refresh())),
     );
     if (message) toast.show(message);
   };
@@ -201,46 +239,61 @@ export function App({
     () => resolveCurrentTrack(music.tracks, selectedTrack),
     [music.tracks, selectedTrack],
   );
-  const { activeWorld, scopedNpcs } = scopeToWorld(selectedWorld, worlds, npcs);
+  const { activeWorld, scopedNpcs } = scopeToWorld(
+    selectedWorld,
+    worlds.worlds,
+    npcs,
+  );
   const scopeLabel = activeWorld || "Tous les mondes";
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   const pages: Record<Page, ReactNode> = {
     scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
     combat: (
-      <CombatView
-        npcs={scopedNpcs}
-        allNpcs={npcs}
-        showWorld={activeWorld === ALL_WORLDS}
-        ruleLookup={markupLookup}
-        combatants={combat.combatants}
-        onAdd={combat.addCombatants}
-        onWoundsChange={combat.setWounds}
-        onStrainChange={combat.setStrain}
-        onColorChange={combat.setColor}
-        onRemove={combat.removeCombatant}
-        onClear={combat.clearCombat}
-        onPortraitClick={setZoomedPortrait}
-      />
+      <>
+        {npcsAlert}
+        {markupAlerts}
+        <CombatView
+          npcs={scopedNpcs}
+          allNpcs={npcs}
+          showWorld={activeWorld === ALL_WORLDS}
+          ruleLookup={markupLookup}
+          combatants={combat.combatants}
+          onAdd={combat.addCombatants}
+          onWoundsChange={combat.setWounds}
+          onStrainChange={combat.setStrain}
+          onColorChange={combat.setColor}
+          onRemove={combat.removeCombatant}
+          onClear={combat.clearCombat}
+          onPortraitClick={setZoomedPortrait}
+        />
+      </>
     ),
     npcs: (
-      <NpcCardsView
-        npcs={scopedNpcs}
-        showWorld={activeWorld === ALL_WORLDS}
-        ruleLookup={markupLookup}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onPortraitClick={setZoomedPortrait}
-        onAddToCombat={combat.addCombatants}
-      />
+      <>
+        {npcsAlert}
+        {markupAlerts}
+        <NpcCardsView
+          npcs={scopedNpcs}
+          showWorld={activeWorld === ALL_WORLDS}
+          ruleLookup={markupLookup}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onPortraitClick={setZoomedPortrait}
+          onAddToCombat={combat.addCombatants}
+        />
+      </>
     ),
     talents: (
-      <TalentsView
-        talents={talents}
-        language={talentLanguage}
-        onLanguageChange={setTalentLanguage}
-        ruleLookup={markupLookup}
-      />
+      <>
+        {markupAlerts}
+        <TalentsView
+          talents={talents.talents}
+          language={talentLanguage}
+          onLanguageChange={setTalentLanguage}
+          ruleLookup={markupLookup}
+        />
+      </>
     ),
     images: <EmptyPage>Aucune image pour l’instant.</EmptyPage>,
   };
@@ -252,18 +305,22 @@ export function App({
           <NavBar
             activePage={activePage}
             onPageChange={goToPage}
-            worlds={worlds}
+            worlds={worlds.worlds}
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={isLoading || music.isLoading}
+            isLoading={resources.some((r) => r.isLoading)}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
-          <WarningBanner warnings={[...warnings, ...music.warnings]} />
-          <StatusBanner error={error} isLoading={isLoading} worlds={worlds} />
+          <WarningBanner warnings={resources.flatMap((r) => r.warnings)} />
+          <StatusBanner
+            error={worlds.error}
+            isLoading={worlds.isLoading}
+            worlds={worlds.worlds}
+          />
           <main className="relative min-h-0 flex-1">
             {PAGES.map((page) => (
               <PagePanel
@@ -290,7 +347,11 @@ export function App({
             />
           )}
           {rulesOpen && (
-            <RulesDrawer rules={rules} onClose={() => setDrawer(null)} />
+            <RulesDrawer
+              rules={ruleCats}
+              error={rulesError}
+              onClose={() => setDrawer(null)}
+            />
           )}
           {zoomedPortrait && (
             <PortraitModal

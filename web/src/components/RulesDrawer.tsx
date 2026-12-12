@@ -1,9 +1,16 @@
 import type { SharedRules } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
+import { fr } from "../i18n/catalog";
+import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
 
-export type RulesDrawerProps = { rules: SharedRules; onClose: () => void };
+export type RulesDrawerProps = {
+  rules: SharedRules;
+  /** The `/api/rules` load error, shown above the rules. */
+  error: string | null;
+  onClose: () => void;
+};
 
 const BACKDROP =
   "fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-slate-950/70 p-0 backdrop-blur-xs";
@@ -19,14 +26,17 @@ const PILL_ON = `${PILL} border-amber-400 bg-amber-400/20 text-amber-200`;
 const PILL_OFF = `${PILL} border-slate-700 bg-slate-800 text-slate-300`;
 const INPUT =
   "flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500";
-const NO_RULES =
-  "No rules found in DATA_DIR/rules. Add a <type>.json file and click Refresh.";
+
+/** A rules load failure, inside the Pages and drawer that show rules. */
+export function RulesError({ error }: { error: string }) {
+  return <ResourceError message={fr.rules.unavailable(error)} />;
+}
 
 const cmp = (a: string, b: string) => a.localeCompare(b);
 const byName = (a: { name: string }, b: { name: string }) =>
   cmp(a.name, b.name);
 
-export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
+export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -85,6 +95,11 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
             ×
           </button>
         </div>
+        {error && (
+          <div className="px-4 pt-3">
+            <RulesError error={error} />
+          </div>
+        )}
         {allRules.length > 0 && (
           <div className="space-y-2 border-b border-slate-800 px-4 py-3">
             <div className="flex items-center gap-2">
@@ -136,7 +151,9 @@ export function RulesDrawer({ rules, onClose }: RulesDrawerProps) {
         )}
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {allRules.length === 0 ? (
-            <p className={`${CARD} p-4 text-sm text-slate-400`}>{NO_RULES}</p>
+            <p className={`${CARD} p-4 text-sm text-slate-400`}>
+              {fr.rules.empty}
+            </p>
           ) : visible.length === 0 ? (
             <div className={`${CARD} space-y-2 p-4 text-sm text-slate-400`}>
               <p>No rules match the current filter.</p>

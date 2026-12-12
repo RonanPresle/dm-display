@@ -28,9 +28,16 @@ export const weaponSchema = z.object({
   range: text,
   qualities: z.array(text).default([]),
 });
-export const portraitFilenameSchema = text.refine(
-  (v) => !/[\\/\0]/.test(v) && !v.startsWith(".") && !v.includes(".."),
-  "Portrait must be a safe filename",
+/** A segment of a path under `images/`: no `..`, no hidden or empty name. */
+const isSafeSegment = (s: string) =>
+  s !== "" && !/[\\\0]/.test(s) && !s.startsWith(".") && !s.includes("..");
+/** `portrait` is a path relative to its World's `images/`, e.g. `pnj/a.png`. */
+export const portraitPathSchema = text.refine(
+  (v) => v.split("/").every(isSafeSegment),
+  {
+    message: "Portrait must be a safe path inside images/",
+    params: { code: "unsafePortrait" },
+  },
 );
 
 export const npcSchema = z.object({
@@ -46,7 +53,7 @@ export const npcSchema = z.object({
   abilities: z.array(namedDescriptionSchema).default([]),
   weapons: z.array(weaponSchema).default([]),
   equipment: z.array(text).default([]),
-  portrait: portraitFilenameSchema.optional(),
+  portrait: portraitPathSchema.optional(),
   notes: z.string().optional(),
 });
 
