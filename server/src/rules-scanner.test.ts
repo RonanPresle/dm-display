@@ -72,7 +72,7 @@ describe("critical injury table scan", () => {
       {
         path: PATH,
         code: "invalidJson",
-        params: {},
+        params: { line: 1, column: 2 },
       },
     ]);
   });
@@ -153,7 +153,7 @@ describe("fixed rule files", () => {
         field: "entries.1.id",
         id: "a",
       }),
-      w("states.json", "invalidJson"),
+      w("states.json", "invalidJson", { line: 1, column: 2 }),
     ]);
   });
 

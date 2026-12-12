@@ -62,8 +62,10 @@ export const fr = {
     internalError: () => "Erreur interne du serveur",
     notADirectory: () => "Ce n'est pas un dossier",
     notAFile: () => "Ce n'est pas un fichier",
-    readError: () => "Lecture impossible",
-    invalidJson: () => "JSON invalide",
+    readDenied: () => "Lecture refusée : permission insuffisante",
+    readError: ({ errno }) => `Lecture impossible (${errno})`,
+    invalidJson: ({ line, column }) =>
+      `JSON invalide (ligne ${line}, colonne ${column})`,
     expectedArray: () => "Le fichier doit contenir une liste",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
@@ -140,8 +142,10 @@ export const en: Catalog = {
     internalError: () => "Internal server error",
     notADirectory: () => "Not a folder",
     notAFile: () => "Not a file",
-    readError: () => "Cannot read the file",
-    invalidJson: () => "Invalid JSON",
+    readDenied: () => "Cannot read the file: permission denied",
+    readError: ({ errno }) => `Cannot read the file (${errno})`,
+    invalidJson: ({ line, column }) =>
+      `Invalid JSON (line ${line}, column ${column})`,
     expectedArray: () => "The file must hold a list",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
@@ -185,6 +189,9 @@ const fillParams = (
     id: value("id"),
     ref: value("ref"),
     expected: value("expected"),
+    errno: value("errno"),
+    line: value("line"),
+    column: value("column"),
   };
 };
 

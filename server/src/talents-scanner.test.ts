@@ -76,7 +76,10 @@ describe("talents scanner", () => {
   });
   it("warns on malformed JSON without dropping valid talent files", async () => {
     const r = await scanT({ "bad.json": "{", "ok.json": [tal("ok")] });
-    const exp = w("common/talents/bad.json", "invalidJson");
+    const exp = w("common/talents/bad.json", "invalidJson", {
+      line: 1,
+      column: 2,
+    });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns when a talent file root is not a JSON array", async () => {
@@ -163,7 +166,10 @@ describe("talents scanner", () => {
     const r = await scanTalentsDir(await mk(c, "talents/custom"));
     expect(r.talents).toEqual([{ ...tal("ok"), isCustom: true }]);
     expect(r.warnings).toEqual([
-      ...w("common/talents/custom/bad.json", "invalidJson"),
+      ...w("common/talents/custom/bad.json", "invalidJson", {
+        line: 1,
+        column: 2,
+      }),
       ...w("common/talents/custom/mix.json", "tooBig", { field: "1.tier" }),
       ...w("common/talents/custom/obj.json", "expectedArray"),
     ]);

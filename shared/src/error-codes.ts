@@ -18,8 +18,10 @@ export const ERROR_CODES = {
   // Files and folders under DATA_DIR
   notADirectory: [],
   notAFile: [],
-  readError: [],
-  invalidJson: [],
+  readDenied: [],
+  // `errno` is the Node error code, e.g. EIO
+  readError: ["errno"],
+  invalidJson: ["line", "column"],
   expectedArray: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],

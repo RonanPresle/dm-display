@@ -116,14 +116,17 @@ describe("scanMusicDataDir", () => {
   });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
-    const exp = w("common/music.json", "invalidJson");
+    const exp = w("common/music.json", "invalidJson", {
+      line: 1,
+      column: 3,
+    });
     expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
   });
   it("warns when music.json is unreadable", async () => {
     const root = await mk({ ".": [tr("No")] });
     await locked(join(root, "common", "music.json"), async () => {
       const d = await scanOk(root);
-      const exp = w("common/music.json", "readError");
+      const exp = w("common/music.json", "readDenied");
       expect([d.tracks, d.warnings]).toEqual([[], exp]);
     });
   });

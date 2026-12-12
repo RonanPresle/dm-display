@@ -194,7 +194,10 @@ describe("scanNpcs", () => {
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(data.warnings).toEqual(
-      warn("worlds/alpha/npcs/broken.json", "invalidJson"),
+      warn("worlds/alpha/npcs/broken.json", "invalidJson", {
+        line: 1,
+        column: 3,
+      }),
     );
   });
 

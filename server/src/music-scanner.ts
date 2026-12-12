@@ -1,4 +1,4 @@
-import { lstat, readFile } from "node:fs/promises";
+import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   musicEntrySchema,
@@ -14,6 +14,7 @@ import {
   WORLDS,
   type ScanResult,
 } from "./layout.ts";
+import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 const FILE = "music.json";
@@ -32,7 +33,7 @@ async function scanScope(dir: string, world: string | null) {
   try {
     if (!(await lstat(path)).isFile())
       return fail(warning(rel, "notAFile", {}));
-    raw = JSON.parse(await readFile(path, "utf8"));
+    raw = await readJsonFile(path);
   } catch (err) {
     if (errCode(err) === "ENOENT") return { tracks, warnings };
     return fail(fileWarning(rel, err));
