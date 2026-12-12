@@ -12,11 +12,14 @@ import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { WarningBanner } from "./components/WarningBanner";
 import { useCombat } from "./hooks/useCombat";
-import { useMusic } from "./hooks/useMusic";
-import { useNpcs } from "./hooks/useNpcs";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
-import { useRules } from "./hooks/useRules";
-import { useTalents } from "./hooks/useTalents";
+import {
+  useMusic,
+  useNpcs,
+  useRules,
+  useTalents,
+  useWorlds,
+} from "./hooks/resources";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import {
   browserTimers,
@@ -26,7 +29,6 @@ import {
 } from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useTheme } from "./hooks/useTheme";
-import { useWorlds } from "./hooks/useWorlds";
 import { fr } from "./i18n/catalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
@@ -111,15 +113,12 @@ function StatusBanner(d: StatusInput) {
         className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
         <p className="font-medium">{error}</p>
-        <p className="mt-1 text-red-300">
-          Vérifiez DATA_DIR puis cliquez sur Actualiser.
-        </p>
+        <p className="mt-1 text-red-300">{fr.dataDir.checkAndRefresh}</p>
       </section>
     );
   const message = d.isLoading
-    ? "Chargement des données…"
-    : !worlds.length &&
-      "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.";
+    ? fr.dataDir.loading
+    : !worlds.length && fr.dataDir.noWorlds;
   if (!message) return null;
   return (
     <output className={`${BANNER} block border-divider text-slate-400`}>
@@ -132,8 +131,8 @@ function StatusBanner(d: StatusInput) {
 function refreshMessage(outcomes: LoadOutcome[]) {
   if (outcomes.includes("superseded")) return null;
   return outcomes.every((o) => o === "ok")
-    ? "Données rechargées"
-    : "Échec du rechargement";
+    ? fr.refresh.done
+    : fr.refresh.failed;
 }
 
 /** Rules and talents both resolve the markup of the Pages that show these. */
@@ -159,27 +158,28 @@ export function App({
 }: AppProps) {
   const worlds = useWorlds();
   const rules = useRules();
+  const talents = useTalents();
+  const npcLoad = useNpcs();
+  const music = useMusic();
+  const resources = [worlds, rules, talents, npcLoad, music];
+  // A DATA_DIR error already shows in the one banner, so no other load error.
+  const loadError = (r: { error: string | null }) =>
+    worlds.error ? null : r.error;
   const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
-  // A DATA_DIR error already shows in the one banner.
-  const rulesError = worlds.error ? null : rules.error;
-  const talents = useTalents();
+  const rulesError = loadError(rules);
   const talentLookup = useMemo(
     () => createTalentLookup(talents.talents),
     [talents.talents],
   );
   const markupAlerts = (
-    <MarkupAlerts
-      rulesError={rulesError}
-      talentsError={worlds.error ? null : talents.error}
-    />
+    <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
   );
-  const npcLoad = useNpcs();
   const { npcs } = npcLoad;
-  const npcsAlert = !worlds.error && npcLoad.error && (
-    <ResourceError message={fr.npcs.unavailable(npcLoad.error)} />
+  const npcsError = loadError(npcLoad);
+  const npcsAlert = npcsError && (
+    <ResourceError message={fr.npcs.unavailable(npcsError)} />
   );
-  const music = useMusic();
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
@@ -215,13 +215,7 @@ export function App({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const refreshAll = async () => {
     const message = refreshMessage(
-      await Promise.all([
-        worlds.refresh(),
-        rules.refresh(),
-        talents.refresh(),
-        npcLoad.refresh(),
-        music.refresh(),
-      ]),
+      await Promise.all(resources.map((r) => r.refresh())),
     );
     if (message) toast.show(message);
   };
@@ -315,23 +309,13 @@ export function App({
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={[worlds, rules, talents, npcLoad, music].some(
-              (r) => r.isLoading,
-            )}
+            isLoading={resources.some((r) => r.isLoading)}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
           />
-          <WarningBanner
-            warnings={[
-              ...worlds.warnings,
-              ...rules.warnings,
-              ...talents.warnings,
-              ...npcLoad.warnings,
-              ...music.warnings,
-            ]}
-          />
+          <WarningBanner warnings={resources.flatMap((r) => r.warnings)} />
           <StatusBanner
             error={worlds.error}
             isLoading={worlds.isLoading}

@@ -21,10 +21,27 @@ export type ErrorMessages = {
  */
 export const fr = {
   unknownError: (code: string) => `Erreur inconnue (${code})`,
+  load: {
+    httpError: (status: number) => `Échec du chargement (HTTP ${status})`,
+    invalidResponse: "Réponse invalide du serveur",
+    unreachable: "Serveur injoignable",
+  },
+  dataDir: {
+    loading: "Chargement des données…",
+    noWorlds:
+      "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.",
+    checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
+  },
+  refresh: {
+    done: "Données rechargées",
+    failed: "Échec du rechargement",
+  },
   rules: {
     states: "États",
     qualities: "Qualités",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
+    empty:
+      "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
   },
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
@@ -82,10 +99,27 @@ export type Catalog = typeof fr;
 
 export const en: Catalog = {
   unknownError: (code) => `Unknown error (${code})`,
+  load: {
+    httpError: (status) => `Loading failed (HTTP ${status})`,
+    invalidResponse: "Invalid response from the server",
+    unreachable: "Server unreachable",
+  },
+  dataDir: {
+    loading: "Loading data…",
+    noWorlds:
+      "No Worlds found in DATA_DIR. Add a World folder and click Refresh.",
+    checkAndRefresh: "Check DATA_DIR, then click Refresh.",
+  },
+  refresh: {
+    done: "Data reloaded",
+    failed: "Reload failed",
+  },
   rules: {
     states: "Conditions",
     qualities: "Qualities",
     unavailable: (error) => `Rules unavailable: ${error}`,
+    empty:
+      "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
   },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
