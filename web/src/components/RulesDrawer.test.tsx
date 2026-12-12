@@ -22,7 +22,7 @@ const STATES = category("state", "States", [
 const RULES: SharedRules = { state: STATES, quality: QUALITIES };
 
 const renderDrawer = (rules = RULES, onClose = vi.fn<() => void>()) =>
-  render(<RulesDrawer rules={rules} onClose={onClose} />);
+  render(<RulesDrawer rules={rules} error={null} onClose={onClose} />);
 const dialog = () => screen.getByRole("dialog", { name: "Rules reference" });
 const button = (name: string) => screen.getByRole("button", { name });
 const searchBox = () => screen.getByRole("searchbox", { name: "Search rules" });
@@ -54,7 +54,7 @@ describe("RulesDrawer", () => {
     renderDrawer({});
     expect(dialog()).toHaveFocus();
     expect(dialog()).toHaveTextContent(
-      "No rules found in DATA_DIR/common/rules.",
+      "Aucune règle trouvée dans DATA_DIR/common/rules.",
     );
   });
 
@@ -131,7 +131,9 @@ describe("RulesDrawer", () => {
     const { rerender } = renderDrawer(RULES, onClose);
     fireEvent.click(button("Qualities"));
     expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
-    rerender(<RulesDrawer rules={{ state: STATES }} onClose={onClose} />);
+    rerender(
+      <RulesDrawer rules={{ state: STATES }} error={null} onClose={onClose} />,
+    );
     expect(button("All")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Stunned"]);
   });

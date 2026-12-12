@@ -1,7 +1,7 @@
 import type { ApiMusicResponse } from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useMusic } from "./useMusic";
+import { useMusic } from "./resources";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const payload = (title: string, m?: string): ApiMusicResponse => ({
@@ -54,19 +54,19 @@ describe("useMusic", () => {
 
   it("falls back to HTTP status when error response is not JSON", async () => {
     mock(new Response("boom", { status: 500 }));
-    const msg = "Failed to load music (HTTP 500)";
+    const msg = "Échec du chargement (HTTP 500)";
     expect((await load()).result.current.error).toBe(msg);
   });
 
   it("reports an error when /api/music is malformed", async () => {
     mock(json({ tracks: [{ title: "No id" }] }));
-    const msg = "Invalid music received from the server";
+    const msg = "Réponse invalide du serveur";
     expect((await load()).result.current.error).toBe(msg);
   });
 
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    expect((await load()).result.current.error).toBe("Failed to fetch");
+    expect((await load()).result.current.error).toBe("Serveur injoignable");
   });
 
   it("re-fetches on refresh while keeping prior tracks during load", async () => {

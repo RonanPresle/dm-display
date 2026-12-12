@@ -25,8 +25,7 @@ const startRefresh = (refresh: () => Promise<unknown>) => {
   return promise;
 };
 
-const useItems = () =>
-  useApiResource("/api/items", itemsSchema, "items", EMPTY);
+const useItems = () => useApiResource("/api/items", itemsSchema, EMPTY);
 
 describe("useApiResource", () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -44,7 +43,7 @@ describe("useApiResource", () => {
     const { result } = await renderLoaded();
     const init = expect.objectContaining({ cache: "no-store" });
     expect(fetchMock).toHaveBeenCalledWith("/api/items", init);
-    expect(result.current).toMatchObject({ data: body("a"), error: null });
+    expect(result.current).toMatchObject({ ...body("a"), error: null });
   });
 
   it("translates a coded error body through the catalog", async () => {
@@ -57,13 +56,13 @@ describe("useApiResource", () => {
   it("falls back to the HTTP status when the error body is not JSON", async () => {
     fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Failed to load items (HTTP 500)");
+    expect(result.current.error).toBe("Échec du chargement (HTTP 500)");
   });
 
   it("surfaces a network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Failed to fetch");
+    expect(result.current.error).toBe("Serveur injoignable");
   });
 
   it("re-fetches on refresh while keeping prior data during the load", async () => {
@@ -72,12 +71,12 @@ describe("useApiResource", () => {
     fetchMock.mockReturnValueOnce(next.promise);
     const { result: r } = await renderLoaded();
     const pending = startRefresh(r.current.refresh);
-    expect(r.current).toMatchObject({ isLoading: true, data: body("a") });
+    expect(r.current).toMatchObject({ isLoading: true, ...body("a") });
     await act(async () => {
       next.resolve(json(body("b")));
       await pending;
     });
-    expect(r.current).toMatchObject({ isLoading: false, data: body("b") });
+    expect(r.current).toMatchObject({ isLoading: false, ...body("b") });
   });
 
   it("clears the previous error when a refresh succeeds", async () => {
@@ -88,7 +87,7 @@ describe("useApiResource", () => {
     const { result: r } = await renderLoaded();
     expect(r.current.error).toBe("Erreur interne du serveur");
     expect(await act(() => r.current.refresh())).toBe("ok");
-    expect(r.current).toMatchObject({ data: body("a"), error: null });
+    expect(r.current).toMatchObject({ ...body("a"), error: null });
   });
 
   it("reports an error and keeps prior data when the body is malformed", async () => {
@@ -96,8 +95,8 @@ describe("useApiResource", () => {
     fetchMock.mockResolvedValueOnce(json({ items: [1] }));
     const { result: r } = await renderLoaded();
     expect(await act(() => r.current.refresh())).toBe("failed");
-    expect(r.current.error).toBe("Invalid items received from the server");
-    expect(r.current.data).toEqual(body("a"));
+    expect(r.current.error).toBe("Réponse invalide du serveur");
+    expect(r.current.items).toEqual(body("a").items);
   });
 
   it("aborts the earlier request and ignores its stale response on overlapping refresh", async () => {
@@ -113,7 +112,7 @@ describe("useApiResource", () => {
       await r2;
     });
     await act(async () => first.resolve(json(body("stale"))));
-    expect(r.current.data).toEqual(body("fresh"));
+    expect(r.current.items).toEqual(body("fresh").items);
   });
 
   it("aborts the in-flight request on unmount", () => {
@@ -131,7 +130,7 @@ describe("useApiResource", () => {
     fetchMock.mockImplementation(async () => json(body("a")));
     const { result } = renderHook(useItems, { wrapper: StrictMode });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toMatchObject({ data: body("a"), error: null });
+    expect(result.current).toMatchObject({ ...body("a"), error: null });
     const signals = fetchMock.mock.calls.map((c) => c[1]?.signal?.aborted);
     expect(signals.at(-1)).toBe(false);
   });
