@@ -84,9 +84,11 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 | `entries[].max`         | No       | Integer not below `min`; only the last row may omit it (open-ended, shown as `151+`)  |
 | `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one               |
 | `entries[].description` | Yes      | Free text, like `name`                                                                |
-| `entries[].severity`    | No       | Difficulty to heal: `easy`, `average`, `hard` or `daunting`; omitted for death (151+) |
+| `entries[].severity`    | Yes\*    | Difficulty to heal: `easy`, `average`, `hard` or `daunting`; omitted for death (151+) |
 
-Any gap, overlap, misplaced open row or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
+\* Only the open-ended last row (no `max`) may omit `severity`.
+
+Any gap, overlap, misplaced open row, missing severity or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
 
 ```json
 {

@@ -70,6 +70,23 @@ describe("critical injury table ranges", () => {
       },
     ]);
   });
+  it("lets only the last open-ended row omit severity", () => {
+    const { severity: _, ...unrated } = row(1, 5);
+    const { severity: __, ...death } = row(6);
+    expect(issuesOf([row(1, 5), death])).toEqual([]);
+    expect(issuesOf([unrated, row(6)])).toEqual([
+      {
+        path: ["entries", 0, "severity"],
+        params: { code: "criticalInjurySeverityMissing" },
+      },
+    ]);
+    expect(issuesOf([unrated])).toEqual([
+      {
+        path: ["entries", 0, "severity"],
+        params: { code: "criticalInjurySeverityMissing" },
+      },
+    ]);
+  });
   it("rejects a row whose max is below its min", () => {
     expect(issuesOf([row(1, 5), row(6, 4)])).toEqual([
       {
