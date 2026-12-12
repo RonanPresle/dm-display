@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { scanRulesDir } from "./rules-scanner.ts";
-import { scanDataDir, scanNpcs } from "./scanner.ts";
+import { scanNpcs } from "./scanner.ts";
+import { scanWorlds } from "./worlds-scanner.ts";
 
 const tempDirs: string[] = [];
 
@@ -119,16 +120,13 @@ describe("scanNpcs", () => {
     await writeFile(join(root, "worlds", "readme.txt"), "top-level file");
     await writeFile(join(root, "worlds", ".DS_Store"), "");
 
-    expect(await scanDataDir(root)).toEqual({
+    expect(await scanWorlds(root)).toEqual({
       ok: true,
       data: {
         worlds: [
           { name: "alder", hasScenario: false },
           { name: "zephyr", hasScenario: false },
         ],
-        npcs: [],
-        rules: {},
-        talents: [],
         warnings: [],
       },
     });
@@ -147,7 +145,7 @@ describe("scanNpcs", () => {
     await mkdir(join(root, "worlds", "delta"));
     await symlink(outside, join(root, "worlds", "delta", "scenario.md"));
 
-    expect(await scanDataDir(root)).toEqual({
+    expect(await scanWorlds(root)).toEqual({
       ok: true,
       data: {
         worlds: [
@@ -156,9 +154,6 @@ describe("scanNpcs", () => {
           { name: "delta", hasScenario: false },
           { name: "gamma", hasScenario: false },
         ],
-        npcs: [],
-        rules: {},
-        talents: [],
         warnings: [],
       },
     });

@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @dm-display/server start",
-      url: `${API_URL}/api/data`,
+      url: `${API_URL}/api/worlds`,
       env: { ...process.env, DATA_DIR: fixtureDir, PORT: API_PORT },
       reuseExistingServer: false,
     },

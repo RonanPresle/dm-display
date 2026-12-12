@@ -2,25 +2,16 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  formatDefaultRuleLabel,
   npcSchema,
-  type ApiDataResponse,
   type ApiNpcsResponse,
-  type SharedRules,
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
 import { listWorlds, openDataDir, WORLDS, type ScanResult } from "./layout.ts";
-import {
-  cmp,
-  scanRulesDir,
-  type Rules,
-  validateNpcRuleRefs,
-} from "./rules-scanner.ts";
+import { cmp, scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
-import { hasScenarioFile } from "./worlds-scanner.ts";
 
 const isNpcFile = (e: Dirent) =>
   e.isFile() && !e.name.startsWith(".") && e.name.endsWith(".json");
@@ -69,52 +60,6 @@ async function scanWorldNpcs(worldDir: string, world: string) {
     });
   }
   return { npcs, warnings };
-}
-
-/** `/api/data` still serves rules by type until it is removed (#287). */
-const toSharedRules = (rules: Rules): SharedRules =>
-  Object.fromEntries(
-    (["states", "qualities"] as const)
-      .filter((type) => rules[type].length > 0)
-      .map((type) => [
-        type,
-        { type, label: formatDefaultRuleLabel(type), entries: rules[type] },
-      ]),
-  );
-
-export async function scanDataDir(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiDataResponse>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  const dir = open.data;
-  const rulesPromise = scanRulesDir(dir);
-  const talentsPromise = scanTalentsDir(dir);
-  const worlds = await listWorlds(dir);
-  const scanned = await Promise.all(
-    worlds.names.map(async (name) => {
-      const worldDir = join(dir, WORLDS, name);
-      const [hasScenario, res] = await Promise.all([
-        hasScenarioFile(worldDir),
-        scanWorldNpcs(worldDir, name),
-      ]);
-      return { name, hasScenario, ...res };
-    }),
-  );
-  const rulesRes = await rulesPromise;
-  const talentsRes = await talentsPromise;
-
-  return {
-    ok: true,
-    data: {
-      worlds: scanned.map(({ name, hasScenario }) => ({ name, hasScenario })),
-      npcs: scanned.flatMap((w) => w.npcs),
-      rules: toSharedRules(rulesRes),
-      talents: talentsRes.talents,
-      // NPC warnings come from /api/npcs; the web no longer reads /api/data.
-      warnings: [],
-    },
-  };
 }
 
 /**

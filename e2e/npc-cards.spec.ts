@@ -40,7 +40,7 @@ async function startTempServer(dataDir: string) {
       .poll(async () => {
         if (child.exitCode !== null)
           throw new Error(`Server exited: ${child.exitCode}`);
-        return (await fetch(`${url}/api/data`).catch(() => null))?.status;
+        return (await fetch(`${url}/api/worlds`).catch(() => null))?.status;
       })
       .toBe(200);
   } catch (err) {

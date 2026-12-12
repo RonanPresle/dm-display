@@ -86,8 +86,6 @@ describe("createAppServer", () => {
     expect(d.warnings).toMatchObject([
       { path: "worlds/eldoria/npcs/bad.json", code: "invalidJson" },
     ]);
-    // NPC warnings come from /api/npcs only.
-    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
   });
 
   it("GET /api/npcs warns on an NPC citing an unknown rule or talent", async () => {
@@ -128,8 +126,6 @@ describe("createAppServer", () => {
         ],
       },
     ]);
-    // Rule file warnings come from /api/rules only.
-    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
     await put("S2");
     expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });
@@ -179,8 +175,6 @@ describe("createAppServer", () => {
       params: { ref: "states:nope" },
     };
     expect(asJson(await get("/api/talents"))[1].warnings).toEqual([ref]);
-    // Talent warnings come from /api/talents only.
-    expect(asJson(await get("/api/data"))[1].warnings).toEqual([]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
@@ -230,7 +224,6 @@ describe("createAppServer", () => {
         "/api/rules",
         "/api/talents",
         "/api/npcs",
-        "/api/data",
         "/api/music",
         "/api/worlds/eldoria/scenario",
       ]) {
@@ -289,13 +282,18 @@ describe("createAppServer", () => {
   });
 
   it("rejects non-GET methods with 405 and Allow: GET", async () => {
-    const r = await (await serve(await mkDir()))("/api/data", "POST");
+    const r = await (await serve(await mkDir()))("/api/worlds", "POST");
     expect(r.headers.allow).toBe("GET");
     expect(asJson(r)).toEqual([405, err("methodNotAllowed")]);
   });
 
   it("returns 404 JSON for unknown routes", async () => {
     const r = await (await serve(await mkDir()))("/api/unknown");
+    expect(asJson(r)).toEqual([404, err("notFound")]);
+  });
+
+  it("answers 404 for the removed GET /api/data", async () => {
+    const r = await (await serve(await mkDir()))("/api/data");
     expect(asJson(r)).toEqual([404, err("notFound")]);
   });
 
