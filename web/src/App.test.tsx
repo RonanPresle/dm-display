@@ -351,6 +351,43 @@ describe("App", () => {
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
   });
 
+  it("refreshes every resource on Actualiser with one Toast", async () => {
+    q.npcs.push(json(sample()));
+    render(<App toastTimers={fakeClock()} />);
+    await refreshWith(json(sample()));
+    const urls = () => fetchMock.mock.calls.map(([u]) => u);
+    const all = ["worlds", "rules", "talents", "npcs", "music"];
+    for (const r of all)
+      expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
+    expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
+  });
+
+  it("fails the whole refresh when only one resource fails", async () => {
+    q.npcs.push(json(sample()));
+    q.music.push(musicJson(), apiError("internalError", 500));
+    render(<App toastTimers={fakeClock()} />);
+    await refreshWith(json(sample()));
+    expect(await screen.findByText("Échec du rechargement")).toBeVisible();
+    expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
+  });
+
+  it("combines every resource's warnings in one banner", async () => {
+    const w = (path: string) => ({ path, code: "notAFile", params: {} });
+    q.worlds.push(worldsJson(undefined, [w("worlds/x")]));
+    q.rules.push(rulesJson([], [w("common/rules/x")]));
+    q.talents.push(talentsJson([], [w("common/talents/x")]));
+    q.music.push(musicJson([w("common/music.json")]));
+    mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
+    const b = await screen.findByRole("region", { name: "Data warnings" });
+    await vi.waitFor(() =>
+      expect(within(b).getAllByRole("listitem")).toHaveLength(5),
+    );
+    for (const p of ["worlds/x", "common/rules/x", "common/talents/x"])
+      expect(b).toHaveTextContent(p);
+    expect(b).toHaveTextContent("common/music.json");
+    expect(b).toHaveTextContent("worlds/a/npcs/x");
+  });
+
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
     q.npcs.push(json(sample()));
     q.worlds.push(worldsJson(), apiError("dataDirMissing"));
