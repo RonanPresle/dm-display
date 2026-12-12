@@ -7,18 +7,15 @@ import {
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { cmp, isJsonFile as isJson } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { openDataDir, type ScanResult } from "./layout.ts";
 import {
-  cmp,
-  isRuleFile as isJson,
-  scanRulesDir,
-  validateTalentRuleRefs,
-} from "./rules-scanner.ts";
+  openDataDir,
+  TALENTS_DIR as TALENTS,
+  type ScanResult,
+} from "./layout.ts";
+import { scanRulesDir, validateTalentRuleRefs } from "./rules-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
-
-/** Talent files live in `common/talents/`, relative to DATA_DIR (ADR 0002). */
-const TALENTS = "common/talents";
 
 export async function scanTalentsDir(dataDir: string): Promise<{
   talents: TalentRecord[];

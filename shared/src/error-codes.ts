@@ -18,8 +18,8 @@ export const ERROR_CODES = {
   // Files and folders under DATA_DIR
   notADirectory: [],
   notAFile: [],
-  readError: ["detail"],
-  invalidJson: ["detail"],
+  readError: [],
+  invalidJson: [],
   expectedArray: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],
@@ -43,6 +43,7 @@ export const ERROR_CODES = {
   criticalInjuryRangeGap: ["field", "expected"],
   criticalInjuryOpenRange: ["field"],
   criticalInjuryRangeOrder: ["field"],
+  criticalInjurySeverityMissing: ["field"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

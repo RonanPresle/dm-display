@@ -43,7 +43,6 @@ async function writeNpc(root: string, world: string, file: string, v: unknown) {
 }
 const rEntry = (id: string, name = id) => ({ id, name, description: "D" });
 const rf = (...ids: string[]) => ({ entries: ids.map((i) => rEntry(i)) });
-const any = expect.any(String);
 const rWarn = (f: string, code: string, params: object = {}) =>
   warn(`common/rules/${f}`, code, params);
 async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
@@ -194,9 +193,8 @@ describe("scanNpcs", () => {
     await writeNpc(root, "alpha", "guard.json", npc("Guard"));
     const data = await scanOk(root);
     expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    const params = { detail: any };
     expect(data.warnings).toEqual(
-      warn("worlds/alpha/npcs/broken.json", "invalidJson", params),
+      warn("worlds/alpha/npcs/broken.json", "invalidJson"),
     );
   });
 
@@ -243,7 +241,7 @@ describe("scanNpcs", () => {
     ]);
   });
 
-  it("ignores non-json, hidden files, dirs, and symlinks in rules", async () => {
+  it("skips hidden files, dirs and symlinks in rules, warning on non-JSON", async () => {
     const ext = join(await makeTempDir(), "ext.json");
     await writeFile(ext, JSON.stringify(rf("x")));
     const f = { "states.json": rf("a"), "a.txt": "hi", ".h.json": rf("h") };
@@ -254,7 +252,7 @@ describe("scanNpcs", () => {
     expect([d.states, d.qualities, d.warnings]).toEqual([
       rf("a").entries,
       [],
-      [],
+      warn("common/rules/a.txt", "unknownRulesFile"),
     ]);
   });
 

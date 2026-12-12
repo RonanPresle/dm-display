@@ -21,7 +21,6 @@ const err = (code: string) => ({ ok: false, error: { code, params: {} } });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
-const detail = { detail: expect.any(String) };
 const ids = (d: { tracks: { id: string }[] }) => d.tracks.map((t) => t.id);
 // Scope "." is `common/`, any other scope is a World under `worlds/`.
 const scopeDir = (root: string, scope: string) =>
@@ -117,14 +116,14 @@ describe("scanMusicDataDir", () => {
   });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
-    const exp = w("common/music.json", "invalidJson", detail);
+    const exp = w("common/music.json", "invalidJson");
     expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
   });
   it("warns when music.json is unreadable", async () => {
     const root = await mk({ ".": [tr("No")] });
     await locked(join(root, "common", "music.json"), async () => {
       const d = await scanOk(root);
-      const exp = w("common/music.json", "readError", detail);
+      const exp = w("common/music.json", "readError");
       expect([d.tracks, d.warnings]).toEqual([[], exp]);
     });
   });

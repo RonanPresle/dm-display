@@ -28,7 +28,8 @@ export const criticalInjurySchema = z.object({
 
 /**
  * Rows run from 1 with no gap or overlap; only the last may omit `max`,
- * shown as open-ended (`151+`) (#189).
+ * shown as open-ended (`151+`), and only that open-ended row may omit
+ * `severity` (death cannot be healed) (#189, #255).
  */
 function contiguousRanges(
   { entries }: { entries: CriticalInjury[] },
@@ -42,19 +43,24 @@ function contiguousRanges(
       params,
     });
   let expected = 1;
-  entries.forEach(({ min, max }, i) => {
+  const last = entries.length - 1;
+  entries.forEach(({ min, max, severity }, i) => {
     if (min !== expected)
       issue(i, "min", `Row must start at ${expected}`, {
         code: "criticalInjuryRangeGap",
         expected,
       });
-    if (max === undefined && i < entries.length - 1)
+    if (max === undefined && i < last)
       issue(i, "max", "Only the last row may omit max", {
         code: "criticalInjuryOpenRange",
       });
     if (max !== undefined && max < min)
       issue(i, "max", "max must not be below min", {
         code: "criticalInjuryRangeOrder",
+      });
+    if (severity === undefined && !(i === last && max === undefined))
+      issue(i, "severity", "Only the open-ended last row may omit severity", {
+        code: "criticalInjurySeverityMissing",
       });
     expected = Math.max(min, max ?? min) + 1;
   });

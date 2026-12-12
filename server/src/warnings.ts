@@ -5,7 +5,6 @@ import {
   type ParamValue,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errMsg } from "./errors.ts";
 
 /** The part of a zod issue the mapping reads. */
 type SchemaIssue = {
@@ -70,8 +69,9 @@ export const schemaWarnings = (
   at: readonly PropertyKey[],
 ): ValidationWarning[] => issues.map((i) => issueWarning(path, i, at));
 
-/** A file that could not be read or parsed as JSON. */
+/**
+ * A file that could not be read or parsed as JSON. The error's own message is
+ * English display text, so it does not cross the API (ADR 0003).
+ */
 export const fileWarning = (path: string, err: unknown): ValidationWarning =>
-  warning(path, err instanceof SyntaxError ? "invalidJson" : "readError", {
-    detail: errMsg(err),
-  });
+  warning(path, err instanceof SyntaxError ? "invalidJson" : "readError", {});

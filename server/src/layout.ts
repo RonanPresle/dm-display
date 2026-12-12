@@ -8,6 +8,11 @@ import { fileWarning, warning } from "./warnings.ts";
 export const COMMON = "common";
 export const WORLDS = "worlds";
 
+/** Folders and files relative to DATA_DIR, as warnings name them (ADR 0002). */
+export const RULES_DIR = `${COMMON}/rules`;
+export const TALENTS_DIR = `${COMMON}/talents`;
+export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
+
 /** A resource read from DATA_DIR, or the error that stopped it (a 503). */
 export type ScanResult<T> =
   { ok: true; data: T } | { ok: false; error: ApiError };

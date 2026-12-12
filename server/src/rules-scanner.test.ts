@@ -72,7 +72,7 @@ describe("critical injury table scan", () => {
       {
         path: PATH,
         code: "invalidJson",
-        params: { detail: expect.any(String) },
+        params: {},
       },
     ]);
   });
@@ -123,6 +123,20 @@ describe("fixed rule files", () => {
     ]);
   });
 
+  it("warns on a non-JSON file too, skipping hidden ones", async () => {
+    const r = await scanRules({
+      "notes.txt": "hello",
+      "states.yaml": "entries: []",
+      ".DS_Store": "",
+      "states.json": rf("d"),
+    });
+    expect(r.states).toEqual(rf("d").entries);
+    expect(r.warnings).toEqual([
+      w("notes.txt", "unknownRulesFile"),
+      w("states.yaml", "unknownRulesFile"),
+    ]);
+  });
+
   it("empties only the block of a bad file", async () => {
     const r = await scanRules({
       "states.json": "{",
@@ -139,7 +153,7 @@ describe("fixed rule files", () => {
         field: "entries.1.id",
         id: "a",
       }),
-      w("states.json", "invalidJson", { detail: expect.any(String) }),
+      w("states.json", "invalidJson"),
     ]);
   });
 
