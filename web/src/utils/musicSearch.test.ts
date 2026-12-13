@@ -30,6 +30,12 @@ describe("matchesTrackQuery", () => {
   it("matches track title case-insensitively", () => {
     expect(matchesTrackQuery(track(), "tAvErN")).toBe(true);
   });
+
+  it("matches a title typed without accents", () => {
+    expect(
+      matchesTrackQuery(track({ title: "Forêt éternelle" }), "foret"),
+    ).toBe(true);
+  });
 });
 
 describe("filterAndSortTracks", () => {
@@ -39,7 +45,7 @@ describe("filterAndSortTracks", () => {
       track({ id: "alpha/0", title: "Battle", world: "alpha" }),
       track({ id: "beta/0", title: "Camp", world: "beta" }),
     ];
-    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+    expect(filterAndSortTracks(tracks, "", "", "fr").map((t) => t.id)).toEqual([
       "global/0",
       "alpha/0",
       "beta/0",
@@ -52,10 +58,9 @@ describe("filterAndSortTracks", () => {
       track({ id: "alpha/0", title: "Battle", world: "alpha" }),
       track({ id: "beta/0", title: "Camp", world: "beta" }),
     ];
-    expect(filterAndSortTracks(tracks, "alpha", "").map((t) => t.id)).toEqual([
-      "global/0",
-      "alpha/0",
-    ]);
+    expect(
+      filterAndSortTracks(tracks, "alpha", "", "fr").map((t) => t.id),
+    ).toEqual(["global/0", "alpha/0"]);
   });
 
   it("filters tracks by search query", () => {
@@ -65,7 +70,7 @@ describe("filterAndSortTracks", () => {
       track({ id: "beta/0", title: "Campfire", world: "beta" }),
     ];
     expect(
-      filterAndSortTracks(tracks, "", "  battle ").map((t) => t.id),
+      filterAndSortTracks(tracks, "", "  battle ", "fr").map((t) => t.id),
     ).toEqual(["alpha/0"]);
   });
 
@@ -74,7 +79,7 @@ describe("filterAndSortTracks", () => {
       track({ id: "alpha/0", title: "Ambush", world: "alpha" }),
       track({ id: "global/0", title: "Zephyr", world: null }),
     ];
-    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+    expect(filterAndSortTracks(tracks, "", "", "fr").map((t) => t.id)).toEqual([
       "global/0",
       "alpha/0",
     ]);
@@ -88,7 +93,7 @@ describe("filterAndSortTracks", () => {
       track({ id: "global/1", title: "amber", world: null }),
       track({ id: "global/2", title: "Battle", world: null }),
     ];
-    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+    expect(filterAndSortTracks(tracks, "", "", "fr").map((t) => t.id)).toEqual([
       "global/1",
       "global/2",
       "global/0",
@@ -97,14 +102,25 @@ describe("filterAndSortTracks", () => {
     ]);
   });
 
-  it("uses id as tie-breaker when titles match case-insensitively", () => {
+  it("uses id as tie-breaker when titles match", () => {
     const tracks = [
       track({ id: "global/2", title: "Boss Theme", world: null }),
-      track({ id: "global/1", title: "boss theme", world: null }),
+      track({ id: "global/1", title: "Boss Theme", world: null }),
     ];
-    expect(filterAndSortTracks(tracks, "", "").map((t) => t.id)).toEqual([
+    expect(filterAndSortTracks(tracks, "", "", "fr").map((t) => t.id)).toEqual([
       "global/1",
       "global/2",
     ]);
+  });
+
+  it("sorts accented titles with their base letter in the screen Language", () => {
+    const tracks = [
+      track({ id: "global/0", title: "Forêt", world: null }),
+      track({ id: "global/1", title: "Éveil", world: null }),
+      track({ id: "global/2", title: "Donjon", world: null }),
+    ];
+    expect(
+      filterAndSortTracks(tracks, "", "", "fr").map((t) => t.title),
+    ).toEqual(["Donjon", "Éveil", "Forêt"]);
   });
 });

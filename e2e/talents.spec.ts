@@ -45,6 +45,12 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await expect(panel).toContainText("Posture de fer");
   await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
+  await page.keyboard.press("l");
+  await panel.getByLabel("Search talents").fill("posture");
+  await expect(cards).toHaveCount(1);
+  await expect(panel).toContainText("Iron Stance");
+  await btn(panel, "Clear filters").click();
+  await page.keyboard.press("l");
 
   for (const [label, val, count, has, lacks] of [
     ["Origine", "official", 2, "Quick Step", "Égide de garde"],

@@ -1,9 +1,5 @@
-import {
-  bothTexts,
-  renderRuleMarkupPlainText,
-  type TalentActivation,
-  type TalentRecord,
-} from "@dm-display/shared";
+import type { TalentActivation, TalentRecord } from "@dm-display/shared";
+import { matchesSearch } from "./textSearch";
 
 const RANKED_FILTERS = ["all", "ranked", "unranked"] as const;
 const ORIGIN_FILTERS = ["all", "official", "custom"] as const;
@@ -50,20 +46,12 @@ function matchesFacets(talent: TalentRecord, f: TalentFilters): boolean {
   return !(f.origin === "custom" && !talent.isCustom);
 }
 
-function matchesQuery(talent: TalentRecord, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  const fields = [
-    ...bothTexts(talent.name),
-    ...bothTexts(talent.description).map((d) => renderRuleMarkupPlainText(d)),
-    talent.source,
-  ];
-  return fields.some((s) => s?.toLowerCase().includes(needle));
-}
-
 export function matchesTalentFilters(
   talent: TalentRecord,
   f: TalentFilters,
 ): boolean {
-  return matchesFacets(talent, f) && matchesQuery(talent, f.query);
+  return (
+    matchesFacets(talent, f) &&
+    matchesSearch(f.query, [talent.name, talent.description, talent.source])
+  );
 }

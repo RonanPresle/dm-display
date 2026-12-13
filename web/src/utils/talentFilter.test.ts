@@ -93,4 +93,8 @@ describe("talentFilter", () => {
     );
     expect(matchesTalentFilters(TALENT, f({ query: "[[q:" }))).toBe(false);
   });
+
+  it("matches a query typed without accents", () => {
+    expect(matchesTalentFilters(TALENT, f({ query: "degats" }))).toBe(true);
+  });
 });

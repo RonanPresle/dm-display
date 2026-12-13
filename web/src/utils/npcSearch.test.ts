@@ -49,6 +49,12 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, query)).toBe(true);
   });
 
+  it("matches a query typed without accents", () => {
+    expect(matchesNpcQuery({ ...npc, name: "Mage écarlate" }, "ecarlate")).toBe(
+      true,
+    );
+  });
+
   it("returns false when no searchable field matches", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
   });

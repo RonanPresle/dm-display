@@ -21,8 +21,13 @@ const BADGE =
   "shrink-0 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300";
 
 export function MusicTrackList(p: MusicTrackListProps) {
-  const { tx } = useCatalog();
-  const visible = filterAndSortTracks(p.tracks, p.activeWorld, p.query);
+  const { tx, language } = useCatalog();
+  const visible = filterAndSortTracks(
+    p.tracks,
+    p.activeWorld,
+    p.query,
+    language,
+  );
   const trimmed = p.query.trim();
   return (
     <div className="border-b border-slate-800">

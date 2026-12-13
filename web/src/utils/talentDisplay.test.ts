@@ -16,4 +16,14 @@ describe("talentDisplay", () => {
     expect(ids("en")).toEqual(["b-id", "a-id", "t2"]);
     expect(input.map((t) => t.id)).toEqual(["t2", "b-id", "a-id"]);
   });
+
+  it("sorts accented French names with their base letter", () => {
+    const input = [
+      mk("force", 1, "Force"),
+      mk("ecrasement", 1, { fr: "Écrasement", en: "Crush" }),
+      mk("dague", 1, "Dague"),
+    ];
+    const ids = sortTalents(input, "fr").map((t) => t.id);
+    expect(ids).toEqual(["dague", "ecrasement", "force"]);
+  });
 });
