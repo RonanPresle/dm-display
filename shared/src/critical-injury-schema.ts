@@ -1,14 +1,5 @@
 import { z } from "zod";
-
-const text = z.string().trim().min(1);
-
-/** Free text (ADR 0003): a French string, or `{ fr, en }` with at least one. */
-export const freeTextSchema = z.union([
-  text,
-  z
-    .object({ fr: text.optional(), en: text.optional() })
-    .refine((t) => t.fr !== undefined || t.en !== undefined),
-]);
+import { freeTextSchema } from "./free-text.ts";
 
 /** Difficulty of the check to heal a Critical injury (CRB p. 115). */
 export const criticalInjurySeveritySchema = z.enum([
@@ -71,7 +62,6 @@ export const criticalInjuryTableSchema = z
   .object({ entries: z.array(criticalInjurySchema) })
   .superRefine(contiguousRanges);
 
-export type FreeText = z.infer<typeof freeTextSchema>;
 export type CriticalInjurySeverity = z.infer<
   typeof criticalInjurySeveritySchema
 >;

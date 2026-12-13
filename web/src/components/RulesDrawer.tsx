@@ -1,7 +1,8 @@
-import type { SharedRules } from "@dm-display/shared";
+import { bothTexts, pickText, type SharedRules } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
 
@@ -20,6 +21,8 @@ const CARD = "rounded-lg border border-slate-800 bg-slate-950/60";
 const HEADER =
   "flex items-center justify-between border-b border-slate-800 px-4 py-3";
 const BADGE = "rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300";
+const FALLBACK =
+  "rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
 const BTN = "rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs";
 const PILL = "rounded-full border px-2.5 py-0.5 text-xs font-medium";
 const PILL_ON = `${PILL} border-amber-400 bg-amber-400/20 text-amber-200`;
@@ -34,11 +37,9 @@ export function RulesError({ error }: { error: string }) {
 }
 
 const cmp = (a: string, b: string) => a.localeCompare(b);
-const byName = (a: { name: string }, b: { name: string }) =>
-  cmp(a.name, b.name);
 
 export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -59,8 +60,18 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   );
   const allRules = categories.flatMap((cat) =>
     cat.entries
-      .toSorted(byName)
-      .map((entry) => ({ ...entry, type: cat.type, typeLabel: cat.label })),
+      .map(({ id, name, description }) => ({
+        id,
+        name: pickText(name, language),
+        description: pickText(description, language),
+        // Search matches both languages: the GM may know either name.
+        haystack: [...bothTexts(name), ...bothTexts(description)]
+          .join("\n")
+          .toLowerCase(),
+        type: cat.type,
+        typeLabel: cat.label,
+      }))
+      .toSorted((a, b) => cmp(a.name.text, b.name.text)),
   );
   const activeType = categories.some((c) => c.type === selectedType)
     ? selectedType
@@ -69,9 +80,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   const visible = allRules.filter(
     (rule) =>
       (activeType === null || rule.type === activeType) &&
-      (needle === "" ||
-        rule.name.toLowerCase().includes(needle) ||
-        rule.description.toLowerCase().includes(needle)),
+      (needle === "" || rule.haystack.includes(needle)),
   );
 
   return (
@@ -177,11 +186,20 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
                 className={`${CARD} p-3`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold">{rule.name}</h3>
-                  <span className={BADGE}>{rule.typeLabel}</span>
+                  <h3 lang={rule.name.lang} className="text-sm font-semibold">
+                    {rule.name.text}
+                  </h3>
+                  <div className="flex shrink-0 gap-1.5">
+                    <OnlyBadge
+                      picks={[rule.name, rule.description]}
+                      className={FALLBACK}
+                    />
+                    <span className={BADGE}>{rule.typeLabel}</span>
+                  </div>
                 </div>
                 <SafeMarkdown
-                  content={rule.description}
+                  content={rule.description.text}
+                  lang={rule.description.lang}
                   className="mt-2 text-xs"
                 />
               </article>

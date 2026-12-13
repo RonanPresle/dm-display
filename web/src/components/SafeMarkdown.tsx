@@ -7,6 +7,8 @@ type TextRenderer = (text: string) => ReactNode;
 export type SafeMarkdownProps = {
   content: string;
   className?: string;
+  /** The language of `content`, for game text shown in another Language. */
+  lang?: string;
   renderText?: TextRenderer;
 };
 
@@ -100,6 +102,7 @@ function withRenderText(renderText: TextRenderer): Components {
 export function SafeMarkdown({
   content,
   className,
+  lang,
   renderText,
 }: SafeMarkdownProps) {
   const components = useMemo(
@@ -107,7 +110,10 @@ export function SafeMarkdown({
     [renderText],
   );
   return (
-    <div className={className ? `${ROOT_CLS} ${className}` : ROOT_CLS}>
+    <div
+      lang={lang}
+      className={className ? `${ROOT_CLS} ${className}` : ROOT_CLS}
+    >
       <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
         {content}
       </Markdown>

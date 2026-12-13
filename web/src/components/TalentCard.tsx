@@ -64,7 +64,7 @@ export function TalentCard({
           </button>
         ) : isFallback ? (
           <span className={FALLBACK_BADGE}>
-            {tx.talents.only(lang.toUpperCase())}
+            {tx.freeText.only(lang.toUpperCase())}
           </span>
         ) : null}
       </div>

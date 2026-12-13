@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { freeTextSchema } from "./free-text.ts";
 
 const text = z.string().trim().min(1);
 const slug = z
@@ -11,8 +12,8 @@ export const ruleIdSchema = slug;
 export const ruleTypeSchema = slug;
 export const ruleEntrySchema = z.object({
   id: ruleIdSchema,
-  name: text,
-  description: text,
+  name: freeTextSchema,
+  description: freeTextSchema,
 });
 
 function uniqueIds(

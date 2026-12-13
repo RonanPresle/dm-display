@@ -101,6 +101,10 @@ export const fr = {
     clearFilters: "Effacer les filtres",
     closeRule: "Fermer la règle",
   },
+  freeText: {
+    /** Badge on game text shown in its only language, "FR" or "EN". */
+    only: (lang: string) => `${lang} seul`,
+  },
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
     language: "Langue des talents",
@@ -127,7 +131,6 @@ export const fr = {
       "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.",
     noMatch: "Aucun talent ne correspond aux filtres.",
     switchTo: (lang: string) => `Passer en ${lang}`,
-    only: (lang: string) => `${lang} seul`,
     close: "Fermer le talent",
   },
   activations: {
@@ -373,6 +376,9 @@ export const en: Catalog = {
     clearFilters: "Clear filters",
     closeRule: "Close rule",
   },
+  freeText: {
+    only: (lang) => `${lang} only`,
+  },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
     language: "Talent language",
@@ -399,7 +405,6 @@ export const en: Catalog = {
       "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.",
     noMatch: "No talent matches the filters.",
     switchTo: (lang) => `Switch to ${lang}`,
-    only: (lang) => `${lang} only`,
     close: "Close talent",
   },
   activations: {

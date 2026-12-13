@@ -1,10 +1,21 @@
-import { renderRuleMarkupPlainText, type Npc } from "@dm-display/shared";
+import {
+  pickText,
+  renderRuleMarkupPlainText,
+  type Npc,
+  type TextLanguage,
+} from "@dm-display/shared";
 import type { RuleLookup } from "./ruleLookup";
 
 export function matchesNpcQuery(npc: Npc, query: string, rl?: RuleLookup) {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  const resolve = (t: string, id: string) => rl?.get(t, id)?.entry.name;
+  // A cited rule matches by its name in either language.
+  const resolvers = (["fr", "en"] as const).map(
+    (lang: TextLanguage) => (t: string, id: string) => {
+      const name = rl?.get(t, id)?.entry.name;
+      return name === undefined ? undefined : pickText(name, lang).text;
+    },
+  );
   const fields = [
     npc.name,
     npc.type,
@@ -14,6 +25,8 @@ export function matchesNpcQuery(npc: Npc, query: string, rl?: RuleLookup) {
     ...npc.weapons.flatMap((w) => [w.name, w.skill, ...w.qualities]),
   ];
   return fields.some((field) =>
-    renderRuleMarkupPlainText(field, resolve).toLowerCase().includes(needle),
+    resolvers.some((resolve) =>
+      renderRuleMarkupPlainText(field, resolve).toLowerCase().includes(needle),
+    ),
   );
 }

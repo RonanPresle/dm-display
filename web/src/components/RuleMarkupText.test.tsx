@@ -71,6 +71,28 @@ describe("RuleMarkupText", () => {
       expect(dialog).toHaveTextContent(s);
   });
 
+  it("shows a rule in the screen Language, marking French-only text", () => {
+    const stunned = {
+      id: "stunned",
+      name: { fr: "Sonné", en: "Stunned" },
+      description: "Aucune action.",
+    };
+    const lookup = createRuleLookup({
+      state: { type: "state", label: "States", entries: [stunned] },
+    });
+    render(
+      <LanguageContext value="en">
+        <RuleMarkupText text="Is [[state:stunned]]." ruleLookup={lookup} />
+      </LanguageContext>,
+    );
+    fireEvent.mouseEnter(btn("Stunned"));
+    const dialog = screen.getByRole("dialog", { name: "Stunned" });
+    expect(dialog).toHaveTextContent("FR only");
+    expect(
+      within(dialog).getByText("Aucune action.").closest("[lang]"),
+    ).toHaveAttribute("lang", "fr");
+  });
+
   it("closes unpinned popover on mouseleave", () => {
     mount();
     fireEvent.mouseEnter(btn());

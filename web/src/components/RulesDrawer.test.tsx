@@ -170,4 +170,48 @@ describe("RulesDrawer", () => {
     expect(button("Close rules")).toBeVisible();
     expect(button("All")).toHaveAttribute("aria-pressed", "true");
   });
+
+  it("shows rules in the screen Language, marking French-only ones", () => {
+    const rules: SharedRules = {
+      state: {
+        type: "state",
+        label: "States",
+        entries: [
+          {
+            id: "stunned",
+            name: { fr: "Sonné", en: "Stunned" },
+            description: { fr: "Aucune action.", en: "No action." },
+          },
+          { id: "prone", name: "À terre", description: "Au sol." },
+        ],
+      },
+    };
+    const { rerender } = renderDrawer(rules);
+    expect(ruleTitles()).toEqual(["À terre", "Sonné"]);
+    expect(dialog()).not.toHaveTextContent("FR seul");
+    rerender(
+      <LanguageContext value="en">
+        <RulesDrawer rules={rules} error={null} onClose={vi.fn<() => void>()} />
+      </LanguageContext>,
+    );
+    expect(ruleTitles()).toEqual(["À terre", "Stunned"]);
+    expect(screen.getByText("No action.")).toBeVisible();
+    const prone = screen.getByRole("heading", { name: "À terre" });
+    expect(prone.closest("article")).toHaveTextContent("FR only");
+    expect(
+      screen.getByRole("heading", { name: "Stunned" }).closest("article"),
+    ).not.toHaveTextContent("only");
+    expect(screen.getByRole("heading", { name: "À terre" })).toHaveAttribute(
+      "lang",
+      "fr",
+    );
+    expect(screen.getByText("Au sol.").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "fr",
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search rules" }), {
+      target: { value: "sonné" },
+    });
+    expect(ruleTitles()).toEqual(["Stunned"]);
+  });
 });

@@ -1,6 +1,10 @@
 {
   "entries": [
-    { "id": "staggered", "name": "Staggered", "description": "Cannot perform **actions** next turn." },
+    {
+      "id": "staggered",
+      "name": { "fr": "Chancelant", "en": "Staggered" },
+      "description": { "fr": "Ne peut pas effectuer d'**actions** au prochain tour.", "en": "Cannot perform **actions** next turn." }
+    },
     { "id": "disoriented", "name": "Disoriented", "description": "Adds 1 setback die." }
   ]
 }

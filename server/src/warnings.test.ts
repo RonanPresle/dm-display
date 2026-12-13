@@ -15,11 +15,11 @@ const w = (code: string, params: object) => ({ path: "p", code, params });
 
 describe("schemaWarnings", () => {
   it("maps zod issues to generic codes with the dotted field path", () => {
-    const entries = [{ id: "a", name: "", description: 3 }];
+    const entries = [{ id: 3, name: "", description: "d" }];
     const r = issuesOf(ruleFileSchema.safeParse({ entries }));
     expect(schemaWarnings("p", r, [])).toEqual([
+      w("invalidType", { field: "entries.0.id" }),
       w("tooSmall", { field: "entries.0.name" }),
-      w("invalidType", { field: "entries.0.description" }),
     ]);
   });
 

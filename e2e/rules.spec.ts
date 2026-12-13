@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
 const PIERCE = ["Pierce", "Qualités", "soak"] as const;
-const STAGGERED = ["Staggered", "États", "actions"] as const;
+const STAGGERED = ["Chancelant", "États", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -60,7 +60,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const esc = () => page.keyboard.press("Escape");
   const out = () => page.getByRole("heading", { name: "Écran du MJ" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
-  await checkPopup(page, btn(guard, "Staggered"), STAGGERED, out);
+  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, out);
 });
 
 test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
@@ -87,8 +87,8 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(cards).toHaveCount(4);
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
-    ["Qualités", 2, "Pierce", "Staggered"],
-    ["États", 2, "Staggered", "Pierce"],
+    ["Qualités", 2, "Pierce", "Chancelant"],
+    ["États", 2, "Chancelant", "Pierce"],
     ["Tout", 4, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();

@@ -277,7 +277,8 @@ describe("scanNpcs", () => {
       [],
       [
         ...rWarn("states.json", "tooSmall", { field: "entries.0.name" }),
-        ...rWarn("states.json", "invalidType", {
+        // A missing free text matches neither a string nor `{ fr, en }`.
+        ...rWarn("states.json", "invalidField", {
           field: "entries.0.description",
         }),
       ],

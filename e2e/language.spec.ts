@@ -101,6 +101,17 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     rules.getByRole("searchbox", { name: "Search rules" }),
   ).toBeVisible();
   await expect(rules.getByRole("button", { name: "All" })).toBeVisible();
+  const ruleCard = (name: string) =>
+    rules.locator("article", {
+      has: page.getByRole("heading", { name, exact: true }),
+    });
+  await expect(ruleCard("Staggered")).toContainText("Cannot perform actions");
+  await expect(ruleCard("Staggered")).not.toContainText("FR only");
+  await expect(ruleCard("Pierce")).toContainText("FR only");
+  await expect(ruleCard("Pierce").getByRole("heading")).toHaveAttribute(
+    "lang",
+    "fr",
+  );
   await page.keyboard.press("Escape");
   await expect(rules).toBeHidden();
 
