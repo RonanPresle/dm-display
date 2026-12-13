@@ -1,3 +1,4 @@
+import { useCatalog } from "../../i18n/useCatalog";
 import type { FieldLabelProps } from "./Field";
 
 export type CounterProps = FieldLabelProps & {
@@ -19,6 +20,7 @@ export function Counter({
   min = -Infinity,
   max = Infinity,
 }: CounterProps) {
+  const { tx } = useCatalog();
   return (
     <fieldset className="min-w-0">
       <legend
@@ -29,12 +31,12 @@ export function Counter({
       <div className="inline-flex items-center gap-(--space-2)">
         <button
           type="button"
-          aria-label={`Decrease ${label}`}
+          aria-label={tx.counter.decrease(label)}
           disabled={value <= min}
           onClick={() => onChange(Math.min(max, Math.max(min, value - 1)))}
           className={buttonClass}
         >
-          −
+          {"−"}
         </button>
         <output
           aria-live="polite"
@@ -44,12 +46,12 @@ export function Counter({
         </output>
         <button
           type="button"
-          aria-label={`Increase ${label}`}
+          aria-label={tx.counter.increase(label)}
           disabled={value >= max}
           onClick={() => onChange(Math.max(min, Math.min(max, value + 1)))}
           className={buttonClass}
         >
-          +
+          {"+"}
         </button>
       </div>
     </fieldset>

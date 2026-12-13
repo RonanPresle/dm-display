@@ -60,7 +60,10 @@ const markupChip = (rl: RuleLookup) => (item: string, i: number) => (
 );
 const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
   <li key={`${item.name}-${i}`}>
-    <span className="font-semibold text-slate-100">{txt(item.name, rl)}:</span>{" "}
+    <span className="font-semibold text-slate-100">
+      {txt(item.name, rl)}
+      {":"}
+    </span>{" "}
     {txt(item.description, rl)}
   </li>
 );

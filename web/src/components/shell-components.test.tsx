@@ -178,7 +178,9 @@ describe("WarningBanner", () => {
       { path: "music.json", code: "brandNewCode", params: {} },
     ];
     render(<WarningBanner warnings={warnings} />);
-    const region = screen.getByRole("region", { name: "Data warnings" });
+    const region = screen.getByRole("region", {
+      name: "Avertissements sur les données",
+    });
     const items = within(region)
       .getAllByRole("listitem")
       .map((e) => e.textContent);
@@ -187,5 +189,18 @@ describe("WarningBanner", () => {
       "eberron/npcs/npc.json: Valeur trop petite dans « woundThreshold »",
       "music.json: Erreur inconnue (brandNewCode)",
     ]);
+  });
+
+  it("reads the warnings in the screen Language", () => {
+    const warnings: ValidationWarning[] = [
+      { path: "music.json", code: "notAFile", params: {} },
+    ];
+    render(
+      <LanguageContext value="en">
+        <WarningBanner warnings={warnings} />
+      </LanguageContext>,
+    );
+    const region = screen.getByRole("region", { name: "Data warnings" });
+    expect(region).toHaveTextContent("music.json: Not a file");
   });
 });

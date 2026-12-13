@@ -4,7 +4,7 @@ These are the rules to keep in mind when writing or reviewing code in this repo.
 
 If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
 
-`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`).
+`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`.
 
 ## 1. Types
 

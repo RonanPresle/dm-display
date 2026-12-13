@@ -65,7 +65,7 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
         onClick={() => step(Math.max(0, value - 1))}
         className={STEP_BTN}
       >
-        -
+        {"-"}
       </button>
       <input
         type="number"
@@ -84,7 +84,7 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
         onClick={() => step(value + 1)}
         className={STEP_BTN}
       >
-        +
+        {"+"}
       </button>
     </div>
   );
@@ -176,7 +176,7 @@ export function CombatantCard({
           onClick={() => onColorChange(null)}
           className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
         >
-          ×
+          {"×"}
         </button>
         {COMBATANT_COLORS.map((color) => (
           <button

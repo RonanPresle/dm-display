@@ -288,7 +288,9 @@ describe("App", () => {
     ];
     mountWith(json(sample({ warnings })));
     expect(await openNpcs()).toBeVisible();
-    const banner = screen.getByRole("region", { name: "Data warnings" });
+    const banner = screen.getByRole("region", {
+      name: "Avertissements sur les données",
+    });
     expect(banner).toHaveTextContent(
       "faerun/npcs/bad.json: Ce n'est pas un fichier",
     );
@@ -330,7 +332,9 @@ describe("App", () => {
     const ww = { path: "worlds", code: "notADirectory", params: {} };
     q.worlds.push(worldsJson([], [ww]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", { name: "Data warnings" });
+    const b = await screen.findByRole("region", {
+      name: "Avertissements sur les données",
+    });
     expect(b).toHaveTextContent("worlds: Ce n'est pas un dossier");
   });
 
@@ -380,7 +384,9 @@ describe("App", () => {
     q.talents.push(talentsJson([], [w("common/talents/x")]));
     q.music.push(musicJson([w("common/music.json")]));
     mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
-    const b = await screen.findByRole("region", { name: "Data warnings" });
+    const b = await screen.findByRole("region", {
+      name: "Avertissements sur les données",
+    });
     await vi.waitFor(() =>
       expect(within(b).getAllByRole("listitem")).toHaveLength(5),
     );
@@ -675,7 +681,9 @@ describe("App", () => {
     };
     q.rules.push(rulesJson([], [rw]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", { name: "Data warnings" });
+    const b = await screen.findByRole("region", {
+      name: "Avertissements sur les données",
+    });
     expect(b).toHaveTextContent(
       "common/rules/x.json: Fichier de règles inconnu",
     );
@@ -722,7 +730,9 @@ describe("App", () => {
     };
     q.talents.push(talentsJson([], [tw]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", { name: "Data warnings" });
+    const b = await screen.findByRole("region", {
+      name: "Avertissements sur les données",
+    });
     expect(b).toHaveTextContent("common/talents/core.json");
     expect(b).toHaveTextContent("states:nope");
   });
@@ -1178,7 +1188,9 @@ describe("App", () => {
     const [mw1, mw2] = [mw("0.url"), mw("1.url")];
     q.music.push(musicJson([mw1]), musicJson([mw2]));
     mountWith(json(sample({ warnings: [dw] })), json(sample()));
-    const b = await screen.findByRole("region", { name: "Data warnings" });
+    const b = await screen.findByRole("region", {
+      name: "Avertissements sur les données",
+    });
     expect(b).toHaveTextContent(
       "faerun/npcs/bad.json: Ce n'est pas un fichiermusic.json: URL YouTube invalide dans « 0.url »",
     );

@@ -52,7 +52,9 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "frostholm",
   ]);
 
-  const warnings = page.getByRole("region", { name: "Data warnings" });
+  const warnings = page.getByRole("region", {
+    name: "Avertissements sur les données",
+  });
   await expect(warnings).toBeVisible();
   await expect(warnings).toContainText("worlds/eldoria/npcs/broken.json");
 

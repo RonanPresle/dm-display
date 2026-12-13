@@ -75,6 +75,11 @@ export const fr = {
       "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.",
     checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
   },
+  dataWarnings: "Avertissements sur les données",
+  counter: {
+    decrease: (label: string) => `${label} : diminuer`,
+    increase: (label: string) => `${label} : augmenter`,
+  },
   refresh: {
     done: "Données rechargées",
     failed: "Échec du rechargement",
@@ -341,6 +346,11 @@ export const en: Catalog = {
     noWorlds:
       "No Worlds found in DATA_DIR. Add a World folder and click Refresh.",
     checkAndRefresh: "Check DATA_DIR, then click Refresh.",
+  },
+  dataWarnings: "Data warnings",
+  counter: {
+    decrease: (label) => `Decrease ${label}`,
+    increase: (label) => `Increase ${label}`,
   },
   refresh: {
     done: "Data reloaded",
