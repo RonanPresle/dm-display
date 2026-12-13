@@ -30,11 +30,11 @@ import {
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
-import { fr } from "./i18n/catalog";
-import { LanguageContext } from "./i18n/useCatalog";
+import { CATALOGS, fr, type Catalog } from "./i18n/catalog";
+import { LanguageContext, useCatalog } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
-import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
+import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import {
   createRuleLookup,
   ruleCategories,
@@ -108,6 +108,7 @@ const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
  */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
+  const { tx } = useCatalog();
   if (error)
     return (
       <section
@@ -115,12 +116,12 @@ function StatusBanner(d: StatusInput) {
         className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
         <p className="font-medium">{error}</p>
-        <p className="mt-1 text-red-300">{fr.dataDir.checkAndRefresh}</p>
+        <p className="mt-1 text-red-300">{tx.dataDir.checkAndRefresh}</p>
       </section>
     );
   const message = d.isLoading
-    ? fr.dataDir.loading
-    : !worlds.length && fr.dataDir.noWorlds;
+    ? tx.dataDir.loading
+    : !worlds.length && tx.dataDir.noWorlds;
   if (!message) return null;
   return (
     <output className={`${BANNER} block border-divider text-slate-400`}>
@@ -130,11 +131,11 @@ function StatusBanner(d: StatusInput) {
 }
 
 /** The refresh Toast; none when a newer refresh superseded this one. */
-function refreshMessage(outcomes: LoadOutcome[]) {
+function refreshMessage(tx: Catalog, outcomes: LoadOutcome[]) {
   if (outcomes.includes("superseded")) return null;
   return outcomes.every((o) => o === "ok")
-    ? fr.refresh.done
-    : fr.refresh.failed;
+    ? tx.refresh.done
+    : tx.refresh.failed;
 }
 
 /** Rules and talents both resolve the markup of the Pages that show these. */
@@ -227,8 +228,10 @@ function Shell({
   const toast = useToastState(toastTimers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
+  const tx = CATALOGS[language.language];
   const refreshAll = async () => {
     const message = refreshMessage(
+      tx,
       await Promise.all(resources.map((r) => r.refresh())),
     );
     if (message) toast.show(message);
@@ -259,11 +262,11 @@ function Shell({
     worlds.worlds,
     npcs,
   );
-  const scopeLabel = activeWorld || "Tous les mondes";
+  const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   const pages: Record<Page, ReactNode> = {
-    scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
+    scenario: <EmptyPage>{tx.emptyPages.scenario}</EmptyPage>,
     combat: (
       <>
         {npcsAlert}
@@ -310,7 +313,7 @@ function Shell({
         />
       </>
     ),
-    images: <EmptyPage>Aucune image pour l’instant.</EmptyPage>,
+    images: <EmptyPage>{tx.emptyPages.images}</EmptyPage>,
   };
 
   return (
@@ -329,6 +332,7 @@ function Shell({
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
+            onLanguageChange={language.setLanguage}
           />
           <WarningBanner warnings={resources.flatMap((r) => r.warnings)} />
           <StatusBanner
@@ -340,9 +344,9 @@ function Shell({
             {PAGES.map((page) => (
               <PagePanel
                 key={page}
-                label={PAGE_LABELS[page]}
+                label={tx.pages[page]}
                 scope={
-                  page === "talents" ? "Tous les mondes (global)" : scopeLabel
+                  page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
                 }
                 active={page === activePage}
                 visit={nav.visit}

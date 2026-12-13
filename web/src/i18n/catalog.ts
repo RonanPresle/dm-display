@@ -5,6 +5,7 @@ import {
   type ParamValue,
 } from "@dm-display/shared";
 import type { Language } from "../utils/language";
+import type { Page } from "../utils/pages";
 
 type ParamName = (typeof ERROR_CODES)[ErrorCode][number];
 type ParamsOf<C extends ErrorCode> = Readonly<
@@ -22,6 +23,33 @@ export type ErrorMessages = {
  */
 export const fr = {
   unknownError: (code: string) => `Erreur inconnue (${code})`,
+  shell: {
+    appTitle: "Écran du MJ",
+    pages: "Pages",
+    shortcut: (key: number) => `Raccourci : ${key}`,
+    language: "Langue",
+    languageTitle: "Langue de l’écran (raccourci : L)",
+    world: "Monde",
+    allWorlds: "Tous les mondes",
+    allWorldsGlobal: "Tous les mondes (global)",
+    rules: "Règles",
+    rulesTitle: "Raccourci : R",
+    refresh: "Actualiser",
+    themeToLight: "Thème clair",
+    themeToDark: "Thème sombre",
+    themeTitle: (label: string) => `${label} (raccourci : T)`,
+  },
+  pages: {
+    scenario: "Scénario",
+    combat: "Combat",
+    npcs: "PNJ",
+    talents: "Talents",
+    images: "Illustrations",
+  } satisfies Record<Page, string>,
+  emptyPages: {
+    scenario: "Aucun scénario pour l’instant.",
+    images: "Aucune illustration pour l’instant.",
+  },
   load: {
     httpError: (status: number) => `Échec du chargement (HTTP ${status})`,
     invalidResponse: "Réponse invalide du serveur",
@@ -102,6 +130,33 @@ export type Catalog = typeof fr;
 
 export const en: Catalog = {
   unknownError: (code) => `Unknown error (${code})`,
+  shell: {
+    appTitle: "GM Screen",
+    pages: "Pages",
+    shortcut: (key) => `Shortcut: ${key}`,
+    language: "Language",
+    languageTitle: "Screen language (shortcut: L)",
+    world: "World",
+    allWorlds: "All worlds",
+    allWorldsGlobal: "All worlds (global)",
+    rules: "Rules",
+    rulesTitle: "Shortcut: R",
+    refresh: "Refresh",
+    themeToLight: "Light theme",
+    themeToDark: "Dark theme",
+    themeTitle: (label) => `${label} (shortcut: T)`,
+  },
+  pages: {
+    scenario: "Scenario",
+    combat: "Combat",
+    npcs: "NPCs",
+    talents: "Talents",
+    images: "Illustrations",
+  },
+  emptyPages: {
+    scenario: "No scenario yet.",
+    images: "No illustrations yet.",
+  },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
     invalidResponse: "Invalid response from the server",

@@ -1,0 +1,52 @@
+import { expect, test, type Locator } from "@playwright/test";
+
+const box = async (l: Locator) => {
+  const b = await l.boundingBox();
+  if (!b) throw new Error("not laid out");
+  return b;
+};
+
+test("switches the GM screen to English with L and keeps it after a reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("lang", "fr");
+  await expect(
+    page.getByRole("heading", { name: "Écran du MJ" }),
+  ).toBeVisible();
+  const header = page.getByRole("banner");
+  const controls = [
+    header.getByRole("group", { name: /Langue|Language/ }),
+    header.getByRole("combobox"),
+    header.getByRole("button", { name: /Règles|Rules/ }),
+    header.getByRole("button", { name: /Actualiser|Refresh/ }),
+    header.getByRole("tab", { name: /PNJ|NPCs/ }),
+  ];
+  // Measured once loading and web fonts settle, so only the switch can move.
+  await expect(controls[3]).toBeEnabled();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const before = await Promise.all(controls.map(box));
+
+  await page.keyboard.press("l");
+
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
+  for (const tab of await page.getByRole("tab").all())
+    await expect(tab).toHaveAccessibleName(
+      /^(Scenario|Combat|NPCs|Talents|Illustrations)$/,
+    );
+  await expect(header.getByRole("combobox", { name: "World" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Rules" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Refresh" })).toBeVisible();
+  await expect(
+    header.getByRole("button", { name: "EN", pressed: true }),
+  ).toBeVisible();
+  expect(await Promise.all(controls.map(box))).toEqual(before);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
+  await expect(html).toHaveAttribute("lang", "en");
+});

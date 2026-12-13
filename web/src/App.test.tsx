@@ -135,13 +135,14 @@ describe("App", () => {
     mountWith(json(sample()));
     expect(screen.getByRole("heading", { name: "Écran du MJ" })).toBeVisible();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual([
-      "Scénario1",
-      "Combat2",
-      "PNJ3",
-      "Talents4",
-      "Images5",
-    ]);
+    for (const [i, name] of [
+      "Scénario",
+      "Combat",
+      "PNJ",
+      "Talents",
+      "Illustrations",
+    ].entries())
+      expect(tabs[i]).toHaveAccessibleName(name);
     expect(tabs.map((t) => t.getAttribute("title"))).toEqual(
       [1, 2, 3, 4, 5].map((n) => `Raccourci : ${n}`),
     );
@@ -151,16 +152,16 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("");
   });
 
-  it("shows each Page when its tab is clicked, with an empty state on Images", async () => {
+  it("shows each Page when its tab is clicked, with an empty state on Illustrations", async () => {
     mountWith(json(sample()));
     await screen.findByRole("tabpanel", { name: "Scénario" });
     const panel = await openNpcs();
     expect(within(panel).getByText("Tous les mondes")).toBeVisible();
     expect(within(panel).getByText("3 NPCs")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Images" }));
-    const images = screen.getByRole("tabpanel", { name: "Images" });
-    expect(within(images).getByText(/Aucune image/)).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Images" })).toHaveAttribute(
+    fireEvent.click(screen.getByRole("tab", { name: "Illustrations" }));
+    const images = screen.getByRole("tabpanel", { name: "Illustrations" });
+    expect(within(images).getByText(/Aucune illustration/)).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Illustrations" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -175,7 +176,7 @@ describe("App", () => {
       "Combat",
       "PNJ",
       "Talents",
-      "Images",
+      "Illustrations",
     ]);
     const hidden = panels.filter((p) => p.hasAttribute("inert"));
     expect(hidden).toHaveLength(4);
@@ -779,7 +780,9 @@ describe("App", () => {
     press("3");
     expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBeVisible();
     press("5");
-    expect(screen.getByRole("tabpanel", { name: "Images" })).toBeVisible();
+    expect(
+      screen.getByRole("tabpanel", { name: "Illustrations" }),
+    ).toBeVisible();
     press("2");
     expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
     first.unmount();
@@ -947,12 +950,34 @@ describe("App", () => {
       expect(htmlLang()).toBe("fr");
       press("l");
       expect(htmlLang()).toBe("en");
+      expect(screen.getByRole("heading", { name: "GM Screen" })).toBeVisible();
+      expect(screen.getByRole("tab", { name: "NPCs" })).toBeVisible();
+      expect(screen.getByRole("tabpanel", { name: "Scenario" })).toBeVisible();
+      expect(screen.getByText("No scenario yet.")).toBeVisible();
       first.unmount();
       mountWith(json(sample()));
-      await screen.findByRole("tabpanel", { hidden: true, name: /^Sc/ });
+      await screen.findByRole("tabpanel", { name: "Scenario" });
       expect(htmlLang()).toBe("en");
       press("L");
       expect(htmlLang()).toBe("fr");
+    });
+
+    it("switches the Language from the FR/EN control", async () => {
+      mountWith(json(sample()));
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      fireEvent.click(screen.getByRole("button", { name: "EN" }));
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
+      expect(localStorage.getItem("dm-display:language:v1")).toBe("en");
+    });
+
+    it("shows the refresh Toast in the current Language", async () => {
+      const clock = fakeClock();
+      q.npcs.push(json(sample()), json(sample()));
+      render(<App toastTimers={clock} />);
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      press("l");
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      expect(await screen.findByText("Data reloaded")).toBeVisible();
     });
   });
 
