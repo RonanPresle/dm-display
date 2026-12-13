@@ -10,7 +10,7 @@ import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
-import { WarningBanner } from "./components/WarningBanner";
+import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import {
@@ -102,7 +102,7 @@ type StatusInput = {
   worlds: unknown[];
 };
 
-type Drawer = "rules";
+type Drawer = "rules" | "warnings";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
@@ -225,6 +225,9 @@ function Shell({
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
+  const warnings = resources.flatMap((r) => r.warnings);
+  // A refresh that clears every warning also closes their drawer.
+  if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
   const toggleDrawer = useCallback(
     (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
     [],
@@ -330,40 +333,51 @@ function Shell({
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
+            warningCount={warnings.length}
+            warningsOpen={drawer === "warnings"}
+            onToggleWarnings={() => toggleDrawer("warnings")}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
             onLanguageChange={language.setLanguage}
           />
-          <WarningBanner warnings={resources.flatMap((r) => r.warnings)} />
-          <StatusBanner
-            error={worlds.error}
-            isLoading={worlds.isLoading}
-            worlds={worlds.worlds}
-          />
-          <main className="relative min-h-0 flex-1">
-            {PAGES.map((page) => (
-              <PagePanel
-                key={page}
-                label={tx.pages[page]}
-                scope={
-                  page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
-                }
-                active={page === activePage}
-                visit={nav.visit}
-              >
-                {pages[page]}
-              </PagePanel>
-            ))}
-            <Toast message={toast.message} />
-          </main>
-          {showMusicBar && (
-            <MusicPlayer
-              tracks={music.tracks}
-              activeWorld={activeWorld}
-              currentTrack={currentTrack}
-              onSelectTrack={setSelectedTrack}
-              loadError={music.error && loadErrorText(tx, music.error)}
+          {/* Drawers below the header fill this area (canvas). */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <StatusBanner
+              error={worlds.error}
+              isLoading={worlds.isLoading}
+              worlds={worlds.worlds}
             />
-          )}
+            <main className="relative min-h-0 flex-1">
+              {PAGES.map((page) => (
+                <PagePanel
+                  key={page}
+                  label={tx.pages[page]}
+                  scope={
+                    page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
+                  }
+                  active={page === activePage}
+                  visit={nav.visit}
+                >
+                  {pages[page]}
+                </PagePanel>
+              ))}
+              <Toast message={toast.message} />
+            </main>
+            {showMusicBar && (
+              <MusicPlayer
+                tracks={music.tracks}
+                activeWorld={activeWorld}
+                currentTrack={currentTrack}
+                onSelectTrack={setSelectedTrack}
+                loadError={music.error && loadErrorText(tx, music.error)}
+              />
+            )}
+            {drawer === "warnings" && (
+              <WarningsDrawer
+                warnings={warnings}
+                onClose={() => setDrawer(null)}
+              />
+            )}
+          </div>
           {rulesOpen && (
             <RulesDrawer
               rules={ruleCats}

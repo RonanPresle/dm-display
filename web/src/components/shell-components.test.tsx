@@ -1,11 +1,9 @@
-import type { ValidationWarning } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import { ALL_WORLDS, type Page } from "../utils/pages";
 import { NavBar, type NavBarProps } from "./NavBar";
-import { WarningBanner } from "./WarningBanner";
 
 function renderNavBar(
   overrides: Partial<NavBarProps> = {},
@@ -22,6 +20,9 @@ function renderNavBar(
     combatCount: 0,
     onOpenRules: vi.fn<() => void>(),
     rulesOpen: false,
+    warningCount: 0,
+    warningsOpen: false,
+    onToggleWarnings: vi.fn<() => void>(),
     themeToggle: null,
     onLanguageChange: vi.fn<(language: Language) => void>(),
     ...overrides,
@@ -115,6 +116,24 @@ describe("NavBar", () => {
     expect(btn).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("shows the Avertissements button only when there are warnings", () => {
+    const { props, rerender } = renderNavBar();
+    expect(
+      screen.queryByRole("button", { name: /Avertissements/ }),
+    ).not.toBeInTheDocument();
+    rerender({ ...props, warningCount: 3 });
+    const button = screen.getByRole("button", { name: "Avertissements 3" });
+    expect(button).toHaveAttribute(
+      "title",
+      "Problèmes trouvés dans les fichiers de données",
+    );
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(props.onToggleWarnings).toHaveBeenCalledTimes(1);
+    rerender({ ...props, warningCount: 3, warningsOpen: true });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("shows the header in English under the English Language", () => {
     renderNavBar({}, "en");
     expect(screen.getByRole("heading", { name: "GM Screen" })).toBeVisible();
@@ -158,49 +177,5 @@ describe("NavBar", () => {
       "aria-hidden",
       "true",
     );
-  });
-});
-
-describe("WarningBanner", () => {
-  it("renders nothing when warnings is empty", () => {
-    const { container } = render(<WarningBanner warnings={[]} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("renders each warning with its path and French catalog text", () => {
-    const warnings: ValidationWarning[] = [
-      { path: "faerun/npcs/bad.json", code: "notAFile", params: {} },
-      {
-        path: "eberron/npcs/npc.json",
-        code: "tooSmall",
-        params: { field: "woundThreshold" },
-      },
-      { path: "music.json", code: "brandNewCode", params: {} },
-    ];
-    render(<WarningBanner warnings={warnings} />);
-    const region = screen.getByRole("region", {
-      name: "Avertissements sur les données",
-    });
-    const items = within(region)
-      .getAllByRole("listitem")
-      .map((e) => e.textContent);
-    expect(items).toEqual([
-      "faerun/npcs/bad.json: Ce n'est pas un fichier",
-      "eberron/npcs/npc.json: Valeur trop petite dans « woundThreshold »",
-      "music.json: Erreur inconnue (brandNewCode)",
-    ]);
-  });
-
-  it("reads the warnings in the screen Language", () => {
-    const warnings: ValidationWarning[] = [
-      { path: "music.json", code: "notAFile", params: {} },
-    ];
-    render(
-      <LanguageContext value="en">
-        <WarningBanner warnings={warnings} />
-      </LanguageContext>,
-    );
-    const region = screen.getByRole("region", { name: "Data warnings" });
-    expect(region).toHaveTextContent("music.json: Not a file");
   });
 });

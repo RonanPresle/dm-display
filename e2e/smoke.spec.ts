@@ -52,11 +52,17 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "frostholm",
   ]);
 
-  const warnings = page.getByRole("region", {
-    name: "Avertissements sur les données",
-  });
-  await expect(warnings).toBeVisible();
+  await page.getByRole("button", { name: /^Avertissements/ }).click();
+  const warnings = page.getByRole("dialog", { name: "Avertissements" });
   await expect(warnings).toContainText("worlds/eldoria/npcs/broken.json");
+  const header = await page.getByRole("banner").boundingBox();
+  const drawer = await warnings.boundingBox();
+  expect(drawer!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  await page.keyboard.press("l");
+  await expect(page.getByRole("dialog", { name: "Warnings" })).toBeVisible();
+  await page.keyboard.press("l");
+  await page.keyboard.press("Escape");
+  await expect(warnings).toBeHidden();
 
   await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await page.getByRole("tab", { name: "PNJ" }).click();

@@ -51,6 +51,12 @@ const searchBox = () =>
   screen.getByRole("searchbox", { name: "Rechercher des PNJ" });
 const pickWorld = (value: string) =>
   fireEvent.change(worldSelect(), { target: { value } });
+/** Opens the Avertissements drawer once `count` warnings have loaded. */
+const openWarnings = async (count = 1) => {
+  const name = `Avertissements ${count}`;
+  fireEvent.click(await screen.findByRole("button", { name }));
+  return screen.getByRole("dialog", { name: "Avertissements" });
+};
 
 /** A hand-driven clock for the Toast's injected timers. */
 const fakeClock = () => {
@@ -282,17 +288,67 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("faerun");
   });
 
-  it("displays non-blocking warnings alongside the active screen", async () => {
+  it("lists warnings in a drawer, not a banner, and keeps the Page", async () => {
     const warnings = [
       { path: "faerun/npcs/bad.json", code: "notAFile", params: {} },
     ];
     mountWith(json(sample({ warnings })));
     expect(await openNpcs()).toBeVisible();
-    const banner = screen.getByRole("region", {
-      name: "Avertissements sur les données",
+    expect(screen.queryByRole("region", { name: /Avertissements/ })).toBeNull();
+    const drawer = await openWarnings();
+    const file = within(drawer).getByRole("region", {
+      name: "faerun/npcs/bad.json",
     });
-    expect(banner).toHaveTextContent(
-      "faerun/npcs/bad.json: Ce n'est pas un fichier",
+    expect(file).toHaveTextContent("Ce n'est pas un fichier");
+    expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBeVisible();
+  });
+
+  it("hides the Avertissements button when no resource has warnings", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    expect(screen.queryByRole("button", { name: /Avertissements/ })).toBeNull();
+  });
+
+  it("keeps the drawer open across Language, World and Page changes", async () => {
+    const warnings = [{ path: "music.json", code: "notAFile", params: {} }];
+    mountWith(json(sample({ warnings })));
+    await openWarnings();
+    press("l");
+    const drawer = screen.getByRole("dialog", { name: "Warnings" });
+    expect(drawer).toHaveTextContent("Not a file");
+    const world = screen.getByRole("combobox", { name: "World" });
+    fireEvent.change(world, { target: { value: "faerun" } });
+    press("2");
+    expect(drawer).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Warnings 1" }));
+    expect(screen.queryByRole("dialog", { name: "Warnings" })).toBeNull();
+  });
+
+  it("closes the drawer with Escape, its backdrop, or by opening Règles", async () => {
+    const warnings = [{ path: "music.json", code: "notAFile", params: {} }];
+    mountWith(json(sample({ warnings })));
+    const drawer = () =>
+      screen.queryByRole("dialog", { name: "Avertissements" });
+    await openWarnings();
+    press("Escape");
+    expect(drawer()).toBeNull();
+    fireEvent.click(await openWarnings());
+    expect(drawer()).toBeNull();
+    await openWarnings();
+    press("r");
+    expect(drawer()).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
+    await openWarnings();
+    expect(screen.queryByRole("dialog", { name: "Règles" })).toBeNull();
+  });
+
+  it("closes the drawer when a refresh leaves no warnings", async () => {
+    const warnings = [{ path: "music.json", code: "notAFile", params: {} }];
+    mountWith(json(sample({ warnings })), json(sample()));
+    await openWarnings();
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
 
@@ -328,14 +384,12 @@ describe("App", () => {
     );
   });
 
-  it("shows /api/worlds warnings in the warnings banner", async () => {
+  it("shows /api/worlds warnings in the warnings drawer", async () => {
     const ww = { path: "worlds", code: "notADirectory", params: {} };
     q.worlds.push(worldsJson([], [ww]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", {
-      name: "Avertissements sur les données",
-    });
-    expect(b).toHaveTextContent("worlds: Ce n'est pas un dossier");
+    const b = await openWarnings();
+    expect(b).toHaveTextContent("worldsCe n'est pas un dossier");
   });
 
   const refreshWith = async (...responses: Response[]) => {
@@ -377,19 +431,15 @@ describe("App", () => {
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
   });
 
-  it("combines every resource's warnings in one banner", async () => {
+  it("combines every resource's warnings in one drawer", async () => {
     const w = (path: string) => ({ path, code: "notAFile", params: {} });
     q.worlds.push(worldsJson(undefined, [w("worlds/x")]));
     q.rules.push(rulesJson([], [w("common/rules/x")]));
     q.talents.push(talentsJson([], [w("common/talents/x")]));
     q.music.push(musicJson([w("common/music.json")]));
     mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
-    const b = await screen.findByRole("region", {
-      name: "Avertissements sur les données",
-    });
-    await vi.waitFor(() =>
-      expect(within(b).getAllByRole("listitem")).toHaveLength(5),
-    );
+    const b = await openWarnings(5);
+    expect(b).toHaveTextContent("5 avertissements dans 5 fichiers");
     for (const p of ["worlds/x", "common/rules/x", "common/talents/x"])
       expect(b).toHaveTextContent(p);
     expect(b).toHaveTextContent("common/music.json");
@@ -673,7 +723,7 @@ describe("App", () => {
     );
   });
 
-  it("shows /api/rules warnings in the warnings banner", async () => {
+  it("shows /api/rules warnings in the warnings drawer", async () => {
     const rw = {
       path: "common/rules/x.json",
       code: "unknownRulesFile",
@@ -681,12 +731,8 @@ describe("App", () => {
     };
     q.rules.push(rulesJson([], [rw]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", {
-      name: "Avertissements sur les données",
-    });
-    expect(b).toHaveTextContent(
-      "common/rules/x.json: Fichier de règles inconnu",
-    );
+    const b = await openWarnings();
+    expect(b).toHaveTextContent("common/rules/x.jsonFichier de règles inconnu");
   });
 
   it("shows a talents failure inside the Pages that use talents only", async () => {
@@ -722,7 +768,7 @@ describe("App", () => {
     expect(within(talents).getByText("Cran")).toBeVisible();
   });
 
-  it("shows /api/talents warnings in the warnings banner", async () => {
+  it("shows /api/talents warnings in the warnings drawer", async () => {
     const tw = {
       path: "common/talents/core.json",
       code: "unknownRule",
@@ -730,9 +776,7 @@ describe("App", () => {
     };
     q.talents.push(talentsJson([], [tw]));
     mountWith(json(sample()));
-    const b = await screen.findByRole("region", {
-      name: "Avertissements sur les données",
-    });
+    const b = await openWarnings();
     expect(b).toHaveTextContent("common/talents/core.json");
     expect(b).toHaveTextContent("states:nope");
   });
@@ -1164,7 +1208,7 @@ describe("App", () => {
     );
   });
 
-  it("merges music warnings into WarningBanner and reloads /api/music on Refresh", async () => {
+  it("merges music warnings into the drawer and reloads /api/music on Refresh", async () => {
     const dw = { path: "faerun/npcs/bad.json", code: "notAFile", params: {} };
     const mw = (field: string) => ({
       path: "music.json",
@@ -1174,11 +1218,9 @@ describe("App", () => {
     const [mw1, mw2] = [mw("0.url"), mw("1.url")];
     q.music.push(musicJson([mw1]), musicJson([mw2]));
     mountWith(json(sample({ warnings: [dw] })), json(sample()));
-    const b = await screen.findByRole("region", {
-      name: "Avertissements sur les données",
-    });
+    const b = await openWarnings(2);
     expect(b).toHaveTextContent(
-      "faerun/npcs/bad.json: Ce n'est pas un fichiermusic.json: URL YouTube invalide dans « 0.url »",
+      "faerun/npcs/bad.jsonCe n'est pas un fichiermusic.jsonURL YouTube invalide dans « 0.url »",
     );
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await screen.findByText(/« 1\.url »/)).toBeVisible();

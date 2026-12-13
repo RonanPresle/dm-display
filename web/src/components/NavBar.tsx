@@ -1,5 +1,5 @@
 import type { WorldSummary } from "@dm-display/shared";
-import { BookOpen, Moon, RefreshCw, Sun } from "lucide-react";
+import { BookOpen, Moon, RefreshCw, Sun, TriangleAlert } from "lucide-react";
 import { useCatalog } from "../i18n/useCatalog";
 import { LANGUAGES, type Language } from "../utils/language";
 import { ALL_WORLDS, PAGES, type Page } from "../utils/pages";
@@ -20,6 +20,10 @@ export type NavBarProps = {
   combatCount: number;
   onOpenRules: () => void;
   rulesOpen: boolean;
+  /** Data warnings of every resource; the button shows only when above zero. */
+  warningCount: number;
+  warningsOpen: boolean;
+  onToggleWarnings: () => void;
   /** Null hides the button while the theme toggle is switched off. */
   themeToggle: { theme: Theme; onToggle: () => void } | null;
   onLanguageChange: (language: Language) => void;
@@ -147,6 +151,19 @@ export function NavBar(p: NavBarProps) {
         >
           <StableText text={(c) => c.shell.rules} />
         </Button>
+        {p.warningCount > 0 && (
+          <Button
+            variant="secondary"
+            icon={TriangleAlert}
+            aria-expanded={p.warningsOpen}
+            aria-haspopup="dialog"
+            title={tx.warnings.buttonTitle}
+            onClick={p.onToggleWarnings}
+          >
+            <StableText text={(c) => c.warnings.title} />{" "}
+            <Tag variant="accent">{p.warningCount}</Tag>
+          </Button>
+        )}
         {p.themeToggle && <ThemeButton {...p.themeToggle} />}
         <Button
           variant="ghost"

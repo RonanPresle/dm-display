@@ -75,7 +75,6 @@ export const fr = {
       "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.",
     checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
   },
-  dataWarnings: "Avertissements sur les données",
   warnings: {
     title: "Avertissements",
     buttonTitle: "Problèmes trouvés dans les fichiers de données",
@@ -354,7 +353,6 @@ export const en: Catalog = {
       "No Worlds found in DATA_DIR. Add a World folder and click Refresh.",
     checkAndRefresh: "Check DATA_DIR, then click Refresh.",
   },
-  dataWarnings: "Data warnings",
   warnings: {
     title: "Warnings",
     buttonTitle: "Problems found in the data files",
