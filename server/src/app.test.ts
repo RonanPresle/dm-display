@@ -240,11 +240,11 @@ describe("createAppServer", () => {
     const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
     await write(
       join(root, "common", "music.json"),
-      JSON.stringify([t("Tavern")]),
+      JSON.stringify({ entries: [t("Tavern")] }),
     );
     await write(
       join(root, "worlds", "eldoria", "music.json"),
-      JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
+      JSON.stringify({ entries: [t("Boss"), { title: "Bad", url: "nope" }] }),
     );
     const r = await (await serve(root))("/api/music");
     expect(r.status).toBe(200);
@@ -256,7 +256,7 @@ describe("createAppServer", () => {
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toMatchObject([
-      { path: "worlds/eldoria/music.json", params: { field: "1.url" } },
+      { path: "worlds/eldoria/music.json", params: { field: "entries.1.url" } },
     ]);
   });
 
@@ -266,7 +266,9 @@ describe("createAppServer", () => {
     const put = (title: string) =>
       write(
         file,
-        JSON.stringify([{ title, url: "https://youtu.be/dQw4w9WgXcQ" }]),
+        JSON.stringify({
+          entries: [{ title, url: "https://youtu.be/dQw4w9WgXcQ" }],
+        }),
       );
     await put("T1");
     const get = await serve(root);

@@ -35,8 +35,12 @@ describe("committed JSON Schemas", () => {
   it("describe what authors write, not what the app reads", () => {
     const music = dataFileSchemas().find((f) => f.name === "music.schema.json");
     expect(parse(music?.text ?? "{}")).toMatchObject({
-      type: "array",
-      items: { required: ["title", "url"] },
+      type: "object",
+      required: ["entries"],
+      properties: {
+        $schema: { type: "string" },
+        entries: { type: "array", items: { required: ["title", "url"] } },
+      },
     });
   });
 });

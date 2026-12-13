@@ -282,6 +282,8 @@ export const fr = {
     invalidJson: ({ line, column }) =>
       `JSON invalide (ligne ${line}, colonne ${column})`,
     expectedArray: () => "Le fichier doit contenir une liste",
+    musicFileIsArray: () =>
+      'Le fichier doit être un objet { "entries": [...] }, pas une liste',
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
     tooBig: ({ field }) => `Valeur trop grande dans « ${field} »`,
@@ -558,6 +560,8 @@ export const en: Catalog = {
     invalidJson: ({ line, column }) =>
       `Invalid JSON (line ${line}, column ${column})`,
     expectedArray: () => "The file must hold a list",
+    musicFileIsArray: () =>
+      'The file must be an object { "entries": [...] }, not a list',
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
     tooBig: ({ field }) => `Value too big in “${field}”`,

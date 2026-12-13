@@ -1,3 +1,6 @@
-[
-  { "title": "Tavern Ambience", "url": "https://www.youtube.com/watch?v=VIDEO_ID_01" }
-]
+{
+  "$schema": "../../../../schemas/music.schema.json",
+  "entries": [
+    { "title": "Tavern Ambience", "url": "https://www.youtube.com/watch?v=VIDEO_ID_01" }
+  ]
+}

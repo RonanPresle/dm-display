@@ -1,3 +1,6 @@
-[
-  { "title": "Siege Drums", "url": "https://youtu.be/VIDEO_ID_02" }
-]
+{
+  "$schema": "../../../../../schemas/music.schema.json",
+  "entries": [
+    { "title": "Siege Drums", "url": "https://youtu.be/VIDEO_ID_02" }
+  ]
+}

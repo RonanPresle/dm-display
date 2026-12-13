@@ -83,14 +83,16 @@ schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
 out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
-An NPC file (`npc.schema.json`), `states.json` and `qualities.json`
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), `states.json` and `qualities.json`
 (`rules.schema.json`) and `critical-injuries.json`
 (`critical-injuries.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the
 data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
 when DATA_DIR sits next to the clone (the repo is private, so no public URL).
-Talent and music files are top-level arrays and cannot carry `$schema` yet;
-point the editor at `talents.schema.json` and `music.schema.json` instead.
+A `music.json` is an object, `{ "$schema": ..., "entries": [...] }`; the old
+top-level array is rejected with a warning. Talent files are still top-level
+arrays and cannot carry `$schema` yet; point the editor at `talents.schema.json`
+instead.
 
 ## RPG authoring skills
 

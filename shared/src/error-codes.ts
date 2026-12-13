@@ -23,6 +23,7 @@ export const ERROR_CODES = {
   readError: ["errno"],
   invalidJson: ["line", "column"],
   expectedArray: [],
+  musicFileIsArray: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],
   tooSmall: ["field"],
