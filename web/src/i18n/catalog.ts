@@ -76,6 +76,13 @@ export const fr = {
     checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
   },
   dataWarnings: "Avertissements sur les données",
+  warnings: {
+    title: "Avertissements",
+    buttonTitle: "Problèmes trouvés dans les fichiers de données",
+    summary: (warnings: number, files: number) =>
+      `${frCount(warnings, "avertissement", "avertissements")} dans ${frCount(files, "fichier", "fichiers")}`,
+    close: "Fermer les avertissements",
+  },
   counter: {
     decrease: (label: string) => `${label} : diminuer`,
     increase: (label: string) => `${label} : augmenter`,
@@ -348,6 +355,13 @@ export const en: Catalog = {
     checkAndRefresh: "Check DATA_DIR, then click Refresh.",
   },
   dataWarnings: "Data warnings",
+  warnings: {
+    title: "Warnings",
+    buttonTitle: "Problems found in the data files",
+    summary: (warnings, files) =>
+      `${enCount(warnings, "warning", "warnings")} in ${enCount(files, "file", "files")}`,
+    close: "Close warnings",
+  },
   counter: {
     decrease: (label) => `Decrease ${label}`,
     increase: (label) => `Increase ${label}`,
