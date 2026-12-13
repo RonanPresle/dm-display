@@ -77,7 +77,7 @@ describe("useYoutubePlayer", () => {
     act(() => ps[0]?.o.events?.onReady?.());
     expect(ps[0]?.p.loadVideoById).toHaveBeenCalledWith("v3");
     act(() => ps[0]?.o.events?.onError?.({ data: 150 }));
-    expect(h.c().error).toBe("YouTube playback error");
+    expect(h.c().error).toBe("playback");
     act(() => h.c().reload());
     expect(ps[0]?.p.loadVideoById).toHaveBeenCalledTimes(2);
     expect(h.c().error).toBeNull();
@@ -90,7 +90,7 @@ describe("useYoutubePlayer", () => {
     clean();
     const h2 = mount("v1");
     act(() => void scripts()[0]?.dispatchEvent(new Event("error")));
-    await waitFor(() => expect(h2.c().error).toMatch(/Failed to load/));
+    await waitFor(() => expect(h2.c().error).toBe("apiLoad"));
     act(() => h2.c().reload());
     expect(h2.c().error).toBeNull();
     expect(scripts()).toHaveLength(1);

@@ -7,6 +7,7 @@ import {
   type ParamValue,
 } from "@dm-display/shared";
 import type { CombatantColor } from "../utils/combatState";
+import type { PlayerError } from "../hooks/useYoutubePlayer";
 import type { Language } from "../utils/language";
 import type { Page } from "../utils/pages";
 
@@ -138,6 +139,27 @@ export const fr = {
     gmNotes: "Notes du MJ",
     damage: (n: number) => `Dégâts ${n}`,
     critical: (n: number) => `Crit. ${n}`,
+  },
+  music: {
+    player: "Lecteur de musique",
+    openList: "Ouvrir la liste des pistes",
+    closeList: "Fermer la liste des pistes",
+    noTrack: "Aucune piste",
+    loop: "Boucle",
+    play: "Lecture",
+    pause: "Pause",
+    restart: "Recommencer",
+    errors: {
+      playback: "Erreur de lecture YouTube",
+      apiLoad: "Impossible de charger le lecteur YouTube",
+    } satisfies Record<PlayerError, string>,
+    search: "Rechercher une piste",
+    searchPlaceholder: "Rechercher une piste…",
+    clear: "Effacer",
+    list: "Liste des pistes",
+    noMatch: (query: string) => `Aucune piste ne correspond à « ${query} ».`,
+    noTrackWorld: "Aucune piste pour ce monde.",
+    global: "Global",
   },
   combat: {
     empty:
@@ -340,6 +362,27 @@ export const en: Catalog = {
     gmNotes: "GM notes",
     damage: (n) => `Damage ${n}`,
     critical: (n) => `Crit. ${n}`,
+  },
+  music: {
+    player: "Music player",
+    openList: "Open track list",
+    closeList: "Close track list",
+    noTrack: "No track",
+    loop: "Loop",
+    play: "Play",
+    pause: "Pause",
+    restart: "Restart",
+    errors: {
+      playback: "YouTube playback error",
+      apiLoad: "Could not load the YouTube player",
+    },
+    search: "Search a track",
+    searchPlaceholder: "Search a track…",
+    clear: "Clear",
+    list: "Track list",
+    noMatch: (query) => `No tracks match "${query}".`,
+    noTrackWorld: "No track for this world.",
+    global: "Global",
   },
   combat: {
     empty:

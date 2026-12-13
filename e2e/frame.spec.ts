@@ -35,7 +35,7 @@ test("keeps a Page's scroll position across Page switches", async ({
 test("shows the last item of a long Page above the music bar", async ({
   page,
 }) => {
-  const bar = page.getByRole("region", { name: "Music player" });
+  const bar = page.getByRole("region", { name: "Lecteur de musique" });
   await expect(bar).toBeVisible();
   const npcs = await openPage(page, "PNJ");
   await expect(npcs.locator("article")).toHaveCount(2);

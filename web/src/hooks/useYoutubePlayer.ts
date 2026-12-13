@@ -17,6 +17,9 @@ type PlayerRefs = {
   gen: number;
 };
 
+/** Why playback failed, translated by the music bar so it follows the Language. */
+export type PlayerError = "playback" | "apiLoad";
+
 export function useYoutubePlayer(videoId: string | null) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const r = useRef<PlayerRefs>({
@@ -30,7 +33,7 @@ export function useYoutubePlayer(videoId: string | null) {
   });
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlayerError | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const s = r.current;
@@ -43,8 +46,8 @@ export function useYoutubePlayer(videoId: string | null) {
       s.player = null;
     };
   }, []);
-  const fail = (msg: string) => {
-    setError(msg);
+  const fail = (code: PlayerError) => {
+    setError(code);
     setIsPlaying(false);
   };
   const loadId = useCallback((id: string) => {
@@ -94,7 +97,7 @@ export function useYoutubePlayer(videoId: string | null) {
           } else if (data === PAUSED) setIsPlaying(false);
           else if (data === ENDED) replay(s.player);
         };
-        const onError = () => !s.dead && fail("YouTube playback error");
+        const onError = () => !s.dead && fail("playback");
         s.player = new yt.Player(containerRef.current, {
           videoId: id,
           width: "100%",
@@ -103,10 +106,10 @@ export function useYoutubePlayer(videoId: string | null) {
           events: { onReady, onStateChange, onError },
         });
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (s.dead || gen !== s.gen) return;
         s.loading = false;
-        fail(err instanceof Error ? err.message : "Failed to load");
+        fail("apiLoad");
       });
   }, [videoId, loadId, attempt]);
   const active = () =>

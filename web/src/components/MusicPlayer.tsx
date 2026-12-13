@@ -2,7 +2,9 @@ import type { MusicTrack } from "@dm-display/shared";
 import { useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
+import { useCatalog } from "../i18n/useCatalog";
 import { MusicTrackList } from "./MusicTrackList";
+import { StableText } from "./ui/StableText";
 
 export type MusicPlayerProps = {
   tracks: MusicTrack[];
@@ -28,6 +30,7 @@ export function MusicPlayer({
   onSelectTrack,
   loadError,
 }: MusicPlayerProps) {
+  const { tx } = useCatalog();
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
   const [listOpen, setListOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -42,16 +45,17 @@ export function MusicPlayer({
     setListOpen(false);
   };
   const disabled = !currentTrack || !player.isReady;
-  const errorMessage = loadError ?? player.error;
+  const errorMessage =
+    loadError ?? (player.error && tx.music.errors[player.error]);
   const hasTracks = tracks.length > 0;
   return (
-    <section aria-label="Music player" className={BAR}>
+    <section aria-label={tx.music.player} className={BAR}>
       {hasTracks && (
         <button
           ref={toggleRef}
           type="button"
           aria-expanded={listOpen}
-          aria-label={listOpen ? "Close track list" : "Open track list"}
+          aria-label={listOpen ? tx.music.closeList : tx.music.openList}
           onClick={() => setListOpen((o) => !o)}
           className={TOGGLE}
         >
@@ -78,7 +82,7 @@ export function MusicPlayer({
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-100">
-            {currentTrack ? currentTrack.title : "No track selected"}
+            {currentTrack ? currentTrack.title : tx.music.noTrack}
           </p>
           {errorMessage && (
             <output className="block truncate text-xs text-red-300">
@@ -86,14 +90,19 @@ export function MusicPlayer({
             </output>
           )}
         </div>
-        <span className={BADGE}>Loop</span>
+        <span className={BADGE}>
+          <StableText text={(c) => c.music.loop} />
+        </span>
         <button
           type="button"
           disabled={disabled}
           onClick={player.togglePlay}
           className={BTN}
         >
-          {player.isPlaying ? "Pause" : "Play"}
+          <StableText
+            text={(c) => (player.isPlaying ? c.music.pause : c.music.play)}
+            reserve={[(c) => c.music.play, (c) => c.music.pause]}
+          />
         </button>
         <button
           type="button"
@@ -101,7 +110,7 @@ export function MusicPlayer({
           onClick={player.restart}
           className={BTN}
         >
-          Restart
+          <StableText text={(c) => c.music.restart} />
         </button>
       </div>
     </section>

@@ -1195,7 +1195,9 @@ describe("App", () => {
   it("hides music bar when empty, shows it when tracks exist, and persists across tab and world changes", async () => {
     const first = mountWith(json(sample()));
     await openNpcs();
-    expect(screen.queryByRole("region", { name: "Music player" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Lecteur de musique" }),
+    ).toBeNull();
     first.unmount();
 
     const t = {
@@ -1206,17 +1208,23 @@ describe("App", () => {
     };
     q.music.push(json({ tracks: [t], warnings: [] }));
     mountWith(json(sample()));
-    const bar = await screen.findByRole("region", { name: "Music player" });
+    const bar = await screen.findByRole("region", {
+      name: "Lecteur de musique",
+    });
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     pickWorld("eberron");
-    expect(screen.getByRole("region", { name: "Music player" })).toBe(bar);
+    expect(screen.getByRole("region", { name: "Lecteur de musique" })).toBe(
+      bar,
+    );
   });
 
   it("shows music bar with inline error on /api/music failure without blocking NPCs", async () => {
     q.music.push(apiError("dataDirUnreadable", 500));
     mountWith(json(sample()));
     expect(await openNpcs()).toBeVisible();
-    const bar = await screen.findByRole("region", { name: "Music player" });
+    const bar = await screen.findByRole("region", {
+      name: "Lecteur de musique",
+    });
     expect(within(bar).getByRole("status")).toHaveTextContent(
       "Le dossier DATA_DIR est illisible",
     );
@@ -1237,27 +1245,29 @@ describe("App", () => {
     ];
     q.music.push(json({ tracks, warnings: [] }));
     mountWith(json(sample()));
-    const bar = await screen.findByRole("region", { name: "Music player" });
+    const bar = await screen.findByRole("region", {
+      name: "Lecteur de musique",
+    });
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Open track list" }),
+      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
     );
     fireEvent.change(
-      within(bar).getByRole("searchbox", { name: "Search tracks" }),
+      within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
       { target: { value: "bat" } },
     );
     fireEvent.click(within(bar).getByRole("button", { name: /Battle/ }));
     expect(within(bar).getByText("Battle")).toBeVisible();
     expect(
-      within(bar).queryByRole("list", { name: "Music tracks" }),
+      within(bar).queryByRole("list", { name: "Liste des pistes" }),
     ).toBeNull();
     pickWorld("eberron");
     expect(within(bar).getByText("Battle")).toBeVisible();
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Open track list" }),
+      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
     );
-    fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
+    fireEvent.click(within(bar).getByRole("button", { name: "Effacer" }));
     const labels = within(
-      within(bar).getByRole("list", { name: "Music tracks" }),
+      within(bar).getByRole("list", { name: "Liste des pistes" }),
     )
       .getAllByRole("button")
       .map((b) => b.textContent);
@@ -1273,19 +1283,25 @@ describe("App", () => {
     };
     q.music.push(json({ tracks: [t], warnings: [] }));
     mountWith(json(sample()));
-    const bar = await screen.findByRole("region", { name: "Music player" });
-    const toggle = within(bar).getByRole("button", { name: "Open track list" });
+    const bar = await screen.findByRole("region", {
+      name: "Lecteur de musique",
+    });
+    const toggle = within(bar).getByRole("button", {
+      name: "Ouvrir la liste des pistes",
+    });
     fireEvent.click(toggle);
     press("r");
     press("Escape");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
-      within(bar).getByRole("list", { name: "Music tracks" }),
+      within(bar).getByRole("list", { name: "Liste des pistes" }),
     ).toBeVisible();
-    within(bar).getByRole("searchbox", { name: "Search tracks" }).focus();
+    within(bar)
+      .getByRole("searchbox", { name: "Rechercher une piste" })
+      .focus();
     press("Escape");
     expect(
-      within(bar).queryByRole("list", { name: "Music tracks" }),
+      within(bar).queryByRole("list", { name: "Liste des pistes" }),
     ).toBeNull();
     expect(toggle).toHaveFocus();
   });
