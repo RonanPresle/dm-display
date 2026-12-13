@@ -186,7 +186,7 @@ function Shell({
   const tx = CATALOGS[language.language];
   const loadError = (r: { error: LoadError | null }) =>
     worlds.error || !r.error ? null : loadErrorText(tx, r.error);
-  const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
+  const ruleCats = useMemo(() => ruleCategories(rules, tx), [rules, tx]);
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);
   const talentLookup = useMemo(

@@ -4,8 +4,8 @@ import type {
   SharedRules,
   TalentRecord,
 } from "@dm-display/shared";
-import { fr } from "../i18n/catalog";
-import { resolveTalentLocale, type TalentLanguage } from "./talentDisplay";
+import type { Catalog } from "../i18n/catalog";
+import type { TalentLanguage } from "./talentDisplay";
 import type { TalentLookup } from "./talentLookup";
 
 export type ResolvedRule = {
@@ -43,13 +43,14 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
 /** The citable Rules by markup type, labelled by the catalog; empty blocks dropped. */
 export const ruleCategories = (
   rules: Pick<ApiRulesResponse, "states" | "qualities">,
+  catalog: Catalog,
 ): SharedRules =>
   Object.fromEntries(
     (["states", "qualities"] as const)
       .filter((type) => rules[type].length > 0)
       .map((type) => [
         type,
-        { type, label: fr.rules[type], entries: rules[type] },
+        { type, label: catalog.rules[type], entries: rules[type] },
       ]),
   );
 
@@ -61,17 +62,7 @@ export function withTalentLookup(
   talentLanguage: TalentLanguage = "fr",
 ): RuleLookup {
   return {
-    get: (type, id) => {
-      if (normalize(type) !== "talents") return ruleLookup.get(type, id);
-      const t = talentLookup.get(id);
-      if (!t) return undefined;
-      const { text } = resolveTalentLocale(t, talentLanguage);
-      return {
-        type: "talents",
-        typeLabel: "Talent",
-        entry: { id: t.id, name: text.name, description: text.description },
-      };
-    },
+    get: ruleLookup.get,
     getTalent: (id) => talentLookup.get(id),
     talentLanguage,
   };

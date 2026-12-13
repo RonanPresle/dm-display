@@ -1,7 +1,7 @@
 import type { SharedRules } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
-import { fr } from "../i18n/catalog";
+import { useCatalog } from "../i18n/useCatalog";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
 
@@ -29,7 +29,8 @@ const INPUT =
 
 /** A rules load failure, inside the Pages and drawer that show rules. */
 export function RulesError({ error }: { error: string }) {
-  return <ResourceError message={fr.rules.unavailable(error)} />;
+  const { tx } = useCatalog();
+  return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
 const cmp = (a: string, b: string) => a.localeCompare(b);
@@ -37,6 +38,7 @@ const byName = (a: { name: string }, b: { name: string }) =>
   cmp(a.name, b.name);
 
 export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
+  const { tx } = useCatalog();
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -78,21 +80,21 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
       ref={dialogRef}
       open
       aria-modal="true"
-      aria-label="Rules reference"
+      aria-label={tx.shell.rules}
       tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className={BACKDROP}
     >
       <div className={PANEL}>
         <div className={HEADER}>
-          <h2 className="text-base font-semibold">Rules</h2>
+          <h2 className="text-base font-semibold">{tx.shell.rules}</h2>
           <button
             type="button"
-            aria-label="Close rules"
+            aria-label={tx.rules.close}
             onClick={onClose}
             className={BTN}
           >
-            ×
+            {"×"}
           </button>
         </div>
         {error && (
@@ -105,8 +107,8 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
             <div className="flex items-center gap-2">
               <input
                 type="search"
-                aria-label="Search rules"
-                placeholder="Search rules by name or description…"
+                aria-label={tx.rules.search}
+                placeholder={tx.rules.searchPlaceholder}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={INPUT}
@@ -114,16 +116,16 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
               {query && (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={tx.rules.clearSearch}
                   onClick={() => setQuery("")}
                   className={BTN}
                 >
-                  Clear
+                  {tx.rules.clear}
                 </button>
               )}
             </div>
             <fieldset
-              aria-label="Filter by rule type"
+              aria-label={tx.rules.filterByType}
               className="flex flex-wrap gap-1.5"
             >
               <button
@@ -133,7 +135,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
                 onClick={() => setSelectedType(null)}
                 className={activeType === null ? PILL_ON : PILL_OFF}
               >
-                All
+                {tx.rules.all}
               </button>
               {categories.map((cat) => (
                 <button
@@ -152,11 +154,11 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {allRules.length === 0 ? (
             <p className={`${CARD} p-4 text-sm text-slate-400`}>
-              {fr.rules.empty}
+              {tx.rules.empty}
             </p>
           ) : visible.length === 0 ? (
             <div className={`${CARD} space-y-2 p-4 text-sm text-slate-400`}>
-              <p>No rules match the current filter.</p>
+              <p>{tx.rules.noMatch}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -165,7 +167,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
                 }}
                 className={BTN}
               >
-                Clear filters
+                {tx.rules.clearFilters}
               </button>
             </div>
           ) : (

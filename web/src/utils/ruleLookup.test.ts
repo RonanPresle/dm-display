@@ -74,24 +74,4 @@ describe("withTalentLookup", () => {
     expect(lookup.getTalent?.("missing")).toBeUndefined();
     expect(lookup.get("qualities", "pierce")?.entry).toEqual(pierce);
   });
-
-  it("resolves talents via get() case-insensitively in active language with fallback", () => {
-    const enOnly: TalentRecord = {
-      ...adversary,
-      id: "grit",
-      fr: undefined,
-      en: { name: "Grit", description: "Strain +1." },
-    };
-    const tl = createTalentLookup([adversary, enOnly]);
-    const fr = withTalentLookup(EMPTY_RULE_LOOKUP, tl, "fr");
-    const en = withTalentLookup(EMPTY_RULE_LOOKUP, tl, "en");
-    expect(fr.get(" Talents ", "ADVERSARY")).toEqual({
-      type: "talents",
-      typeLabel: "Talent",
-      entry: { id: "adversary", ...adversary.fr! },
-    });
-    expect(en.get("talents", "adversary")?.entry.name).toBe("Adversary");
-    expect(fr.get("talents", "grit")?.entry.name).toBe("Grit");
-    expect(fr.get("talents", "missing")).toBeUndefined();
-  });
 });

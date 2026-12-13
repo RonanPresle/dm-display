@@ -8,7 +8,7 @@ const STAGGERED = ["Staggered", "États", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Rules reference" });
+  page.getByRole("dialog", { name: "Règles" });
 
 async function expandCityGuard(page: Page) {
   await page.getByRole("tab", { name: "PNJ" }).click();
@@ -87,14 +87,14 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   for (const [pill, count, has, lacks] of [
     ["Qualités", 2, "Pierce", "Staggered"],
     ["États", 2, "Staggered", "Pierce"],
-    ["All", 4, "Pierce", ""],
+    ["Tout", 4, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
     await expect(cards).toHaveCount(count);
     await expect(drawer).toContainText(has);
     if (lacks) await expect(drawer).not.toContainText(lacks);
   }
-  const search = drawer.getByLabel("Search rules");
+  const search = drawer.getByLabel("Rechercher des règles");
   for (const [query, expected] of [
     ["Vicious", "Vicious"],
     ["setback", "Disoriented"],
@@ -103,7 +103,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
     await expect(cards).toHaveCount(1);
     await expect(drawer).toContainText(expected);
   }
-  await btn(drawer, "Clear search").click();
+  await btn(drawer, "Effacer la recherche").click();
   await expect(search).toHaveValue("");
   await expect(cards).toHaveCount(4);
   await page.keyboard.press("Escape");

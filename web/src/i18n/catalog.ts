@@ -85,6 +85,15 @@ export const fr = {
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
       "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
+    close: "Fermer les règles",
+    search: "Rechercher des règles",
+    searchPlaceholder: "Rechercher par nom ou description…",
+    clear: "Effacer",
+    clearSearch: "Effacer la recherche",
+    filterByType: "Type de règle",
+    all: "Tout",
+    noMatch: "Aucune règle ne correspond au filtre.",
+    clearFilters: "Effacer les filtres",
     closeRule: "Fermer la règle",
   },
   talents: {
@@ -343,6 +352,15 @@ export const en: Catalog = {
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
       "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
+    close: "Close rules",
+    search: "Search rules",
+    searchPlaceholder: "Search by name or description…",
+    clear: "Clear",
+    clearSearch: "Clear search",
+    filterByType: "Rule type",
+    all: "All",
+    noMatch: "No rule matches the filter.",
+    clearFilters: "Clear filters",
     closeRule: "Close rule",
   },
   talents: {

@@ -79,6 +79,31 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   await npcs.getByRole("button", { name: "City Guard", exact: true }).click();
   await expect(npcs.getByLabel("Characteristics")).toContainText("Brawn");
 
+  await page.getByRole("tab", { name: "Talents" }).click();
+  const talents = page.getByRole("tabpanel", { name: "Talents" });
+  await expect(talents).toContainText("3 talents");
+  await expect(talents.getByRole("combobox", { name: "Tier" })).toBeVisible();
+  await expect(
+    talents.locator("article", { hasText: "Posture de fer" }),
+  ).toContainText("Passive");
+
+  for (const [name, text] of [
+    ["Scenario", "No scenario yet."],
+    ["Illustrations", "No illustrations yet."],
+  ]) {
+    await page.getByRole("tab", { name }).click();
+    await expect(page.getByRole("tabpanel", { name })).toContainText(text);
+  }
+
+  await header.getByRole("button", { name: "Rules" }).click();
+  const rules = page.getByRole("dialog", { name: "Rules" });
+  await expect(
+    rules.getByRole("searchbox", { name: "Search rules" }),
+  ).toBeVisible();
+  await expect(rules.getByRole("button", { name: "All" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rules).toBeHidden();
+
   await page.reload();
   await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
   await expect(html).toHaveAttribute("lang", "en");

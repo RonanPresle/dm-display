@@ -661,7 +661,7 @@ describe("App", () => {
     const scenario = screen.getByRole("tabpanel", { name: "Scénario" });
     expect(within(scenario).queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Règles" }));
-    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    const dlg = screen.getByRole("dialog", { name: "Règles" });
     expect(within(dlg).getByRole("alert")).toHaveTextContent(
       "Règles indisponibles",
     );
@@ -747,7 +747,7 @@ describe("App", () => {
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(rulesBtn);
     expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
-    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    const dlg = screen.getByRole("dialog", { name: "Règles" });
     expect(within(dlg).getByText("Chancelant")).toBeVisible();
   });
 
@@ -760,7 +760,7 @@ describe("App", () => {
     const rulesBtn = screen.getByRole("button", { name: "Règles" });
     rulesBtn.focus();
     fireEvent.click(rulesBtn);
-    const dlg = screen.getByRole("dialog", { name: "Rules reference" });
+    const dlg = screen.getByRole("dialog", { name: "Règles" });
     expect(within(dlg).getByText("Chancelant")).toBeVisible();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -831,7 +831,7 @@ describe("App", () => {
     const rulesBtn = screen.getByRole("button", { name: "Règles" });
     press("r");
     expect(rulesBtn).toHaveAttribute("aria-expanded", "true");
-    const drawer = screen.getByRole("dialog", { name: "Rules reference" });
+    const drawer = screen.getByRole("dialog", { name: "Règles" });
     // The drawer takes focus itself, so the next R closes it.
     expect(drawer).toHaveFocus();
     press("r");
@@ -840,14 +840,10 @@ describe("App", () => {
     press("r");
     press("2");
     expect(screen.getByRole("tabpanel", { name: "Combat" })).toBeVisible();
-    expect(
-      screen.getByRole("dialog", { name: "Rules reference" }),
-    ).toBeVisible();
-    screen.getByRole("searchbox", { name: "Search rules" }).focus();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
+    screen.getByRole("searchbox", { name: "Rechercher des règles" }).focus();
     press("r");
-    expect(
-      screen.getByRole("dialog", { name: "Rules reference" }),
-    ).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
     (document.activeElement as HTMLElement).blur();
     press("R");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -878,8 +874,7 @@ describe("App", () => {
     const zoom = screen.getByRole("button", {
       name: "Agrandir le portrait de Spy",
     });
-    const rules = () =>
-      screen.queryByRole("dialog", { name: "Rules reference" });
+    const rules = () => screen.queryByRole("dialog", { name: "Règles" });
     const portrait = () =>
       screen.queryByRole("dialog", { name: "Aperçu du portrait" });
     fireEvent.click(screen.getByRole("button", { name: "Règles" }));
