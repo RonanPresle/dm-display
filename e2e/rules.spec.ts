@@ -65,10 +65,12 @@ test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: /^Combat/ }).click();
   const combat = page.getByRole("tabpanel", { name: "Combat" });
-  await combat.getByLabel("Select NPC").selectOption("City Guard (eldoria)");
-  await btn(combat, "Add").click();
+  await combat.getByLabel("PNJ à ajouter").selectOption("City Guard (eldoria)");
+  await btn(combat, "Ajouter").click();
   await btn(page, "City Guard #1").click();
-  const stats = page.getByRole("complementary", { name: "Combatant stats" });
+  const stats = page.getByRole("complementary", {
+    name: "Combatant stats",
+  });
   await checkPopup(page, btn(stats, "Pierce 2"), PIERCE);
 });
 

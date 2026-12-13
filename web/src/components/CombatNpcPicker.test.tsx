@@ -44,10 +44,10 @@ const mount = (npcs: NpcRecord[] = [guard, archer], showWorld = false) => {
 describe("CombatNpcPicker", () => {
   it("lists NPC options and adds 1 copy of the first NPC by default", () => {
     const onAdd = mount();
-    expect(role("combobox", "Select NPC")).toHaveValue(guard.id);
+    expect(role("combobox", "PNJ à ajouter")).toHaveValue(guard.id);
     expect(optionLabels()).toEqual(["City Guard", "Town Archer"]);
-    expect(role("spinbutton", "Quantity")).toHaveValue(1);
-    fireEvent.click(role("button", "Add"));
+    expect(role("spinbutton", "Quantité")).toHaveValue(1);
+    fireEvent.click(role("button", "Ajouter"));
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd).toHaveBeenCalledWith(guard, 1);
   });
@@ -62,45 +62,45 @@ describe("CombatNpcPicker", () => {
 
   it("adds N copies of the chosen NPC and resets quantity to 1", () => {
     const onAdd = mount();
-    setVal("combobox", "Select NPC", archer.id);
-    setVal("spinbutton", "Quantity", "3");
-    fireEvent.click(role("button", "Add"));
+    setVal("combobox", "PNJ à ajouter", archer.id);
+    setVal("spinbutton", "Quantité", "3");
+    fireEvent.click(role("button", "Ajouter"));
     expect(onAdd).toHaveBeenCalledWith(archer, 3);
-    expect(role("combobox", "Select NPC")).toHaveValue(archer.id);
-    expect(role("spinbutton", "Quantity")).toHaveValue(1);
+    expect(role("combobox", "PNJ à ajouter")).toHaveValue(archer.id);
+    expect(role("spinbutton", "Quantité")).toHaveValue(1);
   });
 
   it("filters NPC options via matchesNpcQuery and falls back to first match", () => {
     const onAdd = mount();
-    setVal("searchbox", "Filter combat NPCs", "ranged");
-    expect(role("combobox", "Select NPC")).toHaveValue(archer.id);
+    setVal("searchbox", "Filtrer les PNJ du combat", "ranged");
+    expect(role("combobox", "PNJ à ajouter")).toHaveValue(archer.id);
     expect(optionLabels()).toEqual(["Town Archer"]);
-    fireEvent.click(role("button", "Add"));
+    fireEvent.click(role("button", "Ajouter"));
     expect(onAdd).toHaveBeenCalledWith(archer, 1);
   });
 
   it("disables controls with placeholder when npcs is empty", () => {
     mount([]);
-    expect(role("combobox", "Select NPC")).toBeDisabled();
-    expect(role("option", "No NPCs available")).toBeDisabled();
-    expect(role("button", "Add")).toBeDisabled();
+    expect(role("combobox", "PNJ à ajouter")).toBeDisabled();
+    expect(role("option", "Aucun PNJ disponible")).toBeDisabled();
+    expect(role("button", "Ajouter")).toBeDisabled();
   });
 
-  it("shows No matching NPCs and disables controls when filter matches none", () => {
+  it("shows no-match placeholder and disables controls when filter matches none", () => {
     mount([guard]);
-    setVal("searchbox", "Filter combat NPCs", "dragon");
-    expect(role("combobox", "Select NPC")).toBeDisabled();
-    expect(role("option", "No matching NPCs")).toBeDisabled();
-    expect(role("button", "Add")).toBeDisabled();
+    setVal("searchbox", "Filtrer les PNJ du combat", "dragon");
+    expect(role("combobox", "PNJ à ajouter")).toBeDisabled();
+    expect(role("option", "Aucun PNJ ne correspond")).toBeDisabled();
+    expect(role("button", "Ajouter")).toBeDisabled();
   });
 
   it.each(["0", "-2", "1.5", ""])(
     "rejects invalid quantity %j and blocks submission",
     (badQty) => {
       const onAdd = mount([guard]);
-      setVal("spinbutton", "Quantity", badQty);
-      expect(role("button", "Add")).toBeDisabled();
-      fireEvent.submit(role("form", "Add combatants"));
+      setVal("spinbutton", "Quantité", badQty);
+      expect(role("button", "Ajouter")).toBeDisabled();
+      fireEvent.submit(role("form", "Ajouter des adversaires"));
       expect(onAdd).not.toHaveBeenCalled();
     },
   );

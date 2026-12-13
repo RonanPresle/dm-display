@@ -46,6 +46,16 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   ).toBeVisible();
   expect(await Promise.all(controls.map(box))).toEqual(before);
 
+  await page.getByRole("tab", { name: /^Combat/ }).click();
+  const combat = page.getByRole("tabpanel", { name: "Combat" });
+  const picker = combat.getByRole("form", { name: "Add adversaries" });
+  await picker.getByLabel("NPC to add").selectOption("City Guard (eldoria)");
+  await picker.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(combat).toContainText("1 combatant");
+  await expect(
+    combat.getByRole("button", { name: "Clear combat" }),
+  ).toBeVisible();
+
   await page.reload();
   await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
   await expect(html).toHaveAttribute("lang", "en");

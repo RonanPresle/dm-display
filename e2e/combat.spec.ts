@@ -10,10 +10,12 @@ const combatantCard = (page: Page, title: string) =>
     .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
 async function addViaPicker(page: Page, optionLabel: string, qty = 1) {
-  const form = combatPanel(page).getByRole("form", { name: "Add combatants" });
-  await form.getByLabel("Select NPC").selectOption({ label: optionLabel });
-  await form.getByLabel("Quantity").fill(String(qty));
-  await form.getByRole("button", { name: "Add", exact: true }).click();
+  const form = combatPanel(page).getByRole("form", {
+    name: "Ajouter des adversaires",
+  });
+  await form.getByLabel("PNJ à ajouter").selectOption({ label: optionLabel });
+  await form.getByLabel("Quantité").fill(String(qty));
+  await form.getByRole("button", { name: "Ajouter", exact: true }).click();
 }
 
 test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
@@ -23,7 +25,7 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
 
   await addViaPicker(page, "City Guard (eldoria)", 3);
   await expect(combatTab(page)).toHaveAccessibleName("Combat 3");
-  await expect(panel).toContainText("3 combatants");
+  await expect(panel).toContainText("3 combattants");
   for (const title of ["City Guard #1", "City Guard #2", "City Guard #3"]) {
     await expect(combatantCard(page, title)).toBeVisible();
   }
@@ -37,11 +39,9 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   await expect(combatTab(page)).toHaveAccessibleName("Combat 4");
 
   await combatTab(page).click();
-  await expect(panel).toContainText("4 combatants");
+  await expect(panel).toContainText("4 combattants");
   await expect(
-    panel
-      .getByRole("list", { name: "Active combatants" })
-      .getByRole("listitem"),
+    panel.getByRole("list", { name: "Combattants" }).getByRole("listitem"),
   ).toHaveCount(4);
   await expect(combatantCard(page, "Frost Mage #1")).toBeVisible();
 });
@@ -104,7 +104,9 @@ test("views combatant stats panel and zooms portrait modal", async ({
   });
   await guardBtn.click();
 
-  const stats = page.getByRole("complementary", { name: "Combatant stats" });
+  const stats = page.getByRole("complementary", {
+    name: "Combatant stats",
+  });
   await expect(stats).toBeVisible();
   await expect(stats.getByLabel("Characteristics")).toContainText("Brawn");
   await expect(stats.getByRole("definition").first()).toHaveText("3");
@@ -183,13 +185,13 @@ test("removes combatants individually and clears the fight", async ({
   await expect(combatantCard(page, "City Guard #1")).toHaveCount(0);
   await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
 
-  await panel.getByRole("button", { name: "Clear fight" }).click();
-  await panel.getByRole("button", { name: "Cancel" }).click();
+  await panel.getByRole("button", { name: "Vider le combat" }).click();
+  await panel.getByRole("button", { name: "Annuler" }).click();
   await expect(combatantCard(page, "City Guard #2")).toBeVisible();
   await expect(combatantCard(page, "Frost Mage #1")).toBeVisible();
 
-  await panel.getByRole("button", { name: "Clear fight" }).click();
-  await panel.getByRole("button", { name: "Confirm clear" }).click();
-  await expect(panel).toContainText("No combatants in the fight yet.");
+  await panel.getByRole("button", { name: "Vider le combat" }).click();
+  await panel.getByRole("button", { name: "Confirmer" }).click();
+  await expect(panel).toContainText("Aucun combattant pour l’instant.");
   await expect(combatTab(page)).toHaveAccessibleName("Combat");
 });

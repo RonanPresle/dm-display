@@ -17,6 +17,15 @@ export type ErrorMessages = {
   readonly [C in ErrorCode]: (params: ParamsOf<C>) => string;
 };
 
+/** "1 combattant", "3 combattants": the noun agrees with the Language's plural rules. */
+const counter = (language: Language) => {
+  const rules = new Intl.PluralRules(language);
+  return (n: number, one: string, other: string) =>
+    `${n} ${rules.select(n) === "one" ? one : other}`;
+};
+const frCount = counter("fr");
+const enCount = counter("en");
+
 /**
  * The interface catalog (ADR 0003): every visible string of the web app.
  * `en` is typed from `fr`, so both must hold the same keys.
@@ -77,6 +86,23 @@ export const fr = {
   },
   npcs: {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
+  },
+  combat: {
+    empty:
+      "Aucun combattant pour l’instant. Choisissez un PNJ ci-dessus pour commencer le combat.",
+    count: (n: number) => frCount(n, "combattant", "combattants"),
+    clear: "Vider le combat",
+    confirm: "Confirmer",
+    cancel: "Annuler",
+    list: "Combattants",
+    addForm: "Ajouter des adversaires",
+    filter: "Filtrer les PNJ du combat",
+    filterPlaceholder: "Filtrer les PNJ…",
+    selectNpc: "PNJ à ajouter",
+    noNpcs: "Aucun PNJ disponible",
+    noMatch: "Aucun PNJ ne correspond",
+    quantity: "Quantité",
+    add: "Ajouter",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
@@ -184,6 +210,23 @@ export const en: Catalog = {
   },
   npcs: {
     unavailable: (error) => `NPCs unavailable: ${error}`,
+  },
+  combat: {
+    empty:
+      "No combatants in the fight yet. Choose an NPC above to start combat.",
+    count: (n) => enCount(n, "combatant", "combatants"),
+    clear: "Clear combat",
+    confirm: "Confirm",
+    cancel: "Cancel",
+    list: "Combatants",
+    addForm: "Add adversaries",
+    filter: "Filter combat NPCs",
+    filterPlaceholder: "Filter NPCs…",
+    selectNpc: "NPC to add",
+    noNpcs: "No NPCs available",
+    noMatch: "No matching NPCs",
+    quantity: "Quantity",
+    add: "Add",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",
