@@ -47,7 +47,8 @@ const openNpcs = async () => {
   fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
   return screen.findByRole("tabpanel", { name: "PNJ" });
 };
-const searchBox = () => screen.getByRole("searchbox", { name: "Search NPCs" });
+const searchBox = () =>
+  screen.getByRole("searchbox", { name: "Rechercher des PNJ" });
 const pickWorld = (value: string) =>
   fireEvent.change(worldSelect(), { target: { value } });
 
@@ -157,7 +158,7 @@ describe("App", () => {
     await screen.findByRole("tabpanel", { name: "Scénario" });
     const panel = await openNpcs();
     expect(within(panel).getByText("Tous les mondes")).toBeVisible();
-    expect(within(panel).getByText("3 NPCs")).toBeVisible();
+    expect(within(panel).getByText("3 PNJ")).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "Illustrations" }));
     const images = screen.getByRole("tabpanel", { name: "Illustrations" });
     expect(within(images).getByText(/Aucune illustration/)).toBeVisible();
@@ -213,7 +214,7 @@ describe("App", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Chargement des données…",
     );
-    expect(within(panel).getByText("3 NPCs")).toBeVisible();
+    expect(within(panel).getByText("3 PNJ")).toBeVisible();
   });
 
   it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
@@ -225,7 +226,7 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(MISSING);
     expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBe(panel);
     expect(searchBox()).toHaveValue("b");
-    expect(within(panel).getByText("1 of 3 NPCs")).toBeVisible();
+    expect(within(panel).getByText("1 sur 3 PNJ")).toBeVisible();
   });
 
   it("restores the last Page and World after a reload", async () => {
@@ -235,7 +236,7 @@ describe("App", () => {
     first.unmount();
     mountWith(json(sample()));
     const panel = await screen.findByRole("tabpanel", { name: "PNJ" });
-    expect(await within(panel).findByText("1 NPCs")).toBeVisible();
+    expect(await within(panel).findByText("1 PNJ")).toBeVisible();
     expect(worldSelect()).toHaveValue("eberron");
   });
 
@@ -252,11 +253,11 @@ describe("App", () => {
     q.worlds.push(worldsJson([]));
     const first = mountWith(json(sample()));
     const panel = await openNpcs();
-    expect(await within(panel).findByText("3 NPCs")).toBeVisible();
+    expect(await within(panel).findByText("3 PNJ")).toBeVisible();
     expect(worldSelect()).toHaveValue("");
     first.unmount();
     mountWith(json(sample()));
-    expect(await screen.findByText("1 NPCs")).toBeVisible();
+    expect(await screen.findByText("1 PNJ")).toBeVisible();
     expect(worldSelect()).toHaveValue("eberron");
   });
 
@@ -265,7 +266,7 @@ describe("App", () => {
     const panel = await openNpcs();
     pickWorld("eberron");
     expect(within(panel).getByText("eberron")).toBeVisible();
-    expect(within(panel).getByText("1 NPCs")).toBeVisible();
+    expect(within(panel).getByText("1 PNJ")).toBeVisible();
   });
 
   it("switches tabs while preserving the selected world filter", async () => {
@@ -426,7 +427,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await within(panel).findByText("Tous les mondes")).toBeVisible();
     expect(worldSelect()).toHaveValue("");
-    expect(within(panel).getByText("1 NPCs")).toBeVisible();
+    expect(within(panel).getByText("1 PNJ")).toBeVisible();
   });
 
   it("shows the no-Worlds banner while each Page shows its own empty state", async () => {
@@ -436,7 +437,7 @@ describe("App", () => {
       /aucun monde trouvé.*DATA_DIR/i,
     );
     const panel = await openNpcs();
-    expect(within(panel).getByText(/No NPCs found/)).toBeVisible();
+    expect(within(panel).getByText(/Aucun PNJ dans ce monde/)).toBeVisible();
   });
 
   it("renders NPC cards filtered by world and toggles world badges", async () => {
@@ -457,10 +458,10 @@ describe("App", () => {
     const panel = await openNpcs();
     pickWorld("faerun");
     fireEvent.change(searchBox(), { target: { value: "b" } });
-    expect(within(panel).getByText("1 of 2 NPCs")).toBeVisible();
+    expect(within(panel).getByText("1 sur 2 PNJ")).toBeVisible();
     expect(within(panel).getAllByRole("article")).toHaveLength(1);
-    fireEvent.click(within(panel).getByRole("button", { name: "Clear" }));
-    expect(within(panel).getByText("2 NPCs")).toBeVisible();
+    fireEvent.click(within(panel).getByRole("button", { name: "Effacer" }));
+    expect(within(panel).getByText("2 PNJ")).toBeVisible();
     expect(within(panel).getAllByRole("article")).toHaveLength(2);
   });
 
@@ -470,7 +471,9 @@ describe("App", () => {
     fireEvent.change(searchBox(), { target: { value: "b" } });
     pickWorld("eberron");
     expect(searchBox()).toHaveValue("b");
-    expect(within(panel).getByText('No NPCs match "b".')).toBeVisible();
+    expect(
+      within(panel).getByText("Aucun PNJ ne correspond à « b »."),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
     expect(searchBox()).toHaveValue("b");
@@ -481,7 +484,7 @@ describe("App", () => {
     mountWith(json(sample({ npcs: [spy] })));
     await openNpcs();
     const btn = screen.getByRole("button", {
-      name: "Zoom portrait of Spy",
+      name: "Agrandir le portrait de Spy",
     });
     btn.focus();
     fireEvent.click(btn);
@@ -489,7 +492,7 @@ describe("App", () => {
     const img = within(dlg).getByRole("img", { name: "NPC portrait" });
     expect(img).toHaveAttribute("src", "/api/worlds/faerun/images/s.png");
     expect(dlg).toHaveTextContent("");
-    expect(within(dlg).queryByText(/Spy|Secret|Soak/)).toBeNull();
+    expect(within(dlg).queryByText(/Spy|Secret|Encaissement/)).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(btn).toHaveFocus();
@@ -590,10 +593,10 @@ describe("App", () => {
     mountWith(json(sample()));
     const npcsPanel = await openNpcs();
     const [cardA, cardB] = within(npcsPanel).getAllByRole("article");
-    fireEvent.click(
-      within(cardA!).getByRole("button", { name: "Add to combat" }),
+    fireEvent.click(within(cardA!).getByRole("button", { name: "Au combat" }));
+    expect(within(cardA!).getByRole("status")).toHaveTextContent(
+      "Ajouté au combat ×1",
     );
-    expect(within(cardA!).getByRole("status")).toHaveTextContent("Added 1");
     expect(screen.getByRole("tab", { name: "PNJ" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -602,13 +605,13 @@ describe("App", () => {
       "Combat 1",
     );
     fireEvent.change(
-      within(cardB!).getByRole("spinbutton", { name: "Quantity for b" }),
+      within(cardB!).getByRole("spinbutton", { name: "Quantité pour b" }),
       { target: { value: "2" } },
     );
-    fireEvent.click(
-      within(cardB!).getByRole("button", { name: "Add to combat" }),
+    fireEvent.click(within(cardB!).getByRole("button", { name: "Au combat" }));
+    expect(within(cardB!).getByRole("status")).toHaveTextContent(
+      "Ajouté au combat ×2",
     );
-    expect(within(cardB!).getByRole("status")).toHaveTextContent("Added 2");
     const combatTab = screen.getByRole("tab", { name: /Combat/ });
     expect(combatTab).toHaveAccessibleName("Combat 3");
     fireEvent.click(combatTab);
@@ -643,7 +646,7 @@ describe("App", () => {
     mountWith(json(ruleSample()));
     await openNpcs();
     fireEvent.change(searchBox(), { target: { value: "chancelant" } });
-    expect(screen.getByText("1 of 1 NPCs")).toBeVisible();
+    expect(screen.getByText("1 sur 1 PNJ")).toBeVisible();
   });
 
   it("shows a rules failure inside the Pages that use rules only", async () => {
@@ -872,7 +875,9 @@ describe("App", () => {
     const spy = { ...npc("Spy", "faerun"), portrait: "s.png" };
     mountWith(json(sample({ npcs: [spy] })));
     await openNpcs();
-    const zoom = screen.getByRole("button", { name: "Zoom portrait of Spy" });
+    const zoom = screen.getByRole("button", {
+      name: "Agrandir le portrait de Spy",
+    });
     const rules = () =>
       screen.queryByRole("dialog", { name: "Rules reference" });
     const portrait = () =>

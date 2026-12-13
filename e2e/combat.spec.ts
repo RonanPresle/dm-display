@@ -34,8 +34,8 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   const mage = page
     .getByRole("tabpanel", { name: "PNJ" })
     .locator("article", { hasText: "Frost Mage" });
-  await mage.getByRole("button", { name: "Add to combat" }).click();
-  await expect(mage).toContainText("Added 1");
+  await mage.getByRole("button", { name: "Au combat" }).click();
+  await expect(mage).toContainText("Ajouté au combat ×1");
   await expect(combatTab(page)).toHaveAccessibleName("Combat 4");
 
   await combatTab(page).click();

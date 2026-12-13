@@ -59,6 +59,16 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     combat.getByRole("button", { name: "Clear combat" }),
   ).toBeVisible();
 
+  await page.getByRole("tab", { name: "NPCs" }).click();
+  const npcs = page.getByRole("tabpanel", { name: "NPCs" });
+  await expect(npcs).toContainText("2 NPCs");
+  await expect(
+    npcs.getByRole("searchbox", { name: "Search NPCs" }),
+  ).toBeVisible();
+  await expect(
+    npcs.getByRole("button", { name: "To combat" }).first(),
+  ).toBeVisible();
+
   await page.reload();
   await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
   await expect(html).toHaveAttribute("lang", "en");

@@ -1,5 +1,6 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 import { portraitUrl } from "../utils/portraitUrl";
@@ -17,10 +18,10 @@ const CARD =
 const BTN =
   "flex w-full min-w-0 items-center justify-between gap-3 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const BADGE = "rounded border px-1.5 py-0.5 text-xs font-medium";
-const TYPE_BADGE: Record<AdversaryType, readonly [string, string]> = {
-  minion: ["Minion", "border-slate-700 bg-slate-800 text-slate-200"],
-  rival: ["Rival", "border-sky-800/70 bg-sky-950/80 text-sky-300"],
-  nemesis: ["Nemesis", "border-rose-800/70 bg-rose-950/80 text-rose-300"],
+const TYPE_BADGE: Record<AdversaryType, string> = {
+  minion: "border-slate-700 bg-slate-800 text-slate-200",
+  rival: "border-sky-800/70 bg-sky-950/80 text-sky-300",
+  nemesis: "border-rose-800/70 bg-rose-950/80 text-rose-300",
 };
 const WORLD = `${BADGE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
 const PORTRAIT = "h-12 w-12 shrink-0 rounded-md border border-slate-700";
@@ -46,6 +47,7 @@ export function NpcCard({
   onPortraitClick,
   onAddToCombat,
 }: NpcCardProps) {
+  const { tx } = useCatalog();
   const [expanded, setExpanded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [qty, setQty] = useState("1");
@@ -57,7 +59,6 @@ export function NpcCard({
     },
     [],
   );
-  const [typeLabel, typeCls] = TYPE_BADGE[npc.type];
   const src = portraitUrl(npc);
   const { melee, ranged } = npc.defense;
   const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
@@ -74,7 +75,7 @@ export function NpcCard({
   const img = src && (
     <img
       src={src}
-      alt={`${npc.name} portrait`}
+      alt={tx.portrait.alt(npc.name)}
       onError={() => setFailedSrc(src)}
       className={`${PORTRAIT} object-cover`}
     />
@@ -86,7 +87,7 @@ export function NpcCard({
           onPortraitClick ? (
             <button
               type="button"
-              aria-label={`Zoom portrait of ${npc.name}`}
+              aria-label={tx.portrait.zoom(npc.name)}
               onClick={() => onPortraitClick(src)}
               className={ZOOM_BTN}
             >
@@ -98,7 +99,7 @@ export function NpcCard({
         ) : (
           <svg
             role="img"
-            aria-label={`${npc.name} portrait placeholder`}
+            aria-label={tx.npcs.initials(npc.name)}
             viewBox="0 0 48 48"
             className={PLACEHOLDER}
           >
@@ -120,16 +121,18 @@ export function NpcCard({
                 <span className="truncate text-base font-semibold">
                   {npc.name}
                 </span>
-                <span className={`${BADGE} ${typeCls}`}>{typeLabel}</span>
+                <span className={`${BADGE} ${TYPE_BADGE[npc.type]}`}>
+                  {tx.adversaryTypes[npc.type]}
+                </span>
                 {showWorld && <span className={WORLD}>{npc.world}</span>}
               </span>
               <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
-                <span>Soak {npc.soak}</span>
-                <span>Wounds {npc.woundThreshold}</span>
+                <span>{tx.npcStats.soak(npc.soak)}</span>
+                <span>{tx.npcStats.wounds(npc.woundThreshold)}</span>
                 {npc.strainThreshold !== undefined && (
-                  <span>Strain {npc.strainThreshold}</span>
+                  <span>{tx.npcStats.strain(npc.strainThreshold)}</span>
                 )}
-                <span>{`Defense ${melee}/${ranged}`}</span>
+                <span>{tx.npcStats.defense(melee, ranged)}</span>
               </span>
             </span>
             <span aria-hidden="true" className={CHEV}>
@@ -147,17 +150,17 @@ export function NpcCard({
             type="number"
             min={1}
             step={1}
-            aria-label={`Quantity for ${npc.name}`}
+            aria-label={tx.npcs.quantityFor(npc.name)}
             value={qty}
             onChange={(e) => setQty(e.target.value)}
             className={QTY_CLS}
           />
           <button type="submit" disabled={!validQty} className={ADD_BTN}>
-            Add to combat
+            {tx.npcs.addToCombat}
           </button>
           {addedCount !== null && (
             <output className="text-xs font-medium text-emerald-300">
-              {`Added ${addedCount}`}
+              {tx.npcs.added(addedCount)}
             </output>
           )}
         </form>

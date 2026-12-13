@@ -1,6 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../i18n/useCatalog";
 import { NpcCardsView } from "./NpcCardsView";
 
 const makeNpc = (id: string, name: string, world: string): NpcRecord => ({
@@ -32,7 +33,7 @@ describe("NpcCardsView", () => {
     ];
     render(<NpcCardsView npcs={npcs} showWorld={false} />);
 
-    expect(screen.getByText("2 NPCs")).toBeVisible();
+    expect(screen.getByText("2 PNJ")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "City Guard" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Watch Captain" })).toBeVisible();
@@ -56,8 +57,8 @@ describe("NpcCardsView", () => {
   it("renders an empty state message when npcs is empty", () => {
     render(<NpcCardsView npcs={[]} showWorld={false} />);
 
-    expect(screen.getByText("0 NPCs")).toBeVisible();
-    expect(screen.getByText("No NPCs found in this world.")).toBeVisible();
+    expect(screen.getByText("0 PNJ")).toBeVisible();
+    expect(screen.getByText("Aucun PNJ dans ce monde.")).toBeVisible();
     expect(screen.queryAllByRole("article")).toHaveLength(0);
   });
 
@@ -77,9 +78,9 @@ describe("NpcCardsView", () => {
   it("filters NPCs by searchQuery, shows matched count, and notifies onSearchChange", () => {
     const onChange = spy();
     render(view("captain", onChange));
-    const input = screen.getByRole("searchbox", { name: "Search NPCs" });
+    const input = screen.getByRole("searchbox", { name: "Rechercher des PNJ" });
     expect(input).toHaveValue("captain");
-    expect(screen.getByText("1 of 2 NPCs")).toBeVisible();
+    expect(screen.getByText("1 sur 2 PNJ")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(btn("Watch Captain")).toBeVisible();
     fireEvent.change(input, { target: { value: "guard" } });
@@ -89,18 +90,20 @@ describe("NpcCardsView", () => {
   it("shows a quick Clear button only while searching and clears on click", () => {
     const onChange = spy();
     const { rerender } = render(view("", onChange, [guard]));
-    expect(btn("Clear")).not.toBeInTheDocument();
+    expect(btn("Effacer")).not.toBeInTheDocument();
     rerender(view("guard", onChange, [guard]));
-    fireEvent.click(btn("Clear")!);
+    fireEvent.click(btn("Effacer")!);
     expect(onChange).toHaveBeenCalledWith("");
   });
 
   it("renders empty search state with Clear search button when no NPC matches", () => {
     const onChange = spy();
     render(view("  dragon  ", onChange, [guard]));
-    expect(screen.getByText("0 of 1 NPCs")).toBeVisible();
-    expect(screen.getByText('No NPCs match "dragon".')).toBeVisible();
-    fireEvent.click(btn("Clear search")!);
+    expect(screen.getByText("0 sur 1 PNJ")).toBeVisible();
+    expect(
+      screen.getByText("Aucun PNJ ne correspond à « dragon »."),
+    ).toBeVisible();
+    fireEvent.click(btn("Effacer la recherche")!);
     expect(onChange).toHaveBeenCalledWith("");
   });
 
@@ -110,10 +113,38 @@ describe("NpcCardsView", () => {
       <NpcCardsView npcs={[guard]} showWorld={false} onAddToCombat={onAdd} />,
     );
     fireEvent.change(
-      screen.getByRole("spinbutton", { name: "Quantity for City Guard" }),
+      screen.getByRole("spinbutton", { name: "Quantité pour City Guard" }),
       { target: { value: "3" } },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
     expect(onAdd).toHaveBeenCalledWith(guard, 3);
+  });
+
+  it("shows the NPCs in English when the Language is English", () => {
+    const npcs = [guard, makeNpc("mage", "Frost Mage", "frostholm")];
+    const view = (query: string) => (
+      <LanguageContext value="en">
+        <NpcCardsView
+          npcs={npcs}
+          showWorld={false}
+          searchQuery={query}
+          onAddToCombat={vi.fn<(npc: NpcRecord, count: number) => void>()}
+        />
+      </LanguageContext>
+    );
+    const { rerender } = render(view(""));
+    expect(screen.getByText("2 NPCs")).toBeVisible();
+    expect(
+      screen.getByRole("searchbox", { name: "Search NPCs" }),
+    ).toBeVisible();
+    expect(screen.getAllByText("Minion")).toHaveLength(2);
+    expect(screen.getAllByText("Soak 4")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "To combat" })).toHaveLength(
+      2,
+    );
+    rerender(view("mage"));
+    expect(screen.getByText("1 of 2 NPCs")).toBeVisible();
+    rerender(view("dragon"));
+    expect(screen.getByText('No NPCs match "dragon".')).toBeVisible();
   });
 });

@@ -88,6 +88,19 @@ export const fr = {
   },
   npcs: {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
+    search: "Rechercher des PNJ",
+    searchPlaceholder: "Nom, type, compétence, talent, capacité, arme…",
+    clear: "Effacer",
+    clearSearch: "Effacer la recherche",
+    count: (n: number) => frCount(n, "PNJ", "PNJ"),
+    countOf: (shown: number, total: number) =>
+      `${shown} sur ${frCount(total, "PNJ", "PNJ")}`,
+    emptyWorld: "Aucun PNJ dans ce monde.",
+    noMatch: (query: string) => `Aucun PNJ ne correspond à « ${query} ».`,
+    initials: (name: string) => `Initiales de ${name}`,
+    quantityFor: (name: string) => `Quantité pour ${name}`,
+    addToCombat: "Au combat",
+    added: (n: number) => `Ajouté au combat ×${n}`,
   },
   adversaryTypes: {
     minion: "Sbire",
@@ -257,6 +270,18 @@ export const en: Catalog = {
   },
   npcs: {
     unavailable: (error) => `NPCs unavailable: ${error}`,
+    search: "Search NPCs",
+    searchPlaceholder: "Name, type, skill, talent, ability, weapon…",
+    clear: "Clear",
+    clearSearch: "Clear search",
+    count: (n) => enCount(n, "NPC", "NPCs"),
+    countOf: (shown, total) => `${shown} of ${enCount(total, "NPC", "NPCs")}`,
+    emptyWorld: "No NPCs in this world.",
+    noMatch: (query) => `No NPCs match "${query}".`,
+    initials: (name) => `${name} portrait placeholder`,
+    quantityFor: (name) => `Quantity for ${name}`,
+    addToCombat: "To combat",
+    added: (n) => `Added to combat ×${n}`,
   },
   adversaryTypes: {
     minion: "Minion",

@@ -59,11 +59,11 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await page.getByRole("tab", { name: "PNJ" }).click();
   const npcsPanel = page.getByRole("tabpanel", { name: "PNJ" });
-  await expect(npcsPanel).toContainText("2 NPCs");
+  await expect(npcsPanel).toContainText("2 PNJ");
 
   await worldFilter.selectOption("eldoria");
   await expect(npcsPanel).toContainText("eldoria");
-  await expect(npcsPanel).toContainText("1 NPCs");
+  await expect(npcsPanel).toContainText("1 PNJ");
 
   await page.getByRole("tab", { name: "Combat" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
@@ -79,7 +79,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 
   await page.getByRole("tab", { name: "PNJ" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
-  await expect(npcsPanel).toContainText("1 NPCs");
+  await expect(npcsPanel).toContainText("1 PNJ");
 
   const scenario = await request.get("/api/worlds/eldoria/scenario");
   expect(scenario.status()).toBe(200);
