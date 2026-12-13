@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import {
+  ruleTranslatables,
+  talentTranslatables,
+  translationReport,
+} from "./translation-coverage.ts";
+
+type Rules = Parameters<typeof ruleTranslatables>[0];
+const noRules: Rules = { states: [], qualities: [], criticalInjuries: [] };
+const rulesReport = (rules: Partial<Rules>) =>
+  translationReport(
+    ruleTranslatables({ ...noRules, ...rules }, "common/rules"),
+  );
+
+describe("translationReport", () => {
+  it("lists French text with no English, per file, item and field", () => {
+    const report = rulesReport({
+      states: [
+        { id: "prone", name: "Couché", description: { fr: "Au sol." } },
+        {
+          id: "staggered",
+          name: { fr: "Chancelant", en: "Staggered" },
+          description: { en: "No actions." },
+        },
+      ],
+    });
+    expect(report.missing).toEqual([
+      {
+        resource: "rules",
+        file: "common/rules/states.json",
+        name: "Couché",
+        fields: [
+          { path: "prone.name", fr: "Couché" },
+          { path: "prone.description", fr: "Au sol." },
+        ],
+      },
+    ]);
+    expect(report.coverage).toContainEqual({
+      resource: "rules",
+      translated: 1,
+      total: 3,
+    });
+    expect(report.complete).toBe(false);
+  });
+
+  it("names critical injuries by range and talents by their file", () => {
+    const both = { fr: "Égratignure", en: "Minor Nick" };
+    const talent = {
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      description: "Ignore la riposte.",
+    } as const;
+    const report = translationReport([
+      ...ruleTranslatables(
+        {
+          ...noRules,
+          criticalInjuries: [
+            { min: 1, max: 5, name: both, description: both },
+            { min: 6, name: "Mort", description: { en: "Dead." } },
+          ],
+        },
+        "common/rules",
+      ),
+      ...talentTranslatables(
+        [
+          { ...talent, id: "iron-stance", name: "Posture de fer" },
+          { ...talent, id: "quick-step", name: { en: "Quick Step" } },
+        ],
+        (id) => `common/talents/${id === "quick-step" ? "custom/" : ""}a.json`,
+      ),
+    ]);
+    expect(report.missing).toEqual([
+      {
+        resource: "rules",
+        file: "common/rules/critical-injuries.json",
+        name: "Mort",
+        fields: [{ path: "6+.name", fr: "Mort" }],
+      },
+      {
+        resource: "talents",
+        file: "common/talents/a.json",
+        name: "Posture de fer",
+        fields: [
+          { path: "iron-stance.name", fr: "Posture de fer" },
+          { path: "iron-stance.description", fr: "Ignore la riposte." },
+        ],
+      },
+      {
+        resource: "talents",
+        file: "common/talents/custom/a.json",
+        name: "Quick Step",
+        fields: [{ path: "quick-step.description", fr: "Ignore la riposte." }],
+      },
+    ]);
+    expect(report.coverage).toEqual([
+      { resource: "talents", translated: 0, total: 3 },
+      { resource: "rules", translated: 2, total: 3 },
+    ]);
+  });
+
+  it("is complete when every French text has English", () => {
+    const text = { fr: "Couché", en: "Prone" };
+    const report = rulesReport({
+      qualities: [{ id: "prone", name: text, description: text }],
+    });
+    expect(report).toEqual({
+      complete: true,
+      coverage: [
+        { resource: "talents", translated: 0, total: 0 },
+        { resource: "rules", translated: 2, total: 2 },
+      ],
+      missing: [],
+    });
+  });
+});
