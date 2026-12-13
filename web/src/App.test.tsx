@@ -962,6 +962,27 @@ describe("App", () => {
       expect(htmlLang()).toBe("fr");
     });
 
+    it("shows the DATA_DIR banner in the current Language", async () => {
+      q.worlds.push(apiError("dataDirUnreadable"));
+      mountWith(json(sample()));
+      const banner = await screen.findByRole("alert");
+      expect(banner).toHaveTextContent("Le dossier DATA_DIR est illisible");
+      press("l");
+      expect(banner).toHaveTextContent(
+        "The DATA_DIR folder cannot be readCheck DATA_DIR, then click Refresh.",
+      );
+    });
+
+    it("shows a load failure inside a Page in the current Language", async () => {
+      q.talents.push(apiError("internalError", 500));
+      mountWith(json(sample()));
+      const npcs = await openNpcs();
+      press("l");
+      expect(await within(npcs).findByRole("alert")).toHaveTextContent(
+        "Talents unavailable: Internal server error",
+      );
+    });
+
     it("switches the Language from the FR/EN control", async () => {
       mountWith(json(sample()));
       await screen.findByRole("tabpanel", { name: "Scénario" });

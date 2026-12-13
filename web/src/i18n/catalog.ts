@@ -51,7 +51,7 @@ export const fr = {
     images: "Aucune illustration pour l’instant.",
   },
   load: {
-    httpError: (status: number) => `Échec du chargement (HTTP ${status})`,
+    httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
     invalidResponse: "Réponse invalide du serveur",
     unreachable: "Serveur injoignable",
   },
@@ -265,3 +265,29 @@ export const translateError = (
   isErrorCode(code)
     ? catalog.errors[code](fillParams(params))
     : catalog.unknownError(code);
+
+/** A load failure as a code, translated when shown so it follows the Language. */
+export type LoadError = {
+  code: string;
+  params: Readonly<Record<string, ParamValue>>;
+};
+
+/** Load failures the web app detects itself, with no server body to read. */
+export const NETWORK_ERRORS = {
+  unreachable: "network.unreachable",
+  httpError: "network.httpError",
+  invalidResponse: "network.invalidResponse",
+} as const;
+
+const NETWORK_TEXT: Readonly<
+  Record<string, (catalog: Catalog, error: LoadError) => string>
+> = {
+  [NETWORK_ERRORS.unreachable]: (c) => c.load.unreachable,
+  [NETWORK_ERRORS.invalidResponse]: (c) => c.load.invalidResponse,
+  [NETWORK_ERRORS.httpError]: (c, { params }) =>
+    c.load.httpError(params.status ?? "?"),
+};
+
+export const loadErrorText = (catalog: Catalog, error: LoadError): string =>
+  NETWORK_TEXT[error.code]?.(catalog, error) ??
+  translateError(catalog, error.code, error.params);

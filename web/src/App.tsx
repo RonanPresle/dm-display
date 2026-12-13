@@ -30,7 +30,12 @@ import {
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
-import { CATALOGS, fr, type Catalog } from "./i18n/catalog";
+import {
+  CATALOGS,
+  loadErrorText,
+  type Catalog,
+  type LoadError,
+} from "./i18n/catalog";
 import { LanguageContext, useCatalog } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
@@ -93,7 +98,7 @@ function scopeToWorld(
 }
 
 type StatusInput = {
-  error: string | null;
+  error: LoadError | null;
   isLoading: boolean;
   worlds: unknown[];
 };
@@ -115,7 +120,7 @@ function StatusBanner(d: StatusInput) {
         role="alert"
         className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
-        <p className="font-medium">{error}</p>
+        <p className="font-medium">{loadErrorText(tx, error)}</p>
         <p className="mt-1 text-red-300">{tx.dataDir.checkAndRefresh}</p>
       </section>
     );
@@ -143,11 +148,12 @@ function MarkupAlerts(p: {
   rulesError: string | null;
   talentsError: string | null;
 }) {
+  const { tx } = useCatalog();
   return (
     <>
       {p.rulesError && <RulesError error={p.rulesError} />}
       {p.talentsError && (
-        <ResourceError message={fr.talents.unavailable(p.talentsError)} />
+        <ResourceError message={tx.talents.unavailable(p.talentsError)} />
       )}
     </>
   );
@@ -177,8 +183,9 @@ function Shell({
   const music = useMusic();
   const resources = [worlds, rules, talents, npcLoad, music];
   // A DATA_DIR error already shows in the one banner, so no other load error.
-  const loadError = (r: { error: string | null }) =>
-    worlds.error ? null : r.error;
+  const tx = CATALOGS[language.language];
+  const loadError = (r: { error: LoadError | null }) =>
+    worlds.error || !r.error ? null : loadErrorText(tx, r.error);
   const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);
@@ -192,7 +199,7 @@ function Shell({
   const { npcs } = npcLoad;
   const npcsError = loadError(npcLoad);
   const npcsAlert = npcsError && (
-    <ResourceError message={fr.npcs.unavailable(npcsError)} />
+    <ResourceError message={tx.npcs.unavailable(npcsError)} />
   );
   const combat = useCombat(npcs);
   const [talentLanguage, setTalentLanguage] = useTalentLanguage();
@@ -228,7 +235,6 @@ function Shell({
   const toast = useToastState(toastTimers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
-  const tx = CATALOGS[language.language];
   const refreshAll = async () => {
     const message = refreshMessage(
       tx,
@@ -362,7 +368,7 @@ function Shell({
               activeWorld={activeWorld}
               currentTrack={currentTrack}
               onSelectTrack={setSelectedTrack}
-              loadError={music.error}
+              loadError={music.error && loadErrorText(tx, music.error)}
             />
           )}
           {rulesOpen && (

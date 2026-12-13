@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { en, fr, translateError } from "./catalog.ts";
+import { en, fr, loadErrorText, translateError } from "./catalog.ts";
 
 describe("translateError", () => {
   it("fills a known code's message with its params", () => {
@@ -46,5 +46,27 @@ describe("translateError", () => {
 
   it("marks a param the server left out", () => {
     expect(translateError(en, "unknownRule", {})).toBe("Unknown rule: ?");
+  });
+});
+
+describe("loadErrorText", () => {
+  it("translates the frontend load codes in either Language", () => {
+    const http = { code: "network.httpError", params: { status: 502 } };
+    expect(loadErrorText(fr, http)).toBe("Échec du chargement (HTTP 502)");
+    expect(loadErrorText(en, http)).toBe("Loading failed (HTTP 502)");
+    const down = { code: "network.unreachable", params: {} };
+    expect(loadErrorText(en, down)).toBe("Server unreachable");
+    const invalid = { code: "network.invalidResponse", params: {} };
+    expect(loadErrorText(fr, invalid)).toBe("Réponse invalide du serveur");
+  });
+
+  it("translates a server code, or names one it does not know", () => {
+    const missing = { code: "dataDirMissing", params: {} };
+    expect(loadErrorText(en, missing)).toBe(
+      "The DATA_DIR folder does not exist",
+    );
+    expect(loadErrorText(fr, { code: "newCode", params: {} })).toBe(
+      "Erreur inconnue (newCode)",
+    );
   });
 });
