@@ -14,10 +14,7 @@ import {
 } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
-import {
-  resolveTalentLocale,
-  type TalentLanguage,
-} from "../utils/talentDisplay";
+import { pickTalentText } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { PageVisitContext } from "./pageActive";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -44,8 +41,6 @@ const META_CLS =
   "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-200";
 const CUSTOM_CLS =
   "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-[10px] font-medium text-violet-200";
-const LANG_BTN =
-  "shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const CLOSE_CLS =
   "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
@@ -145,42 +140,20 @@ function TalentTrigger(p: {
 }) {
   const { talent, display, lookup } = p;
   const { tx } = useCatalog();
-  const base = lookup.talentLanguage ?? "fr";
-  const [ov, setOv] = useState<{
-    base: TalentLanguage;
-    lang: TalentLanguage;
-  } | null>(null);
-  if (ov && ov.base !== base) setOv(null);
-  const preferred = ov?.base === base ? ov.lang : base;
-  const { lang, text, isFallback, hasBoth } = resolveTalentLocale(
+  const { name, description } = pickTalentText(
     talent,
-    preferred,
+    lookup.talentLanguage ?? "fr",
   );
-  const triggerLabel = display ?? resolveTalentLocale(talent, base).text.name;
-  const other: TalentLanguage = lang === "fr" ? "en" : "fr";
-  const otherLabel = other.toUpperCase();
-  const badge = hasBoth ? (
-    <button
-      type="button"
-      title={tx.talents.switchTo(otherLabel)}
-      className={LANG_BTN}
-      onClick={() => setOv({ base, lang: other })}
-    >
-      {otherLabel}
-    </button>
-  ) : isFallback ? (
-    <span className={META_CLS}>{tx.freeText.only(lang.toUpperCase())}</span>
-  ) : null;
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
   );
   return (
     <PopoverTrigger
-      label={triggerLabel}
-      title={{ text: text.name, lang }}
+      label={display ?? name.text}
+      title={name}
       closeLabel={tx.talents.close}
-      badge={badge}
+      badge={<OnlyBadge picks={[name, description]} className={META_CLS} />}
     >
       <div className="mt-1.5 flex flex-wrap gap-1">
         <span className={META_CLS}>{tx.talents.tierN(talent.tier)}</span>
@@ -194,7 +167,8 @@ function TalentTrigger(p: {
         )}
       </div>
       <SafeMarkdown
-        content={text.description}
+        content={description.text}
+        lang={description.lang}
         className={BODY_CLS}
         renderText={renderText}
       />

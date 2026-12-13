@@ -130,7 +130,6 @@ export const fr = {
     empty:
       "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.",
     noMatch: "Aucun talent ne correspond aux filtres.",
-    switchTo: (lang: string) => `Passer en ${lang}`,
     close: "Fermer le talent",
   },
   activations: {
@@ -403,7 +402,6 @@ export const en: Catalog = {
     empty:
       "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.",
     noMatch: "No talent matches the filters.",
-    switchTo: (lang) => `Switch to ${lang}`,
     close: "Close talent",
   },
   activations: {

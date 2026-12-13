@@ -13,7 +13,9 @@ const openTab = async (page: Page, name: string) => {
   return page.getByRole("tabpanel", { name });
 };
 
-test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
+test("hides talents world, persists FR/EN, marks fallback text", async ({
+  page,
+}) => {
   await page.goto("/");
   const worlds = page.getByLabel("Monde").locator("option");
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
@@ -34,9 +36,11 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   const rel = await openTab(page, "Talents");
   const rLang = rel.getByRole("group", { name: "Langue des talents" });
   await expect(btn(rLang, "EN")).toHaveAttribute("aria-pressed", "true");
-  await btn(card(rel, "Iron Stance"), "FR").click();
-  await expect(card(rel, "Posture de fer")).toContainText("+1 Encaissement");
-  await expect(card(rel, "Égide de garde")).toContainText("Réduit les dégâts");
+  await expect(card(rel, "Iron Stance")).toContainText("+1 Soak");
+  await expect(btn(card(rel, "Iron Stance"), "FR")).toHaveCount(0);
+  const ward = card(rel, "Égide de garde");
+  await expect(ward).toContainText("FR seul");
+  await expect(ward.getByRole("heading")).toHaveAttribute("lang", "fr");
 });
 
 test("searches cross-language and filters metadata", async ({ page }) => {
@@ -101,20 +105,15 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await tBtn.click();
   await expect(frDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
-  await btn(frDlg, "EN").click();
-
-  const enDlg = dlg(page, "Iron Stance");
-  await expect(enDlg).toHaveAttribute("data-pinned", "true");
-  await expect(enDlg.locator("strong")).toHaveText("+1 Soak");
-  await btn(enDlg, "Disoriented").hover();
+  await btn(frDlg, "Disoriented").hover();
   await expect(disDlg).toContainText("Adds 1 setback die.");
-  await btn(enDlg, "Disoriented").click();
+  await btn(frDlg, "Disoriented").click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.keyboard.press("Escape");
   await expect(disDlg).toBeHidden();
-  await expect(enDlg).toBeVisible();
+  await expect(frDlg).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(enDlg).toBeHidden();
+  await expect(frDlg).toBeHidden();
 });
 
 test("reloads edited and custom talents on Refresh", async ({ page }) => {

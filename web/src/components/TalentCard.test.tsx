@@ -17,11 +17,7 @@ const BASE: TalentRecord = {
     en: "Increase strain threshold by 1.",
   },
 };
-const only = (lang: "fr" | "en"): TalentRecord => ({
-  ...BASE,
-  name: { [lang]: lang === "fr" ? "Cran" : "Grit" },
-  description: { [lang]: "D" },
-});
+const title = () => screen.getByRole("heading", { level: 3 });
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
@@ -68,58 +64,39 @@ describe("TalentCard", () => {
     expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
-  it("toggles per-card FR and EN locally when both locales exist", () => {
-    render(<TalentCard talent={BASE} globalLanguage="fr" />);
-    const toEn = screen.getByRole("button", { name: "EN" });
-    expect(toEn).toHaveAttribute("title", "Passer en EN");
-    fireEvent.click(toEn);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
-    expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
-    const toFr = screen.getByRole("button", { name: "FR" });
-    expect(toFr).toHaveAttribute("title", "Passer en FR");
-    fireEvent.click(toFr);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
-  });
-
-  it("resets per-card override when globalLanguage changes", () => {
+  it("shows the chosen Language with no per-card switch", () => {
     const { rerender } = render(
       <TalentCard talent={BASE} globalLanguage="fr" />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    expect(title()).toHaveTextContent("Cran");
     rerender(<TalentCard talent={BASE} globalLanguage="en" />);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
-    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
+    expect(title()).toHaveTextContent("Grit");
+    expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/seul$/)).not.toBeInTheDocument();
   });
 
-  it("shows fallback badge and hides toggle when preferred locale is missing", () => {
-    const enOnly = only("en");
-    const frOnly = only("fr");
+  it("falls back to the other language with a badge and its lang", () => {
+    const enOnly = { ...BASE, name: { en: "Grit" }, description: { en: "E" } };
     const { rerender } = render(
       <TalentCard talent={enOnly} globalLanguage="fr" />,
     );
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
-    expect(screen.getByText("EN seul")).toBeVisible();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-
-    rerender(<TalentCard talent={frOnly} globalLanguage="en" />);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
-    expect(screen.getByText("FR seul")).toBeVisible();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("hides toggle and fallback badge when single locale matches preferred", () => {
-    const enOnly = only("en");
-    const frOnly = only("fr");
-    const { rerender } = render(
-      <TalentCard talent={enOnly} globalLanguage="en" />,
+    expect(title()).toHaveTextContent("Grit");
+    expect(title()).toHaveAttribute("lang", "en");
+    expect(screen.getByText("E").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "en",
     );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/seul$/i)).not.toBeInTheDocument();
+    expect(screen.getByText("EN seul")).toBeVisible();
 
-    rerender(<TalentCard talent={frOnly} globalLanguage="fr" />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/seul$/i)).not.toBeInTheDocument();
+    const frText = { ...BASE, description: "Seuil +1." };
+    rerender(<TalentCard talent={frText} globalLanguage="en" />);
+    expect(title()).toHaveTextContent("Grit");
+    expect(screen.getByText("Seuil +1.").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "fr",
+    );
+    expect(screen.getByText("FR seul")).toBeVisible();
   });
 
   it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
@@ -145,7 +122,7 @@ describe("TalentCard", () => {
     expect(card.textContent).not.toContain("[[");
   });
 
-  it("opens and pins inline rule popups across FR and EN descriptions", () => {
+  it("opens inline rule popups in the description of each language", () => {
     const e1 = [{ id: "disoriented", name: "Désorienté", description: "S" }];
     const e2 = [{ id: "pierce", name: "Pierce", description: "Q" }];
     const lookup = createRuleLookup({
@@ -161,7 +138,7 @@ describe("TalentCard", () => {
     };
     const btn = (name: string) => screen.getByRole("button", { name });
     const dlg = (name: string) => screen.getByRole("dialog", { name });
-    render(
+    const { rerender } = render(
       <TalentCard talent={talent} globalLanguage="fr" ruleLookup={lookup} />,
     );
     const frBtn = btn("Désorienté");
@@ -170,7 +147,9 @@ describe("TalentCard", () => {
     fireEvent.click(frBtn);
     fireEvent.mouseLeave(frBtn);
     expect(dlg("Désorienté")).toHaveAttribute("data-pinned", "true");
-    fireEvent.click(btn("EN"));
+    rerender(
+      <TalentCard talent={talent} globalLanguage="en" ruleLookup={lookup} />,
+    );
     fireEvent.mouseEnter(btn("Pierce 2"));
     expect(dlg("Pierce")).toHaveTextContent("Q");
   });
@@ -185,9 +164,5 @@ describe("TalentCard", () => {
     expect(screen.getByText("Passive")).toBeVisible();
     expect(screen.getByText("Ranked")).toBeVisible();
     expect(screen.getByText("Homebrew")).toBeVisible();
-    expect(screen.getByRole("button", { name: "EN" })).toHaveAttribute(
-      "title",
-      "Switch to EN",
-    );
   });
 });

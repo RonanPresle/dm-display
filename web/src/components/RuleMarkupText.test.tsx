@@ -144,36 +144,28 @@ describe("RuleMarkupText", () => {
   };
   const tl = createTalentLookup([adv]);
 
-  it("toggles FR/EN inside a pinned talent popover and resets on global change", () => {
+  it("shows a pinned talent popover in the talent language, with no switch", () => {
+    const text = "[[talents:adversary|Adversary 2]]";
     const { rerender } = render(
-      <RuleMarkupText
-        text="[[talents:adversary|Adversary 2]]"
-        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
-      />,
+      <RuleMarkupText text={text} ruleLookup={withTalentLookup(LOOKUP, tl)} />,
     );
     fireEvent.click(btn("Adversary 2"));
     const frDlg = screen.getByRole("dialog", { name: "Adversaire" });
-    fireEvent.click(within(frDlg).getByRole("button", { name: "EN" }));
-    const enDlg = screen.getByRole("dialog", { name: "Adversary" });
-    expect(enDlg).toHaveTextContent("Upgrade difficulty.");
-    expect(enDlg).toHaveTextContent("Rang 3");
+    expect(
+      within(frDlg).queryByRole("button", { name: /^(EN|FR)$/ }),
+    ).toBeNull();
     rerender(
       <RuleMarkupText
-        text="[[talents:adversary|Adversary 2]]"
+        text={text}
         ruleLookup={withTalentLookup(LOOKUP, tl, "en")}
       />,
     );
-    expect(screen.getByRole("dialog", { name: "Adversary" })).toBeVisible();
-    rerender(
-      <RuleMarkupText
-        text="[[talents:adversary|Adversary 2]]"
-        ruleLookup={withTalentLookup(LOOKUP, tl, "fr")}
-      />,
-    );
-    expect(screen.getByRole("dialog", { name: "Adversaire" })).toBeVisible();
+    const enDlg = screen.getByRole("dialog", { name: "Adversary" });
+    expect(enDlg).toHaveTextContent("Upgrade difficulty.");
+    expect(enDlg).not.toHaveTextContent("seul");
   });
 
-  it("hides toggle and shows fallback badge on single-language talent", () => {
+  it("shows the fallback badge and lang on a single-language talent", () => {
     const enOnly: TalentRecord = {
       ...adv,
       id: "solo",
@@ -185,8 +177,11 @@ describe("RuleMarkupText", () => {
     render(<RuleMarkupText text="[[talents:solo]]" ruleLookup={rl} />);
     fireEvent.click(btn("Solo"));
     const d = screen.getByRole("dialog", { name: "Solo" });
-    expect(within(d).queryByRole("button", { name: /^(EN|FR)$/ })).toBeNull();
     expect(d).toHaveTextContent("EN seul");
+    expect(within(d).getByText("Only EN.").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "en",
+    );
     expect(d).toHaveTextContent("Non cumulable");
   });
 
@@ -259,10 +254,6 @@ describe("RuleMarkupText", () => {
     expect(d).toHaveTextContent("Tier 3");
     expect(d).toHaveTextContent("Passive");
     expect(d).toHaveTextContent("Ranked");
-    expect(within(d).getByRole("button", { name: "EN" })).toHaveAttribute(
-      "title",
-      "Switch to EN",
-    );
     expect(btn("Close talent")).toBeVisible();
   });
 });
