@@ -5,7 +5,12 @@ import {
   type TranslationReport,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { RULES_DIR, TALENTS_DIR } from "./layout.ts";
+import {
+  openDataDir,
+  RULES_DIR,
+  TALENTS_DIR,
+  type ScanResult,
+} from "./layout.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
@@ -27,4 +32,16 @@ export async function scanTranslations(dataDir: string): Promise<{
     ...ruleTranslatables(rules, RULES_DIR),
   ]);
   return { report, warnings: [...talents.warnings, ...rules.warnings] };
+}
+
+/**
+ * `GET /api/translations`: the report alone. Its warnings already come with
+ * `/api/rules` and `/api/talents`.
+ */
+export async function scanTranslationReport(
+  dataDir: string | undefined,
+): Promise<ScanResult<TranslationReport>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  return { ok: true, data: (await scanTranslations(open.data)).report };
 }

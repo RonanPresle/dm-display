@@ -177,6 +177,36 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/talents"))[1].warnings).toEqual([ref]);
   });
 
+  it("GET /api/translations reports the missing Translations, like the CLI", async () => {
+    const root = await mkDir();
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const text = { name: { fr: "Cran", en: "Grit" }, description: "Tenace" };
+    await write(
+      join(root, "common", "talents", "core.json"),
+      JSON.stringify([{ ...t, ...text }]),
+    );
+    const r = await (await serve(root))("/api/translations");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        complete: false,
+        coverage: [
+          { resource: "talents", translated: 1, total: 2 },
+          { resource: "rules", translated: 0, total: 0 },
+        ],
+        missing: [
+          {
+            resource: "talents",
+            file: "common/talents/core.json",
+            name: "Cran",
+            fields: [{ path: "grit.description", fr: "Tenace" }],
+          },
+        ],
+      },
+    ]);
+  });
+
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
     const root = await mkDir();
     await write(join(root, "worlds", "eldoria", "scenario.md"), "# Intro");
@@ -225,6 +255,7 @@ describe("createAppServer", () => {
         "/api/talents",
         "/api/npcs",
         "/api/music",
+        "/api/translations",
         "/api/worlds/eldoria/scenario",
       ]) {
         const r = await get(url);

@@ -82,6 +82,16 @@ export const fr = {
       `${frCount(warnings, "avertissement", "avertissements")} dans ${frCount(files, "fichier", "fichiers")}`,
     close: "Fermer les avertissements",
   },
+  translations: {
+    title: "Traductions",
+    buttonTitle: "Couverture des traductions anglaises",
+    subtitle: "Champs sans anglais, avec leur texte français",
+    coverage: "Couverture par ressource",
+    everything: "Tout",
+    allTranslated: "Tout est traduit pour cette ressource.",
+    unavailable: (error: string) => `Traductions indisponibles : ${error}`,
+    close: "Fermer les traductions",
+  },
   counter: {
     decrease: (label: string) => `${label} : diminuer`,
     increase: (label: string) => `${label} : augmenter`,
@@ -361,6 +371,16 @@ export const en: Catalog = {
     summary: (warnings, files) =>
       `${enCount(warnings, "warning", "warnings")} in ${enCount(files, "file", "files")}`,
     close: "Close warnings",
+  },
+  translations: {
+    title: "Translations",
+    buttonTitle: "English translation coverage",
+    subtitle: "Fields without English, with their French text",
+    coverage: "Coverage per resource",
+    everything: "All",
+    allTranslated: "Everything is translated for this resource.",
+    unavailable: (error) => `Translations unavailable: ${error}`,
+    close: "Close translations",
   },
   counter: {
     decrease: (label) => `Decrease ${label}`,
