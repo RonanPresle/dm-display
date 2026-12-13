@@ -108,12 +108,12 @@ test("views combatant stats panel and zooms portrait modal", async ({
     name: "Fiche du combattant",
   });
   await expect(stats).toBeVisible();
-  await expect(stats.getByLabel("Characteristics")).toContainText("Brawn");
+  await expect(stats.getByLabel("Caractéristiques")).toContainText("Vigueur");
   await expect(stats.getByRole("definition").first()).toHaveText("3");
   for (const [name, text] of [
-    ["Abilities", "Shield Wall"],
-    ["Weapons", "Shortsword"],
-    ["DM Notes", "Watches the eastern gate."],
+    ["Capacités", "Shield Wall"],
+    ["Armes", "Shortsword"],
+    ["Notes du MJ", "Watches the eastern gate."],
   ]) {
     await expect(stats.getByRole("region", { name })).toContainText(text);
   }
@@ -122,7 +122,7 @@ test("views combatant stats panel and zooms portrait modal", async ({
     .getByRole("button", { name: "Frost Mage #1", exact: true })
     .click();
   await expect(stats).toContainText("Frost Mage #1");
-  await expect(stats.getByRole("region", { name: "Abilities" })).toContainText(
+  await expect(stats.getByRole("region", { name: "Capacités" })).toContainText(
     "Frostbite Aura",
   );
 
@@ -130,13 +130,13 @@ test("views combatant stats panel and zooms portrait modal", async ({
   await stats
     .getByRole("button", { name: "Agrandir le portrait de City Guard" })
     .click();
-  const dialog = page.getByRole("dialog", { name: "Portrait preview" });
+  const dialog = page.getByRole("dialog", { name: "Aperçu du portrait" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
   await expect(dialog.locator("*")).toHaveCount(1);
   await expect(dialog).toHaveText("");
   await expect(
-    dialog.getByRole("img", { name: "NPC portrait" }),
+    dialog.getByRole("img", { name: "Portrait du PNJ" }),
   ).toHaveAttribute("src", GUARD_PORTRAIT);
 
   await page.keyboard.press("Escape");

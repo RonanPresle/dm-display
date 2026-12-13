@@ -38,12 +38,12 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
   await expect(guard.getByRole("definition").first()).toHaveText("3");
-  await expect(guard.getByLabel("Characteristics")).toContainText("Brawn");
+  await expect(guard.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
-    ["Skills", "Melee (Light) 2"],
-    ["Abilities", "Shield Wall"],
-    ["Weapons", "Shortsword"],
-    ["DM Notes", "Watches the eastern gate."],
+    ["Compétences", "Melee (Light) 2"],
+    ["Capacités", "Shield Wall"],
+    ["Armes", "Shortsword"],
+    ["Notes du MJ", "Watches the eastern gate."],
   ]) {
     await expect(guard.getByRole("region", { name })).toContainText(text);
   }
@@ -85,7 +85,7 @@ test("opens player-safe portrait modal and closes it", async ({ page }) => {
   });
   await zoom.click();
 
-  const dialog = page.getByRole("dialog", { name: "Portrait preview" });
+  const dialog = page.getByRole("dialog", { name: "Aperçu du portrait" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
   await expect(dialog.locator("*")).toHaveCount(1);
@@ -98,7 +98,7 @@ test("opens player-safe portrait modal and closes it", async ({ page }) => {
     await expect(dialog).not.toContainText(text);
   }
 
-  const img = dialog.getByRole("img", { name: "NPC portrait" });
+  const img = dialog.getByRole("img", { name: "Portrait du PNJ" });
   await expect(img).toBeVisible();
   await expect(img).toHaveAttribute("src", GUARD_PORTRAIT);
   await expect

@@ -1,6 +1,7 @@
 import {
   ERROR_CODES,
   type AdversaryType,
+  type NpcCharacteristics,
   isErrorCode,
   type ErrorCode,
   type ParamValue,
@@ -116,6 +117,27 @@ export const fr = {
   portrait: {
     alt: (name: string) => `Portrait de ${name}`,
     zoom: (name: string) => `Agrandir le portrait de ${name}`,
+    preview: "Aperçu du portrait",
+    previewAlt: "Portrait du PNJ",
+  },
+  npcSheet: {
+    characteristics: "Caractéristiques",
+    characteristicNames: {
+      brawn: "Vigueur",
+      agility: "Agilité",
+      intellect: "Intell.",
+      cunning: "Ruse",
+      willpower: "Volonté",
+      presence: "Présence",
+    } satisfies Record<keyof NpcCharacteristics, string>,
+    skills: "Compétences",
+    talents: "Talents",
+    abilities: "Capacités",
+    weapons: "Armes",
+    equipment: "Équipement",
+    gmNotes: "Notes du MJ",
+    damage: (n: number) => `Dégâts ${n}`,
+    critical: (n: number) => `Crit. ${n}`,
   },
   combat: {
     empty:
@@ -297,6 +319,27 @@ export const en: Catalog = {
   portrait: {
     alt: (name) => `${name} portrait`,
     zoom: (name) => `Zoom portrait of ${name}`,
+    preview: "Portrait preview",
+    previewAlt: "NPC portrait",
+  },
+  npcSheet: {
+    characteristics: "Characteristics",
+    characteristicNames: {
+      brawn: "Brawn",
+      agility: "Agility",
+      intellect: "Intellect",
+      cunning: "Cunning",
+      willpower: "Willpower",
+      presence: "Presence",
+    },
+    skills: "Skills",
+    talents: "Talents",
+    abilities: "Abilities",
+    weapons: "Weapons",
+    equipment: "Equipment",
+    gmNotes: "GM notes",
+    damage: (n) => `Damage ${n}`,
+    critical: (n) => `Crit. ${n}`,
   },
   combat: {
     empty:

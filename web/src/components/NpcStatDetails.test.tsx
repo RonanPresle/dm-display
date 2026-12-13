@@ -18,6 +18,7 @@ import {
   type RuleLookup,
 } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
+import { LanguageContext } from "../i18n/useCatalog";
 import { NpcStatDetails } from "./NpcStatDetails";
 
 const BASE_NPC: Npc = npcSchema.parse({
@@ -72,11 +73,11 @@ const regionItems = (name: string) =>
 describe("NpcStatDetails", () => {
   it("renders all six characteristics with their numeric values", () => {
     renderDetails();
-    const pairs = within(screen.getByLabelText("Characteristics"))
+    const pairs = within(screen.getByLabelText("Caractéristiques"))
       .getAllByRole("term")
       .map((dt) => `${dt.textContent}:${dt.nextElementSibling?.textContent}`);
     expect(pairs.join(", ")).toBe(
-      "Brawn:4, Agility:3, Intellect:2, Cunning:5, Willpower:3, Presence:1",
+      "Vigueur:4, Agilité:3, Intell.:2, Ruse:5, Volonté:3, Présence:1",
     );
   });
 
@@ -84,7 +85,7 @@ describe("NpcStatDetails", () => {
     renderDetails({
       skills: [{ name: "Melee (Light)", rank: 2 }, { name: "Brawl" }],
     });
-    expect(regionItems("Skills")).toEqual(["Melee (Light) 2", "Brawl"]);
+    expect(regionItems("Compétences")).toEqual(["Melee (Light) 2", "Brawl"]);
   });
 
   it("renders talents with name and description", () => {
@@ -98,7 +99,7 @@ describe("NpcStatDetails", () => {
     renderDetails({
       abilities: [{ name: "Darkvision", description: "See in dim light." }],
     });
-    expect(regionItems("Abilities")).toEqual(["Darkvision: See in dim light."]);
+    expect(regionItems("Capacités")).toEqual(["Darkvision: See in dim light."]);
   });
 
   it("renders weapons with skill, damage, critical, range, and qualities", () => {
@@ -110,24 +111,24 @@ describe("NpcStatDetails", () => {
       qualities: ["Pierce 2", "Vicious 1"],
     };
     renderDetails({ weapons: [sword] });
-    expect(regionItems("Weapons")).toEqual([
-      "Sword · Melee · Dmg 6 · Crit 3 · Engaged (Pierce 2, Vicious 1)",
+    expect(regionItems("Armes")).toEqual([
+      "Sword · Melee · Dégâts 6 · Crit. 3 · Engaged (Pierce 2, Vicious 1)",
     ]);
   });
 
   it("omits weapon critical and qualities when absent or empty", () => {
     renderDetails({ weapons: [CLUB] });
-    expect(regionItems("Weapons")).toEqual(["Club · Melee · Dmg 4 · Engaged"]);
+    expect(regionItems("Armes")).toEqual(["Club · Melee · Dégâts 4 · Engaged"]);
   });
 
   it("renders equipment items when present", () => {
     renderDetails({ equipment: ["Leather armor", "Torch"] });
-    expect(regionItems("Equipment")).toEqual(["Leather armor", "Torch"]);
+    expect(regionItems("Équipement")).toEqual(["Leather armor", "Torch"]);
   });
 
   it("renders DM notes when non-empty", () => {
     renderDetails({ notes: "  Secretly loyal.  " });
-    const region = screen.getByRole("region", { name: "DM Notes" });
+    const region = screen.getByRole("region", { name: "Notes du MJ" });
     expect(region).toHaveTextContent("Secretly loyal.");
   });
 
@@ -140,8 +141,8 @@ describe("NpcStatDetails", () => {
   it("renders weapon qualities as hoverable and pinnable rule popups", () => {
     const q = [P, "[[qualities:vicious|Vicious 1]]"];
     renderDetails({ weapons: [{ ...CLUB, qualities: q }] }, LOOKUP);
-    expect(regionItems("Weapons")).toEqual([
-      "Club · Melee · Dmg 4 · Engaged (Pierce 2, Vicious 1)",
+    expect(regionItems("Armes")).toEqual([
+      "Club · Melee · Dégâts 4 · Engaged (Pierce 2, Vicious 1)",
     ]);
     const pierce = btn("Pierce 2");
     expect(btn("Vicious 1")).toBeVisible();
@@ -208,5 +209,25 @@ describe("NpcStatDetails", () => {
       expect(d).toHaveTextContent(badge);
     fireEvent.click(btn("Close talent"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the NPC sheet in English when the Language is English", () => {
+    const npc = {
+      ...BASE_NPC,
+      weapons: [{ ...CLUB, critical: 3 }],
+      notes: "Secretly loyal.",
+    };
+    render(
+      <LanguageContext value="en">
+        <NpcStatDetails npc={npc} />
+      </LanguageContext>,
+    );
+    expect(screen.getByLabelText("Characteristics")).toHaveTextContent(
+      /Brawn.*Agility.*Intellect.*Cunning.*Willpower.*Presence/,
+    );
+    expect(regionItems("Weapons")).toEqual([
+      "Club · Melee · Damage 4 · Crit. 3 · Engaged",
+    ]);
+    expect(screen.getByRole("region", { name: "GM notes" })).toBeVisible();
   });
 });

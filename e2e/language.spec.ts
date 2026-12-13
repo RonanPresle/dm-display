@@ -69,6 +69,9 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     npcs.getByRole("button", { name: "To combat" }).first(),
   ).toBeVisible();
 
+  await npcs.getByRole("button", { name: "City Guard", exact: true }).click();
+  await expect(npcs.getByLabel("Characteristics")).toContainText("Brawn");
+
   await page.reload();
   await expect(page.getByRole("heading", { name: "GM Screen" })).toBeVisible();
   await expect(html).toHaveAttribute("lang", "en");

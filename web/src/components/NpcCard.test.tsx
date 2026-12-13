@@ -95,7 +95,7 @@ describe("NpcCard", () => {
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Characteristics")).toBeVisible();
+    expect(screen.getByLabelText("Caractéristiques")).toBeVisible();
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();

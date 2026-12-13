@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../i18n/useCatalog";
 import { PortraitModal } from "./PortraitModal";
 
 const SRC = "/api/worlds/eldoria/images/guard.png";
 const spy = () => vi.fn<() => void>();
-const dlg = () => screen.getByRole("dialog", { name: "Portrait preview" });
-const modalImg = () => within(dlg()).getByRole("img", { name: "NPC portrait" });
+const dlg = () => screen.getByRole("dialog", { name: "Aperçu du portrait" });
+const modalImg = () =>
+  within(dlg()).getByRole("img", { name: "Portrait du PNJ" });
 
 describe("PortraitModal", () => {
   it("renders a full-screen blurred dialog containing only the portrait image", () => {
@@ -35,5 +37,17 @@ describe("PortraitModal", () => {
     expect(dlg()).toHaveFocus();
     unmount();
     expect(trigger).toHaveFocus();
+  });
+
+  it("names the dialog and image in English when the Language is English", () => {
+    render(
+      <LanguageContext value="en">
+        <PortraitModal src={SRC} onClose={spy()} />
+      </LanguageContext>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Portrait preview" });
+    expect(
+      within(dialog).getByRole("img", { name: "NPC portrait" }),
+    ).toBeVisible();
   });
 });

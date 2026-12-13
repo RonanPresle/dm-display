@@ -67,7 +67,7 @@ describe("CombatStatsPanel", () => {
       "Défense 1/2",
     ])
       expect(screen.getByText(s)).toBeVisible();
-    expect(screen.getByLabelText("Characteristics")).toBeVisible();
+    expect(screen.getByLabelText("Caractéristiques")).toBeVisible();
     setNpc(NPC);
     expect(screen.queryByText(/Stress/)).not.toBeInTheDocument();
   });

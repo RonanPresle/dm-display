@@ -51,7 +51,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await expect(warnings).not.toContainText("critical-injuries.json");
 
   const guard = await expandCityGuard(page);
-  const equip = guard.getByRole("region", { name: "Equipment" });
+  const equip = guard.getByRole("region", { name: "Équipement" });
   await expect(equip).toContainText("Signal horn (Missing State)");
   await expect(equip).not.toContainText("[[");
   await expect(equip.getByRole("button")).toHaveCount(0);

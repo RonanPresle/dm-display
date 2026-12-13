@@ -488,8 +488,8 @@ describe("App", () => {
     });
     btn.focus();
     fireEvent.click(btn);
-    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
-    const img = within(dlg).getByRole("img", { name: "NPC portrait" });
+    const dlg = screen.getByRole("dialog", { name: "Aperçu du portrait" });
+    const img = within(dlg).getByRole("img", { name: "Portrait du PNJ" });
     expect(img).toHaveAttribute("src", "/api/worlds/faerun/images/s.png");
     expect(dlg).toHaveTextContent("");
     expect(within(dlg).queryByText(/Spy|Secret|Encaissement/)).toBeNull();
@@ -497,7 +497,7 @@ describe("App", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(btn).toHaveFocus();
     fireEvent.click(btn);
-    fireEvent.click(screen.getByRole("dialog", { name: "Portrait preview" }));
+    fireEvent.click(screen.getByRole("dialog", { name: "Aperçu du portrait" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(btn).toHaveFocus();
   });
@@ -581,7 +581,7 @@ describe("App", () => {
     const stats = screen.getByRole("complementary");
     expect(within(stats).getByText("Secret")).toBeVisible();
     fireEvent.click(within(stats).getByRole("button", { name: /Agrandir/ }));
-    const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
+    const dlg = screen.getByRole("dialog", { name: "Aperçu du portrait" });
     expect(within(dlg).getByRole("img")).toHaveAttribute(
       "src",
       "/api/worlds/faerun/images/s.png",
@@ -881,7 +881,7 @@ describe("App", () => {
     const rules = () =>
       screen.queryByRole("dialog", { name: "Rules reference" });
     const portrait = () =>
-      screen.queryByRole("dialog", { name: "Portrait preview" });
+      screen.queryByRole("dialog", { name: "Aperçu du portrait" });
     fireEvent.click(screen.getByRole("button", { name: "Règles" }));
     fireEvent.click(zoom);
     press("Escape");

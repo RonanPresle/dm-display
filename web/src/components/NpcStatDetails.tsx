@@ -1,5 +1,7 @@
 import type { Npc, NpcNamedDescription, NpcWeapon } from "@dm-display/shared";
 import { Fragment, type ReactNode } from "react";
+import type { Catalog } from "../i18n/catalog";
+import { useCatalog } from "../i18n/useCatalog";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { RuleMarkupText } from "./RuleMarkupText";
 
@@ -62,11 +64,11 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
     {txt(item.description, rl)}
   </li>
 );
-const weapon = (rl: RuleLookup) => (w: NpcWeapon, i: number) => (
+const weapon = (rl: RuleLookup, tx: Catalog) => (w: NpcWeapon, i: number) => (
   <li key={`${w.name}-${i}`} className={WPN}>
     <span className="font-semibold text-slate-100">{w.name}</span>
-    {` · ${w.skill} · Dmg ${w.damage}`}
-    {w.critical !== undefined && ` · Crit ${w.critical}`}
+    {` · ${w.skill} · ${tx.npcSheet.damage(w.damage)}`}
+    {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
     {` · ${w.range}`}
     {w.qualities.length > 0 && (
       <span className="text-slate-400">
@@ -85,28 +87,30 @@ const weapon = (rl: RuleLookup) => (w: NpcWeapon, i: number) => (
 
 export function NpcStatDetails(props: NpcStatDetailsProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
+  const { tx } = useCatalog();
+  const t = tx.npcSheet;
   const skills = npc.skills.map((s) =>
     s.rank !== undefined ? `${s.name} ${s.rank}` : s.name,
   );
   const notes = npc.notes?.trim();
   return (
     <div className="space-y-3 text-sm text-slate-200">
-      <dl aria-label="Characteristics" className={GRID}>
+      <dl aria-label={t.characteristics} className={GRID}>
         {STATS.map((key) => (
           <div key={key} className={BOX}>
-            <dt className={DT}>{key.charAt(0).toUpperCase() + key.slice(1)}</dt>
+            <dt className={DT}>{t.characteristicNames[key]}</dt>
             <dd className={DD}>{npc.characteristics[key]}</dd>
           </div>
         ))}
       </dl>
-      {section("Skills", skills, CHIPS, chip)}
-      {section("Talents", npc.talents, STACK, named(ruleLookup))}
-      {section("Abilities", npc.abilities, STACK, named(ruleLookup))}
-      {section("Weapons", npc.weapons, STACK, weapon(ruleLookup))}
-      {section("Equipment", npc.equipment, CHIPS, markupChip(ruleLookup))}
+      {section(t.skills, skills, CHIPS, chip)}
+      {section(t.talents, npc.talents, STACK, named(ruleLookup))}
+      {section(t.abilities, npc.abilities, STACK, named(ruleLookup))}
+      {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup, tx))}
+      {section(t.equipment, npc.equipment, CHIPS, markupChip(ruleLookup))}
       {notes && (
-        <section aria-label="DM Notes" className={NOTES}>
-          <h4 className={`${H4_BASE} text-amber-300`}>DM Notes</h4>
+        <section aria-label={t.gmNotes} className={NOTES}>
+          <h4 className={`${H4_BASE} text-amber-300`}>{t.gmNotes}</h4>
           <p className="mt-1 whitespace-pre-line">{txt(notes, ruleLookup)}</p>
         </section>
       )}
