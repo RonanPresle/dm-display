@@ -14,6 +14,7 @@
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "validate:npc": "node server/src/validate-npc.ts",
     "validate:talent": "node server/src/validate-talent.ts",
+    "generate:schemas": "node server/src/generate-schemas.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

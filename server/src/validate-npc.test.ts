@@ -46,6 +46,14 @@ describe("validateNpcFile", () => {
     expect(res.ok && res.npc.name).toBe("City Guard");
   });
 
+  it("accepts a $schema key", async () => {
+    const $schema = "../../schemas/npc.schema.json";
+    const res = await validateNpcFile(
+      await put("npcs", "g.json", npc({ $schema })),
+    );
+    expect(res.ok).toBe(true);
+  });
+
   it("returns an error when the file is missing or not a regular file", async () => {
     const missing = join(root, "missing.json");
     expect(await validateNpcFile(missing)).toEqual(fail(/not found/i));

@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../../schemas/rules.schema.json",
   "entries": [
     {
       "id": "staggered",

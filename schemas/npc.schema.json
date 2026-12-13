@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "minion",
+        "rival",
+        "nemesis"
+      ]
+    },
+    "characteristics": {
+      "type": "object",
+      "properties": {
+        "brawn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "agility": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "intellect": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "cunning": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "willpower": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "presence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "required": [
+        "brawn",
+        "agility",
+        "intellect",
+        "cunning",
+        "willpower",
+        "presence"
+      ]
+    },
+    "soak": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "woundThreshold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "strainThreshold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "defense": {
+      "type": "object",
+      "properties": {
+        "melee": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ranged": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "melee",
+        "ranged"
+      ]
+    },
+    "skills": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "talents": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ]
+      }
+    },
+    "abilities": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ]
+      }
+    },
+    "weapons": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "skill": {
+            "type": "string",
+            "minLength": 1
+          },
+          "damage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "critical": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "range": {
+            "type": "string",
+            "minLength": 1
+          },
+          "qualities": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "name",
+          "skill",
+          "damage",
+          "range"
+        ]
+      }
+    },
+    "equipment": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string"
+    },
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "characteristics",
+    "soak",
+    "woundThreshold",
+    "defense"
+  ]
+}

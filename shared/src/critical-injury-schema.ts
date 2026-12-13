@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { freeTextSchema } from "./free-text.ts";
+import { schemaKey } from "./schema-key.ts";
 
 /** Difficulty of the check to heal a Critical injury (CRB p. 115). */
 export const criticalInjurySeveritySchema = z.enum([
@@ -59,7 +60,7 @@ function contiguousRanges(
 
 /** `common/rules/critical-injuries.json`: the d100 table (CRB p. 115). */
 export const criticalInjuryTableSchema = z
-  .object({ entries: z.array(criticalInjurySchema) })
+  .object({ ...schemaKey, entries: z.array(criticalInjurySchema) })
   .superRefine(contiguousRanges);
 
 export type CriticalInjurySeverity = z.infer<

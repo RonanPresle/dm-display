@@ -6,12 +6,17 @@ const text = z.string().trim().min(1);
 export type TextLanguage = "fr" | "en";
 
 /** Free text (ADR 0003): a French string, or `{ fr, en }` with at least one. */
-export const freeTextSchema = z.union([
-  text,
-  z
-    .object({ fr: text.optional(), en: text.optional() })
-    .refine((t) => t.fr !== undefined || t.en !== undefined),
-]);
+export const freeTextSchema = z
+  .union([
+    text,
+    z
+      .object({ fr: text.optional(), en: text.optional() })
+      .refine((t) => t.fr !== undefined || t.en !== undefined),
+  ])
+  .meta({
+    description:
+      'French text, or { "fr": ..., "en": ... } with at least one of them.',
+  });
 
 export type FreeText = z.infer<typeof freeTextSchema>;
 

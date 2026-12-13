@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { schemaKey } from "./schema-key.ts";
 
 const text = z.string().trim().min(1);
 const stat = z.number().int().min(1).max(6);
@@ -56,6 +57,8 @@ export const npcSchema = z.object({
   portrait: portraitPathSchema.optional(),
   notes: z.string().optional(),
 });
+/** An NPC file: an NPC, plus the `$schema` editors and agents read. */
+export const npcFileSchema = npcSchema.extend(schemaKey);
 
 export type AdversaryType = z.infer<typeof adversaryTypeSchema>;
 export type NpcCharacteristics = z.infer<typeof characteristicsSchema>;

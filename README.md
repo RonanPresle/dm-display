@@ -73,6 +73,23 @@ pnpm dev
 | `pnpm build`                  | Type-check and build workspaces                                          |
 | `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and images                 |
 | `pnpm validate:talent <path>` | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
+| `pnpm generate:schemas`       | Rewrite the JSON Schemas in `schemas/` from the zod schemas              |
+
+### JSON Schemas of data files
+
+`schemas/` holds the JSON Schema of each data file, generated from the zod
+schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
+out of date). They describe what authors write; business checks (unique ids,
+critical injury ranges, portrait paths) stay with `pnpm validate:*`.
+
+An NPC file (`npc.schema.json`), `states.json` and `qualities.json`
+(`rules.schema.json`) and `critical-injuries.json`
+(`critical-injuries.schema.json`) may name their schema in a `$schema` key,
+which the app ignores. Its value is the path to the schema relative to the
+data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
+when DATA_DIR sits next to the clone (the repo is private, so no public URL).
+Talent and music files are top-level arrays and cannot carry `$schema` yet;
+point the editor at `talents.schema.json` and `music.schema.json` instead.
 
 ## RPG authoring skills
 

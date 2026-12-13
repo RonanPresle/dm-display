@@ -90,6 +90,16 @@ describe("scanNpcs", () => {
     expect(await scanNpcs(filePath)).toEqual(dataDirErr("dataDirNotDirectory"));
   });
 
+  it("reads an NPC file with $schema, leaving it out of the record", async () => {
+    const root = await makeTempDir();
+    const $schema = "../../../schemas/npc.schema.json";
+    await writeNpc(root, "alpha", "guard.json", { $schema, ...npc("Guard") });
+    const data = await scanOk(root);
+    expect(data.warnings).toEqual([]);
+    expect(data.npcs).toHaveLength(1);
+    expect(data.npcs[0]).not.toHaveProperty("$schema");
+  });
+
   it("reads Worlds only under worlds/, whatever their names", async () => {
     const root = await makeTempDir();
     await writeNpc(root, "rules", "guard.json", npc("Guard"));
