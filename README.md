@@ -62,18 +62,19 @@ pnpm dev
 
 ## Quality checks
 
-| Command                       | Description                                                              |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `pnpm lint`                   | Run oxlint across workspaces                                             |
-| `pnpm format`                 | Format files with Prettier                                               |
-| `pnpm format:check`           | Check formatting with Prettier                                           |
-| `pnpm typecheck`              | Run TypeScript type checking                                             |
-| `pnpm test`                   | Run tests with Vitest                                                    |
-| `pnpm check`                  | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
-| `pnpm build`                  | Type-check and build workspaces                                          |
-| `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and images                 |
-| `pnpm validate:talent <path>` | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
-| `pnpm generate:schemas`       | Rewrite the JSON Schemas in `schemas/` from the zod schemas              |
+| Command                               | Description                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm lint`                           | Run oxlint across workspaces                                             |
+| `pnpm format`                         | Format files with Prettier                                               |
+| `pnpm format:check`                   | Check formatting with Prettier                                           |
+| `pnpm typecheck`                      | Run TypeScript type checking                                             |
+| `pnpm test`                           | Run tests with Vitest                                                    |
+| `pnpm check`                          | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
+| `pnpm build`                          | Type-check and build workspaces                                          |
+| `pnpm validate:npc <path>`            | Validate an NPC JSON file against `npcSchema` and images                 |
+| `pnpm validate:talent <path>`         | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
+| `pnpm validate:translations [--json]` | List French texts with no English translation, per file and field        |
+| `pnpm generate:schemas`               | Rewrite the JSON Schemas in `schemas/` from the zod schemas              |
 
 ### JSON Schemas of data files
 
