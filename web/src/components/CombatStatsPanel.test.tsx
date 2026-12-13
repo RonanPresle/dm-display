@@ -26,9 +26,9 @@ const NPC: NpcRecord = {
 const BASE = addCombatants([], NPC, 2)[1]!;
 const IMAGES = "/api/worlds/eldoria/images";
 const byRole = (r: string, name: string) => screen.getByRole(r, { name });
-const img = () => byRole("img", "City Guard portrait");
+const img = () => byRole("img", "Portrait de City Guard");
 const zoom = () =>
-  screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
+  screen.queryByRole("button", { name: "Agrandir le portrait de City Guard" });
 const mount = (o: Partial<Props> = {}, c?: Partial<Combatant>) => {
   const onClose = vi.fn<() => void>();
   const p: Props = { combatant: { ...BASE, ...c }, npc: NPC, onClose, ...o };
@@ -39,10 +39,10 @@ const mount = (o: Partial<Props> = {}, c?: Partial<Combatant>) => {
 
 describe("CombatStatsPanel", () => {
   it("renders landmark, heading with instance number, and adversary badges", () => {
-    const labels = { minion: "Minion", rival: "Rival", nemesis: "Nemesis" };
+    const labels = { minion: "Sbire", rival: "Rival", nemesis: "Némésis" };
     const classes = (["minion", "rival", "nemesis"] as const).map((type) => {
       const { unmount } = mount({}, { type });
-      const el = within(byRole("complementary", "Combatant stats"));
+      const el = within(byRole("complementary", "Fiche du combattant"));
       const h3 = el.getByRole("heading", { level: 3 });
       expect(h3).toHaveTextContent("City Guard #2");
       const cls = el.getByText(labels[type]).className;
@@ -54,23 +54,28 @@ describe("CombatStatsPanel", () => {
 
   it("calls onClose when clicking the close button", () => {
     const { onClose } = mount();
-    fireEvent.click(byRole("button", "Close stats"));
+    fireEvent.click(byRole("button", "Fermer la fiche"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("renders summary stats with optional strain and NpcStatDetails", () => {
     const { setNpc } = mount({ npc: { ...NPC, strainThreshold: 12 } });
-    for (const s of ["Soak 4", "Wounds 5", "Strain 12", "Defense 1/2"])
+    for (const s of [
+      "Encaissement 4",
+      "Blessures 5",
+      "Stress 12",
+      "Défense 1/2",
+    ])
       expect(screen.getByText(s)).toBeVisible();
     expect(screen.getByLabelText("Characteristics")).toBeVisible();
     setNpc(NPC);
-    expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Stress/)).not.toBeInTheDocument();
   });
 
   it("shows fallback message when npc is unavailable", () => {
     mount({ npc: undefined });
     const msg =
-      "Full NPC stats are unavailable because this NPC is no longer in the loaded data.";
+      "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.";
     expect(screen.getByText(msg)).toBeVisible();
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
   });

@@ -56,36 +56,36 @@ test("tracks wounds, strain, incapacitation, and token colors", async ({
 
   const guard = combatantCard(page, "City Guard #1");
   const mage = combatantCard(page, "Frost Mage #1");
-  await expect(guard.getByLabel("Strain", { exact: true })).toHaveCount(0);
-  await expect(mage.getByLabel("Strain", { exact: true })).toBeVisible();
+  await expect(guard.getByLabel("Stress", { exact: true })).toHaveCount(0);
+  await expect(mage.getByLabel("Stress", { exact: true })).toBeVisible();
   await expect(mage).toContainText("/ 16");
 
-  const guardWounds = guard.getByLabel("Wounds", { exact: true });
-  await guard.getByRole("button", { name: "Increase Wounds" }).click();
-  await guard.getByRole("button", { name: "Increase Wounds" }).click();
+  const guardWounds = guard.getByLabel("Blessures", { exact: true });
+  await guard.getByRole("button", { name: "Augmenter les blessures" }).click();
+  await guard.getByRole("button", { name: "Augmenter les blessures" }).click();
   await expect(guardWounds).toHaveValue("2");
-  await guard.getByRole("button", { name: "Decrease Wounds" }).click();
+  await guard.getByRole("button", { name: "Diminuer les blessures" }).click();
   await expect(guardWounds).toHaveValue("1");
 
   await guardWounds.fill("12");
   await expect(guard).toHaveAttribute("data-incapacitated", "false");
-  await guard.getByRole("button", { name: "Increase Wounds" }).click();
+  await guard.getByRole("button", { name: "Augmenter les blessures" }).click();
   await expect(guard).toHaveAttribute("data-incapacitated", "true");
-  await expect(guard.getByText("Incapacitated")).toBeVisible();
-  await guard.getByRole("button", { name: "Decrease Wounds" }).click();
+  await expect(guard.getByText("Hors de combat")).toBeVisible();
+  await guard.getByRole("button", { name: "Diminuer les blessures" }).click();
   await expect(guard).toHaveAttribute("data-incapacitated", "false");
-  await expect(guard.getByText("Incapacitated")).toBeHidden();
+  await expect(guard.getByText("Hors de combat")).toBeHidden();
 
-  const mageStrain = mage.getByLabel("Strain", { exact: true });
+  const mageStrain = mage.getByLabel("Stress", { exact: true });
   await mageStrain.fill("16");
-  await mage.getByRole("button", { name: "Increase Strain" }).click();
+  await mage.getByRole("button", { name: "Augmenter le stress" }).click();
   await expect(mageStrain).toHaveValue("17");
   await expect(mage).toHaveAttribute("data-incapacitated", "true");
-  await mage.getByRole("button", { name: "Decrease Strain" }).click();
+  await mage.getByRole("button", { name: "Diminuer le stress" }).click();
   await expect(mage).toHaveAttribute("data-incapacitated", "false");
 
-  await guard.getByRole("button", { name: "Red", exact: true }).click();
-  await mage.getByRole("button", { name: "Sky", exact: true }).click();
+  await guard.getByRole("button", { name: "Rouge", exact: true }).click();
+  await mage.getByRole("button", { name: "Ciel", exact: true }).click();
   await expect(guard).toHaveAttribute("data-color", "red");
   await expect(mage).toHaveAttribute("data-color", "sky");
 });
@@ -105,7 +105,7 @@ test("views combatant stats panel and zooms portrait modal", async ({
   await guardBtn.click();
 
   const stats = page.getByRole("complementary", {
-    name: "Combatant stats",
+    name: "Fiche du combattant",
   });
   await expect(stats).toBeVisible();
   await expect(stats.getByLabel("Characteristics")).toContainText("Brawn");
@@ -128,7 +128,7 @@ test("views combatant stats panel and zooms portrait modal", async ({
 
   await guardBtn.click();
   await stats
-    .getByRole("button", { name: "Zoom portrait of City Guard" })
+    .getByRole("button", { name: "Agrandir le portrait de City Guard" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Portrait preview" });
   await expect(dialog).toBeVisible();
@@ -141,7 +141,7 @@ test("views combatant stats panel and zooms portrait modal", async ({
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await stats.getByRole("button", { name: "Close stats" }).click();
+  await stats.getByRole("button", { name: "Fermer la fiche" }).click();
   await expect(stats).toBeHidden();
 });
 
@@ -153,21 +153,23 @@ test("persists combat state across browser reload", async ({ page }) => {
 
   const guard = combatantCard(page, "City Guard #1");
   const mage = combatantCard(page, "Frost Mage #1");
-  await guard.getByLabel("Wounds", { exact: true }).fill("13");
-  await guard.getByRole("button", { name: "Red", exact: true }).click();
-  await mage.getByLabel("Wounds", { exact: true }).fill("4");
-  await mage.getByLabel("Strain", { exact: true }).fill("7");
-  await mage.getByRole("button", { name: "Sky", exact: true }).click();
+  await guard.getByLabel("Blessures", { exact: true }).fill("13");
+  await guard.getByRole("button", { name: "Rouge", exact: true }).click();
+  await mage.getByLabel("Blessures", { exact: true }).fill("4");
+  await mage.getByLabel("Stress", { exact: true }).fill("7");
+  await mage.getByRole("button", { name: "Ciel", exact: true }).click();
 
   await page.reload();
   await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
   await combatTab(page).click();
 
-  await expect(guard.getByLabel("Wounds", { exact: true })).toHaveValue("13");
+  await expect(guard.getByLabel("Blessures", { exact: true })).toHaveValue(
+    "13",
+  );
   await expect(guard).toHaveAttribute("data-incapacitated", "true");
   await expect(guard).toHaveAttribute("data-color", "red");
-  await expect(mage.getByLabel("Wounds", { exact: true })).toHaveValue("4");
-  await expect(mage.getByLabel("Strain", { exact: true })).toHaveValue("7");
+  await expect(mage.getByLabel("Blessures", { exact: true })).toHaveValue("4");
+  await expect(mage.getByLabel("Stress", { exact: true })).toHaveValue("7");
   await expect(mage).toHaveAttribute("data-incapacitated", "false");
   await expect(mage).toHaveAttribute("data-color", "sky");
 });
@@ -181,7 +183,7 @@ test("removes combatants individually and clears the fight", async ({
   await addViaPicker(page, "City Guard (eldoria)", 2);
   await addViaPicker(page, "Frost Mage (frostholm)");
 
-  await panel.getByRole("button", { name: "Remove City Guard #1" }).click();
+  await panel.getByRole("button", { name: "Retirer City Guard #1" }).click();
   await expect(combatantCard(page, "City Guard #1")).toHaveCount(0);
   await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
 

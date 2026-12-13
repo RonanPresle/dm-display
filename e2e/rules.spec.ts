@@ -69,7 +69,7 @@ test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
   await btn(combat, "Ajouter").click();
   await btn(page, "City Guard #1").click();
   const stats = page.getByRole("complementary", {
-    name: "Combatant stats",
+    name: "Fiche du combattant",
   });
   await checkPopup(page, btn(stats, "Pierce 2"), PIERCE);
 });

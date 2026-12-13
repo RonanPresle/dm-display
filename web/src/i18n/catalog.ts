@@ -1,9 +1,11 @@
 import {
   ERROR_CODES,
+  type AdversaryType,
   isErrorCode,
   type ErrorCode,
   type ParamValue,
 } from "@dm-display/shared";
+import type { CombatantColor } from "../utils/combatState";
 import type { Language } from "../utils/language";
 import type { Page } from "../utils/pages";
 
@@ -87,6 +89,21 @@ export const fr = {
   npcs: {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
   },
+  adversaryTypes: {
+    minion: "Sbire",
+    rival: "Rival",
+    nemesis: "Némésis",
+  } satisfies Record<AdversaryType, string>,
+  npcStats: {
+    soak: (n: number) => `Encaissement ${n}`,
+    wounds: (n: number) => `Blessures ${n}`,
+    strain: (n: number) => `Stress ${n}`,
+    defense: (melee: number, ranged: number) => `Défense ${melee}/${ranged}`,
+  },
+  portrait: {
+    alt: (name: string) => `Portrait de ${name}`,
+    zoom: (name: string) => `Agrandir le portrait de ${name}`,
+  },
   combat: {
     empty:
       "Aucun combattant pour l’instant. Choisissez un PNJ ci-dessus pour commencer le combat.",
@@ -103,6 +120,36 @@ export const fr = {
     noMatch: "Aucun PNJ ne correspond",
     quantity: "Quantité",
     add: "Ajouter",
+    incapacitated: "Hors de combat",
+    remove: "Retirer",
+    removeNamed: (title: string) => `Retirer ${title}`,
+    wounds: {
+      name: "Blessures",
+      decrease: "Diminuer les blessures",
+      increase: "Augmenter les blessures",
+    },
+    strain: {
+      name: "Stress",
+      decrease: "Diminuer le stress",
+      increase: "Augmenter le stress",
+    },
+    tokenColor: "Couleur du jeton",
+    noColor: "Aucune couleur",
+    colors: {
+      red: "Rouge",
+      orange: "Orange",
+      amber: "Ambre",
+      emerald: "Émeraude",
+      sky: "Ciel",
+      indigo: "Indigo",
+      purple: "Violet",
+      pink: "Rose",
+    } satisfies Record<CombatantColor, string>,
+    sheet: "Fiche du combattant",
+    closeSheet: "Fermer la fiche",
+    close: "Fermer",
+    npcMissing:
+      "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
@@ -211,6 +258,21 @@ export const en: Catalog = {
   npcs: {
     unavailable: (error) => `NPCs unavailable: ${error}`,
   },
+  adversaryTypes: {
+    minion: "Minion",
+    rival: "Rival",
+    nemesis: "Nemesis",
+  },
+  npcStats: {
+    soak: (n) => `Soak ${n}`,
+    wounds: (n) => `Wounds ${n}`,
+    strain: (n) => `Strain ${n}`,
+    defense: (melee, ranged) => `Defense ${melee}/${ranged}`,
+  },
+  portrait: {
+    alt: (name) => `${name} portrait`,
+    zoom: (name) => `Zoom portrait of ${name}`,
+  },
   combat: {
     empty:
       "No combatants in the fight yet. Choose an NPC above to start combat.",
@@ -227,6 +289,36 @@ export const en: Catalog = {
     noMatch: "No matching NPCs",
     quantity: "Quantity",
     add: "Add",
+    incapacitated: "Incapacitated",
+    remove: "Remove",
+    removeNamed: (title) => `Remove ${title}`,
+    wounds: {
+      name: "Wounds",
+      decrease: "Decrease Wounds",
+      increase: "Increase Wounds",
+    },
+    strain: {
+      name: "Strain",
+      decrease: "Decrease Strain",
+      increase: "Increase Strain",
+    },
+    tokenColor: "Token colour",
+    noColor: "No colour",
+    colors: {
+      red: "Red",
+      orange: "Orange",
+      amber: "Amber",
+      emerald: "Emerald",
+      sky: "Sky",
+      indigo: "Indigo",
+      purple: "Purple",
+      pink: "Pink",
+    },
+    sheet: "Combatant sheet",
+    closeSheet: "Close sheet",
+    close: "Close",
+    npcMissing:
+      "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",

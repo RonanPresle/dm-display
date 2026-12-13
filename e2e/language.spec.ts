@@ -53,6 +53,9 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   await picker.getByRole("button", { name: "Add", exact: true }).click();
   await expect(combat).toContainText("1 combatant");
   await expect(
+    combat.getByRole("button", { name: "Increase Wounds" }),
+  ).toBeVisible();
+  await expect(
     combat.getByRole("button", { name: "Clear combat" }),
   ).toBeVisible();
 

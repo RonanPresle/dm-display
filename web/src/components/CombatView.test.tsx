@@ -29,7 +29,7 @@ const guard: NpcRecord = {
 const btn = (name: string) => screen.getByRole("button", { name });
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
 const queryStats = () =>
-  screen.queryByRole("complementary", { name: "Combatant stats" });
+  screen.queryByRole("complementary", { name: "Fiche du combattant" });
 
 const mount = (
   combatants: Combatant[] = [],
@@ -99,28 +99,28 @@ describe("CombatView", () => {
   it("forwards wounds changes with combatant id", () => {
     const combatants = addCombatants([], guard, 2);
     const { onWoundsChange } = mount(combatants);
-    fireEvent.click(screen.getAllByLabelText("Increase Wounds")[1]!);
+    fireEvent.click(screen.getAllByLabelText("Augmenter les blessures")[1]!);
     expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
   });
 
   it("forwards strain changes with combatant id", () => {
     const nemesis = { ...addCombatants([], guard, 1)[0]!, strainThreshold: 10 };
     const { onStrainChange } = mount([nemesis]);
-    fireEvent.click(btn("Increase Strain"));
+    fireEvent.click(btn("Augmenter le stress"));
     expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
   });
 
   it("forwards token color changes with combatant id", () => {
     const combatants = addCombatants([], guard, 1);
     const { onColorChange } = mount(combatants);
-    fireEvent.click(btn("Sky"));
+    fireEvent.click(btn("Ciel"));
     expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "sky");
   });
 
   it("forwards individual combatant removal with id", () => {
     const combatants = addCombatants([], guard, 2);
     const { onRemove } = mount(combatants);
-    fireEvent.click(btn("Remove City Guard #2"));
+    fireEvent.click(btn("Retirer City Guard #2"));
     expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
   });
 
@@ -167,7 +167,7 @@ describe("CombatView", () => {
     fireEvent.click(btn("City Guard #1"));
     const panel = queryStats()!;
     expect(panel).toBeVisible();
-    expect(within(panel).getByText("Soak 4")).toBeVisible();
+    expect(within(panel).getByText("Encaissement 4")).toBeVisible();
     expect(btn("City Guard #1")).toHaveAttribute("aria-pressed", "true");
     expect(panel.parentElement).toHaveClass(
       "grid",
@@ -189,10 +189,10 @@ describe("CombatView", () => {
     expect(queryStats()).toBeNull();
   });
 
-  it("closes stats panel when clicking Close stats", () => {
+  it("closes stats panel when clicking close", () => {
     mount(addCombatants([], guard, 1));
     fireEvent.click(btn("City Guard #1"));
-    fireEvent.click(btn("Close stats"));
+    fireEvent.click(btn("Fermer la fiche"));
     expect(queryStats()).toBeNull();
   });
 
@@ -207,7 +207,7 @@ describe("CombatView", () => {
   it("looks up stats from allNpcs when npcs is world-scoped", () => {
     mount(addCombatants([], guard, 1), false, { npcs: [], allNpcs: [guard] });
     fireEvent.click(btn("City Guard #1"));
-    expect(within(queryStats()!).getByText("Soak 4")).toBeVisible();
+    expect(within(queryStats()!).getByText("Encaissement 4")).toBeVisible();
   });
 
   it("forwards onPortraitClick from the stats panel", () => {
@@ -218,7 +218,7 @@ describe("CombatView", () => {
       onPortraitClick,
     });
     fireEvent.click(btn("City Guard #1"));
-    fireEvent.click(btn("Zoom portrait of City Guard"));
+    fireEvent.click(btn("Agrandir le portrait de City Guard"));
     expect(onPortraitClick).toHaveBeenCalledWith(
       "/api/worlds/eldoria/images/guard.png",
     );
@@ -244,6 +244,14 @@ describe("CombatView", () => {
     );
     expect(screen.getByText("1 combatant")).toBeVisible();
     expect(screen.getByRole("list", { name: "Combatants" })).toBeVisible();
+    expect(btn("Increase Wounds")).toBeVisible();
+    expect(btn("Remove City Guard #1")).toBeVisible();
+    fireEvent.click(btn("City Guard #1"));
+    const sheet = screen.getByRole("complementary", {
+      name: "Combatant sheet",
+    });
+    expect(within(sheet).getByText("Minion")).toBeVisible();
+    expect(within(sheet).getByText("Soak 4")).toBeVisible();
     fireEvent.click(btn("Clear combat"));
     expect(btn("Confirm")).toBeVisible();
   });

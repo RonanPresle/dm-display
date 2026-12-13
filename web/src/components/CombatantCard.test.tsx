@@ -42,8 +42,8 @@ describe("CombatantCard", () => {
 
   it("displays wounds and adjusts them with + and - buttons", () => {
     const { props, rerender } = renderCard({ wounds: 0, woundThreshold: 5 });
-    const dec = screen.getByRole("button", { name: "Decrease Wounds" });
-    const inc = screen.getByRole("button", { name: "Increase Wounds" });
+    const dec = screen.getByRole("button", { name: "Diminuer les blessures" });
+    const inc = screen.getByRole("button", { name: "Augmenter les blessures" });
     expect(dec).toBeDisabled();
     expect(screen.getByText("/ 5")).toBeVisible();
     fireEvent.click(inc);
@@ -56,7 +56,7 @@ describe("CombatantCard", () => {
 
   it("accepts direct non-negative integer input and allows clearing before blur", () => {
     const { props } = renderCard({ wounds: 1 });
-    const input = screen.getByRole("spinbutton", { name: "Wounds" });
+    const input = screen.getByRole("spinbutton", { name: "Blessures" });
     expect(input).toHaveValue(1);
     fireEvent.change(input, { target: { value: "" } });
     expect(input).toHaveValue(null);
@@ -71,7 +71,7 @@ describe("CombatantCard", () => {
 
   it("renders strain tracker only when strainThreshold is defined", () => {
     const { props, rerender } = renderCard();
-    expect(screen.queryByRole("spinbutton", { name: "Strain" })).toBeNull();
+    expect(screen.queryByRole("spinbutton", { name: "Stress" })).toBeNull();
     rerender(
       <CombatantCard
         {...props}
@@ -79,18 +79,22 @@ describe("CombatantCard", () => {
       />,
     );
     expect(screen.getByText("/ 10")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Increase Strain" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Augmenter le stress" }),
+    );
     expect(props.onStrainChange).toHaveBeenCalledWith(3);
   });
 
   it("renders token color swatches and notifies onColorChange", () => {
     const { props, rerender } = renderCard({ color: null });
-    const group = screen.getByRole("group", { name: "Token color" });
+    const group = screen.getByRole("group", { name: "Couleur du jeton" });
     expect(within(group).getAllByRole("button")).toHaveLength(
       COMBATANT_COLORS.length + 1,
     );
-    const noColor = within(group).getByRole("button", { name: "No color" });
-    const sky = within(group).getByRole("button", { name: "Sky" });
+    const noColor = within(group).getByRole("button", {
+      name: "Aucune couleur",
+    });
+    const sky = within(group).getByRole("button", { name: "Ciel" });
     expect(noColor).toHaveAttribute("aria-pressed", "true");
     expect(sky).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(sky);
@@ -99,7 +103,7 @@ describe("CombatantCard", () => {
     rerender(
       <CombatantCard {...props} combatant={{ ...BASE, color: "sky" }} />,
     );
-    expect(within(group).getByRole("button", { name: "Sky" })).toHaveAttribute(
+    expect(within(group).getByRole("button", { name: "Ciel" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -140,7 +144,7 @@ describe("CombatantCard", () => {
       "bg-rose-950/20",
       "opacity-80",
     );
-    const dec = screen.getByRole("button", { name: "Decrease Wounds" });
+    const dec = screen.getByRole("button", { name: "Diminuer les blessures" });
     expect(dec).toBeEnabled();
     fireEvent.click(dec);
     expect(props.onWoundsChange).toHaveBeenCalledWith(5);
@@ -148,7 +152,7 @@ describe("CombatantCard", () => {
 
   it("shows incapacitated badge and strikes through title when incapacitated", () => {
     const { props, rerender } = renderCard({ strain: 10, strainThreshold: 10 });
-    expect(screen.queryByText("Incapacitated")).toBeNull();
+    expect(screen.queryByText("Hors de combat")).toBeNull();
     expect(screen.getByRole("heading")).not.toHaveClass("line-through");
 
     rerender(
@@ -157,7 +161,7 @@ describe("CombatantCard", () => {
         combatant={{ ...BASE, strain: 11, strainThreshold: 10 }}
       />,
     );
-    expect(screen.getByText("Incapacitated")).toBeVisible();
+    expect(screen.getByText("Hors de combat")).toBeVisible();
     expect(screen.getByRole("heading")).toHaveClass(
       "line-through",
       "text-slate-400",
@@ -167,7 +171,7 @@ describe("CombatantCard", () => {
   it("calls onRemove when clicking the remove button", () => {
     const { props } = renderCard();
     fireEvent.click(
-      screen.getByRole("button", { name: "Remove City Guard #2" }),
+      screen.getByRole("button", { name: "Retirer City Guard #2" }),
     );
     expect(props.onRemove).toHaveBeenCalledTimes(1);
   });

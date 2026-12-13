@@ -556,11 +556,11 @@ describe("App", () => {
     fireEvent.change(qty, { target: { value: "2" } });
     click(panel, "Ajouter");
     const first = within(panel).getAllByRole("article")[0]!;
-    click(first, "Increase Wounds");
-    click(first, "Sky");
-    expect(within(first).getByLabelText("Wounds")).toHaveValue(1);
+    click(first, "Augmenter les blessures");
+    click(first, "Ciel");
+    expect(within(first).getByLabelText("Blessures")).toHaveValue(1);
     expect(first).toHaveAttribute("data-color", "sky");
-    click(panel, "Remove a #2");
+    click(panel, "Retirer a #2");
     expect(within(panel).getByText("1 combattant")).toBeVisible();
     click(panel, "Vider le combat");
     click(panel, "Confirmer");
@@ -577,7 +577,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Spy #1" }));
     const stats = screen.getByRole("complementary");
     expect(within(stats).getByText("Secret")).toBeVisible();
-    fireEvent.click(within(stats).getByRole("button", { name: /Zoom/ }));
+    fireEvent.click(within(stats).getByRole("button", { name: /Agrandir/ }));
     const dlg = screen.getByRole("dialog", { name: "Portrait preview" });
     expect(within(dlg).getByRole("img")).toHaveAttribute(
       "src",
