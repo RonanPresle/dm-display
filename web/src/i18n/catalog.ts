@@ -291,7 +291,6 @@ export const fr = {
     duplicateRuleId: ({ field, id }) =>
       `Identifiant de règle en double dans « ${field} » : ${id}`,
     duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
-    talentWithoutText: ({ field }) => `Talent sans texte dans « ${field} »`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
     unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
@@ -564,7 +563,6 @@ export const en: Catalog = {
     duplicateRuleId: ({ field, id }) =>
       `Duplicate rule id in “${field}”: ${id}`,
     duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
-    talentWithoutText: ({ field }) => `Talent without text in “${field}”`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
     unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,

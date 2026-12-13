@@ -11,9 +11,17 @@ const BASE: TalentRecord = {
   activation: "passive",
   ranked: true,
   isCustom: false,
-  fr: { name: "Cran", description: "Augmente le seuil de stress de 1." },
-  en: { name: "Grit", description: "Increase strain threshold by 1." },
+  name: { fr: "Cran", en: "Grit" },
+  description: {
+    fr: "Augmente le seuil de stress de 1.",
+    en: "Increase strain threshold by 1.",
+  },
 };
+const only = (lang: "fr" | "en"): TalentRecord => ({
+  ...BASE,
+  name: { [lang]: lang === "fr" ? "Cran" : "Grit" },
+  description: { [lang]: "D" },
+});
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
@@ -85,8 +93,8 @@ describe("TalentCard", () => {
   });
 
   it("shows fallback badge and hides toggle when preferred locale is missing", () => {
-    const enOnly: TalentRecord = { ...BASE, fr: undefined };
-    const frOnly: TalentRecord = { ...BASE, en: undefined };
+    const enOnly = only("en");
+    const frOnly = only("fr");
     const { rerender } = render(
       <TalentCard talent={enOnly} globalLanguage="fr" />,
     );
@@ -101,8 +109,8 @@ describe("TalentCard", () => {
   });
 
   it("hides toggle and fallback badge when single locale matches preferred", () => {
-    const enOnly: TalentRecord = { ...BASE, fr: undefined };
-    const frOnly: TalentRecord = { ...BASE, en: undefined };
+    const enOnly = only("en");
+    const frOnly = only("fr");
     const { rerender } = render(
       <TalentCard talent={enOnly} globalLanguage="en" />,
     );
@@ -117,9 +125,8 @@ describe("TalentCard", () => {
   it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
     const description =
       "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
-    const fr = { name: "Cran", description };
     const { container: c } = render(
-      <TalentCard talent={{ ...BASE, fr }} globalLanguage="fr" />,
+      <TalentCard talent={{ ...BASE, description }} globalLanguage="fr" />,
     );
     expect(c.querySelector("strong")).toHaveTextContent("bold");
     expect(c.querySelector("li")).toHaveTextContent("First");
@@ -129,11 +136,10 @@ describe("TalentCard", () => {
   });
 
   it("degrades unresolved rule tokens to plain text without brackets", () => {
-    const fr = {
-      name: "Cran",
-      description: "Applique [[states:missing|Missing]].",
-    };
-    render(<TalentCard talent={{ ...BASE, fr }} globalLanguage="fr" />);
+    const description = "Applique [[states:missing|Missing]].";
+    render(
+      <TalentCard talent={{ ...BASE, description }} globalLanguage="fr" />,
+    );
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
     expect(card.textContent).not.toContain("[[");
@@ -148,8 +154,10 @@ describe("TalentCard", () => {
     });
     const talent: TalentRecord = {
       ...BASE,
-      fr: { name: "Cran", description: "Inflige [[states:disoriented]]." },
-      en: { name: "Grit", description: "Gains [[qualities:pierce|Pierce 2]]." },
+      description: {
+        fr: "Inflige [[states:disoriented]].",
+        en: "Gains [[qualities:pierce|Pierce 2]].",
+      },
     };
     const btn = (name: string) => screen.getByRole("button", { name });
     const dlg = (name: string) => screen.getByRole("dialog", { name });

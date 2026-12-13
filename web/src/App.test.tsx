@@ -1087,8 +1087,8 @@ describe("App", () => {
     activation: "passive",
     ranked: true,
     isCustom: false,
-    fr: { name: "Cran", description: "Stress +1." },
-    en: { name: "Grit", description: "Strain +1." },
+    name: { fr: "Cran", en: "Grit" },
+    description: { fr: "Stress +1.", en: "Strain +1." },
   };
   const openTalents = () => {
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
@@ -1134,10 +1134,7 @@ describe("App", () => {
   });
 
   it("renders interactive rule popups inside Talents tab descriptions", async () => {
-    const t = {
-      ...grit,
-      fr: { name: "Cran", description: "[[states:staggered]]" },
-    };
+    const t = { ...grit, description: "[[states:staggered]]" };
     serveTalents(t);
     mountWith(json(ruleSample()));
     await openNpcs();

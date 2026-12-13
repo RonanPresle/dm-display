@@ -1,4 +1,5 @@
 import {
+  bothTexts,
   renderRuleMarkupPlainText,
   type TalentActivation,
   type TalentRecord,
@@ -53,10 +54,8 @@ function matchesQuery(talent: TalentRecord, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
   const fields = [
-    talent.fr?.name,
-    talent.fr && renderRuleMarkupPlainText(talent.fr.description),
-    talent.en?.name,
-    talent.en && renderRuleMarkupPlainText(talent.en.description),
+    ...bothTexts(talent.name),
+    ...bothTexts(talent.description).map((d) => renderRuleMarkupPlainText(d)),
     talent.source,
   ];
   return fields.some((s) => s?.toLowerCase().includes(needle));

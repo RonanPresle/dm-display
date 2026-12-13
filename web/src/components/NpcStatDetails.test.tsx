@@ -175,8 +175,11 @@ describe("NpcStatDetails", () => {
       ranked: true,
       source: "CRB",
       isCustom: false,
-      fr: { name: "Adversaire", description: "Augmente la **difficulté**." },
-      en: { name: "Adversary", description: "Upgrade **difficulty**." },
+      name: { fr: "Adversaire", en: "Adversary" },
+      description: {
+        fr: "Augmente la **difficulté**.",
+        en: "Upgrade **difficulty**.",
+      },
     };
     const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]), "fr");
     const talents = nd(

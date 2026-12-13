@@ -8,10 +8,8 @@ const grit: TalentRecord = {
   activation: "passive",
   ranked: true,
   isCustom: false,
-  en: {
-    name: "Grit",
-    description: "Increase strain threshold by 1.",
-  },
+  name: { en: "Grit" },
+  description: { en: "Increase strain threshold by 1." },
 };
 
 describe("createTalentLookup", () => {

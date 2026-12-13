@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { freeTextSchema } from "./free-text.ts";
 
 const text = z.string().trim().min(1);
 
@@ -16,38 +17,24 @@ export const talentActivationSchema = z.enum([
   "active-incidental-out-of-turn",
 ]);
 
-export const localizedTalentTextSchema = z.object({
-  name: text,
-  description: text,
-});
-
-const hasLocale = (t: { fr?: unknown; en?: unknown }) => Boolean(t.fr || t.en);
-const localeMsg = {
-  message: "Talent must include at least one of fr or en",
-  params: { code: "talentWithoutText" },
-};
-
-const talentBaseSchema = z.object({
+export const talentSchema = z.object({
   id: talentIdSchema,
   tier: z.number().int().min(1).max(5),
   activation: talentActivationSchema,
   ranked: z.boolean(),
   source: text.optional(),
-  fr: localizedTalentTextSchema.optional(),
-  en: localizedTalentTextSchema.optional(),
+  name: freeTextSchema,
+  description: freeTextSchema,
 });
 
-export const talentSchema = talentBaseSchema.refine(hasLocale, localeMsg);
-
-export const talentRecordSchema = talentBaseSchema
-  .extend({ isCustom: z.boolean() })
-  .refine(hasLocale, localeMsg);
+export const talentRecordSchema = talentSchema.extend({
+  isCustom: z.boolean(),
+});
 
 export const talentFileSchema = z.array(talentSchema);
 
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;
-export type LocalizedTalentText = z.infer<typeof localizedTalentTextSchema>;
 export type Talent = z.infer<typeof talentSchema>;
 export type TalentRecord = z.infer<typeof talentRecordSchema>;
 export type TalentFile = z.infer<typeof talentFileSchema>;

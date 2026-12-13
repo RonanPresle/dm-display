@@ -61,8 +61,8 @@ const adversary: TalentRecord = {
   activation: "passive",
   ranked: true,
   isCustom: false,
-  fr: { name: "Adversaire", description: "Augmente la difficulté." },
-  en: { name: "Adversary", description: "Upgrade difficulty." },
+  name: { fr: "Adversaire", en: "Adversary" },
+  description: "Augmente la difficulté.",
 };
 
 describe("withTalentLookup", () => {

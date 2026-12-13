@@ -17,12 +17,11 @@ afterEach(async () => {
 });
 const b = { activation: "passive" as const, ranked: false };
 const tal = (id: string, tier = 1, name = id) => {
-  return { ...b, id, tier, en: { name, description: "D" } };
+  return { ...b, id, tier, name, description: "D" };
 };
 const td = (id: string, fr: string, en: string) => ({
   ...tal(id),
-  fr: { name: id, description: fr },
-  en: { name: id, description: en },
+  description: { fr, en },
 });
 const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
 const w = (path: string, code: string, params: object = {}) => [
@@ -95,7 +94,7 @@ describe("talents scanner", () => {
   it("keeps first entry and warns on duplicate ids within and across files", async () => {
     const a = [tal("g", 1, "1"), tal("G", 2, "2")];
     const r = await scanT({ "a.json": a, "b.json": [tal("G", 3, "3")] });
-    expect(r.talents.map((t) => `${t.id}:${t.en?.name}`)).toEqual(["g:1"]);
+    expect(r.talents.map((t) => [t.id, t.name])).toEqual([["g", "1"]]);
     expect(r.warnings).toEqual([
       ...dupId("common/talents/a.json", "g"),
       ...dupId("common/talents/b.json", "g"),
@@ -150,8 +149,11 @@ describe("talents scanner", () => {
     };
     await mk(c, "talents/custom", root);
     const r = await scanTalentsDir(root);
-    const got = r.talents.map((t) => `${t.id}:${t.en?.name}:${t.isCustom}`);
-    expect(got).toEqual(["g:Off:false", "hb:HB1:true"]);
+    const got = r.talents.map((t) => [t.id, t.name, t.isCustom]);
+    expect(got).toEqual([
+      ["g", "Off", false],
+      ["hb", "HB1", true],
+    ]);
     expect(r.warnings).toEqual([
       ...dupId("common/talents/custom/a.json", "g"),
       ...dupId("common/talents/custom/b.json", "hb"),

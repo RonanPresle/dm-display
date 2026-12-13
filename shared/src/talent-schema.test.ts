@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   apiTalentsResponseSchema,
-  localizedTalentTextSchema,
   talentActivationSchema,
   talentFileSchema,
   talentIdSchema,
@@ -9,15 +8,17 @@ import {
   talentSchema,
 } from "./index.ts";
 
-const fr = { name: "Endurci", description: "Augmente le seuil de blessures." };
-const en = { name: "Toughened", description: "Increase wound threshold." };
 const base = {
   id: "toughened",
   tier: 1,
   activation: "passive" as const,
   ranked: true,
 };
-const talent = { ...base, fr, en };
+const talent = {
+  ...base,
+  name: { fr: "Endurci", en: "Toughened" },
+  description: "Augmente le seuil de blessures.",
+};
 const ok = (
   s: { safeParse: (v: unknown) => { success: boolean } },
   v: unknown,
@@ -46,23 +47,6 @@ describe("talent schemas", () => {
     expect(ok(talentActivationSchema, "Passive")).toBe(false);
   });
 
-  it("parses and trims localized talent text", () => {
-    expect(
-      localizedTalentTextSchema.parse({
-        name: " Endurci ",
-        description: " Augmente le seuil de blessures. ",
-      }),
-    ).toEqual(fr);
-  });
-
-  it("rejects blank or missing localized talent text fields", () => {
-    expect(ok(localizedTalentTextSchema, { ...fr, name: "   " })).toBe(false);
-    expect(ok(localizedTalentTextSchema, { ...fr, description: "  " })).toBe(
-      false,
-    );
-    expect(ok(localizedTalentTextSchema, { name: "Endurci" })).toBe(false);
-  });
-
   it("parses a valid bilingual talent with and without source and normalizes id", () => {
     expect(talentSchema.parse({ ...talent, id: "  Toughened  " })).toEqual(
       talent,
@@ -73,15 +57,17 @@ describe("talent schemas", () => {
     });
   });
 
-  it("accepts FR-only and EN-only talents", () => {
-    expect(talentSchema.parse({ ...base, fr })).toEqual({ ...base, fr });
-    expect(talentSchema.parse({ ...base, en })).toEqual({ ...base, en });
+  it("accepts plain-string and English-only name and description", () => {
+    const plain = { ...base, name: " Endurci ", description: "Seuil +1." };
+    expect(talentSchema.parse(plain)).toEqual({ ...plain, name: "Endurci" });
+    const en = { ...base, name: { en: "Grit" }, description: { en: "Tough." } };
+    expect(talentSchema.parse(en)).toEqual(en);
   });
 
-  it("rejects a talent missing both fr and en", () => {
-    const res = talentSchema.safeParse(base);
-    expect(res.success).toBe(false);
-    expect(res.error?.issues[0]?.message).toMatch(/fr|en/i);
+  it("rejects a talent without name or description text", () => {
+    expect(ok(talentSchema, base)).toBe(false);
+    expect(ok(talentSchema, { ...talent, name: {} })).toBe(false);
+    expect(ok(talentSchema, { ...talent, description: "  " })).toBe(false);
   });
 
   it("rejects invalid tier, activation, id, or blank source", () => {
@@ -98,7 +84,7 @@ describe("talent schemas", () => {
     expect(ok(talentFileSchema, talent)).toBe(false);
   });
 
-  it("requires boolean isCustom and locale in talentRecordSchema without changing talentSchema", () => {
+  it("requires boolean isCustom and text in talentRecordSchema without changing talentSchema", () => {
     expect(talentSchema.parse(talent)).toEqual(talent);
     expect(talentRecordSchema.parse({ ...talent, isCustom: true })).toEqual({
       ...talent,

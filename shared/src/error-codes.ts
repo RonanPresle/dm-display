@@ -36,7 +36,6 @@ export const ERROR_CODES = {
   duplicateRuleType: ["type"],
   duplicateRuleId: ["field", "id"],
   duplicateTalentId: ["id"],
-  talentWithoutText: ["field"],
   invalidYoutubeUrl: ["field"],
   unsafePortrait: ["field"],
   unknownRuleType: ["ref"],

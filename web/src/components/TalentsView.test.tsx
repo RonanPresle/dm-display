@@ -11,14 +11,15 @@ const BASE: TalentRecord = {
   activation: "passive",
   ranked: false,
   isCustom: false,
-  fr: { name: "Cran", description: "FR" },
-  en: { name: "Grit", description: "EN" },
+  name: { fr: "Cran", en: "Grit" },
+  description: { fr: "FR", en: "EN" },
 };
 const mk = (id: string, tier: 1 | 2, name: string): TalentRecord => ({
   ...BASE,
   id,
   tier,
-  fr: { name, description: "FR" },
+  name,
+  description: "FR",
 });
 const spy = () => vi.fn<(lang: TalentLanguage) => void>();
 const view = (talents: TalentRecord[], onChange = spy()) =>
@@ -36,7 +37,6 @@ const SAMPLE: TalentRecord[] = [
   { ...BASE, ranked: true, source: "CRB p.73" },
   ...EXTRA.map(([id, tier, fr, activation, ranked, source]) => ({
     ...mk(id, tier, fr),
-    en: undefined,
     activation,
     ranked,
     source,

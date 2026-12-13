@@ -136,8 +136,11 @@ describe("RuleMarkupText", () => {
     activation: "passive",
     ranked: true,
     isCustom: false,
-    fr: { name: "Adversaire", description: "Utilise [[quality:pierce]]." },
-    en: { name: "Adversary", description: "Upgrade difficulty." },
+    name: { fr: "Adversaire", en: "Adversary" },
+    description: {
+      fr: "Utilise [[quality:pierce]].",
+      en: "Upgrade difficulty.",
+    },
   };
   const tl = createTalentLookup([adv]);
 
@@ -175,8 +178,8 @@ describe("RuleMarkupText", () => {
       ...adv,
       id: "solo",
       ranked: false,
-      fr: undefined,
-      en: { name: "Solo", description: "Only EN." },
+      name: { en: "Solo" },
+      description: { en: "Only EN." },
     };
     const rl = withTalentLookup(LOOKUP, createTalentLookup([enOnly]), "fr");
     render(<RuleMarkupText text="[[talents:solo]]" ruleLookup={rl} />);
@@ -195,7 +198,7 @@ describe("RuleMarkupText", () => {
     };
     const t: TalentRecord = {
       ...adv,
-      fr: { name: "Adversaire", description: "Applique [[states:staggered]]." },
+      description: "Applique [[states:staggered]].",
     };
     const rl = withTalentLookup(
       createRuleLookup({ states }),
@@ -220,7 +223,8 @@ describe("RuleMarkupText", () => {
       ...adv,
       id: "homebrew",
       isCustom: true,
-      fr: { name: "Bricole", description: "Effet." },
+      name: "Bricole",
+      description: "Effet.",
     };
     const rl = withTalentLookup(
       LOOKUP,

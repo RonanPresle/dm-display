@@ -13,8 +13,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   return rm(root, { recursive: true, force: true });
 });
-const fr = { name: "N", description: "D" };
-const b = { tier: 1, activation: "passive", ranked: true, fr };
+const text = { name: "N", description: "D" };
+const b = { tier: 1, activation: "passive", ranked: true, ...text };
 const tal = (id: string, x = {}) => ({ ...b, id, ...x });
 async function put(rel: string, data: unknown) {
   const p = join(root, rel);
@@ -27,9 +27,11 @@ const m = (r: RegExp) => expect.stringMatching(r);
 const bad = (r: RegExp) => ({ ok: false, errors: [m(r)] });
 
 describe("validateTalentFile", () => {
-  it("validates FR-only and bilingual custom talent files", async () => {
-    const en = { name: "Parry", description: "Reduce dmg." };
-    const p = await tp("custom/c.json", [tal("grit"), tal("parry", { en })]);
+  it("validates French-only, bilingual and English-only talent text", async () => {
+    const name = { fr: "Parade", en: "Parry" };
+    const description = { en: "Reduce dmg." };
+    const parry = tal("parry", { name, description });
+    const p = await tp("custom/c.json", [tal("grit"), parry]);
     const res = await val(p);
     expect(res.ok && res.filePath).toBe(p);
     expect(res.ok && res.talents.map((t) => t.id)).toEqual(["grit", "parry"]);
@@ -43,11 +45,11 @@ describe("validateTalentFile", () => {
     const p = await tp("custom/b.json", "{ bad");
     expect(await val(p)).toEqual(bad(/^Invalid JSON: /));
   });
-  it("reports Zod errors for bad tier, missing locales, and non-array", async () => {
-    const xs = [tal("a", { tier: 6 }), tal("b", { fr: undefined })];
+  it("reports Zod errors for bad tier, missing text, and non-array", async () => {
+    const xs = [tal("a", { tier: 6 }), tal("b", { name: {} })];
     expect(await val(await tp("custom/z.json", xs))).toEqual({
       ok: false,
-      errors: expect.arrayContaining([m(/^0\.tier: /), m(/^1: .*fr or en/i)]),
+      errors: expect.arrayContaining([m(/^0\.tier: /), m(/^1\.name: /)]),
     });
     expect(await val(await tp("custom/o.json", {}))).toEqual(bad(/array/i));
   });

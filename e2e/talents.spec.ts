@@ -28,7 +28,7 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   await btn(lang, "EN").click();
   await expect(card(panel, "Iron Stance")).toBeVisible();
   await expect(card(panel, "Quick Step")).not.toContainText("EN seul");
-  await expect(card(panel, "Shield Ward")).toContainText("Maison");
+  await expect(card(panel, "Égide de garde")).toContainText("FR seul");
 
   await page.reload();
   const rel = await openTab(page, "Talents");
@@ -36,7 +36,7 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   await expect(btn(rLang, "EN")).toHaveAttribute("aria-pressed", "true");
   await btn(card(rel, "Iron Stance"), "FR").click();
   await expect(card(rel, "Posture de fer")).toContainText("+1 Encaissement");
-  await expect(card(rel, "Shield Ward")).toContainText("Reduces melee damage.");
+  await expect(card(rel, "Égide de garde")).toContainText("Réduit les dégâts");
 });
 
 test("searches cross-language and filters metadata", async ({ page }) => {
@@ -125,7 +125,7 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     const corePath = join(tempDir, "common/talents/core.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
-    const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"fr":{"name":"Étincelle arcanique","description":"Canalise l'éther."}}]`;
+    const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"name":"Étincelle arcanique","description":"Canalise l'éther."}]`;
     await writeFile(
       join(tempDir, "common/talents/custom/extra.json"),
       customJson,

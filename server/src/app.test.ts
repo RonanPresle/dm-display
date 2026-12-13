@@ -135,7 +135,7 @@ describe("createAppServer", () => {
     const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "grit") => [
-      { ...t, id, en: { name, description: "D" } },
+      { ...t, id, name: { en: name }, description: "D" },
     ];
     await write(file, JSON.stringify(body("G1")));
     await write(
@@ -157,16 +157,16 @@ describe("createAppServer", () => {
     ]);
     await write(file, JSON.stringify(body("G2")));
     const [, second] = asJson(await get("/api/talents"));
-    expect(second.talents[0].en.name).toBe("G2");
+    expect(second.talents[0].name).toEqual({ en: "G2" });
   });
 
   it("GET /api/talents warns on a talent citing an unknown rule", async () => {
     const root = await mkDir();
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const en = { name: "Grit", description: "[[states:nope]]" };
+    const text = { name: "Grit", description: { en: "[[states:nope]]" } };
     await write(
       join(root, "common", "talents", "core.json"),
-      JSON.stringify([{ ...t, en }]),
+      JSON.stringify([{ ...t, ...text }]),
     );
     const get = await serve(root);
     const ref = {

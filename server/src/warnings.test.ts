@@ -33,17 +33,14 @@ describe("schemaWarnings", () => {
   it("gives business checks inside a schema their own code", () => {
     const dup = { id: "a", name: "A", description: "d" };
     const rules = ruleFileSchema.safeParse({ entries: [dup, dup] });
-    const talent = { id: "t", tier: 1, activation: "passive", ranked: false };
     const music = musicEntrySchema.safeParse({ title: "T", url: "nope" });
     const npc = portraitPathSchema.safeParse("../x.png");
     expect([
       ...schemaWarnings("p", issuesOf(rules), []),
-      ...schemaWarnings("p", issuesOf(talentSchema.safeParse(talent)), [0]),
       ...schemaWarnings("p", issuesOf(music), [1]),
       ...schemaWarnings("p", issuesOf(npc), []),
     ]).toEqual([
       w("duplicateRuleId", { field: "entries.1.id", id: "a" }),
-      w("talentWithoutText", { field: "0" }),
       w("invalidYoutubeUrl", { field: "1.url" }),
       w("unsafePortrait", { field: "" }),
     ]);

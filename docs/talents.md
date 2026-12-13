@@ -33,17 +33,17 @@ Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept
 
 Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSchema)`). Do **not** add `isCustom` in JSON files—the server derives it from the folder.
 
-| Field        | Required | Rules                                                                                                                         |
-| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique across all files)                                         |
-| `tier`       | Yes      | Integer `1`–`5`                                                                                                               |
-| `activation` | Yes      | `"passive"`, `"active-action"`, `"active-maneuver"`, `"active-incidental"`, or `"active-incidental-out-of-turn"`              |
-| `ranked`     | Yes      | Boolean (`true` or `false`)                                                                                                   |
-| `source`     | No       | Trimmed non-empty book/setting label (e.g., `"Core Rulebook"`)                                                                |
-| `fr`         | *        | `{ "name": string, "description": string }` (trimmed, non-empty; description supports safe GFM Markdown; raw HTML is escaped) |
-| `en`         | *        | `{ "name": string, "description": string }` (same rules as `fr`)                                                              |
+| Field         | Required | Rules                                                                                                            |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique across all files)                            |
+| `tier`        | Yes      | Integer `1`–`5`                                                                                                  |
+| `activation`  | Yes      | `"passive"`, `"active-action"`, `"active-maneuver"`, `"active-incidental"`, or `"active-incidental-out-of-turn"` |
+| `ranked`      | Yes      | Boolean (`true` or `false`)                                                                                      |
+| `source`      | No       | Trimmed non-empty book/setting label (e.g., `"Core Rulebook"`)                                                   |
+| `name`        | Yes      | Free text: a French string, or `{ "fr": string, "en": string }` with at least one (trimmed, non-empty)           |
+| `description` | Yes      | Free text, like `name`; safe GFM Markdown (raw HTML is escaped)                                                  |
 
-\* At least one of `fr` or `en` is required. The **Talents** tab defaults to **FR** (persisted in `localStorage`) and falls back to the available language with an `EN only` / `FR only` badge when the active language is missing.
+Each text field is translated on its own (ADR 0003): a plain string is French, the **Source language**. The **Talents** tab defaults to **FR** (persisted in `localStorage`) and falls back to the available language with an `EN only` / `FR only` badge when the active language is missing.
 
 ### Example: `common/talents/core.json` (synthetic)
 
@@ -55,13 +55,10 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
     "activation": "passive",
     "ranked": true,
     "source": "Synthetic Core",
-    "fr": {
-      "name": "Posture de fer",
-      "description": "Ajoute **+1 Encaissement** et résiste à [[states:staggered|Chancelant]]."
-    },
-    "en": {
-      "name": "Iron Stance",
-      "description": "Adds **+1 Soak** and resists [[states:staggered]]."
+    "name": { "fr": "Posture de fer", "en": "Iron Stance" },
+    "description": {
+      "fr": "Ajoute **+1 Encaissement** et résiste à [[states:staggered]].",
+      "en": "Adds **+1 Soak** and resists [[states:staggered]]."
     }
   },
   {
@@ -69,9 +66,9 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
     "tier": 2,
     "activation": "active-maneuver",
     "ranked": false,
-    "en": {
-      "name": "Quick Step",
-      "description": "Move one range band even while [[states:disoriented]]."
+    "name": { "en": "Quick Step" },
+    "description": {
+      "en": "Move one range band even while [[states:disoriented]]."
     }
   }
 ]
@@ -87,21 +84,15 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
     "activation": "active-incidental-out-of-turn",
     "ranked": false,
     "source": "Campaign Homebrew",
-    "fr": {
-      "name": "Égide de garde",
-      "description": "Subit **1 stress** pour réduire les dégâts d'une attaque de mêlée de 2."
-    },
-    "en": {
-      "name": "Shield Ward",
-      "description": "Suffer **1 strain** to reduce melee hit damage by 2."
-    }
+    "name": "Égide de garde",
+    "description": "Subit **1 stress** pour réduire les dégâts d'une attaque de mêlée de 2."
   }
 ]
 ```
 
 ## Cross-linking with markup
 
-- **Rules & talents inside talent descriptions**: embed `[[<type>:<id>]]` or `[[<type>:<id>|<display>]]` inside `fr.description` / `en.description` (see [docs/rules-and-markup.md](rules-and-markup.md)). Tokens render as interactive hover/pin popups on the **Talents** tab and inside NPC talent popovers.
+- **Rules & talents inside talent descriptions**: embed `[[<type>:<id>]]` or `[[<type>:<id>|<display>]]` inside `description` (both languages are checked) (see [docs/rules-and-markup.md](rules-and-markup.md)). Tokens render as interactive hover/pin popups on the **Talents** tab and inside NPC talent popovers.
 - **Talents inside NPC JSON**: reference any official or custom talent using `[[talents:<id>]]` or `[[talents:<id>|<display>]]` in NPC `talents`, `abilities`, `weapons[].qualities`, `equipment`, or `notes`:
 
 ```json

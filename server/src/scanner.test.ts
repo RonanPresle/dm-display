@@ -394,8 +394,8 @@ describe("scanNpcs", () => {
   });
 
   it("produces zero warnings for valid official and custom talent refs in NPCs", async () => {
-    const en = { name: "T", description: "D" };
-    const b = { tier: 1, activation: "passive", ranked: false, en };
+    const text = { name: "T", description: "D" };
+    const b = { tier: 1, activation: "passive", ranked: false, ...text };
     const t = (id: string) => ({ ...b, id });
     const root = await mkRules({ "core.json": [t("grit")] }, "common/talents");
     await mkdir(join(root, "common/talents/custom"), { recursive: true });

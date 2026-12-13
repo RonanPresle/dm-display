@@ -1,3 +1,3 @@
 [
-  { "id": "shield-ward", "tier": 2, "activation": "active-incidental-out-of-turn", "ranked": false, "source": "Homebrew", "fr": { "name": "Égide de garde", "description": "Réduit les dégâts de mêlée." }, "en": { "name": "Shield Ward", "description": "Reduces melee damage." } }
+  { "id": "shield-ward", "tier": 2, "activation": "active-incidental-out-of-turn", "ranked": false, "source": "Homebrew", "name": "Égide de garde", "description": "Réduit les dégâts de mêlée." }
 ]

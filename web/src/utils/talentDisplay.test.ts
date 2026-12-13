@@ -2,34 +2,37 @@ import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { resolveTalentLocale, sortTalents } from "./talentDisplay";
 
-const loc = (name: string) => ({ name, description: `${name} desc` });
-const mk = (id: string, tier: number, extra: Partial<TalentRecord>) =>
-  ({ id, tier, ...extra }) as TalentRecord;
-const both = mk("grit", 1, { fr: loc("Cran"), en: loc("Grit") });
+const mk = (id: string, tier: number, name: TalentRecord["name"]) =>
+  ({ id, tier, name, description: "D" }) as TalentRecord;
+const both = {
+  name: { fr: "Cran", en: "Grit" },
+  description: { fr: "Stress +1.", en: "Strain +1." },
+};
 
 describe("talentDisplay", () => {
   it("resolves preferred locale when present", () => {
-    expect(resolveTalentLocale(both, "fr")).toEqual({
-      lang: "fr",
-      text: both.fr,
+    expect(resolveTalentLocale(both, "en")).toEqual({
+      lang: "en",
+      text: { name: "Grit", description: "Strain +1." },
       isFallback: false,
       hasBoth: true,
     });
   });
 
   it("falls back to the other locale when preferred is missing", () => {
-    expect(resolveTalentLocale(mk("g", 1, { en: both.en }), "fr")).toEqual({
+    const enOnly = { name: { en: "Grit" }, description: { en: "Strain +1." } };
+    expect(resolveTalentLocale(enOnly, "fr")).toEqual({
       lang: "en",
-      text: both.en,
+      text: { name: "Grit", description: "Strain +1." },
       isFallback: true,
       hasBoth: false,
     });
   });
 
   it("sorts by tier, active-language name, and id without mutating", () => {
-    const t2 = mk("t2", 2, { fr: loc("A") });
-    const z = mk("b-id", 1, { fr: loc("Zèbre"), en: loc("Alpha") });
-    const a = mk("a-id", 1, { fr: loc("Zèbre"), en: loc("Bravo") });
+    const t2 = mk("t2", 2, "A");
+    const z = mk("b-id", 1, { fr: "Zèbre", en: "Alpha" });
+    const a = mk("a-id", 1, { fr: "Zèbre", en: "Bravo" });
     const input = [t2, z, a];
     const ids = (l: "fr" | "en") => sortTalents(input, l).map((t) => t.id);
     expect(ids("fr")).toEqual(["a-id", "b-id", "t2"]);
