@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+    # `edited` covers a PR moved onto a new base, as stacked PRs are after
+    # each merge. Title and body edits re-run CI too: skipping them would post
+    # a skipped check that hides an earlier failure.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches:
       - main

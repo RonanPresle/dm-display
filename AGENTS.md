@@ -1,16 +1,10 @@
 # AGENTS.md
 
-## Ticket policy
-
-- storage: github
-
 ## Git policy
 
-- branching: feature-branch
-- worktrees: true
 - pull-requests: required
-- stacked-prs: true
 - max-lines-per-pr: 400
+- stacked-prs: `gh stack` against `main`, one layer per ticket (at most 400 lines each). A skill's integration branch becomes a stack; agents push layers with `gh stack submit`, and the user runs `gh stack merge`.
 
 ## Agent skills
 
