@@ -8,9 +8,9 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
 import {
-  ACTIVATION_LABELS,
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
@@ -22,7 +22,7 @@ type Mode = "closed" | "hover" | "pinned";
 type PopoverProps = {
   label: string;
   title: string;
-  closeLabel?: string;
+  closeLabel: string;
   badge?: ReactNode;
   children: ReactNode;
 };
@@ -105,11 +105,11 @@ function PopoverNode(p: PopoverProps) {
               </div>
               <button
                 type="button"
-                aria-label={p.closeLabel ?? "Close rule"}
+                aria-label={p.closeLabel}
                 className={CLOSE_CLS}
                 onClick={stop("closed")}
               >
-                ×
+                {"×"}
               </button>
             </div>
             {p.children}
@@ -136,6 +136,7 @@ function TalentTrigger(p: {
   lookup: RL.RuleLookup;
 }) {
   const { talent, display, lookup } = p;
+  const { tx } = useCatalog();
   const base = lookup.talentLanguage ?? "fr";
   const [ov, setOv] = useState<{
     base: TalentLanguage;
@@ -153,14 +154,14 @@ function TalentTrigger(p: {
   const badge = hasBoth ? (
     <button
       type="button"
-      title={`Switch to ${otherLabel}`}
+      title={tx.talents.switchTo(otherLabel)}
       className={LANG_BTN}
       onClick={() => setOv({ base, lang: other })}
     >
       {otherLabel}
     </button>
   ) : isFallback ? (
-    <span className={META_CLS}>{`${lang.toUpperCase()} only`}</span>
+    <span className={META_CLS}>{tx.talents.only(lang.toUpperCase())}</span>
   ) : null;
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
@@ -170,17 +171,19 @@ function TalentTrigger(p: {
     <PopoverTrigger
       label={triggerLabel}
       title={text.name}
-      closeLabel="Close talent"
+      closeLabel={tx.talents.close}
       badge={badge}
     >
       <div className="mt-1.5 flex flex-wrap gap-1">
-        <span className={META_CLS}>{`Tier ${talent.tier}`}</span>
-        <span className={META_CLS}>{ACTIVATION_LABELS[talent.activation]}</span>
+        <span className={META_CLS}>{tx.talents.tierN(talent.tier)}</span>
+        <span className={META_CLS}>{tx.activations[talent.activation]}</span>
         <span className={META_CLS}>
-          {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
+          {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </span>
         {talent.source && <span className={META_CLS}>{talent.source}</span>}
-        {talent.isCustom && <span className={CUSTOM_CLS}>Custom</span>}
+        {talent.isCustom && (
+          <span className={CUSTOM_CLS}>{tx.talents.custom}</span>
+        )}
       </div>
       <SafeMarkdown
         content={text.description}
@@ -192,6 +195,7 @@ function TalentTrigger(p: {
 }
 
 export function RuleMarkupText(props: RuleMarkupTextProps) {
+  const { tx } = useCatalog();
   const lookup = props.ruleLookup ?? RL.EMPTY_RULE_LOOKUP;
   return parseRuleMarkup(props.text).map((seg, i) => {
     if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
@@ -215,6 +219,7 @@ export function RuleMarkupText(props: RuleMarkupTextProps) {
         key={i}
         label={seg.display ?? name}
         title={name}
+        closeLabel={tx.rules.closeRule}
         badge={<span className={BADGE_CLS}>{rule.typeLabel}</span>}
       >
         <SafeMarkdown content={description} className={BODY_CLS} />

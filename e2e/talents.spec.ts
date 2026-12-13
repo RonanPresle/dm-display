@@ -21,14 +21,14 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   const lang = panel.getByRole("group", { name: "Talent language" });
   await expect(btn(lang, "FR")).toHaveAttribute("aria-pressed", "true");
   await expect(panel.locator("article")).toHaveCount(3);
-  await expect(card(panel, "Posture de fer")).not.toContainText("Custom");
-  await expect(card(panel, "Quick Step")).toContainText("EN only");
-  await expect(card(panel, "Égide de garde")).toContainText("Custom");
+  await expect(card(panel, "Posture de fer")).not.toContainText("Maison");
+  await expect(card(panel, "Quick Step")).toContainText("EN seul");
+  await expect(card(panel, "Égide de garde")).toContainText("Maison");
 
   await btn(lang, "EN").click();
   await expect(card(panel, "Iron Stance")).toBeVisible();
-  await expect(card(panel, "Quick Step")).not.toContainText("EN only");
-  await expect(card(panel, "Shield Ward")).toContainText("Custom");
+  await expect(card(panel, "Quick Step")).not.toContainText("EN seul");
+  await expect(card(panel, "Shield Ward")).toContainText("Maison");
 
   await page.reload();
   const rel = await openTab(page, "Talents");
@@ -94,7 +94,7 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   const tBtn = btn(guard, "Iron Stance 2");
   await tBtn.hover();
   const frDlg = dlg(page, "Posture de fer");
-  for (const t of ["Tier 1", "Passive", "Ranked: Yes", "Synthetic Core"]) {
+  for (const t of ["Rang 1", "Passif", "Cumulable", "Synthetic Core"]) {
     await expect(frDlg).toContainText(t);
   }
   await expect(frDlg.locator("strong")).toHaveText("+1 Encaissement");
@@ -134,6 +134,6 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await expect(panel.locator("article")).toHaveCount(4);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
     await expect(panel).not.toContainText("Posture de fer");
-    await expect(card(panel, "Étincelle arcanique")).toContainText("Custom");
+    await expect(card(panel, "Étincelle arcanique")).toContainText("Maison");
   });
 });

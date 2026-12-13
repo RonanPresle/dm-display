@@ -5,6 +5,7 @@ import {
   isErrorCode,
   type ErrorCode,
   type ParamValue,
+  type TalentActivation,
 } from "@dm-display/shared";
 import type { CombatantColor } from "../utils/combatState";
 import type { PlayerError } from "../hooks/useYoutubePlayer";
@@ -84,10 +85,25 @@ export const fr = {
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
       "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
+    closeRule: "Fermer la règle",
   },
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
+    tierN: (n: number) => `Rang ${n}`,
+    ranked: "Cumulable",
+    notRanked: "Non cumulable",
+    custom: "Maison",
+    switchTo: (lang: string) => `Passer en ${lang}`,
+    only: (lang: string) => `${lang} seul`,
+    close: "Fermer le talent",
   },
+  activations: {
+    passive: "Passif",
+    "active-action": "Actif (action)",
+    "active-maneuver": "Actif (manœuvre)",
+    "active-incidental": "Actif (incident)",
+    "active-incidental-out-of-turn": "Actif (incident, hors tour)",
+  } satisfies Record<TalentActivation, string>,
   npcs: {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
     search: "Rechercher des PNJ",
@@ -308,9 +324,24 @@ export const en: Catalog = {
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
       "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
+    closeRule: "Close rule",
   },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
+    tierN: (n) => `Tier ${n}`,
+    ranked: "Ranked",
+    notRanked: "Not ranked",
+    custom: "Homebrew",
+    switchTo: (lang) => `Switch to ${lang}`,
+    only: (lang) => `${lang} only`,
+    close: "Close talent",
+  },
+  activations: {
+    passive: "Passive",
+    "active-action": "Active (Action)",
+    "active-maneuver": "Active (Maneuver)",
+    "active-incidental": "Active (Incidental)",
+    "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
   },
   npcs: {
     unavailable: (error) => `NPCs unavailable: ${error}`,

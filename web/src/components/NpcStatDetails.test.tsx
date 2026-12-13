@@ -199,15 +199,9 @@ describe("NpcStatDetails", () => {
     const d = dlg("Adversaire");
     expect(d).toHaveAttribute("data-pinned", "true");
     expect(d.querySelector("strong")).toHaveTextContent("difficulté");
-    for (const badge of [
-      "Adversaire",
-      "Tier 3",
-      "Passive",
-      "Ranked: Yes",
-      "CRB",
-    ])
+    for (const badge of ["Adversaire", "Rang 3", "Passif", "Cumulable", "CRB"])
       expect(d).toHaveTextContent(badge);
-    fireEvent.click(btn("Close talent"));
+    fireEvent.click(btn("Fermer le talent"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

@@ -1,8 +1,8 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { useCallback, useState } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import {
-  ACTIVATION_LABELS,
   resolveTalentLocale,
   type TalentLanguage,
 } from "../utils/talentDisplay";
@@ -31,6 +31,7 @@ export function TalentCard({
   globalLanguage,
   ruleLookup,
 }: TalentCardProps) {
+  const { tx } = useCatalog();
   const [override, setOverride] = useState<{
     base: TalentLanguage;
     lang: TalentLanguage;
@@ -55,24 +56,28 @@ export function TalentCard({
         {hasBoth ? (
           <button
             type="button"
-            title={`Switch to ${otherLabel}`}
+            title={tx.talents.switchTo(otherLabel)}
             onClick={() => setOverride({ base: globalLanguage, lang: other })}
             className={TOGGLE_BTN}
           >
             {otherLabel}
           </button>
         ) : isFallback ? (
-          <span className={FALLBACK_BADGE}>{`${lang.toUpperCase()} only`}</span>
+          <span className={FALLBACK_BADGE}>
+            {tx.talents.only(lang.toUpperCase())}
+          </span>
         ) : null}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className={BADGE}>{`Tier ${talent.tier}`}</span>
-        <span className={BADGE}>{ACTIVATION_LABELS[talent.activation]}</span>
+        <span className={BADGE}>{tx.talents.tierN(talent.tier)}</span>
+        <span className={BADGE}>{tx.activations[talent.activation]}</span>
         <span className={BADGE}>
-          {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
+          {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </span>
         {talent.source && <span className={BADGE}>{talent.source}</span>}
-        {talent.isCustom && <span className={CUSTOM_BADGE}>Custom</span>}
+        {talent.isCustom && (
+          <span className={CUSTOM_BADGE}>{tx.talents.custom}</span>
+        )}
       </div>
       <SafeMarkdown
         content={text.description}

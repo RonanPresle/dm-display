@@ -1,6 +1,7 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { LanguageContext } from "../i18n/useCatalog";
 import { createRuleLookup } from "../utils/ruleLookup";
 import { TalentCard } from "./TalentCard";
 
@@ -22,20 +23,20 @@ describe("TalentCard", () => {
       "Cran",
     );
     expect(card).toHaveTextContent("Augmente le seuil de stress de 1.");
-    expect(within(card).getByText("Tier 1")).toBeVisible();
-    expect(within(card).getByText("Passive")).toBeVisible();
-    expect(within(card).getByText("Ranked: Yes")).toBeVisible();
+    expect(within(card).getByText("Rang 1")).toBeVisible();
+    expect(within(card).getByText("Passif")).toBeVisible();
+    expect(within(card).getByText("Cumulable")).toBeVisible();
   });
 
-  it("renders Ranked: No when talent is not ranked", () => {
+  it("renders Non cumulable when talent is not ranked", () => {
     render(
       <TalentCard
         talent={{ ...BASE, activation: "active-action", ranked: false }}
         globalLanguage="en"
       />,
     );
-    expect(screen.getByText("Active (Action)")).toBeVisible();
-    expect(screen.getByText("Ranked: No")).toBeVisible();
+    expect(screen.getByText("Actif (action)")).toBeVisible();
+    expect(screen.getByText("Non cumulable")).toBeVisible();
   });
 
   it("renders optional source badge only when defined", () => {
@@ -50,24 +51,24 @@ describe("TalentCard", () => {
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
 
-  it("renders Custom badge only when talent is custom", () => {
+  it("renders Maison badge only when talent is custom", () => {
     const { rerender } = render(
       <TalentCard talent={{ ...BASE, isCustom: true }} globalLanguage="fr" />,
     );
-    expect(screen.getByText("Custom")).toBeVisible();
+    expect(screen.getByText("Maison")).toBeVisible();
     rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
-    expect(screen.queryByText("Custom")).not.toBeInTheDocument();
+    expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
   it("toggles per-card FR and EN locally when both locales exist", () => {
     render(<TalentCard talent={BASE} globalLanguage="fr" />);
     const toEn = screen.getByRole("button", { name: "EN" });
-    expect(toEn).toHaveAttribute("title", "Switch to EN");
+    expect(toEn).toHaveAttribute("title", "Passer en EN");
     fireEvent.click(toEn);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
     expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
     const toFr = screen.getByRole("button", { name: "FR" });
-    expect(toFr).toHaveAttribute("title", "Switch to FR");
+    expect(toFr).toHaveAttribute("title", "Passer en FR");
     fireEvent.click(toFr);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
   });
@@ -90,12 +91,12 @@ describe("TalentCard", () => {
       <TalentCard talent={enOnly} globalLanguage="fr" />,
     );
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Grit");
-    expect(screen.getByText("EN only")).toBeVisible();
+    expect(screen.getByText("EN seul")).toBeVisible();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
     rerender(<TalentCard talent={frOnly} globalLanguage="en" />);
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Cran");
-    expect(screen.getByText("FR only")).toBeVisible();
+    expect(screen.getByText("FR seul")).toBeVisible();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -106,11 +107,11 @@ describe("TalentCard", () => {
       <TalentCard talent={enOnly} globalLanguage="en" />,
     );
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/only$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/seul$/i)).not.toBeInTheDocument();
 
     rerender(<TalentCard talent={frOnly} globalLanguage="fr" />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/only$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/seul$/i)).not.toBeInTheDocument();
   });
 
   it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
@@ -164,5 +165,21 @@ describe("TalentCard", () => {
     fireEvent.click(btn("EN"));
     fireEvent.mouseEnter(btn("Pierce 2"));
     expect(dlg("Pierce")).toHaveTextContent("Q");
+  });
+
+  it("labels its badges in the screen Language", () => {
+    render(
+      <LanguageContext value="en">
+        <TalentCard talent={{ ...BASE, isCustom: true }} globalLanguage="fr" />
+      </LanguageContext>,
+    );
+    expect(screen.getByText("Tier 1")).toBeVisible();
+    expect(screen.getByText("Passive")).toBeVisible();
+    expect(screen.getByText("Ranked")).toBeVisible();
+    expect(screen.getByText("Homebrew")).toBeVisible();
+    expect(screen.getByRole("button", { name: "EN" })).toHaveAttribute(
+      "title",
+      "Switch to EN",
+    );
   });
 });
