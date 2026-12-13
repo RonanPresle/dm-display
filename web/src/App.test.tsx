@@ -937,6 +937,25 @@ describe("App", () => {
         }),
     };
   };
+  describe("Language", () => {
+    const htmlLang = () => document.documentElement.lang;
+    beforeEach(() => document.documentElement.removeAttribute("lang"));
+
+    it("is French on first load and switches with L, kept after a reload", async () => {
+      const first = mountWith(json(sample()));
+      await screen.findByRole("tabpanel", { name: "Scénario" });
+      expect(htmlLang()).toBe("fr");
+      press("l");
+      expect(htmlLang()).toBe("en");
+      first.unmount();
+      mountWith(json(sample()));
+      await screen.findByRole("tabpanel", { hidden: true, name: /^Sc/ });
+      expect(htmlLang()).toBe("en");
+      press("L");
+      expect(htmlLang()).toBe("fr");
+    });
+  });
+
   const htmlTheme = () => document.documentElement.dataset.theme;
   const themeButton = (name: string) => screen.getByRole("button", { name });
 

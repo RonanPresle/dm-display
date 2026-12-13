@@ -28,8 +28,10 @@ import {
   type ToastTimers,
 } from "./hooks/useToast";
 import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
 import { fr } from "./i18n/catalog";
+import { LanguageContext } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
@@ -152,10 +154,21 @@ function MarkupAlerts(p: {
 
 type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
 
-export function App({
+/** The GM screen, under the Language every catalog text is read in. */
+export function App(props: AppProps) {
+  const language = useLanguage();
+  return (
+    <LanguageContext value={language.language}>
+      <Shell {...props} language={language} />
+    </LanguageContext>
+  );
+}
+
+function Shell({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
-}: AppProps) {
+  language,
+}: AppProps & { language: ReturnType<typeof useLanguage> }) {
   const worlds = useWorlds();
   const rules = useRules();
   const talents = useTalents();
@@ -213,6 +226,7 @@ export function App({
   const overlays = useOverlayStack();
   const toast = useToastState(toastTimers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
+  const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
     const message = refreshMessage(
       await Promise.all(resources.map((r) => r.refresh())),
@@ -227,11 +241,12 @@ export function App({
           toggleTheme?.();
           return toggleTheme !== null;
         }
-        if (action.kind === "page") goToPage(action.page);
+        if (action.kind === "toggleLanguage") toggleLanguage();
+        else if (action.kind === "page") goToPage(action.page);
         else toggleDrawer("rules");
         return true;
       },
-      [goToPage, toggleDrawer, toggleTheme, overlays],
+      [goToPage, toggleDrawer, toggleTheme, toggleLanguage, overlays],
     ),
   );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);

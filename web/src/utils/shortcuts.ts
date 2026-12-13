@@ -4,6 +4,7 @@ export type ShellAction =
   | { kind: "page"; page: Page }
   | { kind: "toggleRules" }
   | { kind: "toggleTheme" }
+  | { kind: "toggleLanguage" }
   | { kind: "closeOverlay" };
 
 /** Where the key was pressed: an editable target means the GM is typing. */
@@ -26,6 +27,7 @@ export function shortcutFor(press: KeyPress): ShellAction | null {
   const letter = press.key.toLowerCase();
   if (letter === "r") return { kind: "toggleRules" };
   if (letter === "t") return { kind: "toggleTheme" };
+  if (letter === "l") return { kind: "toggleLanguage" };
   const page = /^[1-9]$/.test(press.key)
     ? PAGES[Number(press.key) - 1]
     : undefined;

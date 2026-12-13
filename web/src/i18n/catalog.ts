@@ -4,6 +4,7 @@ import {
   type ErrorCode,
   type ParamValue,
 } from "@dm-display/shared";
+import type { Language } from "../utils/language";
 
 type ParamName = (typeof ERROR_CODES)[ErrorCode][number];
 type ParamsOf<C extends ErrorCode> = Readonly<
@@ -176,6 +177,8 @@ export const en: Catalog = {
       `“${field}” is required except on the open-ended last row`,
   },
 };
+
+export const CATALOGS: Readonly<Record<Language, Catalog>> = { fr, en };
 
 /** Every param any code takes, a missing one shown as "?". */
 const fillParams = (

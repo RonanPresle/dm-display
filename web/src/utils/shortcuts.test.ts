@@ -30,6 +30,12 @@ describe("shortcutFor", () => {
     expect(shortcutFor(press("T"))).toEqual({ kind: "toggleTheme" });
   });
 
+  it("maps L, in either case, to switching the Language", () => {
+    expect(shortcutFor(press("l"))).toEqual({ kind: "toggleLanguage" });
+    expect(shortcutFor(press("L"))).toEqual({ kind: "toggleLanguage" });
+    expect(shortcutFor(press("l", { target: "editable" }))).toBeNull();
+  });
+
   it("ignores other keys", () => {
     for (const key of ["0", "6", "n", "Enter"])
       expect(shortcutFor(press(key))).toBeNull();
