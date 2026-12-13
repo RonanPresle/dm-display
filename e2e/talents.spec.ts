@@ -18,7 +18,7 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
   const worlds = page.getByLabel("Monde").locator("option");
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
-  const lang = panel.getByRole("group", { name: "Talent language" });
+  const lang = panel.getByRole("group", { name: "Langue des talents" });
   await expect(btn(lang, "FR")).toHaveAttribute("aria-pressed", "true");
   await expect(panel.locator("article")).toHaveCount(3);
   await expect(card(panel, "Posture de fer")).not.toContainText("Maison");
@@ -32,7 +32,7 @@ test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
 
   await page.reload();
   const rel = await openTab(page, "Talents");
-  const rLang = rel.getByRole("group", { name: "Talent language" });
+  const rLang = rel.getByRole("group", { name: "Langue des talents" });
   await expect(btn(rLang, "EN")).toHaveAttribute("aria-pressed", "true");
   await btn(card(rel, "Iron Stance"), "FR").click();
   await expect(card(rel, "Posture de fer")).toContainText("+1 Encaissement");
@@ -43,31 +43,31 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await page.goto("/");
   const panel = await openTab(page, "Talents");
   const cards = panel.locator("article");
-  await panel.getByLabel("Search talents").fill("Iron Stance");
+  await panel.getByLabel("Rechercher des talents").fill("Iron Stance");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
 
   for (const [label, val, count, has, lacks] of [
-    ["Filter by origin", "official", 2, "Quick Step", "Égide de garde"],
-    ["Filter by origin", "custom", 1, "Égide de garde", "Quick Step"],
-    ["Filter by origin", "all", 3, "Posture de fer", ""],
-    ["Filter by tier", "2", 2, "Quick Step", "Posture de fer"],
-    ["Filter by activation", "active-maneuver", 1, "Quick Step", ""],
-    ["Filter by ranked", "ranked", 0, "", ""],
+    ["Origine", "official", 2, "Quick Step", "Égide de garde"],
+    ["Origine", "custom", 1, "Égide de garde", "Quick Step"],
+    ["Origine", "all", 3, "Posture de fer", ""],
+    ["Rang", "2", 2, "Quick Step", "Posture de fer"],
+    ["Activation", "active-maneuver", 1, "Quick Step", ""],
+    ["Cumulable", "ranked", 0, "", ""],
   ] as const) {
     await panel.getByLabel(label).selectOption(val);
     await expect(cards).toHaveCount(count);
     if (has) await expect(panel).toContainText(has);
     if (lacks) await expect(panel).not.toContainText(lacks);
   }
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
-  await panel.getByLabel("Filter by ranked").selectOption("ranked");
+  await panel.getByLabel("Cumulable").selectOption("ranked");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
 });
 

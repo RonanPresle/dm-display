@@ -1107,7 +1107,7 @@ describe("App", () => {
     const first = mountWith(json(sample()));
     await openNpcs();
     openTalents();
-    const group = screen.getByRole("group", { name: "Talent language" });
+    const group = screen.getByRole("group", { name: "Langue des talents" });
     fireEvent.click(within(group).getByRole("button", { name: "EN" }));
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
     first.unmount();
@@ -1156,10 +1156,9 @@ describe("App", () => {
     fireEvent.mouseLeave(npcTrigger);
     openTalents();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Talent language" })).getByRole(
-        "button",
-        { name: "EN" },
-      ),
+      within(
+        screen.getByRole("group", { name: "Langue des talents" }),
+      ).getByRole("button", { name: "EN" }),
     );
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));

@@ -1,18 +1,6 @@
-import type {
-  LocalizedTalentText,
-  TalentActivation,
-  TalentRecord,
-} from "@dm-display/shared";
+import type { LocalizedTalentText, TalentRecord } from "@dm-display/shared";
 
 export type TalentLanguage = "fr" | "en";
-
-export const ACTIVATION_LABELS: Record<TalentActivation, string> = {
-  passive: "Passive",
-  "active-action": "Active (Action)",
-  "active-maneuver": "Active (Maneuver)",
-  "active-incidental": "Active (Incidental)",
-  "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
-};
 
 export function resolveTalentLocale(
   talent: Pick<TalentRecord, "fr" | "en">,

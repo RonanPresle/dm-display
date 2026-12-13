@@ -1,11 +1,9 @@
 import { talentActivationSchema, type TalentRecord } from "@dm-display/shared";
 import { useState } from "react";
+import type { Catalog } from "../i18n/catalog";
+import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
-import {
-  ACTIVATION_LABELS,
-  sortTalents,
-  type TalentLanguage,
-} from "../utils/talentDisplay";
+import { sortTalents, type TalentLanguage } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
 import { TalentCard } from "./TalentCard";
 
@@ -20,15 +18,27 @@ const LANGS: readonly [TalentLanguage, string][] = [
   ["fr", "FR"],
   ["en", "EN"],
 ];
-const TIERS = ["", "1", "2", "3", "4", "5"].map((n) => [
-  n,
-  n ? `Tier ${n}` : "All tiers",
-]);
-const ACTS = [["", "All activations"], ...Object.entries(ACTIVATION_LABELS)];
-const RANKED = { all: "All", ranked: "Ranked", unranked: "Unranked" };
-const R_OPTS = Object.entries(RANKED);
-const ORIGIN = { all: "All", official: "Official", custom: "Custom" };
-const O_OPTS = Object.entries(ORIGIN);
+const TIERS = [1, 2, 3, 4, 5];
+const ACTIVATIONS = talentActivationSchema.options;
+
+/** The filter selects' `[value, label]` options in the screen Language. */
+const filterOptions = ({ talents: t, activations }: Catalog) => ({
+  tier: [["", t.allTiers], ...TIERS.map((n) => [`${n}`, t.tierN(n)])],
+  activation: [
+    ["", t.allActivations],
+    ...ACTIVATIONS.map((a) => [a, activations[a]]),
+  ],
+  ranked: [
+    ["all", t.rankedAll],
+    ["ranked", t.ranked],
+    ["unranked", t.notRanked],
+  ],
+  origin: [
+    ["all", t.allOrigins],
+    ["official", t.official],
+    ["custom", t.custom],
+  ],
+});
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const BTN = "rounded-md px-3 py-1 text-sm font-medium";
@@ -38,6 +48,8 @@ const CLEAR_CLS =
   "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-700";
 
 export function TalentsView(p: TalentsViewProps) {
+  const { tx } = useCatalog();
+  const opts = filterOptions(tx);
   const [f, setF] = useState(tf.DEFAULT_TALENT_FILTERS);
   const sorted = sortTalents(p.talents, p.language);
   const visible = sorted.filter((t) => tf.matchesTalentFilters(t, f));
@@ -47,7 +59,7 @@ export function TalentsView(p: TalentsViewProps) {
   const set = (x: Partial<tf.TalentFilters>) => setF((s) => ({ ...s, ...x }));
   const sel = (l: string, v: string, o: string[][], f: (x: string) => void) => (
     <select
-      aria-label={`Filter by ${l}`}
+      aria-label={l}
       value={v}
       onChange={(e) => f(e.target.value)}
       className={FIELD_CLS}
@@ -64,13 +76,15 @@ export function TalentsView(p: TalentsViewProps) {
       {label}
     </button>
   );
-  const n = active ? `${visible.length} of ${sorted.length}` : sorted.length;
+  const count = active
+    ? tx.talents.countOf(visible.length, sorted.length)
+    : tx.talents.count(sorted.length);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <fieldset
-          aria-label="Talent language"
+          aria-label={tx.talents.language}
           className="inline-flex gap-1 rounded-lg bg-slate-900 p-1"
         >
           {LANGS.map(([code, label]) => (
@@ -89,40 +103,41 @@ export function TalentsView(p: TalentsViewProps) {
           <>
             <input
               type="search"
-              aria-label="Search talents"
-              placeholder="Search talents in FR or EN…"
+              aria-label={tx.talents.search}
+              placeholder={tx.talents.searchPlaceholder}
               value={f.query}
               onChange={(e) => set({ query: e.target.value })}
               className={`${FIELD_CLS} w-full max-w-xs`}
             />
-            {sel("tier", `${f.tier ?? ""}`, TIERS, (v) =>
+            {sel(tx.talents.tier, `${f.tier ?? ""}`, opts.tier, (v) =>
               set({ tier: v ? Number(v) : null }),
             )}
-            {sel("activation", f.activation ?? "", ACTS, (v) =>
-              set({
-                activation: talentActivationSchema.safeParse(v).data ?? null,
-              }),
+            {sel(
+              tx.talents.activation,
+              f.activation ?? "",
+              opts.activation,
+              (v) =>
+                set({
+                  activation: talentActivationSchema.safeParse(v).data ?? null,
+                }),
             )}
-            {sel("ranked", f.ranked, R_OPTS, (v) =>
+            {sel(tx.talents.ranked, f.ranked, opts.ranked, (v) =>
               set({ ranked: tf.parseRankedFilter(v) }),
             )}
-            {sel("origin", f.origin, O_OPTS, (v) =>
+            {sel(tx.talents.origin, f.origin, opts.origin, (v) =>
               set({ origin: tf.parseOriginFilter(v) }),
             )}
-            {active && btn("Clear filters")}
+            {active && btn(tx.talents.clearFilters)}
           </>
         )}
       </div>
-      {has && <p className="text-sm text-slate-300">{n} talents</p>}
+      {has && <p className="text-sm text-slate-300">{count}</p>}
       {sorted.length === 0 ? (
-        <p className={EMPTY_CLS}>
-          No talents found in DATA_DIR/talents. Add a .json file and click
-          Refresh.
-        </p>
+        <p className={EMPTY_CLS}>{tx.talents.empty}</p>
       ) : visible.length === 0 ? (
         <div className={`${EMPTY_CLS} space-y-2`}>
-          <p>No talents match the current filters.</p>
-          {btn("Reset filters")}
+          <p>{tx.talents.noMatch}</p>
+          {btn(tx.talents.resetFilters)}
         </div>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">

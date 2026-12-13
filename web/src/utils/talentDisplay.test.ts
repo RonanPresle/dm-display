@@ -1,10 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import {
-  ACTIVATION_LABELS,
-  resolveTalentLocale,
-  sortTalents,
-} from "./talentDisplay";
+import { resolveTalentLocale, sortTalents } from "./talentDisplay";
 
 const loc = (name: string) => ({ name, description: `${name} desc` });
 const mk = (id: string, tier: number, extra: Partial<TalentRecord>) =>
@@ -39,15 +35,5 @@ describe("talentDisplay", () => {
     expect(ids("fr")).toEqual(["a-id", "b-id", "t2"]);
     expect(ids("en")).toEqual(["b-id", "a-id", "t2"]);
     expect(input.map((t) => t.id)).toEqual(["t2", "b-id", "a-id"]);
-  });
-
-  it("maps every talent activation to its English label", () => {
-    expect(ACTIVATION_LABELS).toEqual({
-      passive: "Passive",
-      "active-action": "Active (Action)",
-      "active-maneuver": "Active (Maneuver)",
-      "active-incidental": "Active (Incidental)",
-      "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
-    });
   });
 });
