@@ -139,11 +139,8 @@ function TalentTrigger(p: {
   lookup: RL.RuleLookup;
 }) {
   const { talent, display, lookup } = p;
-  const { tx } = useCatalog();
-  const { name, description } = pickTalentText(
-    talent,
-    lookup.talentLanguage ?? "fr",
-  );
+  const { tx, language } = useCatalog();
+  const { name, description } = pickTalentText(talent, language);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],

@@ -84,7 +84,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   await expect(talents).toContainText("3 talents");
   await expect(talents.getByRole("combobox", { name: "Tier" })).toBeVisible();
   await expect(
-    talents.locator("article", { hasText: "Posture de fer" }),
+    talents.locator("article", { hasText: "Iron Stance" }),
   ).toContainText("Passive");
 
   for (const [name, text] of [

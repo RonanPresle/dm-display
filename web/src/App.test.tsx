@@ -1107,19 +1107,13 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("eberron");
   });
 
-  it("persists global talent language via localStorage across remount", async () => {
-    serveTalents(grit);
-    const first = mountWith(json(sample()));
-    await openNpcs();
-    openTalents();
-    const group = screen.getByRole("group", { name: "Langue des talents" });
-    fireEvent.click(within(group).getByRole("button", { name: "EN" }));
-    expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
-    first.unmount();
+  it("shows talents in the screen Language, with no Talents toggle", async () => {
     serveTalents(grit);
     mountWith(json(sample()));
     await openNpcs();
-    openTalents();
+    const panel = openTalents();
+    expect(within(panel).queryByRole("group")).toBeNull();
+    press("l");
     expect(screen.getByRole("heading", { name: "Grit" })).toBeVisible();
   });
 
@@ -1141,7 +1135,7 @@ describe("App", () => {
     expect(openRule(openTalents())).toHaveTextContent("X");
   });
 
-  it("resolves talent popups in NPC cards and Combat stats using active language", async () => {
+  it("resolves talent popups in NPC cards and Combat stats in the screen Language", async () => {
     const t = [{ name: "[[talents:grit|Grit 2]]", description: "Bonus." }];
     const data = sample({
       npcs: [{ ...npc("Knight", "faerun"), talents: t }],
@@ -1156,14 +1150,9 @@ describe("App", () => {
       "Stress +1.",
     );
     fireEvent.mouseLeave(npcTrigger);
-    openTalents();
-    fireEvent.click(
-      within(
-        screen.getByRole("group", { name: "Langue des talents" }),
-      ).getByRole("button", { name: "EN" }),
-    );
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    press("l");
     fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
     fireEvent.mouseEnter(
       within(screen.getByRole("complementary")).getByRole("button", {

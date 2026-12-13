@@ -107,7 +107,6 @@ export const fr = {
   },
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
-    language: "Langue des talents",
     search: "Rechercher des talents",
     searchPlaceholder: "Rechercher en FR ou EN…",
     tier: "Rang",
@@ -379,7 +378,6 @@ export const en: Catalog = {
   },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
-    language: "Talent language",
     search: "Search talents",
     searchPlaceholder: "Search in EN or FR…",
     tier: "Tier",

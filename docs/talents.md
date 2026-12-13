@@ -1,6 +1,6 @@
 # Genesys Talents & Bilingual Markup
 
-Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). They power the global **Talents** tab (bilingual FR/EN) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
+Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). They power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
 
 ## Folder layout
 
@@ -43,7 +43,7 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
 | `name`        | Yes      | Free text: a French string, or `{ "fr": string, "en": string }` with at least one (trimmed, non-empty)           |
 | `description` | Yes      | Free text, like `name`; safe GFM Markdown (raw HTML is escaped)                                                  |
 
-Each text field is translated on its own (ADR 0003): a plain string is French, the **Source language**. The **Talents** tab defaults to **FR** (persisted in `localStorage`) and falls back to the available language with an `EN only` / `FR only` badge when the active language is missing.
+Each text field is translated on its own (ADR 0003): a plain string is French, the **Source language**. Talents follow the screen Language (the header **FR / EN** switch, shortcut `L`). A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge.
 
 ### Example: `common/talents/core.json` (synthetic)
 
@@ -106,7 +106,7 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
 }
 ```
 
-Hover, focus, or click a resolved talent token on an NPC card or Combat quick stats to open its popover with Tier, Activation, Ranked, Source, optional `Custom` badge, and inline **FR / EN** switch.
+Hover, focus, or click a resolved talent token on an NPC card or Combat quick stats to open its popover with Tier, Activation, Ranked, Source, optional `Custom` badge, in the screen Language.
 
 ## Validation, warnings, and Refresh
 

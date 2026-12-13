@@ -6,7 +6,7 @@ const mk = (id: string, tier: number, name: TalentRecord["name"]) =>
   ({ id, tier, name, description: "D" }) as TalentRecord;
 
 describe("talentDisplay", () => {
-  it("sorts by tier, active-language name, and id without mutating", () => {
+  it("sorts by tier, name in the screen Language, and id without mutating", () => {
     const t2 = mk("t2", 2, "A");
     const z = mk("b-id", 1, { fr: "Zèbre", en: "Alpha" });
     const a = mk("a-id", 1, { fr: "Zèbre", en: "Bravo" });

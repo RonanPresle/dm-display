@@ -1,11 +1,10 @@
 import { pickText, type TalentRecord } from "@dm-display/shared";
-
-export type TalentLanguage = "fr" | "en";
+import type { Language } from "./language";
 
 /** A talent's name and description in `language`, or their fallback. */
 export const pickTalentText = (
   talent: Pick<TalentRecord, "name" | "description">,
-  language: TalentLanguage,
+  language: Language,
 ) => ({
   name: pickText(talent.name, language),
   description: pickText(talent.description, language),
@@ -13,9 +12,9 @@ export const pickTalentText = (
 
 export function sortTalents(
   talents: readonly TalentRecord[],
-  lang: TalentLanguage,
+  language: Language,
 ): TalentRecord[] {
-  const nameOf = (t: TalentRecord) => pickText(t.name, lang).text;
+  const nameOf = (t: TalentRecord) => pickText(t.name, language).text;
   return talents.toSorted(
     (a, b) =>
       a.tier - b.tier ||

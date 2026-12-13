@@ -1,8 +1,7 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
-import type { TalentLanguage } from "../utils/talentDisplay";
 import { TalentsView } from "./TalentsView";
 
 const BASE: TalentRecord = {
@@ -14,18 +13,19 @@ const BASE: TalentRecord = {
   name: { fr: "Cran", en: "Grit" },
   description: { fr: "FR", en: "EN" },
 };
-const mk = (id: string, tier: 1 | 2, name: string): TalentRecord => ({
+const mk = (
+  id: string,
+  tier: 1 | 2,
+  name: TalentRecord["name"],
+): TalentRecord => ({
   ...BASE,
   id,
   tier,
   name,
   description: "FR",
 });
-const spy = () => vi.fn<(lang: TalentLanguage) => void>();
-const view = (talents: TalentRecord[], onChange = spy()) =>
-  render(
-    <TalentsView talents={talents} language="fr" onLanguageChange={onChange} />,
-  );
+const view = (talents: TalentRecord[]) =>
+  render(<TalentsView talents={talents} />);
 
 const EMPTY =
   "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.";
@@ -62,15 +62,16 @@ describe("TalentsView", () => {
     expect(names).toEqual(["Achat d'infos", "Cran", "Parade"]);
   });
 
-  it("renders global FR/EN language switcher and invokes onLanguageChange", () => {
-    const onChange = spy();
-    view([BASE], onChange);
-    const g = screen.getByRole("group", { name: "Langue des talents" });
-    const btn = (n: string) => within(g).getByRole("button", { name: n });
-    expect(btn("FR")).toHaveAttribute("aria-pressed", "true");
-    expect(btn("EN")).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(btn("EN"));
-    expect(onChange).toHaveBeenCalledWith("en");
+  it("sorts by name in the screen Language and has no language toggle", () => {
+    const zed = { ...mk("zed", 1, { fr: "Zèle", en: "Alacrity" }) };
+    render(
+      <LanguageContext value="en">
+        <TalentsView talents={[BASE, zed]} />
+      </LanguageContext>,
+    );
+    expect(names()).toEqual(["Alacrity", "Grit"]);
+    expect(q("group", "Talent language")).toBeNull();
+    expect(q("button", "FR")).toBeNull();
   });
 
   it("filters talents across languages and by source via live search", () => {
@@ -216,7 +217,7 @@ describe("TalentsView", () => {
   it("reads its toolbar and counts in the screen Language", () => {
     render(
       <LanguageContext value="en">
-        <TalentsView talents={SAMPLE} language="fr" onLanguageChange={spy()} />
+        <TalentsView talents={SAMPLE} />
       </LanguageContext>,
     );
     change("combobox", "Tier", "2");

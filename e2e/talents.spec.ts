@@ -13,34 +13,27 @@ const openTab = async (page: Page, name: string) => {
   return page.getByRole("tabpanel", { name });
 };
 
-test("hides talents world, persists FR/EN, marks fallback text", async ({
+test("hides talents world and follows the screen Language", async ({
   page,
 }) => {
   await page.goto("/");
   const worlds = page.getByLabel("Monde").locator("option");
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
-  const lang = panel.getByRole("group", { name: "Langue des talents" });
-  await expect(btn(lang, "FR")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("group")).toHaveCount(0);
   await expect(panel.locator("article")).toHaveCount(3);
   await expect(card(panel, "Posture de fer")).not.toContainText("Maison");
+  await expect(card(panel, "Posture de fer")).not.toContainText("seul");
   await expect(card(panel, "Quick Step")).toContainText("EN seul");
   await expect(card(panel, "Égide de garde")).toContainText("Maison");
 
-  await btn(lang, "EN").click();
-  await expect(card(panel, "Iron Stance")).toBeVisible();
-  await expect(card(panel, "Quick Step")).not.toContainText("EN seul");
-  await expect(card(panel, "Égide de garde")).toContainText("FR seul");
-
-  await page.reload();
-  const rel = await openTab(page, "Talents");
-  const rLang = rel.getByRole("group", { name: "Langue des talents" });
-  await expect(btn(rLang, "EN")).toHaveAttribute("aria-pressed", "true");
-  await expect(card(rel, "Iron Stance")).toContainText("+1 Soak");
-  await expect(btn(card(rel, "Iron Stance"), "FR")).toHaveCount(0);
-  const ward = card(rel, "Égide de garde");
-  await expect(ward).toContainText("FR seul");
+  await page.keyboard.press("l");
+  await expect(card(panel, "Iron Stance")).toContainText("+1 Soak");
+  await expect(card(panel, "Quick Step")).not.toContainText("only");
+  const ward = card(panel, "Égide de garde");
+  await expect(ward).toContainText("FR only");
   await expect(ward.getByRole("heading")).toHaveAttribute("lang", "fr");
+  await expect(ward).toContainText("Homebrew");
 });
 
 test("searches cross-language and filters metadata", async ({ page }) => {

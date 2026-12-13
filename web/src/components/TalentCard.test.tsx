@@ -17,11 +17,16 @@ const BASE: TalentRecord = {
     en: "Increase strain threshold by 1.",
   },
 };
+const inEnglish = (talent: TalentRecord) => (
+  <LanguageContext value="en">
+    <TalentCard talent={talent} />
+  </LanguageContext>
+);
 const title = () => screen.getByRole("heading", { level: 3 });
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
-    render(<TalentCard talent={BASE} globalLanguage="fr" />);
+    render(<TalentCard talent={BASE} />);
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
       "Cran",
@@ -36,7 +41,6 @@ describe("TalentCard", () => {
     render(
       <TalentCard
         talent={{ ...BASE, activation: "active-action", ranked: false }}
-        globalLanguage="en"
       />,
     );
     expect(screen.getByText("Actif (action)")).toBeVisible();
@@ -45,42 +49,35 @@ describe("TalentCard", () => {
 
   it("renders optional source badge only when defined", () => {
     const { rerender } = render(
-      <TalentCard
-        talent={{ ...BASE, source: "Genesys Core" }}
-        globalLanguage="fr"
-      />,
+      <TalentCard talent={{ ...BASE, source: "Genesys Core" }} />,
     );
     expect(screen.getByText("Genesys Core")).toBeVisible();
-    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
+    rerender(<TalentCard talent={BASE} />);
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
 
   it("renders Maison badge only when talent is custom", () => {
     const { rerender } = render(
-      <TalentCard talent={{ ...BASE, isCustom: true }} globalLanguage="fr" />,
+      <TalentCard talent={{ ...BASE, isCustom: true }} />,
     );
     expect(screen.getByText("Maison")).toBeVisible();
-    rerender(<TalentCard talent={BASE} globalLanguage="fr" />);
+    rerender(<TalentCard talent={BASE} />);
     expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
-  it("shows the chosen Language with no per-card switch", () => {
-    const { rerender } = render(
-      <TalentCard talent={BASE} globalLanguage="fr" />,
-    );
+  it("shows the screen Language with no per-card switch", () => {
+    const { rerender } = render(<TalentCard talent={BASE} />);
     expect(title()).toHaveTextContent("Cran");
-    rerender(<TalentCard talent={BASE} globalLanguage="en" />);
+    rerender(inEnglish(BASE));
     expect(title()).toHaveTextContent("Grit");
     expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByText(/seul$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/only$/)).not.toBeInTheDocument();
   });
 
   it("falls back to the other language with a badge and its lang", () => {
     const enOnly = { ...BASE, name: { en: "Grit" }, description: { en: "E" } };
-    const { rerender } = render(
-      <TalentCard talent={enOnly} globalLanguage="fr" />,
-    );
+    const { rerender } = render(<TalentCard talent={enOnly} />);
     expect(title()).toHaveTextContent("Grit");
     expect(title()).toHaveAttribute("lang", "en");
     expect(screen.getByText("E").closest("[lang]")).toHaveAttribute(
@@ -89,21 +86,20 @@ describe("TalentCard", () => {
     );
     expect(screen.getByText("EN seul")).toBeVisible();
 
-    const frText = { ...BASE, description: "Seuil +1." };
-    rerender(<TalentCard talent={frText} globalLanguage="en" />);
+    rerender(inEnglish({ ...BASE, description: "Seuil +1." }));
     expect(title()).toHaveTextContent("Grit");
     expect(screen.getByText("Seuil +1.").closest("[lang]")).toHaveAttribute(
       "lang",
       "fr",
     );
-    expect(screen.getByText("FR seul")).toBeVisible();
+    expect(screen.getByText("FR only")).toBeVisible();
   });
 
   it("renders GFM Markdown in descriptions and escapes raw HTML", () => {
     const description =
       "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
     const { container: c } = render(
-      <TalentCard talent={{ ...BASE, description }} globalLanguage="fr" />,
+      <TalentCard talent={{ ...BASE, description }} />,
     );
     expect(c.querySelector("strong")).toHaveTextContent("bold");
     expect(c.querySelector("li")).toHaveTextContent("First");
@@ -114,15 +110,13 @@ describe("TalentCard", () => {
 
   it("degrades unresolved rule tokens to plain text without brackets", () => {
     const description = "Applique [[states:missing|Missing]].";
-    render(
-      <TalentCard talent={{ ...BASE, description }} globalLanguage="fr" />,
-    );
+    render(<TalentCard talent={{ ...BASE, description }} />);
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
     expect(card.textContent).not.toContain("[[");
   });
 
-  it("opens inline rule popups in the description of each language", () => {
+  it("opens inline rule popups in the description of each Language", () => {
     const e1 = [{ id: "disoriented", name: "Désorienté", description: "S" }];
     const e2 = [{ id: "pierce", name: "Pierce", description: "Q" }];
     const lookup = createRuleLookup({
@@ -139,7 +133,7 @@ describe("TalentCard", () => {
     const btn = (name: string) => screen.getByRole("button", { name });
     const dlg = (name: string) => screen.getByRole("dialog", { name });
     const { rerender } = render(
-      <TalentCard talent={talent} globalLanguage="fr" ruleLookup={lookup} />,
+      <TalentCard talent={talent} ruleLookup={lookup} />,
     );
     const frBtn = btn("Désorienté");
     fireEvent.mouseEnter(frBtn);
@@ -148,18 +142,16 @@ describe("TalentCard", () => {
     fireEvent.mouseLeave(frBtn);
     expect(dlg("Désorienté")).toHaveAttribute("data-pinned", "true");
     rerender(
-      <TalentCard talent={talent} globalLanguage="en" ruleLookup={lookup} />,
+      <LanguageContext value="en">
+        <TalentCard talent={talent} ruleLookup={lookup} />
+      </LanguageContext>,
     );
     fireEvent.mouseEnter(btn("Pierce 2"));
     expect(dlg("Pierce")).toHaveTextContent("Q");
   });
 
   it("labels its badges in the screen Language", () => {
-    render(
-      <LanguageContext value="en">
-        <TalentCard talent={{ ...BASE, isCustom: true }} globalLanguage="fr" />
-      </LanguageContext>,
-    );
+    render(inEnglish({ ...BASE, isCustom: true }));
     expect(screen.getByText("Tier 1")).toBeVisible();
     expect(screen.getByText("Passive")).toBeVisible();
     expect(screen.getByText("Ranked")).toBeVisible();

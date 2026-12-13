@@ -5,7 +5,6 @@ import type {
   TalentRecord,
 } from "@dm-display/shared";
 import type { Catalog } from "../i18n/catalog";
-import type { TalentLanguage } from "./talentDisplay";
 import type { TalentLookup } from "./talentLookup";
 
 export type ResolvedRule = {
@@ -17,7 +16,6 @@ export type ResolvedRule = {
 export type RuleLookup = {
   get: (type: string, id: string) => ResolvedRule | undefined;
   getTalent?: (id: string) => TalentRecord | undefined;
-  talentLanguage?: TalentLanguage;
 };
 
 const normalize = (value: string): string => value.trim().toLowerCase();
@@ -59,11 +57,9 @@ export const EMPTY_RULE_LOOKUP: RuleLookup = createRuleLookup({});
 export function withTalentLookup(
   ruleLookup: RuleLookup,
   talentLookup: TalentLookup,
-  talentLanguage: TalentLanguage = "fr",
 ): RuleLookup {
   return {
     get: ruleLookup.get,
     getTalent: (id) => talentLookup.get(id),
-    talentLanguage,
   };
 }

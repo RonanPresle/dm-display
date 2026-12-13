@@ -181,7 +181,7 @@ describe("NpcStatDetails", () => {
         en: "Upgrade **difficulty**.",
       },
     };
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]), "fr");
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]));
     const talents = nd(
       "[[talents:adversary|Adversary 2]]",
       "See [[talents:missing|Missing Talent]].",

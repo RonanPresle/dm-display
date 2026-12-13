@@ -27,7 +27,6 @@ import {
   useToastState,
   type ToastTimers,
 } from "./hooks/useToast";
-import { useTalentLanguage } from "./hooks/useTalentLanguage";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
 import {
@@ -202,10 +201,9 @@ function Shell({
     <ResourceError message={tx.npcs.unavailable(npcsError)} />
   );
   const combat = useCombat(npcs);
-  const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
-    () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
-    [ruleLookup, talentLookup, talentLanguage],
+    () => withTalentLookup(ruleLookup, talentLookup),
+    [ruleLookup, talentLookup],
   );
   const [nav, setNav] = useState(() => ({
     page: shellPrefs.loadPage(),
@@ -311,12 +309,7 @@ function Shell({
     talents: (
       <>
         {markupAlerts}
-        <TalentsView
-          talents={talents.talents}
-          language={talentLanguage}
-          onLanguageChange={setTalentLanguage}
-          ruleLookup={markupLookup}
-        />
+        <TalentsView talents={talents.talents} ruleLookup={markupLookup} />
       </>
     ),
     images: <EmptyPage>{tx.emptyPages.images}</EmptyPage>,
