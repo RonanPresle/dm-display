@@ -116,6 +116,23 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(rulesBtn).toBeFocused();
 });
 
+test("finds a rule by its name in the other Language", async ({ page }) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const fr = rulesDialog(page);
+  await fr.getByLabel("Rechercher des règles").fill("staggered");
+  await expect(fr.locator("article")).toHaveCount(1);
+  await expect(fr.getByRole("heading", { level: 3 })).toHaveText("Chancelant");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("l");
+  await btn(page, "Rules").click();
+  const en = page.getByRole("dialog", { name: "Rules" });
+  await en.getByLabel("Search rules").fill("chancelant");
+  await expect(en.locator("article")).toHaveCount(1);
+  await expect(en.getByRole("heading", { level: 3 })).toHaveText("Staggered");
+});
+
 test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
   await withTempServer(page, "dm-display-rules-e2e-", async (tempDir) => {
     await page.goto("/");

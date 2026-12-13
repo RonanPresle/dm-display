@@ -1,7 +1,8 @@
-import { bothTexts, pickText, type SharedRules } from "@dm-display/shared";
+import type { SharedRules } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import { listRules, matchesRule } from "../utils/ruleSearch";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -36,8 +37,6 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
-const cmp = (a: string, b: string) => a.localeCompare(b);
-
 export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   const { tx, language } = useCatalog();
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -55,32 +54,12 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
 
   useOverlay(true, onClose);
 
-  const categories = Object.values(rules).toSorted(
-    (a, b) => cmp(a.label, b.label) || cmp(a.type, b.type),
-  );
-  const allRules = categories.flatMap((cat) =>
-    cat.entries
-      .map(({ id, name, description }) => ({
-        id,
-        name: pickText(name, language),
-        description: pickText(description, language),
-        // Search matches both languages: the GM may know either name.
-        haystack: [...bothTexts(name), ...bothTexts(description)]
-          .join("\n")
-          .toLowerCase(),
-        type: cat.type,
-        typeLabel: cat.label,
-      }))
-      .toSorted((a, b) => cmp(a.name.text, b.name.text)),
-  );
+  const { categories, rules: allRules } = listRules(rules, language);
   const activeType = categories.some((c) => c.type === selectedType)
     ? selectedType
     : null;
-  const needle = query.trim().toLowerCase();
-  const visible = allRules.filter(
-    (rule) =>
-      (activeType === null || rule.type === activeType) &&
-      (needle === "" || rule.haystack.includes(needle)),
+  const visible = allRules.filter((rule) =>
+    matchesRule(rule, activeType, query),
   );
 
   return (
