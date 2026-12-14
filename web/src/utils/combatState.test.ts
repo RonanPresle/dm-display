@@ -85,6 +85,21 @@ describe("addCombatants", () => {
     expect(minion).not.toHaveProperty("strainThreshold");
   });
 
+  it("stores a strain threshold for nemeses only, even when a rival has one", () => {
+    const rival = makeNpc({
+      id: "captain",
+      name: "Captain",
+      type: "rival",
+      woundThreshold: 8,
+      strainThreshold: 9,
+    });
+    const added = addCombatants(EMPTY_COMBAT, rival, 1).combatants[0];
+    expect(added).not.toHaveProperty("strainThreshold");
+    expect(
+      resolveCombatant({ ...added!, strain: 0 }, rival),
+    ).not.toHaveProperty("strainThreshold");
+  });
+
   it("never reuses a Token number, across NPCs and after removals", () => {
     const first = addCombatants(EMPTY_COMBAT, goblin, 2);
     const afterRemoval = {
@@ -149,6 +164,12 @@ describe("updateCombatantWounds", () => {
     expect(updateCombatantWounds(hit, a!.id, Number.NaN)).toBe(hit);
     expect(updateCombatantWounds(hit, a!.id, Infinity)).toBe(hit);
   });
+
+  it("caps wounds at twice the wound threshold", () => {
+    const [a] = addCombatants(EMPTY_COMBAT, goblin, 1).combatants;
+    expect(updateCombatantWounds([a!], a!.id, 10)[0]?.wounds).toBe(10);
+    expect(updateCombatantWounds([a!], a!.id, 11)[0]?.wounds).toBe(10);
+  });
 });
 
 describe("updateCombatantStrain", () => {
@@ -160,6 +181,14 @@ describe("updateCombatantStrain", () => {
     expect(updateCombatantStrain(hit, a!.id, -2)[0]?.strain).toBe(0);
     expect(updateCombatantStrain(hit, a!.id, Number.NaN)).toBe(hit);
     expect(updateCombatantStrain(hit, a!.id, -Infinity)).toBe(hit);
+  });
+
+  it("caps strain at twice the strain threshold and ignores combatants without one", () => {
+    const [a] = addCombatants(EMPTY_COMBAT, warlord, 1).combatants;
+    expect(updateCombatantStrain([a!], a!.id, 24)[0]?.strain).toBe(24);
+    expect(updateCombatantStrain([a!], a!.id, 25)[0]?.strain).toBe(24);
+    const [g] = addCombatants(EMPTY_COMBAT, goblin, 1).combatants;
+    expect(updateCombatantStrain([g!], g!.id, 3)[0]?.strain).toBe(0);
   });
 });
 
@@ -202,7 +231,12 @@ describe("combatant operations", () => {
   });
 
   it("marks incapacitated only when wounds or defined strain exceed threshold", () => {
-    const base = { wounds: 0, strain: 0, woundThreshold: 5 };
+    const base = {
+      type: "nemesis" as const,
+      wounds: 0,
+      strain: 0,
+      woundThreshold: 5,
+    };
     expect(isCombatantIncapacitated({ ...base, wounds: 5 })).toBe(false);
     expect(isCombatantIncapacitated({ ...base, wounds: 6 })).toBe(true);
     expect(isCombatantIncapacitated({ ...base, strain: 5 })).toBe(false);
@@ -212,6 +246,14 @@ describe("combatant operations", () => {
     expect(
       isCombatantIncapacitated({ ...base, strainThreshold: 4, strain: 5 }),
     ).toBe(true);
+    expect(
+      isCombatantIncapacitated({
+        ...base,
+        type: "rival",
+        strainThreshold: 4,
+        strain: 5,
+      }),
+    ).toBe(false);
   });
 });
 

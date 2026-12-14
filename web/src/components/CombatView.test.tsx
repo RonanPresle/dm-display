@@ -169,6 +169,7 @@ describe("CombatView", () => {
   it("forwards strain changes with combatant id", () => {
     const nemesis = {
       ...addCombatants(EMPTY_COMBAT, guard, 1).combatants[0]!,
+      type: "nemesis" as const,
       strainThreshold: 10,
     };
     const { onStrainChange } = mount([nemesis]);

@@ -56,28 +56,65 @@ describe("CombatantCard", () => {
     expect(props.onWoundsChange).toHaveBeenCalledWith(2);
   });
 
-  it("accepts direct non-negative integer input and allows clearing before blur", () => {
-    const { props } = renderCard({ wounds: 1 });
+  it("turns the number into a field on click; Enter commits, clamped to 0..2x threshold", () => {
+    const { props } = renderCard({ wounds: 1, woundThreshold: 5 });
+    expect(screen.queryByRole("spinbutton", { name: "Blessures" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Blessures" }));
     const input = screen.getByRole("spinbutton", { name: "Blessures" });
     expect(input).toHaveValue(1);
-    fireEvent.change(input, { target: { value: "" } });
-    expect(input).toHaveValue(null);
-    fireEvent.blur(input);
-    expect(input).toHaveValue(1);
-    fireEvent.change(input, { target: { value: "4" } });
-    expect(props.onWoundsChange).toHaveBeenLastCalledWith(4);
-    fireEvent.change(input, { target: { value: "-2" } });
-    fireEvent.change(input, { target: { value: "1.5" } });
-    expect(props.onWoundsChange).toHaveBeenCalledTimes(1);
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(props.onWoundsChange).toHaveBeenLastCalledWith(10);
+    expect(screen.queryByRole("spinbutton", { name: "Blessures" })).toBeNull();
   });
 
-  it("renders strain tracker only when strainThreshold is defined", () => {
-    const { props, rerender } = renderCard();
-    expect(screen.queryByRole("spinbutton", { name: "Stress" })).toBeNull();
+  it("commits the typed value on blur and clamps negatives to 0", () => {
+    const { props } = renderCard({ wounds: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Blessures" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Blessures" }), {
+      target: { value: "-4" },
+    });
+    fireEvent.blur(screen.getByRole("spinbutton", { name: "Blessures" }));
+    expect(props.onWoundsChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it("cancels the edit on Escape and ignores an empty field", () => {
+    const { props } = renderCard({ wounds: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Blessures" }));
+    const input = screen.getByRole("spinbutton", { name: "Blessures" });
+    fireEvent.change(input, { target: { value: "4" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Blessures" })).toHaveTextContent(
+      "3",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Blessures" }));
+    const again = screen.getByRole("spinbutton", { name: "Blessures" });
+    fireEvent.change(again, { target: { value: "" } });
+    fireEvent.keyDown(again, { key: "Enter" });
+    expect(props.onWoundsChange).not.toHaveBeenCalled();
+  });
+
+  it("disables + at twice the threshold and shows the bar fill", () => {
+    renderCard({ wounds: 10, woundThreshold: 5 });
+    expect(
+      screen.getByRole("button", { name: "Augmenter les blessures" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("progressbar", { name: "Blessures" }),
+    ).toHaveAttribute("max", "10");
+  });
+
+  it("renders the strain tracker for nemeses only, even if a rival carries a threshold", () => {
+    const { props, rerender } = renderCard({
+      type: "rival",
+      strainThreshold: 10,
+    });
+    expect(screen.queryByRole("button", { name: "Stress" })).toBeNull();
     rerender(
       <CombatantCard
         {...props}
-        combatant={{ ...BASE, strain: 2, strainThreshold: 10 }}
+        combatant={{ ...BASE, type: "nemesis", strain: 2, strainThreshold: 10 }}
       />,
     );
     expect(screen.getByText("/ 10")).toBeVisible();
@@ -191,14 +228,23 @@ describe("CombatantCard", () => {
   });
 
   it("shows incapacitated badge and strikes through title when incapacitated", () => {
-    const { props, rerender } = renderCard({ strain: 10, strainThreshold: 10 });
+    const { props, rerender } = renderCard({
+      type: "nemesis",
+      strain: 10,
+      strainThreshold: 10,
+    });
     expect(screen.queryByText("Hors de combat")).toBeNull();
     expect(screen.getByRole("heading")).not.toHaveClass("line-through");
 
     rerender(
       <CombatantCard
         {...props}
-        combatant={{ ...BASE, strain: 11, strainThreshold: 10 }}
+        combatant={{
+          ...BASE,
+          type: "nemesis",
+          strain: 11,
+          strainThreshold: 10,
+        }}
       />,
     );
     expect(screen.getByText("Hors de combat")).toBeVisible();

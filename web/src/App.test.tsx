@@ -731,7 +731,9 @@ describe("App", () => {
     click(first, "Augmenter les blessures");
     click(first, "Jeton 1 : choisir la couleur");
     click(first, "Bleu");
-    expect(within(first).getByLabelText("Blessures")).toHaveValue(1);
+    expect(
+      within(first).getByRole("button", { name: "Blessures" }),
+    ).toHaveTextContent("1");
     expect(first).toHaveAttribute("data-color", "blue");
     click(panel, "Retirer a (2)");
     expect(within(panel).getByText("1 combattant")).toBeVisible();

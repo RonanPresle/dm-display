@@ -1,6 +1,5 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
-import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   COMBATANT_COLORS,
@@ -10,6 +9,7 @@ import {
   type CombatantColor,
 } from "../utils/combatState";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import { StatTracker } from "./CombatantTracker";
 import { GameText } from "./GameText";
 import { BADGE, TYPE_BADGE } from "./npcBadges";
 import { NpcShortStats } from "./NpcStatsLine";
@@ -39,66 +39,7 @@ const COLOR_SWATCHES: Record<CombatantColor, string> = {
   brown: "bg-amber-800",
 };
 
-const STEP_BTN =
-  "h-7 w-7 rounded border border-slate-700 bg-slate-950 text-sm font-medium text-slate-100 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40";
-const NUM_INPUT =
-  "h-7 w-14 rounded border border-slate-700 bg-slate-950 px-1.5 text-center text-xs text-slate-100 focus:border-amber-400 focus:outline-none";
 const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
-
-type StatTrackerProps = {
-  label: Catalog["combat"]["wounds"];
-  value: number;
-  threshold: number;
-  onChange: (value: number) => void;
-};
-
-function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const handleInput = (raw: string) => {
-    setDraft(raw);
-    const trimmed = raw.trim();
-    if (!/^\d+$/.test(trimmed)) return;
-    const next = Number(trimmed);
-    if (Number.isSafeInteger(next)) onChange(next);
-  };
-  const step = (next: number) => {
-    setDraft(null);
-    onChange(next);
-  };
-  return (
-    <div className="flex items-center gap-2 text-xs text-slate-300">
-      <span className="w-14 font-medium">{label.name}</span>
-      <button
-        type="button"
-        aria-label={label.decrease}
-        disabled={value <= 0}
-        onClick={() => step(Math.max(0, value - 1))}
-        className={STEP_BTN}
-      >
-        {"-"}
-      </button>
-      <input
-        type="number"
-        min={0}
-        step={1}
-        aria-label={label.name}
-        value={draft ?? String(value)}
-        onChange={(e) => handleInput(e.target.value)}
-        onBlur={() => setDraft(null)}
-        className={NUM_INPUT}
-      />
-      <span className="text-slate-400">{`/ ${threshold}`}</span>
-      <button
-        type="button"
-        aria-label={label.increase}
-        onClick={() => step(value + 1)}
-        className={STEP_BTN}
-      >
-        {"+"}
-      </button>
-    </div>
-  );
-}
 
 function CombatantWeapons(props: { npc: NpcRecord; ruleLookup: RuleLookup }) {
   const { npc, ruleLookup } = props;
@@ -226,14 +167,15 @@ export function CombatantCard({
         threshold={combatant.woundThreshold}
         onChange={onWoundsChange}
       />
-      {combatant.strainThreshold !== undefined && (
-        <StatTracker
-          label={tx.combat.strain}
-          value={combatant.strain}
-          threshold={combatant.strainThreshold}
-          onChange={onStrainChange}
-        />
-      )}
+      {combatant.type === "nemesis" &&
+        combatant.strainThreshold !== undefined && (
+          <StatTracker
+            label={tx.combat.strain}
+            value={combatant.strain}
+            threshold={combatant.strainThreshold}
+            onChange={onStrainChange}
+          />
+        )}
       {picking && (
         <fieldset
           aria-label={tx.combat.tokenColor}

@@ -60,7 +60,7 @@ const npcSnapshot = (npc: NpcRecord) => ({
   name: npc.name,
   type: npc.type,
   woundThreshold: npc.woundThreshold,
-  ...(npc.strainThreshold !== undefined
+  ...(npc.type === "nemesis" && npc.strainThreshold !== undefined
     ? { strainThreshold: npc.strainThreshold }
     : {}),
 });
@@ -125,6 +125,12 @@ export function addCombatants(
   };
 }
 
+/** Counters run from 0 to this multiple of their threshold. */
+const TRACKER_CEILING_FACTOR = 2;
+
+export const trackerMax = (threshold: number): number =>
+  threshold * TRACKER_CEILING_FACTOR;
+
 function updateTracker(
   combatants: Combatant[],
   id: string,
@@ -132,8 +138,16 @@ function updateTracker(
   value: number,
 ): Combatant[] {
   if (!Number.isFinite(value)) return combatants;
-  const next = Math.max(0, Math.trunc(value));
-  return combatants.map((c) => (c.id === id ? { ...c, [field]: next } : c));
+  return combatants.map((c) => {
+    if (c.id !== id) return c;
+    const threshold = field === "wounds" ? c.woundThreshold : c.strainThreshold;
+    if (threshold === undefined) return c;
+    const next = Math.min(
+      trackerMax(threshold),
+      Math.max(0, Math.trunc(value)),
+    );
+    return { ...c, [field]: next };
+  });
 }
 
 export function updateCombatantWounds(
@@ -177,19 +191,21 @@ export function removeFromState(state: CombatState, id: string): CombatState {
 export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {
   if (!liveNpc) return c;
   const next: Combatant = { ...c, ...npcSnapshot(liveNpc) };
-  if (liveNpc.strainThreshold === undefined) delete next.strainThreshold;
+  if (!("strainThreshold" in npcSnapshot(liveNpc))) delete next.strainThreshold;
   return next;
 }
 
 export function isCombatantIncapacitated(
   c: Pick<
     Combatant,
-    "wounds" | "strain" | "woundThreshold" | "strainThreshold"
+    "type" | "wounds" | "strain" | "woundThreshold" | "strainThreshold"
   >,
 ): boolean {
   return (
     c.wounds > c.woundThreshold ||
-    (c.strainThreshold !== undefined && c.strain > c.strainThreshold)
+    (c.type === "nemesis" &&
+      c.strainThreshold !== undefined &&
+      c.strain > c.strainThreshold)
   );
 }
 
