@@ -16,9 +16,9 @@ export type ResolvedRule = {
 
 export type RuleLookup = {
   get: (type: string, id: string) => ResolvedRule | undefined;
-  getTalent?: (id: string) => TalentRecord | undefined;
+  getTalent: (id: string) => TalentRecord | undefined;
   /** The Skills of Common, by id. */
-  getSkill?: (id: string) => SkillEntry | undefined;
+  getSkill: (id: string) => SkillEntry | undefined;
 };
 
 const normalize = (value: string): string => value.trim().toLowerCase();
@@ -38,6 +38,8 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
   }
   return {
     get: (type, id) => byType.get(normalize(type))?.get(normalize(id)),
+    getTalent: () => undefined,
+    getSkill: () => undefined,
   };
 }
 

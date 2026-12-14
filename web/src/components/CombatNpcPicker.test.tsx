@@ -1,6 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { EMPTY_RULE_LOOKUP } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 
 const BASE = npcSchema.parse({
@@ -37,7 +38,14 @@ const optionLabels = () =>
   screen.getAllByRole<HTMLOptionElement>("option").map((o) => o.textContent);
 const mount = (npcs: NpcRecord[] = [guard, archer], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-  render(<CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />);
+  render(
+    <CombatNpcPicker
+      npcs={npcs}
+      showWorld={showWorld}
+      ruleLookup={EMPTY_RULE_LOOKUP}
+      onAdd={onAdd}
+    />,
+  );
   return onAdd;
 };
 

@@ -189,7 +189,7 @@ export function RuleReference(props: RuleReferenceProps) {
   const { type, id, display, lookup } = props;
   const { tx, language } = useCatalog();
   if (type === "talents") {
-    const talent = lookup.getTalent?.(id);
+    const talent = lookup.getTalent(id);
     if (!talent) return display ?? id;
     return <TalentTrigger talent={talent} display={display} lookup={lookup} />;
   }

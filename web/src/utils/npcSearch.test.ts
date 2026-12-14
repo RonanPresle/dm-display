@@ -1,7 +1,12 @@
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { matchesNpcQuery } from "./npcSearch";
-import { createRuleLookup, withSkills, withTalentLookup } from "./ruleLookup";
+import {
+  EMPTY_RULE_LOOKUP,
+  createRuleLookup,
+  withSkills,
+  withTalentLookup,
+} from "./ruleLookup";
 import { createTalentLookup } from "./talentLookup";
 
 const npc: Npc = npcSchema.parse({
@@ -85,17 +90,21 @@ describe("matchesNpcQuery", () => {
   });
 
   it("matches an unknown id by its raw id", () => {
-    expect(matchesNpcQuery(npc, "arcana")).toBe(true);
+    expect(matchesNpcQuery(npc, "arcana", EMPTY_RULE_LOOKUP)).toBe(true);
   });
 
   it("matches a query typed without accents", () => {
-    expect(matchesNpcQuery({ ...npc, name: "Mage écarlate" }, "ecarlate")).toBe(
-      true,
-    );
+    expect(
+      matchesNpcQuery(
+        { ...npc, name: "Mage écarlate" },
+        "ecarlate",
+        EMPTY_RULE_LOOKUP,
+      ),
+    ).toBe(true);
   });
 
   it("returns false when no searchable field matches", () => {
-    expect(matchesNpcQuery(npc, "goblin")).toBe(false);
+    expect(matchesNpcQuery(npc, "goblin", EMPTY_RULE_LOOKUP)).toBe(false);
   });
 
   it("matches resolved rule names using ruleLookup without brackets", () => {
