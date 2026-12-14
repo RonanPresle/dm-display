@@ -2,6 +2,7 @@ import type { CriticalInjury } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
+import { createRuleLookup } from "../utils/ruleLookup";
 import { CombatantCrits, type CombatantCritsProps } from "./CombatantCrits";
 
 const TABLE: CriticalInjury[] = [
@@ -102,6 +103,32 @@ describe("CombatantCrits", () => {
       screen.getByRole("button", { name: "Soigner Slowed Down" }),
     );
     expect(props.onHeal).toHaveBeenCalledWith("b");
+  });
+
+  it("renders a Reference in a crit text as a rule popover", () => {
+    const ruleLookup = createRuleLookup({
+      states: {
+        type: "states",
+        label: "États",
+        entries: [{ id: "prone", name: "Prone", description: "Lying down." }],
+      },
+    });
+    setup({
+      ruleLookup,
+      crits: [{ id: "a", total: 8 }],
+      table: [
+        {
+          min: 1,
+          name: "Knocked Down",
+          description: "The target is [[states:prone|Prone]].",
+          severity: "easy",
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Prone" }));
+    expect(screen.getByRole("dialog", { name: "Prone" })).toHaveTextContent(
+      "Lying down.",
+    );
   });
 
   it("disables Critique with a tooltip when the table is missing", () => {

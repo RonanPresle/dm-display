@@ -87,12 +87,12 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await rulesBtn.click();
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(6);
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
     ["Qualités", 2, "Pierce", "Chancelant"],
-    ["États", 2, "Chancelant", "Pierce"],
-    ["Tout", 4, "Pierce", ""],
+    ["États", 4, "Chancelant", "Pierce"],
+    ["Tout", 6, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
     await expect(cards).toHaveCount(count);

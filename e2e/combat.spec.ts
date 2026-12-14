@@ -319,7 +319,7 @@ test("adds, opens and removes a Condition, and keeps it over a reload", async ({
     .selectOption("staggered");
   await expect(
     first.getByRole("combobox", { name: "+ État" }).getByRole("option"),
-  ).toHaveText(["+ État", "Disoriented"]);
+  ).toHaveText(["+ État", "Disoriented", "Prone", "Immobilized"]);
   await expect(
     combatantCard(page, "City Guard (2)").getByRole("button", {
       name: "Chancelant",
@@ -449,4 +449,22 @@ test("makes one Minion group per add, with pooled wounds and standing ranks", as
     await expect(group).toHaveAttribute("data-incapacitated", "true");
     await expect(group).toContainText("0/3 sbires");
   });
+
+test("a Critical injury text opens its Condition as a rule popover", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  const card = combatantCard(page, "City Guard (1)");
+
+  await card.getByRole("button", { name: "Critique" }).click();
+  await card.getByRole("textbox", { name: /Total final/ }).fill("33");
+  await card.getByRole("textbox", { name: /Total final/ }).press("Enter");
+
+  const list = card.getByRole("list", { name: "Blessures critiques" });
+  await list.getByRole("button", { name: "Chancelant" }).click();
+  await expect(page.getByRole("dialog", { name: "Chancelant" })).toContainText(
+    "actions",
+  );
 });
