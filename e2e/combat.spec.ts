@@ -449,6 +449,7 @@ test("makes one Minion group per add, with pooled wounds and standing ranks", as
     await expect(group).toHaveAttribute("data-incapacitated", "true");
     await expect(group).toContainText("0/3 sbires");
   });
+});
 
 test("a Critical injury text opens its Condition as a rule popover", async ({
   page,
