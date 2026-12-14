@@ -21,6 +21,7 @@ const guard = (id: string, token: number): Combatant => ({
   woundThreshold: 5,
   color: null,
   conditions: [],
+  crits: [],
 });
 const GUARDS = [guard("g1", 1), guard("g2", 2), guard("g3", 3)];
 

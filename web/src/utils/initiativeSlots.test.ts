@@ -137,6 +137,7 @@ const fighter = (id: string, over: Partial<Combatant> = {}): Combatant => ({
   woundThreshold: 5,
   color: null,
   conditions: [],
+  crits: [],
   ...over,
 });
 const fight = (
