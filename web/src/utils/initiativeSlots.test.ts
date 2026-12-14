@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_COMBAT, type CombatState } from "./combatState";
+import {
+  EMPTY_COMBAT,
+  removeFromState,
+  type Combatant,
+  type CombatState,
+} from "./combatState";
 import {
   addSlot,
+  canFillCurrentSlot,
+  fillSlot,
+  hasActed,
   nextSlot,
   removeSlot,
   resetTurnOrder,
   switchSlotSide,
+  undoSlot,
 } from "./initiativeSlots";
 
 const slot = (id: string, side: "pc" | "npc", combatantId: string | null) => ({
@@ -114,5 +123,93 @@ describe("resetTurnOrder", () => {
     expect([state.currentSlot, state.round, state.nextToken]).toEqual([
       0, 1, 4,
     ]);
+  });
+});
+
+const fighter = (id: string, over: Partial<Combatant> = {}): Combatant => ({
+  id,
+  npcId: "n",
+  token: 1,
+  name: "Garde",
+  type: "rival",
+  wounds: 0,
+  strain: 0,
+  woundThreshold: 5,
+  color: null,
+  ...over,
+});
+const fight = (
+  slots: CombatState["slots"],
+  currentSlot = 0,
+  combatants = [fighter("c1"), fighter("c2"), fighter("c3")],
+): CombatState => ({ ...EMPTY_COMBAT, combatants, slots, currentSlot });
+
+describe("fillSlot", () => {
+  it("fills the current NPC slot and moves to the next one", () => {
+    const state = fillSlot(
+      fight([slot("a", "npc", null), slot("b", "npc", null)]),
+      "c1",
+    );
+    expect(state.slots[0]!.combatantId).toBe("c1");
+    expect(state.currentSlot).toBe(1);
+    expect(hasActed(state, "c1")).toBe(true);
+    expect(hasActed(state, "c2")).toBe(false);
+  });
+
+  it("stays on the last slot when it is filled", () => {
+    const state = fillSlot(fight([slot("a", "npc", null)]), "c1");
+    expect(state.slots[0]!.combatantId).toBe("c1");
+    expect(state.currentSlot).toBe(0);
+    expect(state.round).toBe(1);
+  });
+
+  it("ignores a Combatant that already acted, is incapacitated, or a PC slot", () => {
+    const acted = fight([slot("a", "npc", "c1"), slot("b", "npc", null)], 1);
+    expect(fillSlot(acted, "c1")).toBe(acted);
+    const down = fight([slot("a", "npc", null)], 0, [
+      fighter("c1", { wounds: 6 }),
+    ]);
+    expect(fillSlot(down, "c1")).toBe(down);
+    expect(canFillCurrentSlot(down, "c1")).toBe(false);
+    const pc = fight([slot("a", "pc", null)]);
+    expect(fillSlot(pc, "c1")).toBe(pc);
+  });
+});
+
+describe("undoSlot", () => {
+  it("empties the slot and makes it current, so the Combatant has not acted", () => {
+    const state = undoSlot(
+      fight(
+        [
+          slot("a", "npc", "c1"),
+          slot("b", "npc", "c2"),
+          slot("c", "npc", null),
+        ],
+        2,
+      ),
+      "a",
+    );
+    expect(state.slots[0]!.combatantId).toBeNull();
+    expect(state.slots[1]!.combatantId).toBe("c2");
+    expect(state.currentSlot).toBe(0);
+    expect(hasActed(state, "c1")).toBe(false);
+  });
+});
+
+describe("removing", () => {
+  it("empties the slots a removed Combatant filled, keeping the slots", () => {
+    const state = removeFromState(
+      fight([slot("a", "npc", "c1"), slot("b", "npc", "c2")], 2),
+      "c1",
+    );
+    expect(state.slots).toEqual([
+      slot("a", "npc", null),
+      slot("b", "npc", "c2"),
+    ]);
+  });
+
+  it("removing a filled slot makes its Combatant not acted", () => {
+    const state = removeSlot(fight([slot("a", "npc", "c1")]), "a");
+    expect(hasActed(state, "c1")).toBe(false);
   });
 });

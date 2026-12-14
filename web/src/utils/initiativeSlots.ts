@@ -1,4 +1,9 @@
-import type { CombatState, InitiativeSlot, SlotSide } from "./combatState";
+import {
+  isCombatantIncapacitated,
+  type CombatState,
+  type InitiativeSlot,
+  type SlotSide,
+} from "./combatState";
 
 const emptied = (slots: InitiativeSlot[]): InitiativeSlot[] =>
   slots.map((slot) => ({ ...slot, combatantId: null }));
@@ -58,4 +63,52 @@ export function nextSlot(state: CombatState): CombatState {
 
 export function resetTurnOrder(state: CombatState): CombatState {
   return { ...state, slots: emptied(state.slots), currentSlot: 0, round: 1 };
+}
+
+/** "Acted" is derived: a Combatant has acted when a slot holds it this Round. */
+export function hasActed(state: CombatState, combatantId: string): boolean {
+  return state.slots.some((slot) => slot.combatantId === combatantId);
+}
+
+/** The current slot is an empty NPC slot and the Combatant can play in it. */
+export function canFillCurrentSlot(
+  state: CombatState,
+  combatantId: string,
+): boolean {
+  const slot = state.slots[state.currentSlot];
+  const combatant = state.combatants.find((c) => c.id === combatantId);
+  return (
+    slot !== undefined &&
+    combatant !== undefined &&
+    slot.side === "npc" &&
+    slot.combatantId === null &&
+    !hasActed(state, combatantId) &&
+    !isCombatantIncapacitated(combatant)
+  );
+}
+
+/** Fills the current NPC slot with the Combatant, then moves to the next slot. */
+export function fillSlot(state: CombatState, combatantId: string): CombatState {
+  if (!canFillCurrentSlot(state, combatantId)) return state;
+  const slots = state.slots.map((slot, i) =>
+    i === state.currentSlot ? { ...slot, combatantId } : slot,
+  );
+  return {
+    ...state,
+    slots,
+    currentSlot: Math.min(state.currentSlot + 1, slots.length - 1),
+  };
+}
+
+/** Empties a filled slot and makes it current again. */
+export function undoSlot(state: CombatState, slotId: string): CombatState {
+  const index = state.slots.findIndex((slot) => slot.id === slotId);
+  if (index < 0) return state;
+  return {
+    ...state,
+    slots: state.slots.map((slot, i) =>
+      i === index ? { ...slot, combatantId: null } : slot,
+    ),
+    currentSlot: index,
+  };
 }

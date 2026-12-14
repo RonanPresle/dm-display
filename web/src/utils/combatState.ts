@@ -205,11 +205,14 @@ export function removeCombatant(list: Combatant[], id: string): Combatant[] {
   return list.filter((c) => c.id !== id);
 }
 
-/** Removes a Combatant; the selection is cleared if it was the selected one. */
+/** Removes a Combatant, emptying the slots it filled; clears the selection if it was selected. */
 export function removeFromState(state: CombatState, id: string): CombatState {
   return {
     ...state,
     combatants: removeCombatant(state.combatants, id),
+    slots: state.slots.map((slot) =>
+      slot.combatantId === id ? { ...slot, combatantId: null } : slot,
+    ),
     selectedCombatantId:
       state.selectedCombatantId === id ? null : state.selectedCombatantId,
   };
