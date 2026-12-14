@@ -1,7 +1,8 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { act, renderHook } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useNpcAddToCombat } from "./useNpcAddToCombat";
+import { ADDED_MS, useNpcAddToCombat } from "./useNpcAddToCombat";
 
 const npc = (id: string) => ({ id }) as NpcRecord;
 const A = npc("w/a");
@@ -44,6 +45,20 @@ describe("useNpcAddToCombat", () => {
     expect(result.current?.(A).added).toBe(4);
     act(() => {
       vi.advanceTimersByTime(1);
+    });
+    expect(result.current?.(A).added).toBeNull();
+  });
+
+  it("still clears the flash after a StrictMode mount", () => {
+    const { result } = renderHook(() => useNpcAddToCombat(vi.fn()), {
+      wrapper: StrictMode,
+    });
+    act(() => {
+      result.current?.(A).onAdd();
+    });
+    expect(result.current?.(A).added).toBe(1);
+    act(() => {
+      vi.advanceTimersByTime(ADDED_MS);
     });
     expect(result.current?.(A).added).toBeNull();
   });
