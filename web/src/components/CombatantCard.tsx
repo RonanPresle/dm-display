@@ -1,4 +1,9 @@
-import { pickText, type NpcRecord, type RuleEntry } from "@dm-display/shared";
+import {
+  pickText,
+  type CriticalInjury,
+  type NpcRecord,
+  type RuleEntry,
+} from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -9,6 +14,7 @@ import {
   type CombatantColor,
 } from "../utils/combatState";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import { CombatantCrits } from "./CombatantCrits";
 import { StatTracker } from "./CombatantTracker";
 import { GameText } from "./GameText";
 import { RuleReference } from "./RuleMarkupText";
@@ -22,6 +28,8 @@ export type CombatantCardProps = {
   /** The live NPC, for quick stats and weapons; absent when it is no longer loaded. */
   npc?: NpcRecord;
   ruleLookup?: RuleLookup;
+  /** The Critical injury table; empty when missing or invalid. */
+  criticalInjuries?: readonly CriticalInjury[];
   selected?: boolean;
   /** Has a slot this Round: dims the card and ticks the Token. */
   acted?: boolean;
@@ -36,6 +44,8 @@ export type CombatantCardProps = {
   onConditionAdd: (condition: string) => void;
   onConditionRemove: (condition: string) => void;
   onRemove: () => void;
+  onCritAdd?: (total: number) => void;
+  onCritHeal?: (critId: string) => void;
 };
 
 const COLOR_SWATCHES: Record<CombatantColor, string> = {
@@ -48,6 +58,9 @@ const COLOR_SWATCHES: Record<CombatantColor, string> = {
   blue: "bg-blue-500",
   brown: "bg-amber-800",
 };
+
+const NO_CRITS: readonly CriticalInjury[] = [];
+const noop = () => {};
 
 const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
 
@@ -202,6 +215,7 @@ export function CombatantCard({
   combatant,
   npc,
   ruleLookup = EMPTY_RULE_LOOKUP,
+  criticalInjuries = NO_CRITS,
   selected = false,
   acted = false,
   onPlay,
@@ -213,6 +227,8 @@ export function CombatantCard({
   onConditionAdd,
   onConditionRemove,
   onRemove,
+  onCritAdd = noop,
+  onCritHeal = noop,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
   const title = combatantTitle(combatant, language);
@@ -294,6 +310,14 @@ export function CombatantCard({
         ruleLookup={ruleLookup}
         onAdd={onConditionAdd}
         onRemove={onConditionRemove}
+      />
+      <CombatantCrits
+        title={title}
+        crits={combatant.crits}
+        table={criticalInjuries}
+        ruleLookup={ruleLookup}
+        onAdd={onCritAdd}
+        onHeal={onCritHeal}
       />
       {picking && (
         <fieldset

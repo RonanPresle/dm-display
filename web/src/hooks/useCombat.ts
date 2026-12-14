@@ -32,6 +32,8 @@ export type CombatStore = {
   setColor: (id: string, color: CombatantColor | null) => void;
   addCondition: (id: string, condition: string) => void;
   removeCondition: (id: string, condition: string) => void;
+  addCrit: (id: string, total: number) => void;
+  healCrit: (id: string, critId: string) => void;
   removeCombatant: (id: string) => void;
   clearCombat: () => void;
 };
@@ -83,6 +85,16 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   const removeCondition = useCallback(
     (id: string, condition: string) =>
       mapCombatants((prev) => combat.removeCondition(prev, id, condition)),
+    [mapCombatants],
+  );
+  const addCrit = useCallback(
+    (id: string, total: number) =>
+      mapCombatants((prev) => combat.addCombatantCrit(prev, id, total)),
+    [mapCombatants],
+  );
+  const healCrit = useCallback(
+    (id: string, critId: string) =>
+      mapCombatants((prev) => combat.healCombatantCrit(prev, id, critId)),
     [mapCombatants],
   );
   const removeCombatant = useCallback(
@@ -147,6 +159,8 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     setColor,
     addCondition,
     removeCondition,
+    addCrit,
+    healCrit,
     removeCombatant,
     clearCombat,
   };

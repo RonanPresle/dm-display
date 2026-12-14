@@ -330,6 +330,7 @@ function Shell({
           allNpcs={npcs}
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
+          criticalInjuries={rules.criticalInjuries}
           combatants={combat.combatants}
           selectedCombatantId={combat.selectedCombatantId}
           onSelect={combat.selectCombatant}
@@ -355,6 +356,8 @@ function Shell({
           states={rules.states}
           onConditionAdd={combat.addCondition}
           onConditionRemove={combat.removeCondition}
+          onCritAdd={combat.addCrit}
+          onCritHeal={combat.healCrit}
           onRemove={combat.removeCombatant}
           onClear={combat.clearCombat}
           onPortraitClick={setZoomedPortrait}

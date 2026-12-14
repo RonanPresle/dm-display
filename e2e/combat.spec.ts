@@ -368,3 +368,33 @@ test("Tokens fill NPC slots: Joue, acted ✓ and undo", async ({ page }) => {
     panel.getByRole("button", { name: "Faire jouer City Guard (2)" }),
   ).toBeVisible();
 });
+
+test("adds a Critical injury from a final total, then heals it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  const card = combatantCard(page, "City Guard (1)");
+
+  await card.getByRole("button", { name: "Critique" }).click();
+  await card.getByRole("textbox", { name: /Total final/ }).fill("7");
+  await expect(card).toContainText(
+    "Total final, +10 par critique non soignée (0) inclus",
+  );
+  await card.getByRole("textbox", { name: /Total final/ }).press("Enter");
+
+  await expect(page.getByRole("status")).toHaveText(
+    "City Guard (1) : Slowed Down",
+  );
+  const list = card.getByRole("list", { name: "Blessures critiques" });
+  await expect(list).toContainText("Slowed Down");
+  await expect(list).toContainText("Facile");
+
+  await page.reload();
+  await combatTab(page).click();
+  await expect(list).toContainText("Slowed Down");
+
+  await card.getByRole("button", { name: "Soigner Slowed Down" }).click();
+  await expect(list).toBeHidden();
+});

@@ -1,4 +1,4 @@
-import type { NpcRecord, RuleEntry } from "@dm-display/shared";
+import type { CriticalInjury, NpcRecord, RuleEntry } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Combatant, CombatantColor } from "../utils/combatState";
@@ -15,6 +15,7 @@ export type CombatViewProps = {
   ruleLookup?: RuleLookup;
   /** Every entry of the states rule file. */
   states?: readonly RuleEntry[];
+  criticalInjuries?: readonly CriticalInjury[];
   combatants: Combatant[];
   selectedCombatantId: string | null;
   onSelect: (id: string | null) => void;
@@ -27,6 +28,8 @@ export type CombatViewProps = {
   onConditionAdd: (id: string, condition: string) => void;
   onConditionRemove: (id: string, condition: string) => void;
   onRemove: (id: string) => void;
+  onCritAdd: (id: string, total: number) => void;
+  onCritHeal: (id: string, critId: string) => void;
   onClear: () => void;
   onPortraitClick?: (src: string) => void;
 };
@@ -57,6 +60,7 @@ export function CombatView({
   onAdd,
   ruleLookup = EMPTY_RULE_LOOKUP,
   states,
+  criticalInjuries,
   ...handlers
 }: CombatViewProps) {
   const { tx } = useCatalog();
@@ -118,6 +122,9 @@ export function CombatView({
                     combatant={c}
                     npc={npcOf(c)}
                     ruleLookup={ruleLookup}
+                    criticalInjuries={criticalInjuries}
+                    onCritAdd={(t) => handlers.onCritAdd(c.id, t)}
+                    onCritHeal={(k) => handlers.onCritHeal(c.id, k)}
                     selected={selectedCombatant?.id === c.id}
                     acted={initiative.slots.some((s) => s.combatantId === c.id)}
                     onPlay={
