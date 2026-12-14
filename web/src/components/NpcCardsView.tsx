@@ -72,7 +72,6 @@ export function NpcCardsView({
       ruleLookup={ruleLookup}
       onPortraitClick={onPortraitClick}
       addControl={selectedNpc && addControlFor?.(selectedNpc)}
-      onClose={drawerShown ? () => setDrawerOpen(false) : undefined}
     />
   );
   const list =

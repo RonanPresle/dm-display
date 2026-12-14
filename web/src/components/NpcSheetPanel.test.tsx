@@ -61,17 +61,6 @@ describe("NpcSheetPanel", () => {
     expect(screen.getByRole("region", { name: "Notes du MJ" })).toBeVisible();
   });
 
-  it("offers a close button only when given onClose", () => {
-    const onClose = vi.fn<() => void>();
-    const { rerender } = render(<NpcSheetPanel npc={NPC} />);
-    expect(
-      screen.queryByRole("button", { name: "Fermer la fiche" }),
-    ).not.toBeInTheDocument();
-    rerender(<NpcSheetPanel npc={NPC} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Fermer la fiche" }));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
   it("shows the initials and no zoom button when the NPC has no portrait", () => {
     render(
       <NpcSheetPanel

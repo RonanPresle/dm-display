@@ -295,7 +295,7 @@ describe("NpcCardsView", () => {
         />
       );
 
-      it("opens the sheet as a drawer on selection and closes it with its button", () => {
+      it("opens the sheet as a drawer on selection", () => {
         render(narrow(guard));
         expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("article"));
@@ -303,10 +303,6 @@ describe("NpcCardsView", () => {
           name: "Fiche du PNJ",
         });
         expect(drawer).toHaveClass("fixed");
-        fireEvent.click(
-          within(drawer).getByRole("button", { name: "Fermer la fiche" }),
-        );
-        expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
       });
 
       it("closes the drawer with Escape through the Overlay stack", () => {
