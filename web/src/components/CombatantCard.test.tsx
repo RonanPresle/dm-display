@@ -20,6 +20,7 @@ const BASE: Combatant = {
   strain: 0,
   color: null,
   conditions: [],
+  crits: [],
 };
 
 function renderCard(

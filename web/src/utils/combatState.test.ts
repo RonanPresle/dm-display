@@ -4,9 +4,11 @@ import {
   COMBAT_STORAGE_KEY,
   EMPTY_COMBAT,
   COMBATANT_COLORS,
+  addCombatantCrit,
   addCombatants,
   addCondition,
   combatantTitle,
+  healCombatantCrit,
   isCombatantIncapacitated,
   loadCombatState,
   removeCombatant,
@@ -387,5 +389,39 @@ describe("combat storage", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("critical injuries", () => {
+  const npc = makeNpc({
+    id: "eldoria/boss",
+    name: "Boss",
+    type: "nemesis",
+    woundThreshold: 10,
+    strainThreshold: 10,
+  });
+
+  it("adds and heals crits on one Combatant, keeping the rest", () => {
+    const { combatants } = addCombatants(EMPTY_COMBAT, npc, 2);
+    const [a, b] = combatants;
+    expect(a?.crits).toEqual([]);
+    const added = addCombatantCrit(combatants, a!.id, 42);
+    expect(added[0]?.crits).toEqual([{ id: expect.any(String), total: 42 }]);
+    expect(added[1]?.crits).toEqual([]);
+    const healed = healCombatantCrit(added, a!.id, added[0]!.crits[0]!.id);
+    expect(healed[0]?.crits).toEqual([]);
+    expect(healed[1]).toBe(b);
+  });
+
+  it("loads v2 data saved before crits existed with no crits", () => {
+    const saved = addCombatants(EMPTY_COMBAT, npc, 1);
+    const legacy = {
+      ...saved,
+      combatants: saved.combatants.map(({ crits: _crits, ...c }) => c),
+    };
+    const storage = {
+      getItem: () => JSON.stringify(legacy),
+    };
+    expect(loadCombatState(storage).combatants[0]?.crits).toEqual([]);
   });
 });

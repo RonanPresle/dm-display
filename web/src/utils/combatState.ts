@@ -23,6 +23,7 @@ export const COMBATANT_COLORS = [
 export type CombatantColor = (typeof COMBATANT_COLORS)[number];
 
 const text = z.string().regex(/\S/);
+const critSchema = z.object({ id: text, total: z.number().int().min(1) });
 const combatantSchema = z.object({
   id: text,
   npcId: text,
@@ -36,6 +37,8 @@ const combatantSchema = z.object({
   color: z.enum(COMBATANT_COLORS).nullable(),
   /** Ids of the states Rules; presence only, at most once each. */
   conditions: z.array(text).default([]),
+  /** Unhealed Critical injuries; name and text are read from the rule data. */
+  crits: z.array(critSchema).default([]),
 });
 const slotSchema = z.object({
   id: text,
@@ -57,6 +60,7 @@ export type InitiativeSlot = z.infer<typeof slotSchema>;
 export type SlotSide = InitiativeSlot["side"];
 
 export type Combatant = z.infer<typeof combatantSchema>;
+export type CombatantCrit = z.infer<typeof critSchema>;
 
 const npcSnapshot = (npc: NpcRecord) => ({
   name: npc.name,
@@ -108,6 +112,7 @@ export function addCombatants(
       token: state.nextToken + i,
       wounds: 0,
       strain: 0,
+      crits: [],
       color: nextCombatantColor(combatants),
       conditions: [],
     });
@@ -198,6 +203,28 @@ export function removeCondition(
     c.id === id
       ? { ...c, conditions: c.conditions.filter((x) => x !== condition) }
       : c,
+  );
+}
+
+export function addCombatantCrit(
+  combatants: Combatant[],
+  id: string,
+  total: number,
+): Combatant[] {
+  const crit = { id: crypto.randomUUID(), total };
+  return combatants.map((c) =>
+    c.id === id ? { ...c, crits: [...c.crits, crit] } : c,
+  );
+}
+
+/** Heals one Critical injury at once: no confirmation (#254). */
+export function healCombatantCrit(
+  combatants: Combatant[],
+  id: string,
+  critId: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id ? { ...c, crits: c.crits.filter((x) => x.id !== critId) } : c,
   );
 }
 
