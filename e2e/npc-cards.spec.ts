@@ -68,9 +68,9 @@ test("searches NPCs by name and abilities", async ({ page }) => {
 
   await search.fill("Dragon");
   await expect(panel).toContainText("0 sur 2 PNJ");
-  await expect(panel).toContainText("Aucun PNJ ne correspond à « Dragon ».");
+  await expect(panel).toContainText("Aucun PNJ ne correspond aux filtres.");
 
-  await page.getByRole("button", { name: "Effacer la recherche" }).click();
+  await panel.getByRole("button", { name: "Effacer" }).last().click();
   await expect(search).toHaveValue("");
   await expect(panel).toContainText("2 PNJ");
   await expect(guard).toBeVisible();
@@ -141,4 +141,46 @@ test("reloads disk edits on Refresh without server restart", async ({
     await expect(veteran).toContainText("Blessures 18");
     await expect(guard).toBeHidden();
   });
+});
+
+test("search ignores case, accents and Language, and survives Page and World changes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const search = page.getByLabel("Rechercher des PNJ");
+  await expect(panel.getByRole("button", { name: "Effacer" })).toHaveCount(0);
+
+  await search.fill("RIVAL");
+  await expect(panel).toContainText("sur 2 PNJ");
+  await search.fill("city");
+  await expect(panel).toContainText("1 sur 2 PNJ");
+  await expect(panel.getByRole("button", { name: "Effacer" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  await expect(search).toHaveValue("city");
+
+  await page.getByLabel("Monde").selectOption("frostholm");
+  await expect(search).toHaveValue("city");
+  await expect(panel).toContainText("0 sur 1 PNJ");
+
+  await page.reload();
+  await npcPanel(page);
+  await expect(page.getByLabel("Rechercher des PNJ")).toHaveValue("");
+});
+
+test("the PNJ Filter bar matches the canvas in dark at 1440x900", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  await page.getByLabel("Rechercher des PNJ").fill("city");
+  await expect(panel.getByRole("button", { name: "Effacer" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // Hovering is when the browser would draw its own clear x.
+  await page.getByLabel("Rechercher des PNJ").hover();
+  const bar = panel.getByRole("heading", { name: "PNJ" }).locator("..");
+  await expect(bar).toHaveScreenshot("npc-filter-bar-dark.png");
 });
