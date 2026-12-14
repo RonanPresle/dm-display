@@ -9,6 +9,8 @@ import type {
 
 export type CombatStore = {
   combatants: Combatant[];
+  selectedCombatantId: string | null;
+  selectCombatant: (id: string | null) => void;
   addCombatants: (npc: NpcRecord, count?: number) => void;
   setWounds: (id: string, wounds: number) => void;
   setStrain: (id: string, strain: number) => void;
@@ -57,13 +59,20 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     [mapCombatants],
   );
   const removeCombatant = useCallback(
-    (id: string) => mapCombatants((prev) => combat.removeCombatant(prev, id)),
-    [mapCombatants],
+    (id: string) => setRaw((prev) => combat.removeFromState(prev, id)),
+    [],
+  );
+  const selectCombatant = useCallback(
+    (id: string | null) =>
+      setRaw((prev) => ({ ...prev, selectedCombatantId: id })),
+    [],
   );
   const clearCombat = useCallback(() => setRaw(combat.EMPTY_COMBAT), []);
 
   return {
     combatants,
+    selectedCombatantId: raw.selectedCombatantId,
+    selectCombatant,
     addCombatants,
     setWounds,
     setStrain,

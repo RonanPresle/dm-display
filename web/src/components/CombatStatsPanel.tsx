@@ -12,6 +12,8 @@ export type CombatStatsPanelProps = {
   npc?: NpcRecord;
   ruleLookup?: RuleLookup;
   onClose: () => void;
+  /** Switches to the PNJ Page with this NPC selected. */
+  onOpenInNpc?: (npcId: string) => void;
   onPortraitClick?: (src: string) => void;
 };
 
@@ -31,7 +33,8 @@ const ZOOM =
   "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 
 export function CombatStatsPanel(props: CombatStatsPanelProps) {
-  const { combatant, npc, ruleLookup, onClose, onPortraitClick } = props;
+  const { combatant, npc, ruleLookup, onClose, onOpenInNpc } = props;
+  const { onPortraitClick } = props;
   const { tx, language } = useCatalog();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = npc ? portraitUrl(npc) : null;
@@ -69,14 +72,25 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          aria-label={tx.combat.closeSheet}
-          onClick={onClose}
-          className={CLOSE}
-        >
-          {tx.combat.close}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {npc && onOpenInNpc && (
+            <button
+              type="button"
+              onClick={() => onOpenInNpc(npc.id)}
+              className={CLOSE}
+            >
+              {tx.combat.openInNpc}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={tx.combat.closeSheet}
+            onClick={onClose}
+            className={CLOSE}
+          >
+            {tx.combat.close}
+          </button>
+        </div>
       </div>
       {npc ? (
         <>

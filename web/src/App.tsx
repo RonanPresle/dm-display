@@ -243,6 +243,10 @@ function Shell({
   }, []);
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const openInNpc = (npcId: string) => {
+    setSelectedNpcId(npcId);
+    goToPage("npcs");
+  };
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
     setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
@@ -327,6 +331,9 @@ function Shell({
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
           combatants={combat.combatants}
+          selectedCombatantId={combat.selectedCombatantId}
+          onSelect={combat.selectCombatant}
+          onOpenInNpc={openInNpc}
           onAdd={combat.addCombatants}
           onWoundsChange={combat.setWounds}
           onStrainChange={combat.setStrain}

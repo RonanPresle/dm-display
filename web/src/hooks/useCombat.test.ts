@@ -130,4 +130,25 @@ describe("useCombat", () => {
       },
     ]);
   });
+
+  it("keeps the selected Combatant across a reload and clears it on removal", () => {
+    const first = mount().result;
+    act(() => first.current.addCombatants(goblin, 2));
+    const [a, b] = first.current.combatants;
+    act(() => first.current.selectCombatant(b!.id));
+    expect(mount().result.current.selectedCombatantId).toBe(b!.id);
+    act(() => first.current.removeCombatant(a!.id));
+    expect(first.current.selectedCombatantId).toBe(b!.id);
+    act(() => first.current.removeCombatant(b!.id));
+    expect(first.current.selectedCombatantId).toBeNull();
+    expect(mount().result.current.selectedCombatantId).toBeNull();
+  });
+
+  it("clears the selection when the fight is cleared", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin));
+    act(() => r.current.selectCombatant(r.current.combatants[0]!.id));
+    act(() => r.current.clearCombat());
+    expect(r.current.selectedCombatantId).toBeNull();
+  });
 });

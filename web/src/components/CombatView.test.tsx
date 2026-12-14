@@ -1,4 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
@@ -30,15 +31,25 @@ const guard: NpcRecord = {
   filename: "guard.json",
 };
 
-const btn = (name: string) => screen.getByRole("button", { name });
+const btn = (name: string, index?: number) =>
+  index === undefined
+    ? screen.getByRole("button", { name })
+    : screen.getAllByRole("button", { name })[index]!;
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
 const queryStats = () =>
   screen.queryByRole("complementary", { name: "Fiche du combattant" });
 
+type ViewProps = Omit<CombatViewProps, "selectedCombatantId" | "onSelect">;
+// Stands in for the stored selection the App owns.
+function Selectable(p: ViewProps) {
+  const [id, setId] = useState<string | null>(null);
+  return <CombatView {...p} selectedCombatantId={id} onSelect={setId} />;
+}
+
 const mount = (
   combatants: Combatant[] = [],
   showWorld = false,
-  extra: Partial<CombatViewProps> = {},
+  extra: Partial<ViewProps> = {},
 ) => {
   const spies = {
     onAdd: vi.fn<CombatViewProps["onAdd"]>(),
@@ -47,9 +58,10 @@ const mount = (
     onColorChange: vi.fn<CombatViewProps["onColorChange"]>(),
     onRemove: vi.fn<CombatViewProps["onRemove"]>(),
     onClear: vi.fn<CombatViewProps["onClear"]>(),
+    onOpenInNpc: vi.fn<CombatViewProps["onOpenInNpc"]>(),
   };
   const props = { npcs: [guard], showWorld, ...spies, ...extra };
-  const ui = (c: Combatant[]) => <CombatView {...props} combatants={c} />;
+  const ui = (c: Combatant[]) => <Selectable {...props} combatants={c} />;
   const view = render(ui(combatants));
   const update = (list: Combatant[]) => view.rerender(ui(list));
   return { ...view, ...spies, update };
@@ -263,7 +275,8 @@ describe("CombatView", () => {
     const onAll = vi.fn<() => void>();
     render(
       <LanguageContext value="en">
-        <CombatView
+        <Selectable
+          onOpenInNpc={onAll}
           npcs={[guard]}
           showWorld={false}
           combatants={combatants}
@@ -288,5 +301,37 @@ describe("CombatView", () => {
     expect(within(sheet).getByText("Soak 4")).toBeVisible();
     fireEvent.click(btn("Clear combat"));
     expect(btn("Confirm")).toBeVisible();
+  });
+
+  it("selects a card, and a second click on it deselects", () => {
+    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
+    fireEvent.click(btn("City Guard (2)"));
+    expect(queryStats()).toHaveTextContent("City Guard (2)");
+    fireEvent.click(btn("City Guard (2)", 0));
+    expect(queryStats()).toBeNull();
+  });
+
+  it("shows the stored selection and forwards Ouvrir dans PNJ", () => {
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
+    const onOpenInNpc = vi.fn<CombatViewProps["onOpenInNpc"]>();
+    render(
+      <CombatView
+        npcs={[guard]}
+        showWorld={false}
+        combatants={combatants}
+        selectedCombatantId={combatants[1]!.id}
+        onSelect={vi.fn<() => void>()}
+        onOpenInNpc={onOpenInNpc}
+        onAdd={vi.fn<() => void>()}
+        onWoundsChange={vi.fn<() => void>()}
+        onStrainChange={vi.fn<() => void>()}
+        onColorChange={vi.fn<() => void>()}
+        onRemove={vi.fn<() => void>()}
+        onClear={vi.fn<() => void>()}
+      />,
+    );
+    expect(queryStats()).toHaveTextContent("City Guard (2)");
+    fireEvent.click(btn("Ouvrir dans PNJ"));
+    expect(onOpenInNpc).toHaveBeenCalledWith("eldoria/guard");
   });
 });

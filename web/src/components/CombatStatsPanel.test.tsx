@@ -110,4 +110,18 @@ describe("CombatStatsPanel", () => {
     setNpc({ ...NPC, portrait: "fixed.png" });
     expect(img()).toHaveAttribute("src", `${IMAGES}/fixed.png`);
   });
+
+  it("opens the NPC on the PNJ Page from the Ouvrir dans PNJ button", () => {
+    const onOpenInNpc = vi.fn<(npcId: string) => void>();
+    mount({ onOpenInNpc });
+    fireEvent.click(byRole("button", "Ouvrir dans PNJ"));
+    expect(onOpenInNpc).toHaveBeenCalledWith("eldoria/city-guard");
+  });
+
+  it("hides Ouvrir dans PNJ when the NPC no longer exists", () => {
+    mount({ npc: undefined, onOpenInNpc: vi.fn<() => void>() });
+    expect(
+      screen.queryByRole("button", { name: "Ouvrir dans PNJ" }),
+    ).toBeNull();
+  });
 });

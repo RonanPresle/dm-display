@@ -38,6 +38,7 @@ const combatantSchema = z.object({
 const combatStateSchema = z.object({
   nextToken: z.number().int().min(1),
   combatants: z.array(combatantSchema),
+  selectedCombatantId: text.nullable().default(null),
 });
 
 export type CombatState = z.infer<typeof combatStateSchema>;
@@ -53,7 +54,11 @@ const npcSnapshot = (npc: NpcRecord) => ({
     : {}),
 });
 
-export const EMPTY_COMBAT: CombatState = { nextToken: 1, combatants: [] };
+export const EMPTY_COMBAT: CombatState = {
+  nextToken: 1,
+  combatants: [],
+  selectedCombatantId: null,
+};
 
 export function combatantTitle(
   c: Pick<Combatant, "name" | "token">,
@@ -90,7 +95,7 @@ export function addCombatants(
       color: nextCombatantColor(combatants),
     });
   }
-  return { nextToken: state.nextToken + total, combatants };
+  return { ...state, nextToken: state.nextToken + total, combatants };
 }
 
 function updateTracker(
@@ -130,6 +135,16 @@ export function setCombatantColor(
 
 export function removeCombatant(list: Combatant[], id: string): Combatant[] {
   return list.filter((c) => c.id !== id);
+}
+
+/** Removes a Combatant; the selection is cleared if it was the selected one. */
+export function removeFromState(state: CombatState, id: string): CombatState {
+  return {
+    ...state,
+    combatants: removeCombatant(state.combatants, id),
+    selectedCombatantId:
+      state.selectedCombatantId === id ? null : state.selectedCombatantId,
+  };
 }
 
 export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {

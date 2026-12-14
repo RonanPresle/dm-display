@@ -299,6 +299,7 @@ export const fr = {
     } satisfies Record<CombatantColor, string>,
     sheet: "Fiche du combattant",
     closeSheet: "Fermer la fiche",
+    openInNpc: "Ouvrir dans PNJ",
     close: "Fermer",
     npcMissing:
       "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.",
@@ -623,6 +624,7 @@ export const en: Catalog = {
     },
     sheet: "Combatant sheet",
     closeSheet: "Close sheet",
+    openInNpc: "Open in NPCs",
     close: "Close",
     npcMissing:
       "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",

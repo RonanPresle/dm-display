@@ -13,6 +13,9 @@ export type CombatViewProps = {
   showWorld: boolean;
   ruleLookup?: RuleLookup;
   combatants: Combatant[];
+  selectedCombatantId: string | null;
+  onSelect: (id: string | null) => void;
+  onOpenInNpc: (npcId: string) => void;
   onAdd: (npc: NpcRecord, count: number) => void;
   onWoundsChange: (id: string, wounds: number) => void;
   onStrainChange: (id: string, strain: number) => void;
@@ -42,15 +45,17 @@ export function CombatView({
   allNpcs,
   showWorld,
   combatants,
+  selectedCombatantId,
+  onSelect,
   onAdd,
   ruleLookup = EMPTY_RULE_LOOKUP,
   ...handlers
 }: CombatViewProps) {
   const { tx } = useCatalog();
   const [confirming, setConfirming] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   if (combatants.length === 0 && confirming) setConfirming(false);
-  const selectedCombatant = combatants.find((c) => c.id === selectedId) ?? null;
+  const selectedCombatant =
+    combatants.find((c) => c.id === selectedCombatantId) ?? null;
   const confirm = () => {
     setConfirming(false);
     handlers.onClear();
@@ -106,7 +111,7 @@ export function CombatView({
                     ruleLookup={ruleLookup}
                     selected={selectedCombatant?.id === c.id}
                     onSelect={() =>
-                      setSelectedId((prev) => (prev === c.id ? null : c.id))
+                      onSelect(selectedCombatantId === c.id ? null : c.id)
                     }
                     onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
                     onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
@@ -125,7 +130,8 @@ export function CombatView({
             combatant={selectedCombatant}
             npc={npcOf(selectedCombatant)}
             ruleLookup={ruleLookup}
-            onClose={() => setSelectedId(null)}
+            onClose={() => onSelect(null)}
+            onOpenInNpc={handlers.onOpenInNpc}
             onPortraitClick={handlers.onPortraitClick}
           />
         ) : (

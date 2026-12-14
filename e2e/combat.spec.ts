@@ -209,3 +209,39 @@ test("removes combatants individually and clears the fight", async ({
   await expect(panel).toContainText("Aucun combattant pour l’instant.");
   await expect(combatTab(page)).toHaveAccessibleName("Combat");
 });
+
+test("keeps the selected sheet over a reload and opens it in PNJ", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)");
+  await addViaPicker(page, "Frost Mage (frostholm)");
+  await combatantCard(page, "Frost Mage (2)")
+    .getByRole("button", { name: "Frost Mage (2)", exact: true })
+    .click();
+  const sheet = () =>
+    page.getByRole("complementary", { name: "Fiche du combattant" });
+  await expect(sheet()).toContainText("Frost Mage (2)");
+
+  await page.reload();
+  await combatTab(page).click();
+  await expect(sheet()).toContainText("Frost Mage (2)");
+
+  await sheet().getByRole("button", { name: "Ouvrir dans PNJ" }).click();
+  await expect(page.getByRole("tab", { name: "PNJ" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.getByRole("tabpanel", { name: "PNJ" }).getByRole("heading", {
+      name: /Frost Mage/,
+    }),
+  ).toBeVisible();
+
+  await combatTab(page).click();
+  await combatantCard(page, "Frost Mage (2)")
+    .getByRole("button", { name: "Retirer Frost Mage (2)" })
+    .click();
+  await expect(sheet()).toHaveCount(0);
+});
