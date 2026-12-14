@@ -95,6 +95,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
             <div className="flex items-center gap-2">
               <input
                 type="search"
+                data-search="rules"
                 aria-label={tx.rules.search}
                 placeholder={tx.rules.searchPlaceholder}
                 value={query}

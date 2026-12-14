@@ -61,6 +61,9 @@ export const fr = {
     talents: "Talents",
     images: "Illustrations",
   } satisfies Record<Page, string>,
+  filterBar: {
+    clear: "Effacer",
+  },
   emptyPages: {
     scenario: "Aucun scénario pour l’instant.",
     images: "Aucune illustration pour l’instant.",
@@ -125,7 +128,7 @@ export const fr = {
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
     search: "Rechercher des talents",
-    searchPlaceholder: "Rechercher en FR ou EN…",
+    searchPlaceholder: "Nom ou description…",
     tier: "Rang",
     allTiers: "Tous les rangs",
     tierN: (n: number) => `Rang ${n}`,
@@ -138,8 +141,6 @@ export const fr = {
     allOrigins: "Toutes origines",
     official: "Officiels",
     custom: "Maison",
-    clearFilters: "Effacer les filtres",
-    resetFilters: "Réinitialiser les filtres",
     count: (n: number) => frCount(n, "talent", "talents"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "talent", "talents")}`,
@@ -159,13 +160,18 @@ export const fr = {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
     search: "Rechercher des PNJ",
     searchPlaceholder: "Nom, type, compétence, talent, capacité, arme…",
-    clear: "Effacer",
-    clearSearch: "Effacer la recherche",
+    typeFilter: {
+      label: "Type de PNJ",
+      all: "Tous",
+      minion: "Sbires",
+      rival: "Rivaux",
+      nemesis: "Némésis",
+    },
     count: (n: number) => frCount(n, "PNJ", "PNJ"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "PNJ", "PNJ")}`,
     emptyWorld: "Aucun PNJ dans ce monde.",
-    noMatch: (query: string) => `Aucun PNJ ne correspond à « ${query} ».`,
+    noMatch: "Aucun PNJ ne correspond aux filtres.",
     initials: (name: string) => `Initiales de ${name}`,
     quantityFor: (name: string) => `Quantité pour ${name}`,
     addToCombat: "Au combat",
@@ -372,6 +378,9 @@ export const en: Catalog = {
     talents: "Talents",
     images: "Illustrations",
   },
+  filterBar: {
+    clear: "Clear",
+  },
   emptyPages: {
     scenario: "No scenario yet.",
     images: "No illustrations yet.",
@@ -435,7 +444,7 @@ export const en: Catalog = {
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
     search: "Search talents",
-    searchPlaceholder: "Search in EN or FR…",
+    searchPlaceholder: "Name or description…",
     tier: "Tier",
     allTiers: "All tiers",
     tierN: (n) => `Tier ${n}`,
@@ -448,8 +457,6 @@ export const en: Catalog = {
     allOrigins: "All origins",
     official: "Official",
     custom: "Homebrew",
-    clearFilters: "Clear filters",
-    resetFilters: "Reset filters",
     count: (n) => enCount(n, "talent", "talents"),
     countOf: (shown, total) =>
       `${shown} of ${enCount(total, "talent", "talents")}`,
@@ -469,12 +476,17 @@ export const en: Catalog = {
     unavailable: (error) => `NPCs unavailable: ${error}`,
     search: "Search NPCs",
     searchPlaceholder: "Name, type, skill, talent, ability, weapon…",
-    clear: "Clear",
-    clearSearch: "Clear search",
+    typeFilter: {
+      label: "NPC type",
+      all: "All",
+      minion: "Minions",
+      rival: "Rivals",
+      nemesis: "Nemeses",
+    },
     count: (n) => enCount(n, "NPC", "NPCs"),
     countOf: (shown, total) => `${shown} of ${enCount(total, "NPC", "NPCs")}`,
     emptyWorld: "No NPCs in this world.",
-    noMatch: (query) => `No NPCs match "${query}".`,
+    noMatch: "No NPCs match the filters.",
     initials: (name) => `${name} portrait placeholder`,
     quantityFor: (name) => `Quantity for ${name}`,
     addToCombat: "To combat",

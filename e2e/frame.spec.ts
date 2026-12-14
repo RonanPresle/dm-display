@@ -11,7 +11,7 @@ const scrollToBottom = (panel: Locator) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 420 });
+  await page.setViewportSize({ width: 1024, height: 360 });
   await page.goto("/");
 });
 

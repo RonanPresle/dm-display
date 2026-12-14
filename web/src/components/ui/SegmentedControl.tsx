@@ -45,14 +45,14 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="inline-flex overflow-hidden rounded-md border border-divider"
+      className="inline-flex h-[34px] overflow-hidden rounded-md border border-divider"
     >
       {options.map((o, i) => {
         const on = i === current;
         return (
           <label
             key={o.value}
-            className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-[7px] text-[13px] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent ${i > 0 ? "border-l border-divider" : ""} ${on ? "text-accent shadow-[inset_0_0_0_1px_var(--color-accent)]" : "hover:bg-text/7"}`}
+            className={`inline-flex cursor-pointer items-center gap-1.5 px-3 text-[13px] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent ${i > 0 ? "border-l border-divider" : ""} ${on ? "text-accent shadow-[inset_0_0_0_1px_var(--color-accent)]" : "hover:bg-text/7"}`}
           >
             <input
               type="radio"

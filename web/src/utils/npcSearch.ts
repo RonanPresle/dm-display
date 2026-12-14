@@ -6,6 +6,7 @@ import {
   type Npc,
   type TextLanguage,
 } from "@dm-display/shared";
+import { en, fr } from "../i18n/catalog";
 import type { RuleLookup } from "./ruleLookup";
 import { matchesSearch } from "./textSearch";
 
@@ -13,24 +14,23 @@ import { matchesSearch } from "./textSearch";
 const named = (entry: { name: FreeText } | undefined, id: string): FreeText =>
   entry?.name ?? id;
 
+/** The label of an adversary type, in both Languages. */
+const typeLabels = (npc: Npc): FreeText => ({
+  fr: fr.adversaryTypes[npc.type],
+  en: en.adversaryTypes[npc.type],
+});
+
+/** Name, type label, skill names, talent names and notes, ability and weapon names. */
 const searchedTexts = (npc: Npc, rl: RuleLookup): FreeText[] => [
   npc.name,
-  npc.type,
+  typeLabels(npc),
   ...npc.skills.map((s) => named(rl.getSkill(s.id), s.id)),
-  ...npc.talents.flatMap((t) => {
-    const known = rl.getTalent(t.id);
-    return [
-      named(known, t.id),
-      ...(known ? [known.description] : []),
-      ...(t.note === undefined ? [] : [t.note]),
-    ];
-  }),
-  ...npc.abilities.flatMap((a) => [a.name, a.description]),
-  ...npc.weapons.flatMap((w) => [
-    w.name,
-    named(rl.getSkill(w.skill), w.skill),
-    ...w.qualities.map((q) => named(rl.get("qualities", q.id)?.entry, q.id)),
+  ...npc.talents.flatMap((t) => [
+    named(rl.getTalent(t.id), t.id),
+    ...(t.note === undefined ? [] : [t.note]),
   ]),
+  ...npc.abilities.map((a) => a.name),
+  ...npc.weapons.map((w) => w.name),
 ];
 
 export function matchesNpcQuery(npc: Npc, query: string, rl: RuleLookup) {

@@ -2,7 +2,7 @@ import type { TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TALENT_FILTERS,
-  hasActiveTalentFilters,
+  isTalentFiltered,
   matchesTalentFilters,
   type TalentFilters,
 } from "./talentFilter";
@@ -26,20 +26,20 @@ const TALENT: TalentRecord = {
 };
 
 describe("talentFilter", () => {
-  it("detects active filters and ignores whitespace-only queries", () => {
-    expect(hasActiveTalentFilters(f())).toBe(false);
-    expect(hasActiveTalentFilters(f({ query: "   " }))).toBe(false);
-    expect(hasActiveTalentFilters(f({ query: "grit" }))).toBe(true);
-    expect(hasActiveTalentFilters(f({ tier: 2 }))).toBe(true);
-    expect(hasActiveTalentFilters(f({ activation: "passive" }))).toBe(true);
-    expect(hasActiveTalentFilters(f({ ranked: "ranked" }))).toBe(true);
+  it("detects any filter that differs from its default", () => {
+    expect(isTalentFiltered(f())).toBe(false);
+    expect(isTalentFiltered(f({ query: "grit" }))).toBe(true);
+    expect(isTalentFiltered(f({ query: "   " }))).toBe(false);
+    expect(isTalentFiltered(f({ tier: 2 }))).toBe(true);
+    expect(isTalentFiltered(f({ activation: "passive" }))).toBe(true);
+    expect(isTalentFiltered(f({ ranked: "ranked" }))).toBe(true);
   });
 
   it("defaults origin to all and treats non-all origin as active", () => {
     expect(DEFAULT_TALENT_FILTERS.origin).toBe("all");
-    expect(hasActiveTalentFilters(f({ origin: "all" }))).toBe(false);
-    expect(hasActiveTalentFilters(f({ origin: "official" }))).toBe(true);
-    expect(hasActiveTalentFilters(f({ origin: "custom" }))).toBe(true);
+    expect(isTalentFiltered(f({ origin: "all" }))).toBe(false);
+    expect(isTalentFiltered(f({ origin: "official" }))).toBe(true);
+    expect(isTalentFiltered(f({ origin: "custom" }))).toBe(true);
   });
 
   it("filters by tier", () => {
@@ -79,11 +79,15 @@ describe("talentFilter", () => {
     expect(matchesTalentFilters(TALENT, f({ origin: "custom" }))).toBe(false);
   });
 
-  it("matches case-insensitive query across FR, EN, and source", () => {
-    for (const q of ["PARADE", "parry", "dégâts", "MELEE", "core p.73"]) {
+  it("matches case-insensitive query across FR and EN name and description", () => {
+    for (const q of ["PARADE", "parry", "dégâts", "MELEE"]) {
       expect(matchesTalentFilters(TALENT, f({ query: q }))).toBe(true);
     }
     expect(matchesTalentFilters(TALENT, f({ query: "nomatch" }))).toBe(false);
+  });
+
+  it("does not search the source, Origine covers it", () => {
+    expect(matchesTalentFilters(TALENT, f({ query: "core p.73" }))).toBe(false);
   });
 
   it("strips rule markup from descriptions when matching query", () => {

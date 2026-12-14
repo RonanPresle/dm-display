@@ -27,13 +27,14 @@ export const DEFAULT_TALENT_FILTERS: TalentFilters = {
   origin: "all",
 };
 
-export function hasActiveTalentFilters(f: TalentFilters): boolean {
+/** True as soon as the Filter bar differs from its default; a blank search hides nothing (drives `Effacer`). */
+export function isTalentFiltered(f: TalentFilters): boolean {
   return (
-    f.query.trim() !== "" ||
-    f.tier !== null ||
-    f.activation !== null ||
-    f.ranked !== "all" ||
-    f.origin !== "all"
+    f.query.trim() !== DEFAULT_TALENT_FILTERS.query ||
+    f.tier !== DEFAULT_TALENT_FILTERS.tier ||
+    f.activation !== DEFAULT_TALENT_FILTERS.activation ||
+    f.ranked !== DEFAULT_TALENT_FILTERS.ranked ||
+    f.origin !== DEFAULT_TALENT_FILTERS.origin
   );
 }
 
@@ -52,6 +53,6 @@ export function matchesTalentFilters(
 ): boolean {
   return (
     matchesFacets(talent, f) &&
-    matchesSearch(f.query, [talent.name, talent.description, talent.source])
+    matchesSearch(f.query, [talent.name, talent.description])
   );
 }

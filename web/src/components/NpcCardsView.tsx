@@ -1,74 +1,76 @@
-import type { NpcRecord } from "@dm-display/shared";
+import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
-import { matchesNpcQuery } from "../utils/npcSearch";
+import {
+  filterNpcs,
+  isNpcFiltered,
+  type NpcFilters,
+} from "../utils/npcFilters";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { FilterBar, ListEmpty } from "./ui/FilterBar";
 
 export type NpcCardsViewProps = {
   npcs: NpcRecord[];
   showWorld: boolean;
   ruleLookup?: RuleLookup;
-  searchQuery?: string;
-  onSearchChange?: (query: string) => void;
+  filters: NpcFilters;
+  onFiltersChange: (filters: NpcFilters) => void;
+  /** Resets the Filter bar to its default. */
+  onClearFilters: () => void;
   onPortraitClick?: (src: string) => void;
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
 
-const INPUT_CLS =
-  "w-full max-w-md rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
-const BTN_CLS =
-  "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-700";
-const EMPTY_CLS =
-  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+const TYPE_VALUES = ["all", ...adversaryTypeSchema.options] as const;
 
 export function NpcCardsView({
   npcs,
   showWorld,
   ruleLookup = EMPTY_RULE_LOOKUP,
-  searchQuery = "",
-  onSearchChange,
+  filters,
+  onFiltersChange,
+  onClearFilters,
   onPortraitClick,
   onAddToCombat,
 }: NpcCardsViewProps) {
   const { tx } = useCatalog();
-  const trimmed = searchQuery.trim();
-  const filtered = npcs.filter((npc) =>
-    matchesNpcQuery(npc, searchQuery, ruleLookup),
-  );
-  const count = trimmed
+  const filtered = filterNpcs(npcs, filters, ruleLookup);
+  const isFiltered = isNpcFiltered(filters);
+  const count = isFiltered
     ? tx.npcs.countOf(filtered.length, npcs.length)
     : tx.npcs.count(npcs.length);
-  const clearBtn = (label: string) => (
-    <button
-      type="button"
-      onClick={() => onSearchChange?.("")}
-      className={BTN_CLS}
-    >
-      {label}
-    </button>
-  );
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <input
-          type="search"
-          aria-label={tx.npcs.search}
-          placeholder={tx.npcs.searchPlaceholder}
-          value={searchQuery}
-          onChange={(e) => onSearchChange?.(e.target.value)}
-          className={INPUT_CLS}
-        />
-        {searchQuery && clearBtn(tx.npcs.clear)}
-      </div>
-      <p className="text-sm text-slate-300">{count}</p>
+      <FilterBar
+        title={tx.pages.npcs}
+        search={{
+          name: "npcs",
+          label: tx.npcs.search,
+          placeholder: tx.npcs.searchPlaceholder,
+          value: filters.query,
+          onChange: (query) => onFiltersChange({ ...filters, query }),
+        }}
+        controls={
+          <SegmentedControl
+            label={tx.npcs.typeFilter.label}
+            value={filters.type}
+            options={TYPE_VALUES.map((value) => ({
+              value,
+              label: tx.npcs.typeFilter[value],
+            }))}
+            onChange={(type) => onFiltersChange({ ...filters, type })}
+          />
+        }
+        filtered={isFiltered}
+        onClear={onClearFilters}
+        count={count}
+      />
       {npcs.length === 0 ? (
-        <p className={EMPTY_CLS}>{tx.npcs.emptyWorld}</p>
+        <ListEmpty message={tx.npcs.emptyWorld} />
       ) : filtered.length === 0 ? (
-        <div className={`${EMPTY_CLS} space-y-2`}>
-          <p>{tx.npcs.noMatch(trimmed)}</p>
-          {clearBtn(tx.npcs.clearSearch)}
-        </div>
+        <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {filtered.map((npc) => (

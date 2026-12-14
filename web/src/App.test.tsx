@@ -248,11 +248,11 @@ describe("App", () => {
     q.worlds.push(worldsJson(), apiError("dataDirMissing"));
     mountWith(json(sample()), apiError("dataDirMissing"));
     const panel = await openNpcs();
-    fireEvent.change(searchBox(), { target: { value: "b" } });
+    fireEvent.change(searchBox(), { target: { value: "a" } });
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(MISSING);
     expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBe(panel);
-    expect(searchBox()).toHaveValue("b");
+    expect(searchBox()).toHaveValue("a");
     expect(within(panel).getByText("1 sur 3 PNJ")).toBeVisible();
   });
 
@@ -566,7 +566,7 @@ describe("App", () => {
     mountWith(json(sample()));
     const panel = await openNpcs();
     pickWorld("faerun");
-    fireEvent.change(searchBox(), { target: { value: "b" } });
+    fireEvent.change(searchBox(), { target: { value: "a" } });
     expect(within(panel).getByText("1 sur 2 PNJ")).toBeVisible();
     expect(within(panel).getAllByRole("article")).toHaveLength(1);
     fireEvent.click(within(panel).getByRole("button", { name: "Effacer" }));
@@ -577,15 +577,15 @@ describe("App", () => {
   it("persists search query across World filter changes and tab switches", async () => {
     mountWith(json(sample()));
     const panel = await openNpcs();
-    fireEvent.change(searchBox(), { target: { value: "b" } });
+    fireEvent.change(searchBox(), { target: { value: "a" } });
     pickWorld("eberron");
-    expect(searchBox()).toHaveValue("b");
+    expect(searchBox()).toHaveValue("a");
     expect(
-      within(panel).getByText("Aucun PNJ ne correspond à « b »."),
+      within(panel).getByText("Aucun PNJ ne correspond aux filtres."),
     ).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
-    expect(searchBox()).toHaveValue("b");
+    expect(searchBox()).toHaveValue("a");
   });
 
   it("opens a player-safe portrait modal on click and closes via Escape and backdrop", async () => {
@@ -900,6 +900,27 @@ describe("App", () => {
     expect(
       await screen.findByRole("tabpanel", { name: "Combat" }),
     ).toBeVisible();
+  });
+
+  it("focuses the PNJ search with /, and types / when already typing", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    press("/");
+    expect(searchBox()).toHaveFocus();
+    fireEvent.change(searchBox(), { target: { value: "a" } });
+    press("/");
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it("focuses the Rules drawer search with / when the drawer is open", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    press("r");
+    const drawer = await screen.findByRole("dialog", { name: "Règles" });
+    const rulesSearch = await within(drawer).findByRole("searchbox");
+    press("/");
+    expect(rulesSearch).toHaveFocus();
+    expect(searchBox()).not.toHaveFocus();
   });
 
   it("types digits into a search field instead of switching Pages", async () => {

@@ -11,6 +11,12 @@ const press = (key: string, extra: Partial<KeyPress> = {}): KeyPress => ({
 });
 
 describe("shortcutFor", () => {
+  it("maps / to focusing the search, but not while typing", () => {
+    expect(shortcutFor(press("/"))).toEqual({ kind: "focusSearch" });
+    expect(shortcutFor(press("/", { target: "editable" }))).toBeNull();
+    expect(shortcutFor(press("/", { ctrlKey: true }))).toBeNull();
+  });
+
   it("maps 1 to 5 to the Pages in tab order", () => {
     expect(["1", "2", "3", "4", "5"].map((k) => shortcutFor(press(k)))).toEqual(
       ["scenario", "combat", "npcs", "talents", "images"].map((page) => ({
