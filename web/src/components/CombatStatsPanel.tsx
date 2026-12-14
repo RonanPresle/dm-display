@@ -8,7 +8,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { Combatant } from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { NpcStatDetails } from "./NpcStatDetails";
+import { NpcSheet } from "./NpcSheet";
 import { portraitUrl } from "../utils/portraitUrl";
 
 export type CombatStatsPanelProps = {
@@ -93,7 +93,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
             </span>
           </div>
           <div className="border-t border-slate-800 pt-3">
-            <NpcStatDetails npc={npc} ruleLookup={ruleLookup} />
+            <NpcSheet npc={npc} ruleLookup={ruleLookup} />
           </div>
         </>
       ) : (

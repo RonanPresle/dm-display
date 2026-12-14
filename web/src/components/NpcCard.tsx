@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { NpcStatDetails } from "./NpcStatDetails";
+import { NpcSheet } from "./NpcSheet";
 import { portraitUrl } from "../utils/portraitUrl";
 
 export type NpcCardProps = {
@@ -172,7 +172,7 @@ export function NpcCard({
       )}
       {expanded && (
         <div className="border-t border-slate-800 px-3 py-3">
-          <NpcStatDetails npc={npc} ruleLookup={ruleLookup} />
+          <NpcSheet npc={npc} ruleLookup={ruleLookup} />
         </div>
       )}
     </article>

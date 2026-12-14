@@ -20,7 +20,7 @@ import {
 } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
 import { LanguageContext } from "../i18n/useCatalog";
-import { NpcStatDetails } from "./NpcStatDetails";
+import { NpcSheet } from "./NpcSheet";
 
 const BASE_NPC: Npc = npcSchema.parse({
   name: "Goblin",
@@ -81,7 +81,7 @@ const RULES = createRuleLookup({
 });
 const LOOKUP = withSkills(RULES, SKILLS);
 const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
-  render(<NpcStatDetails npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
+  render(<NpcSheet npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
 const btn = (name: string) => screen.getByRole("button", { name });
 const dlg = (name: string) => screen.getByRole("dialog", { name });
 const regionItems = (name: string) =>
@@ -89,7 +89,7 @@ const regionItems = (name: string) =>
     .getAllByRole("listitem")
     .map((el) => el.textContent);
 
-describe("NpcStatDetails", () => {
+describe("NpcSheet", () => {
   it("renders all six characteristics with their numeric values", () => {
     renderDetails();
     const pairs = within(screen.getByLabelText("Caractéristiques"))
@@ -98,6 +98,39 @@ describe("NpcStatDetails", () => {
     expect(pairs.join(", ")).toBe(
       "Vigueur:4, Agilité:3, Intell.:2, Ruse:5, Volonté:3, Présence:1",
     );
+  });
+
+  it("lays the grid out by its container width: 3 columns narrow, 6 wide", () => {
+    renderDetails();
+    const grid = screen.getByLabelText("Caractéristiques");
+    expect(grid.parentElement?.className).toContain("@container");
+    expect(grid.className).toContain("grid-cols-3");
+    expect(grid.className).toContain("@md:grid-cols-6");
+    expect(grid.className).not.toMatch(/(^|\s)sm:grid-cols-6/);
+  });
+
+  it("renders sections in order: skills, Talents, Capacités, Armes, Équipement, Notes du MJ", () => {
+    renderDetails(
+      {
+        skills: [{ id: "brawl" }],
+        talents: [{ id: "adversary", rank: 1 }],
+        abilities: [{ name: "Fast", description: "Quick" }],
+        weapons: [CLUB],
+        equipment: ["Rope"],
+        notes: "Beware",
+      },
+      LOOKUP,
+    );
+    expect(
+      screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")),
+    ).toEqual([
+      "Compétences",
+      "Talents",
+      "Capacités",
+      "Armes",
+      "Équipement",
+      "Notes du MJ",
+    ]);
   });
 
   it("renders Skill names from the Skills list, ranked or not, in file order", () => {
@@ -145,7 +178,7 @@ describe("NpcStatDetails", () => {
     ];
     render(
       <LanguageContext value="en">
-        <NpcStatDetails npc={{ ...BASE_NPC, abilities }} />
+        <NpcSheet npc={{ ...BASE_NPC, abilities }} />
       </LanguageContext>,
     );
     const item = within(screen.getByRole("region", { name: "Abilities" }));
@@ -272,7 +305,7 @@ describe("NpcStatDetails", () => {
     };
     render(
       <LanguageContext value="en">
-        <NpcStatDetails npc={npc} ruleLookup={LOOKUP} />
+        <NpcSheet npc={npc} ruleLookup={LOOKUP} />
       </LanguageContext>,
     );
     expect(screen.getByLabelText("Characteristics")).toHaveTextContent(

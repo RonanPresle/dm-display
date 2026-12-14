@@ -58,7 +58,7 @@ describe("CombatStatsPanel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("renders summary stats with optional strain and NpcStatDetails", () => {
+  it("renders summary stats with optional strain and NpcSheet", () => {
     const { setNpc } = mount({ npc: { ...NPC, strainThreshold: 12 } });
     for (const s of [
       "Encaissement 4",

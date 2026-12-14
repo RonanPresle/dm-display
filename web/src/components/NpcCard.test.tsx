@@ -102,7 +102,7 @@ describe("NpcCard", () => {
     expect(imgByName("Portrait de City Guard")).toHaveAttribute("src", fixed);
   });
 
-  it("starts collapsed and toggles NpcStatDetails on click", () => {
+  it("starts collapsed and toggles NpcSheet on click", () => {
     renderCard();
     const btn = screen.getByRole("button");
     expect(btn).toHaveAttribute("aria-expanded", "false");
