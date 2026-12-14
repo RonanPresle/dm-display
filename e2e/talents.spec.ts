@@ -43,13 +43,13 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await panel.getByLabel("Rechercher des talents").fill("Iron Stance");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Effacer les filtres").click();
+  await btn(panel, "Effacer").first().click();
   await expect(cards).toHaveCount(4);
   await page.keyboard.press("l");
   await panel.getByLabel("Search talents").fill("posture");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Iron Stance");
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Clear").first().click();
   await page.keyboard.press("l");
 
   for (const [label, val, count, has, lacks] of [
@@ -65,12 +65,12 @@ test("searches cross-language and filters metadata", async ({ page }) => {
     if (has) await expect(panel).toContainText(has);
     if (lacks) await expect(panel).not.toContainText(lacks);
   }
-  await btn(panel, "Effacer les filtres").click();
+  await btn(panel, "Effacer").first().click();
   await expect(cards).toHaveCount(4);
   await panel.getByLabel("Cumulable").selectOption("ranked");
   await expect(cards).toHaveCount(2);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Effacer les filtres").click();
+  await btn(panel, "Effacer").first().click();
   await expect(cards).toHaveCount(4);
 });
 
@@ -142,4 +142,48 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await expect(panel).not.toContainText("Posture de fer");
     await expect(card(panel, "Étincelle arcanique")).toContainText("Maison");
   });
+});
+
+test("filters survive Page and World changes, not a reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await openTab(page, "Talents");
+  const search = panel.getByLabel("Rechercher des talents");
+  await expect(btn(panel, "Effacer")).toHaveCount(0);
+  await expect(panel).toContainText("4 talents");
+
+  await search.fill("POSTURE");
+  await panel.getByLabel("Origine").selectOption("official");
+  await expect(panel).toContainText("1 sur 4 talents");
+
+  await openTab(page, "PNJ");
+  await page.getByLabel("Monde").selectOption("frostholm");
+  await openTab(page, "Talents");
+  await expect(search).toHaveValue("POSTURE");
+  await expect(panel.getByLabel("Origine")).toHaveValue("official");
+
+  await search.fill("zzz");
+  await expect(panel).toContainText("Aucun talent ne correspond aux filtres.");
+  await btn(panel, "Effacer").last().click();
+  await expect(panel).toContainText("4 talents");
+
+  await search.fill("posture");
+  await page.reload();
+  await openTab(page, "Talents");
+  await expect(search).toHaveValue("");
+});
+
+test("the Talents Filter bar matches the canvas in dark at 1440x900", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = await openTab(page, "Talents");
+  await panel.getByLabel("Rechercher des talents").fill("posture");
+  await expect(btn(panel, "Effacer")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await panel.getByLabel("Rechercher des talents").hover();
+  const bar = panel.getByRole("heading", { name: "Talents" }).locator("..");
+  await expect(bar).toHaveScreenshot("talents-filter-bar-dark.png");
 });
