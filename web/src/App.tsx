@@ -50,6 +50,7 @@ import {
   withSkills,
   withTalentLookup,
 } from "./utils/ruleLookup";
+import { focusSearch, searchTargetName } from "./utils/searchTarget";
 import * as shellPrefs from "./utils/shellPrefs";
 import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
@@ -275,12 +276,24 @@ function Shell({
           toggleTheme?.();
           return toggleTheme !== null;
         }
+        if (action.kind === "focusSearch") {
+          const name = searchTargetName(activePage, drawer);
+          return name !== null && focusSearch(document, name);
+        }
         if (action.kind === "toggleLanguage") toggleLanguage();
         else if (action.kind === "page") goToPage(action.page);
         else toggleDrawer("rules");
         return true;
       },
-      [goToPage, toggleDrawer, toggleTheme, toggleLanguage, overlays],
+      [
+        goToPage,
+        toggleDrawer,
+        toggleTheme,
+        toggleLanguage,
+        overlays,
+        activePage,
+        drawer,
+      ],
     ),
   );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);

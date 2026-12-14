@@ -202,6 +202,27 @@ test("the type filter narrows the grid, shows Effacer and survives Page and Worl
   await expect(page.getByRole("radio", { name: "Tous" })).toBeChecked();
 });
 
+test("/ focuses the PNJ search, then the Rules drawer search, and is typed in a field", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await npcPanel(page);
+  const search = page.getByLabel("Rechercher des PNJ");
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await page.keyboard.type("a/b");
+  await expect(search).toHaveValue("a/b");
+
+  await search.blur();
+  await page.keyboard.press("r");
+  const rulesSearch = page
+    .getByRole("dialog", { name: "Règles" })
+    .getByLabel("Rechercher des règles");
+  await expect(rulesSearch).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(rulesSearch).toBeFocused();
+});
+
 test("the PNJ Filter bar matches the canvas in dark at 1440x900", async ({
   page,
 }) => {

@@ -5,6 +5,7 @@ export type ShellAction =
   | { kind: "toggleRules" }
   | { kind: "toggleTheme" }
   | { kind: "toggleLanguage" }
+  | { kind: "focusSearch" }
   | { kind: "closeOverlay" };
 
 /** Where the key was pressed: an editable target means the GM is typing. */
@@ -24,6 +25,7 @@ export function shortcutFor(press: KeyPress): ShellAction | null {
   // Escape still closes an Overlay from its own search field.
   if (press.key === "Escape") return { kind: "closeOverlay" };
   if (press.target === "editable") return null;
+  if (press.key === "/") return { kind: "focusSearch" };
   const letter = press.key.toLowerCase();
   if (letter === "r") return { kind: "toggleRules" };
   if (letter === "t") return { kind: "toggleTheme" };

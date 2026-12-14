@@ -902,6 +902,27 @@ describe("App", () => {
     ).toBeVisible();
   });
 
+  it("focuses the PNJ search with /, and types / when already typing", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    press("/");
+    expect(searchBox()).toHaveFocus();
+    fireEvent.change(searchBox(), { target: { value: "a" } });
+    press("/");
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it("focuses the Rules drawer search with / when the drawer is open", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    press("r");
+    const drawer = await screen.findByRole("dialog", { name: "Règles" });
+    const rulesSearch = await within(drawer).findByRole("searchbox");
+    press("/");
+    expect(rulesSearch).toHaveFocus();
+    expect(searchBox()).not.toHaveFocus();
+  });
+
   it("types digits into a search field instead of switching Pages", async () => {
     serveTalents(grit);
     mountWith(json(sample()));
