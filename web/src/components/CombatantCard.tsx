@@ -100,6 +100,54 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
   );
 }
 
+function CombatantWeapons(props: { npc: NpcRecord; ruleLookup: RuleLookup }) {
+  const { npc, ruleLookup } = props;
+  const { tx } = useCatalog();
+  if (npc.weapons.length === 0) return null;
+  return (
+    <ul aria-label={tx.npcSheet.weapons} className="space-y-0.5 text-xs">
+      {npc.weapons.map((w, i) => (
+        <li key={i} className="text-slate-300">
+          <span className="font-semibold text-slate-100">
+            <GameText text={w.name} ruleLookup={ruleLookup} />
+          </span>
+          {` · ${tx.npcSheet.damage(w.damage)}`}
+          {w.qualities.length > 0 && (
+            <span className="text-slate-400">
+              {" ("}
+              <WeaponQualities
+                qualities={w.qualities}
+                ruleLookup={ruleLookup}
+              />
+              {")"}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CombatantSummary(props: {
+  type: Combatant["type"];
+  npc?: NpcRecord;
+  ruleLookup: RuleLookup;
+}) {
+  const { tx } = useCatalog();
+  const { npc } = props;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className={`${BADGE} ${TYPE_BADGE[props.type]}`}>
+          {tx.adversaryTypes[props.type]}
+        </span>
+        {npc && <NpcShortStats npc={npc} />}
+      </div>
+      {npc && <CombatantWeapons npc={npc} ruleLookup={props.ruleLookup} />}
+    </>
+  );
+}
+
 export function CombatantCard({
   combatant,
   npc,
@@ -167,34 +215,11 @@ export function CombatantCard({
           {tx.combat.remove}
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
-          {tx.adversaryTypes[combatant.type]}
-        </span>
-        {npc && <NpcShortStats npc={npc} />}
-      </div>
-      {npc && npc.weapons.length > 0 && (
-        <ul aria-label={tx.npcSheet.weapons} className="space-y-0.5 text-xs">
-          {npc.weapons.map((w, i) => (
-            <li key={i} className="text-slate-300">
-              <span className="font-semibold text-slate-100">
-                <GameText text={w.name} ruleLookup={ruleLookup} />
-              </span>
-              {` · ${tx.npcSheet.damage(w.damage)}`}
-              {w.qualities.length > 0 && (
-                <span className="text-slate-400">
-                  {" ("}
-                  <WeaponQualities
-                    qualities={w.qualities}
-                    ruleLookup={ruleLookup}
-                  />
-                  {")"}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <CombatantSummary
+        type={combatant.type}
+        npc={npc}
+        ruleLookup={ruleLookup}
+      />
       <StatTracker
         label={tx.combat.wounds}
         value={combatant.wounds}
