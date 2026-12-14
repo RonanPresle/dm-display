@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   filterNpcs,
@@ -7,10 +7,8 @@ import {
 } from "../utils/npcFilters";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
-import { Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { FilterBar } from "./ui/FilterBar";
-import { StableText } from "./ui/StableText";
+import { FilterBar, ListEmpty } from "./ui/FilterBar";
 
 export type NpcCardsViewProps = {
   npcs: NpcRecord[];
@@ -24,10 +22,7 @@ export type NpcCardsViewProps = {
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
 
-const TYPE_VALUES = ["all", "minion", "rival", "nemesis"] as const;
-
-const EMPTY_CLS =
-  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+const TYPE_VALUES = ["all", ...adversaryTypeSchema.options] as const;
 
 export function NpcCardsView({
   npcs,
@@ -73,14 +68,9 @@ export function NpcCardsView({
         count={count}
       />
       {npcs.length === 0 ? (
-        <p className={EMPTY_CLS}>{tx.npcs.emptyWorld}</p>
+        <ListEmpty message={tx.npcs.emptyWorld} />
       ) : filtered.length === 0 ? (
-        <div className={`${EMPTY_CLS} flex items-center gap-3`}>
-          <p>{tx.npcs.noMatch}</p>
-          <Button variant="ghost" onClick={onClearFilters}>
-            <StableText text={(c) => c.filterBar.clear} />
-          </Button>
-        </div>
+        <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {filtered.map((npc) => (

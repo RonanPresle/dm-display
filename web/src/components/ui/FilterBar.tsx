@@ -25,6 +25,28 @@ export type FilterBarProps = {
   count: string;
 };
 
+const EMPTY_CLS =
+  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+
+/** The empty state of a list; with `onClear`, it offers `Effacer` next to the message. */
+export function ListEmpty({
+  message,
+  onClear,
+}: {
+  message: string;
+  onClear?: () => void;
+}) {
+  if (!onClear) return <p className={EMPTY_CLS}>{message}</p>;
+  return (
+    <div className={`${EMPTY_CLS} flex items-center gap-3`}>
+      <p>{message}</p>
+      <Button variant="ghost" onClick={onClear}>
+        <StableText text={(c) => c.filterBar.clear} />
+      </Button>
+    </div>
+  );
+}
+
 /**
  * The row at the top of a list. Slots in order: title, search, controls,
  * Effacer, count. Wraps on narrow widths; every control is 34px high.

@@ -5,10 +5,8 @@ import type { RuleLookup } from "../utils/ruleLookup";
 import { sortTalents } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
 import { TalentCard } from "./TalentCard";
-import { Button } from "./ui/Button";
-import { FilterBar } from "./ui/FilterBar";
+import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { Select, type SelectOption } from "./ui/Select";
-import { StableText } from "./ui/StableText";
 
 export type TalentsViewProps = {
   talents: TalentRecord[];
@@ -43,8 +41,6 @@ const filterOptions = ({ talents: t, activations }: Catalog) => {
     ],
   };
 };
-const EMPTY_CLS =
-  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
 const SELECT_CLS = "min-h-[34px]! py-[5px]! text-[13px]!";
 
 export function TalentsView({
@@ -118,14 +114,9 @@ export function TalentsView({
         count={count}
       />
       {sorted.length === 0 ? (
-        <p className={EMPTY_CLS}>{tx.talents.empty}</p>
+        <ListEmpty message={tx.talents.empty} />
       ) : visible.length === 0 ? (
-        <div className={`${EMPTY_CLS} flex items-center gap-3`}>
-          <p>{tx.talents.noMatch}</p>
-          <Button variant="ghost" onClick={onClearFilters}>
-            <StableText text={(c) => c.filterBar.clear} />
-          </Button>
-        </div>
+        <ListEmpty message={tx.talents.noMatch} onClear={onClearFilters} />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {visible.map((t) => (
