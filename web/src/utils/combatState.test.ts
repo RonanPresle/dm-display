@@ -258,6 +258,16 @@ describe("dropMinion and isCritDue", () => {
     expect(standingMembers(dropMinion([hit], g!.id)[0]!)).toBe(1);
   });
 
+  it("drops exactly one member from any wound level, even on a threshold multiple", () => {
+    const [g] = addCombatants(EMPTY_COMBAT, grunt, 5).combatants;
+    const t = g!.woundThreshold;
+    for (const wounds of [0, t, t + 1, 2 * t]) {
+      const before = { ...g!, wounds };
+      const after = dropMinion([before], g!.id)[0]!;
+      expect(standingMembers(after)).toBe(standingMembers(before) - 1);
+    }
+  });
+
   it("ignores a non-minion", () => {
     const [a] = addCombatants(EMPTY_COMBAT, warlord, 1).combatants;
     const list = [a!];
@@ -478,6 +488,27 @@ describe("combat storage", () => {
         EMPTY_COMBAT,
       );
     }
+  });
+
+  it("starts empty when the slots contradict the state", () => {
+    const base = addCombatants(EMPTY_COMBAT, goblin, 1);
+    const id = base.combatants[0]!.id;
+    const slot = (combatantId: string | null) => ({
+      id: "s1",
+      side: "npc",
+      combatantId,
+    });
+    const broken = [
+      { ...base, slots: [slot(id)], currentSlot: 1 },
+      { ...base, slots: [slot("ghost")], currentSlot: 0 },
+    ];
+    for (const variant of broken) {
+      expect(loadCombatState({ getItem: stored(variant) })).toEqual(
+        EMPTY_COMBAT,
+      );
+    }
+    const ok = { ...base, slots: [slot(id), slot(null)], currentSlot: 1 };
+    expect(loadCombatState({ getItem: stored(ok) })).toEqual(ok);
   });
 
   it("serializes the state and ignores storage or localStorage errors", () => {

@@ -190,11 +190,12 @@ export function updateCombatantWounds(
 export function dropMinion(combatants: Combatant[], id: string): Combatant[] {
   const group = combatants.find((c) => c.id === id);
   if (!group || group.type !== "minion") return combatants;
+  const down = Math.max(0, Math.ceil(group.wounds / group.woundThreshold) - 1);
   return updateTracker(
     combatants,
     id,
     "wounds",
-    group.wounds + group.woundThreshold + 1,
+    (down + 1) * group.woundThreshold + 1,
   );
 }
 
@@ -317,13 +318,23 @@ export function isCombatantIncapacitated(
   );
 }
 
+function hasConsistentSlots(state: CombatState): boolean {
+  if (state.slots.length === 0) return true;
+  const ids = new Set(state.combatants.map((c) => c.id));
+  return (
+    state.currentSlot < state.slots.length &&
+    state.slots.every((s) => s.combatantId === null || ids.has(s.combatantId))
+  );
+}
+
 export function loadCombatState(
   storage?: Pick<Storage, "getItem">,
 ): CombatState {
   try {
     const raw = (storage ?? localStorage).getItem(COMBAT_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return combatStateSchema.safeParse(parsed).data ?? EMPTY_COMBAT;
+    const state = combatStateSchema.safeParse(parsed).data;
+    return state && hasConsistentSlots(state) ? state : EMPTY_COMBAT;
   } catch {
     return EMPTY_COMBAT;
   }
