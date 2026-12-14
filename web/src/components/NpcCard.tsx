@@ -1,5 +1,4 @@
 import type { NpcRecord } from "@dm-display/shared";
-import type { MouseEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { NpcAddControl } from "../hooks/useNpcAddToCombat";
@@ -12,8 +11,8 @@ export type NpcCardProps = {
   npc: NpcRecord;
   showWorld?: boolean;
   /** The card whose sheet the panel shows. */
-  selected?: boolean;
-  onSelect?: (npc: NpcRecord) => void;
+  selected: boolean;
+  onSelect: (npc: NpcRecord) => void;
   onPortraitClick?: (src: string) => void;
   /** The NPC's quantity and add; none hides the form. */
   addControl?: NpcAddControl;
@@ -28,19 +27,15 @@ const BTN =
 export function NpcCard({
   npc,
   showWorld = false,
-  selected = false,
+  selected,
   onSelect,
   onPortraitClick,
   addControl,
 }: NpcCardProps) {
   const { tx, language } = useCatalog();
   const name = npcName(npc, language);
-  // A click anywhere selects, except the zoom button and the form.
-  const handleSelect = (e: MouseEvent) => {
-    const hit = e.target instanceof Element ? e.target : null;
-    if (hit?.closest("[data-zoom], form")) return;
-    onSelect?.(npc);
-  };
+  // A click anywhere selects; the zoom button and the form stop theirs.
+  const handleSelect = () => onSelect(npc);
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the name button is the keyboard target
     <article
@@ -76,7 +71,11 @@ export function NpcCard({
         </button>
       </h3>
       {addControl && (
-        <div className="border-t border-slate-800/80 pt-2">
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only keeps a click in the form from selecting the card
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="border-t border-slate-800/80 pt-2"
+        >
           <NpcAddForm name={name.text} control={addControl} variant="card" />
         </div>
       )}

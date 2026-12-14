@@ -34,8 +34,11 @@ const BASE_NPC: NpcRecord = {
   world: "eldoria",
   filename: "city-guard.json",
 };
+const IDLE = { selected: false, onSelect: () => {} };
 const renderCard = (o: Partial<NpcRecord> = {}, showWorld?: boolean) =>
-  render(<NpcCard npc={{ ...BASE_NPC, ...o }} showWorld={showWorld} />);
+  render(
+    <NpcCard {...IDLE} npc={{ ...BASE_NPC, ...o }} showWorld={showWorld} />,
+  );
 const imgByName = (name: string) => screen.getByRole("img", { name });
 
 describe("NpcCard", () => {
@@ -43,7 +46,7 @@ describe("NpcCard", () => {
     const name = { fr: "Garde", en: "Guard" };
     const card = (n: NpcRecord["name"]) => (
       <LanguageContext value="en">
-        <NpcCard npc={{ ...BASE_NPC, name: n }} />
+        <NpcCard {...IDLE} npc={{ ...BASE_NPC, name: n }} />
       </LanguageContext>
     );
     const { rerender } = render(card(name));
@@ -76,14 +79,14 @@ describe("NpcCard", () => {
   it("renders strain threshold only when defined", () => {
     const { rerender } = renderCard({ strainThreshold: 12 });
     expect(screen.getByText(/Str\. 12/)).toBeVisible();
-    rerender(<NpcCard npc={BASE_NPC} />);
+    rerender(<NpcCard {...IDLE} npc={BASE_NPC} />);
     expect(screen.queryByText(/Str\./)).not.toBeInTheDocument();
   });
 
   it("renders world badge only when showWorld is true", () => {
     const { rerender } = renderCard({}, true);
     expect(screen.getByText("eldoria")).toBeVisible();
-    rerender(<NpcCard npc={BASE_NPC} />);
+    rerender(<NpcCard {...IDLE} npc={BASE_NPC} />);
     expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
   });
 
@@ -105,7 +108,9 @@ describe("NpcCard", () => {
     const { rerender } = renderCard({ portrait: "missing.png" });
     fireEvent.error(imgByName("Portrait de City Guard"));
     expect(imgByName("Initiales de City Guard")).toBeVisible();
-    rerender(<NpcCard npc={{ ...BASE_NPC, portrait: "fixed.png" }} />);
+    rerender(
+      <NpcCard {...IDLE} npc={{ ...BASE_NPC, portrait: "fixed.png" }} />,
+    );
     const fixed = "/api/worlds/eldoria/images/fixed.png";
     expect(imgByName("Portrait de City Guard")).toHaveAttribute("src", fixed);
   });
@@ -121,7 +126,7 @@ describe("NpcCard", () => {
 
   it("selects on a click anywhere on the card and on the name button", () => {
     const onSelect = vi.fn<(npc: NpcRecord) => void>();
-    render(<NpcCard npc={BASE_NPC} onSelect={onSelect} />);
+    render(<NpcCard {...IDLE} npc={BASE_NPC} onSelect={onSelect} />);
     fireEvent.click(screen.getByRole("article"));
     fireEvent.click(screen.getByText(/Enc\. 4/));
     fireEvent.click(screen.getByRole("button", { name: "City Guard" }));
@@ -130,12 +135,12 @@ describe("NpcCard", () => {
   });
 
   it("marks the selected card with aria-pressed and the accent border", () => {
-    const { rerender } = render(<NpcCard npc={BASE_NPC} />);
+    const { rerender } = render(<NpcCard {...IDLE} npc={BASE_NPC} />);
     const btn = screen.getByRole("button", { name: "City Guard" });
     const card = screen.getByRole("article");
     expect(btn).toHaveAttribute("aria-pressed", "false");
     expect(card).not.toHaveClass("border-accent");
-    rerender(<NpcCard npc={BASE_NPC} selected />);
+    rerender(<NpcCard {...IDLE} npc={BASE_NPC} selected />);
     expect(btn).toHaveAttribute("aria-pressed", "true");
     expect(card).toHaveClass("border-accent", "shadow-md");
   });
@@ -150,6 +155,7 @@ describe("NpcCard", () => {
     const onSelect = vi.fn<(npc: NpcRecord) => void>();
     render(
       <NpcCard
+        {...IDLE}
         npc={{ ...BASE_NPC, portrait: "g.png" }}
         onPortraitClick={fn}
         onSelect={onSelect}
@@ -163,22 +169,27 @@ describe("NpcCard", () => {
   it("renders no zoom button when portrait is missing or fails to load", () => {
     const fn = vi.fn<(s: string) => void>();
     const { rerender } = render(
-      <NpcCard npc={BASE_NPC} onPortraitClick={fn} />,
+      <NpcCard {...IDLE} npc={BASE_NPC} onPortraitClick={fn} />,
     );
     expect(zoom()).not.toBeInTheDocument();
     rerender(
-      <NpcCard npc={{ ...BASE_NPC, portrait: "b.png" }} onPortraitClick={fn} />,
+      <NpcCard
+        {...IDLE}
+        npc={{ ...BASE_NPC, portrait: "b.png" }}
+        onPortraitClick={fn}
+      />,
     );
     fireEvent.error(imgByName("Portrait de City Guard"));
     expect(zoom()).not.toBeInTheDocument();
   });
 
   it("shows the short stats line and an add form only with an addControl", () => {
-    const { rerender } = render(<NpcCard npc={BASE_NPC} />);
+    const { rerender } = render(<NpcCard {...IDLE} npc={BASE_NPC} />);
     expect(screen.getByText("Enc. 4 · Bl. 5 · Déf. 1/2")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Au combat" })).toBeNull();
     rerender(
       <NpcCard
+        {...IDLE}
         npc={{ ...BASE_NPC, strainThreshold: 6 }}
         addControl={control()}
       />,
@@ -193,7 +204,12 @@ describe("NpcCard", () => {
     const onSelect = vi.fn<(npc: NpcRecord) => void>();
     const addControl = control();
     render(
-      <NpcCard npc={BASE_NPC} addControl={addControl} onSelect={onSelect} />,
+      <NpcCard
+        {...IDLE}
+        npc={BASE_NPC}
+        addControl={addControl}
+        onSelect={onSelect}
+      />,
     );
     fireEvent.click(screen.getByRole("spinbutton"));
     fireEvent.click(screen.getByRole("button", { name: "Au combat" }));

@@ -58,9 +58,11 @@ export function NpcPortrait({
       {onPortraitClick && (
         <button
           type="button"
-          data-zoom
           aria-label={tx.portrait.zoom(name)}
-          onClick={() => onPortraitClick(src)}
+          onClick={(e) => {
+            e.stopPropagation(); // a zoom does not select the card
+            onPortraitClick(src);
+          }}
           className={ZOOM_BTN}
         >
           <svg
