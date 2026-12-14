@@ -17,7 +17,7 @@ import { GameText } from "./GameText";
 import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
 
-export type NpcStatDetailsProps = { npc: Npc; ruleLookup?: RuleLookup };
+export type NpcSheetProps = { npc: Npc; ruleLookup?: RuleLookup };
 
 const STATS: (keyof Npc["characteristics"])[] = [
   "brawn",
@@ -30,7 +30,7 @@ const STATS: (keyof Npc["characteristics"])[] = [
 
 const H4_BASE = "text-xs font-semibold uppercase tracking-wide";
 const H4 = `${H4_BASE} text-slate-400`;
-const GRID = "grid grid-cols-3 gap-2 sm:grid-cols-6";
+const GRID = "grid grid-cols-3 gap-2 @md:grid-cols-6";
 const CHIPS = "mt-1 flex flex-wrap gap-1.5 text-xs text-slate-200";
 const STACK = "mt-1 space-y-1 text-xs text-slate-300";
 const BOX =
@@ -150,7 +150,7 @@ const weapon =
     </li>
   );
 
-export function NpcStatDetails(props: NpcStatDetailsProps) {
+export function NpcSheet(props: NpcSheetProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
@@ -161,7 +161,7 @@ export function NpcStatDetails(props: NpcStatDetailsProps) {
   const hasNotes =
     notes !== undefined && pickText(notes, language).text.trim() !== "";
   return (
-    <div className="space-y-3 text-sm text-slate-200">
+    <div className="@container space-y-3 text-sm text-slate-200">
       <dl aria-label={t.characteristics} className={GRID}>
         {STATS.map((key) => (
           <div key={key} className={BOX}>

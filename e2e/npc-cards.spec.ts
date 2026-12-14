@@ -11,7 +11,9 @@ const npcPanel = async (page: Page) => {
 const npcCard = (panel: Locator, name: string) =>
   panel.locator("article", { hasText: name });
 
-test("filters NPC cards by world and expands stat block", async ({ page }) => {
+test("filters NPC cards by world and shows the selected sheet in the panel", async ({
+  page,
+}) => {
   await page.goto("/");
   const worldFilter = page.getByLabel("Monde");
   const panel = await npcPanel(page);
@@ -28,25 +30,43 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(guard).not.toContainText("eldoria");
 
   await worldFilter.selectOption("frostholm");
-  await expect(mage).toContainText("Stress 16");
+  await expect(mage).toContainText("Str. 16");
   await expect(guard).toBeHidden();
 
   await worldFilter.selectOption("eldoria");
-  const toggle = guard.getByRole("button", { name: "City Guard", exact: true });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+  await expect(sheet).toContainText(
+    "Sélectionnez un PNJ pour afficher sa fiche.",
+  );
+  const select = guard.getByRole("button", { name: "City Guard", exact: true });
+  await expect(select).toHaveAttribute("aria-pressed", "false");
+  await select.click();
+  await expect(select).toHaveAttribute("aria-pressed", "true");
+  await expect(guard.getByLabel("Caractéristiques")).toHaveCount(0);
 
-  await expect(guard.getByRole("definition").first()).toHaveText("3");
-  await expect(guard.getByLabel("Caractéristiques")).toContainText("Vigueur");
+  await expect(sheet.getByRole("heading", { level: 3 })).toContainText(
+    "City Guard",
+  );
+  await expect(sheet.getByRole("definition").first()).toHaveText("3");
+  await expect(sheet.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
     ["Compétences", "Mêlée (légère) 2"],
     ["Capacités", "Shield Wall"],
     ["Armes", "Shortsword"],
     ["Notes du MJ", "Watches the eastern gate."],
   ]) {
-    await expect(guard.getByRole("region", { name })).toContainText(text);
+    await expect(sheet.getByRole("region", { name })).toContainText(text);
   }
+
+  // Filters never clear it; a World change does when the NPC is not in it.
+  await page.getByLabel("Rechercher des PNJ").fill("zzz");
+  await expect(sheet).toContainText("City Guard");
+  await page.getByLabel("Rechercher des PNJ").fill("");
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  await expect(sheet).toContainText("City Guard");
+  await worldFilter.selectOption("frostholm");
+  await expect(sheet).toContainText("Sélectionnez un PNJ");
 });
 
 test("searches NPCs by name and abilities", async ({ page }) => {
@@ -75,6 +95,37 @@ test("searches NPCs by name and abilities", async ({ page }) => {
   await expect(panel).toContainText("2 PNJ");
   await expect(guard).toBeVisible();
   await expect(mage).toBeVisible();
+});
+
+test("shows initials and no zoom button for an NPC without a portrait, on card and sheet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const mage = npcCard(panel, "Frost Mage");
+  await expect(
+    mage.getByRole("img", { name: "Initiales de Frost Mage" }),
+  ).toHaveText("FM");
+  await expect(mage.locator("[data-zoom]")).toHaveCount(0);
+  await mage.click();
+  const header = panel.locator("header").filter({ hasText: "Frost Mage" });
+  await expect(
+    header.getByRole("img", { name: "Initiales de Frost Mage" }),
+  ).toHaveText("FM");
+  await expect(header.locator("[data-zoom]")).toHaveCount(0);
+});
+
+test("falls back to initials when a portrait file fails to load", async ({
+  page,
+}) => {
+  await page.route("**/api/worlds/eldoria/images/**", (r) => r.abort());
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const guard = npcCard(panel, "City Guard");
+  await expect(
+    guard.getByRole("img", { name: "Initiales de City Guard" }),
+  ).toHaveText("CG");
+  await expect(guard.locator("[data-zoom]")).toHaveCount(0);
 });
 
 test("opens player-safe portrait modal and closes it", async ({ page }) => {
@@ -125,7 +176,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     await page.goto("/");
     const panel = await npcPanel(page);
     const guard = npcCard(panel, "City Guard");
-    await expect(guard).toContainText("Blessures 12");
+    await expect(guard).toContainText("Bl. 12");
 
     const guardPath = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
     const data = JSON.parse(await readFile(guardPath, "utf8")) as object;
@@ -138,7 +189,7 @@ test("reloads disk edits on Refresh without server restart", async ({
 
     const veteran = npcCard(panel, "Veteran Guard");
     await expect(veteran).toBeVisible();
-    await expect(veteran).toContainText("Blessures 18");
+    await expect(veteran).toContainText("Bl. 18");
     await expect(guard).toBeHidden();
   });
 });
@@ -236,4 +287,72 @@ test("the PNJ Filter bar matches the canvas in dark at 1440x900", async ({
   await page.getByLabel("Rechercher des PNJ").hover();
   const bar = panel.getByRole("heading", { name: "PNJ" }).locator("..");
   await expect(bar).toHaveScreenshot("npc-filter-bar-dark.png");
+});
+
+test("adds N copies from the card or the sheet with one shared quantity", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const guard = npcCard(panel, "City Guard");
+  const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+  const quantity = { name: "Quantité pour City Guard" };
+  await guard.getByRole("button", { name: "City Guard", exact: true }).click();
+
+  const cardQty = guard.getByRole("spinbutton", quantity);
+  const sheetQty = sheet.getByRole("spinbutton", quantity);
+  await cardQty.fill("21");
+  await expect(sheetQty).toHaveValue("21");
+  await expect(sheet.getByRole("button", { name: "Au combat" })).toBeDisabled();
+  await sheetQty.fill("3");
+  await expect(cardQty).toHaveValue("3");
+
+  await sheet.getByRole("button", { name: "Au combat" }).click();
+  await expect(sheet.getByRole("status")).toHaveText("Ajouté au combat ×3");
+  await expect(guard.getByRole("status")).toHaveText("Ajouté au combat ×3");
+  await expect(cardQty).toHaveValue("1");
+  await expect(sheetQty).toHaveValue("1");
+  await expect(guard.getByRole("status")).toBeHidden({ timeout: 3000 });
+
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Combat" })).toContainText(
+    "3 combattants",
+  );
+});
+
+test("the PNJ Page cards match the canvas in dark at 1440x900", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await npcCard(panel, "City Guard")
+    .getByRole("button", { name: "City Guard", exact: true })
+    .click();
+  await expect(panel).toHaveScreenshot("npc-page-dark.png");
+});
+
+test("opens the sheet as a drawer on a narrow viewport and keeps it in the panel on a wide one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const sheet = page.getByRole("complementary", { name: "Fiche du PNJ" });
+  await expect(sheet).toBeHidden();
+  const guard = npcCard(panel, "City Guard");
+  await guard.getByRole("button", { name: "City Guard", exact: true }).click();
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("City Guard");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // The selection survives: the wide layout shows the same sheet in the panel.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("City Guard");
+  await expect(
+    guard.getByRole("button", { name: "City Guard", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });

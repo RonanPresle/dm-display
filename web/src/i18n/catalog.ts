@@ -176,6 +176,8 @@ export const fr = {
     quantityFor: (name: string) => `Quantité pour ${name}`,
     addToCombat: "Au combat",
     added: (n: number) => `Ajouté au combat ×${n}`,
+    sheet: "Fiche du PNJ",
+    selectPrompt: "Sélectionnez un PNJ pour afficher sa fiche.",
   },
   adversaryTypes: {
     minion: "Sbire",
@@ -194,6 +196,14 @@ export const fr = {
     wounds: (n: number) => `Blessures ${n}`,
     strain: (n: number) => `Stress ${n}`,
     defense: (melee: number, ranged: number) => `Défense ${melee}/${ranged}`,
+    short: (
+      soak: number,
+      wounds: number,
+      strain: number | undefined,
+      melee: number,
+      ranged: number,
+    ) =>
+      `Enc. ${soak} · Bl. ${wounds}${strain === undefined ? "" : ` · Str. ${strain}`} · Déf. ${melee}/${ranged}`,
   },
   portrait: {
     alt: (name: string) => `Portrait de ${name}`,
@@ -491,6 +501,8 @@ export const en: Catalog = {
     quantityFor: (name) => `Quantity for ${name}`,
     addToCombat: "To combat",
     added: (n) => `Added to combat ×${n}`,
+    sheet: "NPC sheet",
+    selectPrompt: "Select an NPC to show their sheet.",
   },
   adversaryTypes: {
     minion: "Minion",
@@ -509,6 +521,8 @@ export const en: Catalog = {
     wounds: (n) => `Wounds ${n}`,
     strain: (n) => `Strain ${n}`,
     defense: (melee, ranged) => `Defense ${melee}/${ranged}`,
+    short: (soak, wounds, strain, melee, ranged) =>
+      `Soak ${soak} · WT ${wounds}${strain === undefined ? "" : ` · ST ${strain}`} · Def. ${melee}/${ranged}`,
   },
   portrait: {
     alt: (name) => `${name} portrait`,

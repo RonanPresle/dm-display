@@ -10,13 +10,15 @@ const btn = (root: Page | Locator, name: string) =>
 const rulesDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Règles" });
 
+/** Selects City Guard; its sheet is the PNJ Page's right panel. */
 async function expandCityGuard(page: Page) {
   await page.getByRole("tab", { name: "PNJ" }).click();
-  const guard = page
-    .getByRole("tabpanel", { name: "PNJ" })
-    .locator("article", { hasText: "City Guard" });
-  await btn(guard, "City Guard").click();
-  return guard;
+  const panel = page.getByRole("tabpanel", { name: "PNJ" });
+  await btn(
+    panel.locator("article", { hasText: "City Guard" }),
+    "City Guard",
+  ).click();
+  return panel.getByRole("complementary", { name: "Fiche du PNJ" });
 }
 
 async function checkPopup(
