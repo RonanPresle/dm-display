@@ -44,8 +44,8 @@ export type CombatantCardProps = {
   onConditionAdd: (condition: string) => void;
   onConditionRemove: (condition: string) => void;
   onRemove: () => void;
-  onCritAdd?: (total: number) => void;
-  onCritHeal?: (critId: string) => void;
+  onCritAdd: (total: number) => void;
+  onCritHeal: (critId: string) => void;
 };
 
 const COLOR_SWATCHES: Record<CombatantColor, string> = {
@@ -58,9 +58,6 @@ const COLOR_SWATCHES: Record<CombatantColor, string> = {
   blue: "bg-blue-500",
   brown: "bg-amber-800",
 };
-
-const NO_CRITS: readonly CriticalInjury[] = [];
-const noop = () => {};
 
 const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
 
@@ -215,7 +212,7 @@ export function CombatantCard({
   combatant,
   npc,
   ruleLookup = EMPTY_RULE_LOOKUP,
-  criticalInjuries = NO_CRITS,
+  criticalInjuries,
   selected = false,
   acted = false,
   onPlay,
@@ -227,8 +224,8 @@ export function CombatantCard({
   onConditionAdd,
   onConditionRemove,
   onRemove,
-  onCritAdd = noop,
-  onCritHeal = noop,
+  onCritAdd,
+  onCritHeal,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
   const title = combatantTitle(combatant, language);

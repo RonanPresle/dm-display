@@ -35,6 +35,8 @@ function renderCard(
     onConditionAdd: vi.fn<(condition: string) => void>(),
     onConditionRemove: vi.fn<(condition: string) => void>(),
     onRemove: vi.fn<() => void>(),
+    onCritAdd: vi.fn<(total: number) => void>(),
+    onCritHeal: vi.fn<(critId: string) => void>(),
     ...handlers,
   };
   return { ...render(<CombatantCard {...props} />), props };

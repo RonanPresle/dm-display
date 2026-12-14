@@ -16,12 +16,13 @@ export type CombatantCritsProps = {
   title: string;
   crits: CombatantCrit[];
   /** The Critical injury table; empty when missing or invalid. */
-  table: readonly CriticalInjury[];
+  table?: readonly CriticalInjury[];
   ruleLookup?: RuleLookup;
   onAdd: (total: number) => void;
   onHeal: (critId: string) => void;
 };
 
+const NO_TABLE: readonly CriticalInjury[] = [];
 const BTN =
   "rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -104,7 +105,7 @@ function CritForm(props: {
 export function CombatantCrits({
   title,
   crits,
-  table,
+  table = NO_TABLE,
   ruleLookup = EMPTY_RULE_LOOKUP,
   onAdd,
   onHeal,
