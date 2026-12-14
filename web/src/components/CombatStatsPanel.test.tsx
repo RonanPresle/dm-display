@@ -58,7 +58,8 @@ describe("CombatStatsPanel", () => {
     };
     expect(ranks(0)).toEqual(["brawl 2", "melee 4"]);
     expect(ranks(6)).toEqual(["brawl 1", "melee 4"]);
-    expect(ranks(11)).toEqual(["brawl 0", "melee 4"]);
+    expect(ranks(11)).toEqual(["brawl", "melee 4"]);
+    expect(ranks(15)).toEqual(["brawl", "melee 4"]);
   });
 
   it("leaves rank-less skills of a lone Rival unranked", () => {

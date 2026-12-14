@@ -322,6 +322,7 @@ export const fr = {
       list: "Blessures critiques",
       heal: "Soigner",
       healNamed: (name: string) => `Soigner ${name}`,
+      unknown: (total: number) => `Critique inconnue (total ${total})`,
       added: (name: string, who: string) => `${who} : ${name}`,
       severity: {
         easy: "Facile",
@@ -694,6 +695,7 @@ export const en: Catalog = {
       list: "Critical injuries",
       heal: "Heal",
       healNamed: (name) => `Heal ${name}`,
+      unknown: (total) => `Unknown Critical (total ${total})`,
       added: (name, who) => `${who}: ${name}`,
       severity: {
         easy: "Easy",

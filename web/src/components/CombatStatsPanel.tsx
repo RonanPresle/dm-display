@@ -36,6 +36,13 @@ const PORTRAIT =
 const ZOOM =
   "shrink-0 cursor-zoom-in rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 
+/** A Minion group's skill rank: standing minus one, hidden when none is left. */
+function groupRank(combatant: Combatant): number | undefined {
+  if (combatant.type !== "minion") return undefined;
+  const rank = standingMembers(combatant) - 1;
+  return rank > 0 ? rank : undefined;
+}
+
 export function CombatStatsPanel(props: CombatStatsPanelProps) {
   const { combatant, npc, ruleLookup, onClose, onOpenInNpc } = props;
   const { onPortraitClick } = props;
@@ -110,11 +117,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
             <NpcSheet
               npc={npc}
               ruleLookup={ruleLookup}
-              groupRank={
-                combatant.type === "minion"
-                  ? standingMembers(combatant) - 1
-                  : undefined
-              }
+              groupRank={groupRank(combatant)}
             />
           </div>
         </>

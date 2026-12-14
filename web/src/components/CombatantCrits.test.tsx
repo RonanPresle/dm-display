@@ -105,6 +105,16 @@ describe("CombatantCrits", () => {
     expect(props.onHeal).toHaveBeenCalledWith("b");
   });
 
+  it("keeps a crit with no matching table row visible and healable", () => {
+    const { props } = setup({ crits: [{ id: "z", total: 7 }], table: [] });
+    const item = within(
+      screen.getByRole("list", { name: "Blessures critiques" }),
+    ).getByRole("listitem");
+    expect(item).toHaveTextContent("Critique inconnue (total 7)");
+    fireEvent.click(screen.getByRole("button", { name: /^Soigner/ }));
+    expect(props.onHeal).toHaveBeenCalledWith("z");
+  });
+
   it("renders a Reference in a crit text as a rule popover", () => {
     const ruleLookup = createRuleLookup({
       states: {

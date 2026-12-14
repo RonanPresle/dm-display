@@ -33,6 +33,24 @@ const DUE =
 const BTN =
   "rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
 
+function UnknownCritRow(props: { total: number; onHeal: () => void }) {
+  const { tx } = useCatalog();
+  const name = tx.combat.crit.unknown(props.total);
+  return (
+    <li className="flex items-start justify-between gap-2 rounded border border-rose-900/60 bg-rose-950/20 p-2 text-xs">
+      <p className="min-w-0 font-semibold text-rose-200">{name}</p>
+      <button
+        type="button"
+        aria-label={tx.combat.crit.healNamed(name)}
+        onClick={props.onHeal}
+        className={`${BTN} shrink-0`}
+      >
+        {`${tx.combat.crit.heal} ✕`}
+      </button>
+    </li>
+  );
+}
+
 function CritRow(props: {
   entry: CriticalInjury;
   ruleLookup: RuleLookup;
@@ -159,7 +177,13 @@ export function CombatantCrits({
                 ruleLookup={ruleLookup}
                 onHeal={() => onHeal(crit.id)}
               />
-            ) : null;
+            ) : (
+              <UnknownCritRow
+                key={crit.id}
+                total={crit.total}
+                onHeal={() => onHeal(crit.id)}
+              />
+            );
           })}
         </ul>
       )}
