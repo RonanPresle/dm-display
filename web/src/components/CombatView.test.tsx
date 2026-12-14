@@ -56,11 +56,38 @@ const mount = (
 };
 
 describe("CombatView", () => {
+  it("lays the Page out in three columns: adversaries, fight and sheet", () => {
+    mount([]);
+    const left = screen.getByRole("region", { name: "Adversaires" });
+    const center = screen.getByRole("region", { name: "Combat" });
+    const right = screen.getByRole("region", { name: "Fiche" });
+    expect(
+      within(left).getByRole("form", { name: "Ajouter des adversaires" }),
+    ).toBeVisible();
+    expect(within(center).getByText(/Aucun combattant/)).toBeVisible();
+    expect(right).toHaveTextContent("Sélectionnez un combattant");
+  });
+
+  it("puts the selected Combatant's sheet in the right column", () => {
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    fireEvent.click(btn("City Guard (1)"));
+    const right = screen.getByRole("region", { name: "Fiche" });
+    expect(
+      within(right).getByRole("complementary", { name: "Fiche du combattant" }),
+    ).toBeVisible();
+    expect(right).not.toHaveTextContent("Sélectionnez un combattant");
+  });
+
+  it("gives each card its NPC's quick stats", () => {
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    expect(screen.getByRole("article")).toHaveTextContent("Enc. 4 · Bl. 5");
+  });
+
   it("shows empty-fight state when no combatants are active", () => {
     mount([]);
     expect(
       screen.getByText(
-        "Aucun combattant pour l’instant. Choisissez un PNJ ci-dessus pour commencer le combat.",
+        "Aucun combattant pour l’instant. Choisissez un PNJ à gauche pour commencer le combat.",
       ),
     ).toBeVisible();
     expect(
@@ -169,7 +196,7 @@ describe("CombatView", () => {
     expect(queryBtn("Confirmer")).not.toBeInTheDocument();
   });
 
-  it("opens stats panel side-by-side when clicking a combatant", () => {
+  it("opens the stats panel when clicking a combatant", () => {
     mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     expect(queryStats()).toBeNull();
     fireEvent.click(btn("City Guard (1)"));
@@ -177,10 +204,6 @@ describe("CombatView", () => {
     expect(panel).toBeVisible();
     expect(within(panel).getByText("Encaissement 4")).toBeVisible();
     expect(btn("City Guard (1)")).toHaveAttribute("aria-pressed", "true");
-    expect(panel.parentElement).toHaveClass(
-      "grid",
-      "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]",
-    );
   });
 
   it("switches stats panel between combatants and toggles off on re-click", () => {

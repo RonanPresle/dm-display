@@ -29,8 +29,8 @@ const BTN_MUTED =
 const BTN_CLEAR = `${BTN_MUTED} hover:border-rose-500 hover:text-rose-200`;
 const BTN_DANGER =
   "rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500";
-const SPLIT_CLS =
-  "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]";
+const COLUMNS_CLS =
+  "grid items-start gap-4 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)_minmax(20rem,26rem)]";
 const Btn = (p: { label: string; onClick: () => void; cls: string }) => (
   <button type="button" onClick={p.onClick} className={p.cls}>
     {p.label}
@@ -58,48 +58,52 @@ export function CombatView({
   const ask = () => setConfirming(true);
   const cancel = () => setConfirming(false);
 
+  const npcOf = (c: Combatant) =>
+    (allNpcs ?? npcs).find((n) => n.id === c.npcId);
+
   return (
-    <div className="space-y-4">
-      <CombatNpcPicker
-        npcs={npcs}
-        showWorld={showWorld}
-        ruleLookup={ruleLookup}
-        onAdd={onAdd}
-      />
-      {combatants.length === 0 ? (
-        <p className={EMPTY_CLS}>{tx.combat.empty}</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-slate-300">
-              {tx.combat.count(combatants.length)}
-            </p>
-            {confirming ? (
-              <div className="flex items-center gap-2">
-                <Btn
-                  label={tx.combat.confirm}
-                  onClick={confirm}
-                  cls={BTN_DANGER}
-                />
-                <Btn
-                  label={tx.combat.cancel}
-                  onClick={cancel}
-                  cls={BTN_MUTED}
-                />
-              </div>
-            ) : (
-              <Btn label={tx.combat.clear} onClick={ask} cls={BTN_CLEAR} />
-            )}
-          </div>
-          <div className={selectedCombatant ? SPLIT_CLS : undefined}>
-            <ul
-              aria-label={tx.combat.list}
-              className="grid gap-3 md:grid-cols-2"
-            >
+    <div className={COLUMNS_CLS}>
+      <section aria-label={tx.combat.adversariesColumn} className="space-y-3">
+        <CombatNpcPicker
+          npcs={npcs}
+          showWorld={showWorld}
+          ruleLookup={ruleLookup}
+          onAdd={onAdd}
+        />
+      </section>
+      <section aria-label={tx.combat.fightColumn} className="min-w-0 space-y-3">
+        {combatants.length === 0 ? (
+          <p className={EMPTY_CLS}>{tx.combat.empty}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-slate-300">
+                {tx.combat.count(combatants.length)}
+              </p>
+              {confirming ? (
+                <div className="flex items-center gap-2">
+                  <Btn
+                    label={tx.combat.confirm}
+                    onClick={confirm}
+                    cls={BTN_DANGER}
+                  />
+                  <Btn
+                    label={tx.combat.cancel}
+                    onClick={cancel}
+                    cls={BTN_MUTED}
+                  />
+                </div>
+              ) : (
+                <Btn label={tx.combat.clear} onClick={ask} cls={BTN_CLEAR} />
+              )}
+            </div>
+            <ul aria-label={tx.combat.list} className="grid gap-3">
               {combatants.map((c) => (
                 <li key={c.id}>
                   <CombatantCard
                     combatant={c}
+                    npc={npcOf(c)}
+                    ruleLookup={ruleLookup}
                     selected={selectedCombatant?.id === c.id}
                     onSelect={() =>
                       setSelectedId((prev) => (prev === c.id ? null : c.id))
@@ -112,20 +116,22 @@ export function CombatView({
                 </li>
               ))}
             </ul>
-            {selectedCombatant && (
-              <CombatStatsPanel
-                combatant={selectedCombatant}
-                npc={(allNpcs ?? npcs).find(
-                  (n) => n.id === selectedCombatant.npcId,
-                )}
-                ruleLookup={ruleLookup}
-                onClose={() => setSelectedId(null)}
-                onPortraitClick={handlers.onPortraitClick}
-              />
-            )}
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </section>
+      <section aria-label={tx.combat.sheetColumn} className="min-w-0">
+        {selectedCombatant ? (
+          <CombatStatsPanel
+            combatant={selectedCombatant}
+            npc={npcOf(selectedCombatant)}
+            ruleLookup={ruleLookup}
+            onClose={() => setSelectedId(null)}
+            onPortraitClick={handlers.onPortraitClick}
+          />
+        ) : (
+          <p className={EMPTY_CLS}>{tx.combat.noSelection}</p>
+        )}
+      </section>
     </div>
   );
 }

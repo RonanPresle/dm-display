@@ -4,7 +4,11 @@ import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { matchesNpcQuery } from "../utils/npcSearch";
-import { MAX_QUANTITY, MIN_QUANTITY, parseQuantity } from "../utils/npcQuantity";
+import {
+  MAX_QUANTITY,
+  MIN_QUANTITY,
+  parseQuantity,
+} from "../utils/npcQuantity";
 
 export type CombatNpcPickerProps = {
   npcs: NpcRecord[];

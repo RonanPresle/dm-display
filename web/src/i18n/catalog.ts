@@ -253,7 +253,11 @@ export const fr = {
   },
   combat: {
     empty:
-      "Aucun combattant pour l’instant. Choisissez un PNJ ci-dessus pour commencer le combat.",
+      "Aucun combattant pour l’instant. Choisissez un PNJ à gauche pour commencer le combat.",
+    adversariesColumn: "Adversaires",
+    fightColumn: "Combat",
+    sheetColumn: "Fiche",
+    noSelection: "Sélectionnez un combattant pour voir sa fiche.",
     count: (n: number) => frCount(n, "combattant", "combattants"),
     clear: "Vider le combat",
     confirm: "Confirmer",
@@ -573,7 +577,11 @@ export const en: Catalog = {
   },
   combat: {
     empty:
-      "No combatants in the fight yet. Choose an NPC above to start combat.",
+      "No combatants in the fight yet. Choose an NPC on the left to start combat.",
+    adversariesColumn: "Adversaries",
+    fightColumn: "Fight",
+    sheetColumn: "Sheet",
+    noSelection: "Select a combatant to see their sheet.",
     count: (n) => enCount(n, "combatant", "combatants"),
     clear: "Clear combat",
     confirm: "Confirm",

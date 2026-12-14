@@ -126,7 +126,11 @@ export function WeaponQualities(props: {
         type="qualities"
         id={q.id}
         display={withNumber(
-          nameOf(props.ruleLookup.get("qualities", q.id)?.entry, q.id, language),
+          nameOf(
+            props.ruleLookup.get("qualities", q.id)?.entry,
+            q.id,
+            language,
+          ),
           q.rating,
         )}
         lookup={props.ruleLookup}
