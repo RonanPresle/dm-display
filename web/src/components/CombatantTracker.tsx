@@ -19,8 +19,7 @@ type TrackerProps = {
 function TrackerBar({
   value,
   threshold,
-  label,
-}: Omit<TrackerProps, "onChange">) {
+}: Pick<TrackerProps, "value" | "threshold">) {
   const max = trackerMax(threshold);
   const over = value > threshold;
   const fill = over
@@ -28,7 +27,7 @@ function TrackerBar({
     : "[&::-webkit-progress-value]:bg-amber-400 [&::-moz-progress-bar]:bg-amber-400";
   return (
     <progress
-      aria-label={label.name}
+      aria-hidden="true"
       value={value}
       max={max}
       className={`h-1.5 min-w-10 flex-1 appearance-none overflow-hidden rounded-full bg-slate-800 [&::-webkit-progress-bar]:bg-slate-800 ${fill}`}
@@ -112,7 +111,7 @@ export function StatTracker({
       >
         {"+"}
       </button>
-      <TrackerBar value={value} threshold={threshold} label={label} />
+      <TrackerBar value={value} threshold={threshold} />
     </div>
   );
 }

@@ -100,9 +100,10 @@ describe("CombatantCard", () => {
     expect(
       screen.getByRole("button", { name: "Augmenter les blessures" }),
     ).toBeDisabled();
-    expect(
-      screen.getByRole("progressbar", { name: "Blessures" }),
-    ).toHaveAttribute("max", "10");
+    expect(screen.getByRole("progressbar", { hidden: true })).toHaveAttribute(
+      "max",
+      "10",
+    );
   });
 
   it("renders the strain tracker for nemeses only, even if a rival carries a threshold", () => {
