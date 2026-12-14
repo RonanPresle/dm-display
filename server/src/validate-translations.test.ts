@@ -46,8 +46,12 @@ async function seed() {
       { id: "dazed", name: "Hébété", description: { fr: "Sonné." } },
     ],
   });
-  await put("data/common/talents/core.json", [talent("grit", "Cran")]);
-  await put("data/common/talents/custom/home.json", [talent("dash", both)]);
+  await put("data/common/talents/core.json", {
+    entries: [talent("grit", "Cran")],
+  });
+  await put("data/common/talents/custom/home.json", {
+    entries: [talent("dash", both)],
+  });
   await put("data/common/skills.json", {
     entries: [
       { id: "stealth", name: "Discrétion", characteristic: "agility" },

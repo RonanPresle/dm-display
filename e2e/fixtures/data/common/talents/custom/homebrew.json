@@ -1,3 +1,6 @@
-[
-  { "id": "shield-ward", "tier": 2, "activation": "active-incidental-out-of-turn", "ranked": false, "source": "Homebrew", "name": "Égide de garde", "description": "Réduit les dégâts de mêlée." }
-]
+{
+  "$schema": "../../../../../../schemas/talents.schema.json",
+  "entries": [
+    { "id": "shield-ward", "tier": 2, "activation": "active-incidental-out-of-turn", "ranked": false, "source": "Homebrew", "name": "Égide de garde", "description": "Réduit les dégâts de mêlée." }
+  ]
+}

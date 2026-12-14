@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { freeTextSchema } from "./free-text.ts";
+import { schemaKey } from "./schema-key.ts";
 
 const text = z.string().trim().min(1);
 
@@ -31,7 +32,19 @@ export const talentRecordSchema = talentSchema.extend({
   isCustom: z.boolean(),
 });
 
-export const talentFileSchema = z.array(talentSchema);
+/**
+ * A talent file, with each entry left unparsed so that a bad talent costs
+ * only itself.
+ */
+export const talentFileShellSchema = z.object({
+  ...schemaKey,
+  entries: z.array(z.unknown()),
+});
+
+/** The same file with every talent checked: what authors write. */
+export const talentFileSchema = talentFileShellSchema.extend({
+  entries: z.array(talentSchema),
+});
 
 export type TalentId = z.infer<typeof talentIdSchema>;
 export type TalentActivation = z.infer<typeof talentActivationSchema>;

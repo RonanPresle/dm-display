@@ -43,11 +43,11 @@ Ask concise questions (French default; English translation optional) to cover ev
 4. Check filesystem safety without following symlinks (`lstat`):
    - **Never delete existing files** and **never silently overwrite** an existing file or talent entry.
    - Ensure `<DATA_DIR>/common`, `<DATA_DIR>/common/talents` and `<DATA_DIR>/common/talents/custom` exist as regular directories (create if missing; stop and warn if any is a file or symlink).
-   - If the target file already exists: stop and warn if it is a directory, symlink, invalid JSON, or not a JSON array; verify the new `id` does not duplicate any entry in that file before appending.
+   - If the target file already exists: stop and warn if it is a directory, symlink, invalid JSON, or not an object with an `entries` array (a top-level array is the old shape: tell the user it is no longer loaded and offer to wrap it as `{ "$schema": ..., "entries": [...] }`); verify the new `id` does not duplicate any entry in `entries` before appending.
 
 ## 4. Write and validate
 
-1. Write the updated JSON array (UTF-8, 2-space indent, trailing newline) to `<DATA_DIR>/common/talents/custom/<file>.json`.
+1. Write the updated file (UTF-8, 2-space indent, trailing newline): `{ "$schema": "<path to schemas/talents.schema.json, relative to the file>", "entries": [...] }`. A new file starts with `$schema`; appending adds the talent to `entries`. Write it to `<DATA_DIR>/common/talents/custom/<file>.json`.
 2. Run validation from the repository root (checks JSON syntax, `talentFileSchema`, intra-file duplicates, and cross-file duplicates across official and custom talent files):
 
    ```sh

@@ -19,7 +19,10 @@ const tal = (id: string, x = {}) => ({ ...b, id, ...x });
 async function put(rel: string, data: unknown) {
   const p = join(root, rel);
   await mkdir(join(p, ".."), { recursive: true });
-  await writeFile(p, typeof data === "string" ? data : JSON.stringify(data));
+  const file = Array.isArray(data)
+    ? { $schema: "x.json", entries: data }
+    : data;
+  await writeFile(p, typeof file === "string" ? file : JSON.stringify(file));
   return p;
 }
 const tp = (f: string, d: unknown) => put(`talents/${f}`, d);
@@ -49,9 +52,16 @@ describe("validateTalentFile", () => {
     const xs = [tal("a", { tier: 6 }), tal("b", { name: {} })];
     expect(await val(await tp("custom/z.json", xs))).toEqual({
       ok: false,
-      errors: expect.arrayContaining([m(/^0\.tier: /), m(/^1\.name: /)]),
+      errors: expect.arrayContaining([
+        m(/^entries\.0\.tier: /),
+        m(/^entries\.1\.name: /),
+      ]),
     });
-    expect(await val(await tp("custom/o.json", {}))).toEqual(bad(/array/i));
+    expect(await val(await tp("custom/o.json", {}))).toEqual(bad(/^entries: /));
+  });
+  it("rejects the old top-level array", async () => {
+    const old = await tp("custom/old.json", JSON.stringify([tal("grit")]));
+    expect(await val(old)).toEqual(bad(/object/i));
   });
   it("rejects intra-file case-insensitive duplicate IDs", async () => {
     const r = await val(await tp("custom/d.json", [tal("grit"), tal("GRIT")]));

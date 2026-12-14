@@ -91,10 +91,9 @@ An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), `skills.jso
 which the app ignores. Its value is the path to the schema relative to the
 data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
 when DATA_DIR sits next to the clone (the repo is private, so no public URL).
-A `music.json` is an object, `{ "$schema": ..., "entries": [...] }`; the old
-top-level array is rejected with a warning. Talent files are still top-level
-arrays and cannot carry `$schema` yet; point the editor at `talents.schema.json`
-instead.
+`music.json`, `skills.json` and the talent files are objects,
+`{ "$schema": ..., "entries": [...] }`; the old top-level array of music or
+talents is rejected with a warning.
 
 ## RPG authoring skills
 

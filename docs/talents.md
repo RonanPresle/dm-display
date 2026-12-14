@@ -31,7 +31,7 @@ Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept
 
 ## Talent file JSON schema
 
-Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSchema)`). Do **not** add `isCustom` in JSON files—the server derives it from the folder.
+Each `.json` file is an object `{ "$schema", "entries" }` matching `talentFileSchema`: `entries` is the list of talents and `$schema` (optional) points the editor at `schemas/talents.schema.json`, as a path relative to the file. A file that is a top-level array, the old shape, is not loaded: it gives a warning. A bad entry costs only itself. Do **not** add `isCustom` in JSON files—the server derives it from the folder.
 
 | Field         | Required | Rules                                                                                                            |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -48,46 +48,52 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
 ### Example: `common/talents/core.json` (synthetic)
 
 ```json
-[
-  {
-    "id": "iron-stance",
-    "tier": 1,
-    "activation": "passive",
-    "ranked": true,
-    "source": "Synthetic Core",
-    "name": { "fr": "Posture de fer", "en": "Iron Stance" },
-    "description": {
-      "fr": "Ajoute **+1 Encaissement** et résiste à [[states:staggered]].",
-      "en": "Adds **+1 Soak** and resists [[states:staggered]]."
+{
+  "$schema": "../../../schemas/talents.schema.json",
+  "entries": [
+    {
+      "id": "iron-stance",
+      "tier": 1,
+      "activation": "passive",
+      "ranked": true,
+      "source": "Synthetic Core",
+      "name": { "fr": "Posture de fer", "en": "Iron Stance" },
+      "description": {
+        "fr": "Ajoute **+1 Encaissement** et résiste à [[states:staggered]].",
+        "en": "Adds **+1 Soak** and resists [[states:staggered]]."
+      }
+    },
+    {
+      "id": "quick-step",
+      "tier": 2,
+      "activation": "active-maneuver",
+      "ranked": false,
+      "name": { "en": "Quick Step" },
+      "description": {
+        "en": "Move one range band even while [[states:disoriented]]."
+      }
     }
-  },
-  {
-    "id": "quick-step",
-    "tier": 2,
-    "activation": "active-maneuver",
-    "ranked": false,
-    "name": { "en": "Quick Step" },
-    "description": {
-      "en": "Move one range band even while [[states:disoriented]]."
-    }
-  }
-]
+  ]
+}
 ```
 
 ### Example: `common/talents/custom/homebrew.json` (synthetic)
 
 ```json
-[
-  {
-    "id": "shield-ward",
-    "tier": 2,
-    "activation": "active-incidental-out-of-turn",
-    "ranked": false,
-    "source": "Campaign Homebrew",
-    "name": "Égide de garde",
-    "description": "Subit **1 stress** pour réduire les dégâts d'une attaque de mêlée de 2."
-  }
-]
+{
+  "$schema": "../../../../schemas/talents.schema.json",
+  "entries": [
+    {
+      "id": "shield-ward",
+      "tier": 2,
+      "activation": "active-incidental-out-of-turn",
+      "ranked": false,
+      "source": "Campaign Homebrew",
+      "name": "Égide de garde",
+      "description": "Subit **1 stress** pour réduire les dégâts d'une attaque de mêlée de 2."
+    }
+  ]
+}
 ```
 
 ## Cross-linking with markup

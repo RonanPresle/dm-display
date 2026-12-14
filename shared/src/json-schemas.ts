@@ -8,7 +8,6 @@ import { talentFileSchema } from "./talent-schema.ts";
 
 /**
  * The data files' shapes, as authors write them, by JSON Schema file name.
- * The talents file, a top-level array, cannot carry a `$schema` key yet.
  */
 const DATA_FILES: Record<string, z.ZodType> = {
   "npc.schema.json": npcFileSchema,

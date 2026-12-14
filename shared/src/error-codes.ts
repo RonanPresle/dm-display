@@ -24,6 +24,7 @@ export const ERROR_CODES = {
   invalidJson: ["line", "column"],
   expectedArray: [],
   musicFileIsArray: [],
+  talentFileIsArray: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],
   tooSmall: ["field"],

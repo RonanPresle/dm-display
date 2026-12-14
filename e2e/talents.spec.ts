@@ -123,7 +123,15 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     const corePath = join(tempDir, "common/talents/core.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
-    const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"name":"Étincelle arcanique","description":"Canalise l'éther."}]`;
+    const spark = {
+      id: "arcane-spark",
+      tier: 3,
+      activation: "active-action",
+      ranked: false,
+      name: "Étincelle arcanique",
+      description: "Canalise l'éther.",
+    };
+    const customJson = JSON.stringify({ entries: [spark] });
     await writeFile(
       join(tempDir, "common/talents/custom/extra.json"),
       customJson,

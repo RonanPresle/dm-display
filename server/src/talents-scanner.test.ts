@@ -34,7 +34,9 @@ async function mk(files: Files, sub = "talents", r?: string) {
   const root = r ?? (await mkDir());
   await mkdir(join(root, "common", sub), { recursive: true });
   for (const [f, v] of Object.entries(files)) {
-    const s = typeof v === "string" ? v : JSON.stringify(v);
+    // A list is the content of `entries`; a string is written as is.
+    const file = Array.isArray(v) ? { $schema: "x.json", entries: v } : v;
+    const s = typeof file === "string" ? file : JSON.stringify(file);
     await writeFile(join(root, "common", sub, f), s);
   }
   return root;
@@ -81,14 +83,23 @@ describe("talents scanner", () => {
     });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
-  it("warns when a talent file root is not a JSON array", async () => {
+  it("warns when a talent file is an array, the old shape", async () => {
+    const r = await scanT({ "old.json": "[]", "ok.json": [tal("ok")] });
+    const exp = w("common/talents/old.json", "talentFileIsArray");
+    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
+  });
+  it("warns when a talent file has no entries list", async () => {
     const r = await scanT({ "obj.json": {}, "ok.json": [tal("ok")] });
-    const exp = w("common/talents/obj.json", "expectedArray");
+    const exp = w("common/talents/obj.json", "invalidType", {
+      field: "entries",
+    });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns with entry index on schema errors keeping valid siblings", async () => {
     const r = await scanT({ "m.json": [tal("a"), tal("b", 9), tal("c")] });
-    const exp = w("common/talents/m.json", "tooBig", { field: "1.tier" });
+    const exp = w("common/talents/m.json", "tooBig", {
+      field: "entries.1.tier",
+    });
     expect([ids(r), r.warnings]).toEqual([["a", "c"], exp]);
   });
   it("keeps first entry and warns on duplicate ids within and across files", async () => {
@@ -172,8 +183,12 @@ describe("talents scanner", () => {
         line: 1,
         column: 2,
       }),
-      ...w("common/talents/custom/mix.json", "tooBig", { field: "1.tier" }),
-      ...w("common/talents/custom/obj.json", "expectedArray"),
+      ...w("common/talents/custom/mix.json", "tooBig", {
+        field: "entries.1.tier",
+      }),
+      ...w("common/talents/custom/obj.json", "invalidType", {
+        field: "entries",
+      }),
     ]);
   });
   it("returns sources map of talent ids to official and custom filenames", async () => {

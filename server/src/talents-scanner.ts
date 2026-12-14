@@ -2,6 +2,7 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  talentFileShellSchema,
   talentSchema,
   type ApiTalentsResponse,
   type TalentRecord,
@@ -47,12 +48,16 @@ export async function scanTalentsDir(dataDir: string): Promise<{
     } catch (e) {
       return warnings.push(fileWarning(wf, e));
     }
-    if (!Array.isArray(raw))
-      return warnings.push(warning(wf, "expectedArray", {}));
+    if (Array.isArray(raw))
+      return warnings.push(warning(wf, "talentFileIsArray", {}));
+    const file = talentFileShellSchema.safeParse(raw);
+    if (!file.success)
+      return warnings.push(...schemaWarnings(wf, file.error, []));
     const isCustom = relDir !== TALENTS;
-    for (const [i, item] of raw.entries()) {
+    for (const [i, item] of file.data.entries.entries()) {
       const p = talentSchema.safeParse(item);
-      if (!p.success) warnings.push(...schemaWarnings(wf, p.error, [i]));
+      if (!p.success)
+        warnings.push(...schemaWarnings(wf, p.error, ["entries", i]));
       else if (sources.has(p.data.id))
         warnings.push(warning(wf, "duplicateTalentId", { id: p.data.id }));
       else {

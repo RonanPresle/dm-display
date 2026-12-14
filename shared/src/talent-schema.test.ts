@@ -78,10 +78,11 @@ describe("talent schemas", () => {
     expect(ok(talentSchema, { ...talent, source: "   " })).toBe(false);
   });
 
-  it("parses talent arrays and rejects non-arrays in talentFileSchema", () => {
-    expect(talentFileSchema.parse([talent])).toEqual([talent]);
+  it("parses { $schema, entries } and rejects arrays in talentFileSchema", () => {
+    const file = { $schema: "talents.schema.json", entries: [talent] };
+    expect(talentFileSchema.parse(file)).toEqual(file);
+    expect(ok(talentFileSchema, [talent])).toBe(false);
     expect(ok(talentFileSchema, { talents: [talent] })).toBe(false);
-    expect(ok(talentFileSchema, talent)).toBe(false);
   });
 
   it("requires boolean isCustom and text in talentRecordSchema without changing talentSchema", () => {

@@ -137,10 +137,10 @@ describe("createAppServer", () => {
     const body = (name: string, id = "grit") => [
       { ...t, id, name: { en: name }, description: "D" },
     ];
-    await write(file, JSON.stringify(body("G1")));
+    await write(file, JSON.stringify({ entries: body("G1") }));
     await write(
       join(root, "common", "talents", "custom", "hb.json"),
-      JSON.stringify(body("HB", "hb")),
+      JSON.stringify({ entries: body("HB", "hb") }),
     );
     const get = await serve(root);
     const r = await get("/api/talents");
@@ -155,7 +155,7 @@ describe("createAppServer", () => {
         warnings: [],
       },
     ]);
-    await write(file, JSON.stringify(body("G2")));
+    await write(file, JSON.stringify({ entries: body("G2") }));
     const [, second] = asJson(await get("/api/talents"));
     expect(second.talents[0].name).toEqual({ en: "G2" });
   });
@@ -166,7 +166,7 @@ describe("createAppServer", () => {
     const text = { name: "Grit", description: { en: "[[states:nope]]" } };
     await write(
       join(root, "common", "talents", "core.json"),
-      JSON.stringify([{ ...t, ...text }]),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
     const ref = {
@@ -183,7 +183,7 @@ describe("createAppServer", () => {
     const text = { name: { fr: "Cran", en: "Grit" }, description: "Tenace" };
     await write(
       join(root, "common", "talents", "core.json"),
-      JSON.stringify([{ ...t, ...text }]),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const r = await (await serve(root))("/api/translations");
     expect(r.headers["cache-control"]).toBe("no-store");
