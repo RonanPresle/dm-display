@@ -22,9 +22,9 @@ export const ERROR_CODES = {
   // `errno` is the Node error code, e.g. EIO
   readError: ["errno"],
   invalidJson: ["line", "column"],
-  expectedArray: [],
   musicFileIsArray: [],
   talentFileIsArray: [],
+  fileNotObject: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],
   tooSmall: ["field"],

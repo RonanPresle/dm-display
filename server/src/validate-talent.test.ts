@@ -61,7 +61,7 @@ describe("validateTalentFile", () => {
   });
   it("rejects the old top-level array", async () => {
     const old = await tp("custom/old.json", JSON.stringify([tal("grit")]));
-    expect(await val(old)).toEqual(bad(/object/i));
+    expect(await val(old)).toEqual(bad(/old format.*\{ "entries"/i));
   });
   it("rejects intra-file case-insensitive duplicate IDs", async () => {
     const r = await val(await tp("custom/d.json", [tal("grit"), tal("GRIT")]));

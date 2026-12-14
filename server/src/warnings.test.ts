@@ -23,6 +23,13 @@ describe("schemaWarnings", () => {
     ]);
   });
 
+  it("gives a root that is not an object its own code, not an empty field", () => {
+    for (const root of [null, "x", 3]) {
+      const r = issuesOf(ruleFileSchema.safeParse(root));
+      expect(schemaWarnings("p", r, [])).toEqual([w("fileNotObject", {})]);
+    }
+  });
+
   it("prefixes the field with the position of the entry in its file", () => {
     const r = issuesOf(talentSchema.safeParse({ id: "x" }));
     expect(schemaWarnings("p", r, [2])).toContainEqual(

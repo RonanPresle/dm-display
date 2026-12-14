@@ -49,7 +49,7 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
 
 ```json
 {
-  "$schema": "../../../schemas/talents.schema.json",
+  "$schema": "../../../dm-display/schemas/talents.schema.json",
   "entries": [
     {
       "id": "iron-stance",
@@ -81,7 +81,7 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
 
 ```json
 {
-  "$schema": "../../../../schemas/talents.schema.json",
+  "$schema": "../../../../dm-display/schemas/talents.schema.json",
   "entries": [
     {
       "id": "shield-ward",
@@ -116,7 +116,7 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 
 ## Validation, warnings, and Refresh
 
-- **Per-entry isolation**: invalid JSON or a non-array root rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
+- **Per-entry isolation**: invalid JSON, an old top-level array (`talentFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
 - **Duplicate IDs**: official `talents/*.json` files are scanned before `talents/custom/*.json` (alphabetically). The first entry wins and later case-insensitive duplicates emit a non-blocking warning (custom talents never override official IDs).
 - **Broken links**: unresolved `[[talents:<id>]]` tokens in NPCs and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: validate any talent file (schema + intra/cross-file duplicate IDs) locally with `pnpm validate:talent <path>`.

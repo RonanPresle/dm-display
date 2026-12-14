@@ -50,6 +50,8 @@ const issueWarning = (
   at: readonly PropertyKey[],
 ): ValidationWarning => {
   const field = [...at, ...issue.path].map(String).join(".");
+  if (field === "" && issue.code === "invalid_type")
+    return warning(path, "fileNotObject", {});
   if (issue.code === "custom")
     return (
       businessWarning(path, field, issue) ??

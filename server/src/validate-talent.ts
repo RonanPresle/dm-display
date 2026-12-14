@@ -76,6 +76,10 @@ export async function validateTalentFile(filePath: string, opts?: Opts) {
     const m = errCode(e) === "ENOENT";
     return fail(m ? `File not found: ${r}` : `Cannot read file: ${errMsg(e)}`);
   }
+  if (Array.isArray(raw))
+    return fail(
+      'A top-level array is the old format: wrap it as { "entries": [...] }',
+    );
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
   const tDir = await resolveTalentsDir(r, opts);

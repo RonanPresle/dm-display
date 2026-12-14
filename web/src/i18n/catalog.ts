@@ -291,11 +291,11 @@ export const fr = {
     readError: ({ errno }) => `Lecture impossible (${errno})`,
     invalidJson: ({ line, column }) =>
       `JSON invalide (ligne ${line}, colonne ${column})`,
-    expectedArray: () => "Le fichier doit contenir une liste",
     musicFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
     talentFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
+    fileNotObject: () => "Le fichier doit contenir un objet JSON",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
     tooBig: ({ field }) => `Valeur trop grande dans « ${field} »`,
@@ -583,11 +583,11 @@ export const en: Catalog = {
     readError: ({ errno }) => `Cannot read the file (${errno})`,
     invalidJson: ({ line, column }) =>
       `Invalid JSON (line ${line}, column ${column})`,
-    expectedArray: () => "The file must hold a list",
     musicFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
     talentFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
+    fileNotObject: () => "The file must hold a JSON object",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
     tooBig: ({ field }) => `Value too big in “${field}”`,
