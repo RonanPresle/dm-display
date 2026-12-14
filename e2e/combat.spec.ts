@@ -1,4 +1,7 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { withTempServer } from "./temp-server";
 
 const GUARD_PORTRAIT = "/api/worlds/eldoria/images/pnj/city-guard.png";
 const combatTab = (page: Page) => page.getByRole("tab", { name: /^Combat/ });
@@ -397,4 +400,53 @@ test("adds a Critical injury from a final total, then heals it", async ({
 
   await card.getByRole("button", { name: "Soigner Slowed Down" }).click();
   await expect(list).toBeHidden();
+});
+
+test("makes one Minion group per add, with pooled wounds and standing ranks", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-minions-e2e-", async (tempDir) => {
+    const guard = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
+    const minion = {
+      ...JSON.parse(await readFile(guard, "utf8")),
+      name: "Skeleton Horde",
+      type: "minion",
+      woundThreshold: 5,
+      skills: [{ id: "vigilance" }],
+    };
+    await writeFile(
+      join(tempDir, "worlds/eldoria/npcs/skeleton-horde.json"),
+      JSON.stringify(minion),
+    );
+    await page.goto("/");
+    await combatTab(page).click();
+    await addViaPicker(page, "Skeleton Horde (eldoria)", 3);
+    await addViaPicker(page, "Skeleton Horde (eldoria)", 2);
+    await expect(combatTab(page)).toHaveAccessibleName("Combat 2");
+
+    const group = combatantCard(page, "Skeleton Horde (1)");
+    await expect(group).toContainText("3/3 sbires");
+    await expect(combatantCard(page, "Skeleton Horde (2)")).toContainText(
+      "2/2 sbires",
+    );
+    await expect(group).toContainText("/ 15");
+
+    await setCounter(group, "Blessures", 6);
+    await expect(group).toContainText("2/3 sbires");
+    await group
+      .getByRole("button", { name: "Skeleton Horde (1)", exact: true })
+      .click();
+    const sheet = page.getByRole("complementary", {
+      name: "Fiche du combattant",
+    });
+    await expect(
+      sheet.getByRole("region", { name: "Compétences" }),
+    ).toContainText(/\s1$/);
+
+    await setCounter(group, "Blessures", 15);
+    await expect(group).toHaveAttribute("data-incapacitated", "false");
+    await setCounter(group, "Blessures", 16);
+    await expect(group).toHaveAttribute("data-incapacitated", "true");
+    await expect(group).toContainText("0/3 sbires");
+  });
 });

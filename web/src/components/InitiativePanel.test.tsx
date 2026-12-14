@@ -19,6 +19,7 @@ const guard = (id: string, token: number): Combatant => ({
   wounds: 0,
   strain: 0,
   woundThreshold: 5,
+  members: 1,
   color: null,
   conditions: [],
   crits: [],
