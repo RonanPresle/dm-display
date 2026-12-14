@@ -4,6 +4,7 @@ import { npcName } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import type { NpcAddControl } from "../hooks/useNpcAddToCombat";
 import { NpcAddForm } from "./NpcAddForm";
+import { BADGE, TYPE_BADGE, WORLD } from "./npcBadges";
 import { NpcPortrait } from "./NpcPortrait";
 import { NpcSheet } from "./NpcSheet";
 import { NpcStatsLine } from "./NpcStatsLine";
@@ -17,10 +18,6 @@ export type NpcSheetPanelProps = {
   addControl?: NpcAddControl;
 };
 
-const BADGE = "rounded border px-1.5 py-0.5 text-xs font-medium";
-const TYPE_BADGE = `${BADGE} border-slate-700 bg-slate-800 text-slate-200`;
-const WORLD = `${BADGE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
-
 /** The PNJ Page's right panel: the PNJ header over the shared NPC sheet. */
 export function NpcSheetPanel({
   npc,
@@ -30,9 +27,7 @@ export function NpcSheetPanel({
 }: NpcSheetPanelProps) {
   const { tx, language } = useCatalog();
   if (!npc)
-    return (
-      <p className="text-sm text-slate-400">{tx.npcs.selectPrompt}</p>
-    );
+    return <p className="text-sm text-slate-400">{tx.npcs.selectPrompt}</p>;
   const name = npcName(npc, language);
   return (
     <div className="@container space-y-3">
@@ -48,7 +43,9 @@ export function NpcSheetPanel({
             <span lang={name.lang} className="text-base font-semibold">
               {name.text}
             </span>
-            <span className={TYPE_BADGE}>{tx.adversaryTypes[npc.type]}</span>
+            <span className={`${BADGE} ${TYPE_BADGE[npc.type]}`}>
+              {tx.adversaryTypes[npc.type]}
+            </span>
             <span className={WORLD}>{npc.world}</span>
           </h3>
           <NpcStatsLine npc={npc} />
