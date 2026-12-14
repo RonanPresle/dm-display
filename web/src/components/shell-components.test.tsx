@@ -20,6 +20,8 @@ function renderNavBar(
     combatCount: 0,
     onOpenRules: vi.fn<() => void>(),
     rulesOpen: false,
+    translationsOpen: false,
+    onToggleTranslations: vi.fn<() => void>(),
     warningCount: 0,
     warningsOpen: false,
     onToggleWarnings: vi.fn<() => void>(),
@@ -114,6 +116,26 @@ describe("NavBar", () => {
     expect(props.onOpenRules).toHaveBeenCalledTimes(1);
     rerender({ ...props, rulesOpen: true });
     expect(btn).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("always shows the Traductions button, between Règles and Avertissements", () => {
+    const { props, rerender } = renderNavBar({ warningCount: 2 });
+    const rules = screen.getByRole("button", { name: "Règles" });
+    const warnings = screen.getByRole("button", { name: "Avertissements 2" });
+    const follows = (a: HTMLElement, b: HTMLElement) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const button = screen.getByRole("button", { name: "Traductions" });
+    expect(follows(rules, button)).toBe(true);
+    expect(follows(button, warnings)).toBe(true);
+    expect(button).toHaveAttribute(
+      "title",
+      "Couverture des traductions anglaises",
+    );
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(props.onToggleTranslations).toHaveBeenCalledTimes(1);
+    rerender({ ...props, translationsOpen: true });
+    expect(button).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows the Avertissements button only when there are warnings", () => {

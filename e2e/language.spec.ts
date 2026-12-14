@@ -20,13 +20,14 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     header.getByRole("group", { name: /Langue|Language/ }),
     header.getByRole("combobox"),
     header.getByRole("button", { name: /Règles|Rules/ }),
+    header.getByRole("button", { name: /Traductions|Translations/ }),
     header.getByRole("button", { name: /Actualiser|Refresh/ }),
     header.getByRole("tab", { name: /PNJ|NPCs/ }),
     page.getByRole("button", { name: /^(Lecture|Play)$/ }),
     page.getByRole("button", { name: /^(Recommencer|Restart)$/ }),
   ];
   // Measured once loading and web fonts settle, so only the switch can move.
-  await expect(controls[3]).toBeEnabled();
+  await expect(controls[4]).toBeEnabled();
   await page.evaluate(async () => {
     await document.fonts.ready;
   });

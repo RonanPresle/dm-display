@@ -1,5 +1,12 @@
 import type { WorldSummary } from "@dm-display/shared";
-import { BookOpen, Moon, RefreshCw, Sun, TriangleAlert } from "lucide-react";
+import {
+  BookOpen,
+  Languages,
+  Moon,
+  RefreshCw,
+  Sun,
+  TriangleAlert,
+} from "lucide-react";
 import { useCatalog } from "../i18n/useCatalog";
 import { LANGUAGES, type Language } from "../utils/language";
 import { ALL_WORLDS, PAGES, type Page } from "../utils/pages";
@@ -20,6 +27,8 @@ export type NavBarProps = {
   combatCount: number;
   onOpenRules: () => void;
   rulesOpen: boolean;
+  translationsOpen: boolean;
+  onToggleTranslations: () => void;
   /** Data warnings of every resource; the button shows only when above zero. */
   warningCount: number;
   warningsOpen: boolean;
@@ -150,6 +159,16 @@ export function NavBar(p: NavBarProps) {
           onClick={p.onOpenRules}
         >
           <StableText text={(c) => c.shell.rules} />
+        </Button>
+        <Button
+          variant="secondary"
+          icon={Languages}
+          aria-expanded={p.translationsOpen}
+          aria-haspopup="dialog"
+          title={tx.translations.buttonTitle}
+          onClick={p.onToggleTranslations}
+        >
+          <StableText text={(c) => c.translations.title} />
         </Button>
         {p.warningCount > 0 && (
           <Button

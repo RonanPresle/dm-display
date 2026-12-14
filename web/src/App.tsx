@@ -10,6 +10,7 @@ import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
+import { TranslationsDrawer } from "./components/TranslationsDrawer";
 import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
@@ -17,6 +18,7 @@ import {
   useMusic,
   useNpcs,
   useRules,
+  useTranslations,
   useTalents,
   useWorlds,
 } from "./hooks/resources";
@@ -102,7 +104,7 @@ type StatusInput = {
   worlds: unknown[];
 };
 
-type Drawer = "rules" | "warnings";
+type Drawer = "rules" | "translations" | "warnings";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
@@ -180,7 +182,10 @@ function Shell({
   const talents = useTalents();
   const npcLoad = useNpcs();
   const music = useMusic();
+  const translations = useTranslations();
   const resources = [worlds, rules, talents, npcLoad, music];
+  // Loads and refreshes with the others; it has no warnings of its own.
+  const loads = [...resources, translations];
   // A DATA_DIR error already shows in the one banner, so no other load error.
   const tx = CATALOGS[language.language];
   const loadError = (r: { error: LoadError | null }) =>
@@ -239,7 +244,7 @@ function Shell({
   const refreshAll = async () => {
     const message = refreshMessage(
       tx,
-      await Promise.all(resources.map((r) => r.refresh())),
+      await Promise.all(loads.map((r) => r.refresh())),
     );
     if (message) toast.show(message);
   };
@@ -329,10 +334,12 @@ function Shell({
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={resources.some((r) => r.isLoading)}
+            isLoading={loads.some((r) => r.isLoading)}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
+            translationsOpen={drawer === "translations"}
+            onToggleTranslations={() => toggleDrawer("translations")}
             warningCount={warnings.length}
             warningsOpen={drawer === "warnings"}
             onToggleWarnings={() => toggleDrawer("warnings")}
@@ -369,6 +376,13 @@ function Shell({
                 currentTrack={currentTrack}
                 onSelectTrack={setSelectedTrack}
                 loadError={music.error && loadErrorText(tx, music.error)}
+              />
+            )}
+            {drawer === "translations" && (
+              <TranslationsDrawer
+                report={translations}
+                error={loadError(translations)}
+                onClose={() => setDrawer(null)}
               />
             )}
             {drawer === "warnings" && (

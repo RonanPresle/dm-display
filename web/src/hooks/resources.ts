@@ -4,6 +4,7 @@ import {
   apiRulesResponseSchema,
   apiTalentsResponseSchema,
   apiWorldsResponseSchema,
+  translationReportSchema,
 } from "@dm-display/shared";
 import { useApiResource } from "./useApiResource";
 
@@ -42,4 +43,12 @@ export const useMusic = () =>
   useApiResource("/api/music", apiMusicResponseSchema, {
     tracks: [],
     warnings: [],
+  });
+
+/** The missing Translations; its error shows inside the Translations drawer. */
+export const useTranslations = () =>
+  useApiResource("/api/translations", translationReportSchema, {
+    complete: true,
+    coverage: [],
+    missing: [],
   });

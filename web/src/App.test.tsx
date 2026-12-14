@@ -89,6 +89,7 @@ describe("App", () => {
     rules: [] as Response[],
     talents: [] as Response[],
     music: [] as Response[],
+    translations: [] as Response[],
   };
   const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
     json({ talents, warnings });
@@ -99,6 +100,19 @@ describe("App", () => {
     json({ states, qualities: [], criticalInjuries: [], warnings });
   const musicJson = (warnings: unknown[] = []) =>
     json({ tracks: [], warnings });
+  const translationsJson = () =>
+    json({
+      complete: false,
+      coverage: [{ resource: "talents", translated: 0, total: 1 }],
+      missing: [
+        {
+          resource: "talents",
+          file: "common/talents/core.json",
+          name: "Cran",
+          fields: [{ path: "grit.name", fr: "Cran" }],
+        },
+      ],
+    });
   const worldsJson = (
     names = ["faerun", "eberron"],
     warnings: unknown[] = [],
@@ -114,6 +128,7 @@ describe("App", () => {
     q.rules = [];
     q.talents = [];
     q.music = [];
+    q.translations = [];
     // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/npcs": () => q.npcs.shift(),
@@ -121,6 +136,7 @@ describe("App", () => {
       "/api/rules": () => q.rules.shift() ?? rulesJson(),
       "/api/talents": () => q.talents.shift() ?? talentsJson(),
       "/api/music": () => q.music.shift() ?? musicJson(),
+      "/api/translations": () => q.translations.shift() ?? translationsJson(),
     };
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
@@ -303,6 +319,34 @@ describe("App", () => {
     expect(screen.getByRole("tabpanel", { name: "PNJ" })).toBeVisible();
   });
 
+  it("lists the missing Translations of /api/translations, keeps them across Language, and closes like every drawer", async () => {
+    mountWith(json(sample()));
+    const open = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Traductions" }),
+      );
+      return screen.getByRole("dialog", { name: "Traductions" });
+    };
+    const drawer = await open();
+    await within(drawer).findByRole("region", { name: "Cran" });
+    expect(drawer).toHaveTextContent("common/talents/core.json");
+    expect(drawer).toHaveTextContent("grit.name");
+    press("l");
+    const english = screen.getByRole("dialog", { name: "Translations" });
+    expect(english).toHaveTextContent("Coverage per resource");
+    fireEvent.click(screen.getByRole("button", { name: "Translations" }));
+    expect(screen.queryByRole("dialog", { name: "Translations" })).toBeNull();
+    press("l");
+    press("Escape");
+    expect(screen.queryByRole("dialog", { name: "Traductions" })).toBeNull();
+    fireEvent.click(await open());
+    expect(screen.queryByRole("dialog", { name: "Traductions" })).toBeNull();
+    await open();
+    press("r");
+    expect(screen.queryByRole("dialog", { name: "Traductions" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
+  });
+
   it("hides the Avertissements button when no resource has warnings", async () => {
     mountWith(json(sample()));
     await openNpcs();
@@ -416,7 +460,7 @@ describe("App", () => {
     render(<App toastTimers={fakeClock()} />);
     await refreshWith(json(sample()));
     const urls = () => fetchMock.mock.calls.map(([u]) => u);
-    const all = ["worlds", "rules", "talents", "npcs", "music"];
+    const all = ["worlds", "rules", "talents", "npcs", "music", "translations"];
     for (const r of all)
       expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
     expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
