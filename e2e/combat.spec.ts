@@ -41,7 +41,7 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   await combatTab(page).click();
   await expect(panel).toContainText("4 combattants");
   await expect(
-    panel.getByRole("list", { name: "Combattants" }).getByRole("listitem"),
+    panel.getByRole("list", { name: "Combattants" }).getByRole("article"),
   ).toHaveCount(4);
   await expect(combatantCard(page, "Frost Mage (4)")).toBeVisible();
 });
