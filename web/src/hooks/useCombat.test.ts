@@ -157,6 +157,18 @@ describe("useCombat", () => {
     ]);
   });
 
+  it("clamps trackers against the live thresholds the UI shows", () => {
+    const edited = { ...warlord, woundThreshold: 20, strainThreshold: 15 };
+    const { result: r } = renderHook(() => useCombat([edited]));
+    act(() => r.current.addCombatants(warlord));
+    const id = r.current.combatants[0]!.id;
+    act(() => r.current.setWounds(id, 35));
+    act(() => r.current.setStrain(id, 28));
+    expect(r.current.combatants[0]).toMatchObject({ wounds: 35, strain: 28 });
+    act(() => r.current.setWounds(id, 99));
+    expect(r.current.combatants[0]?.wounds).toBe(40);
+  });
+
   it("keeps the selected Combatant across a reload and clears it on removal", () => {
     const first = mount().result;
     act(() => first.current.addCombatants(goblin, 2));

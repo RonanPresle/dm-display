@@ -46,12 +46,16 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
 
   useEffect(() => combat.saveCombatState(raw), [raw]);
 
+  const npcMap = useMemo(
+    () => new Map(npcs.map((npc) => [npc.id, npc])),
+    [npcs],
+  );
+
   const combatants = useMemo(() => {
-    const npcMap = new Map(npcs.map((npc) => [npc.id, npc]));
     return raw.combatants.map((c) =>
       combat.resolveCombatant(c, npcMap.get(c.npcId)),
     );
-  }, [raw, npcs]);
+  }, [raw, npcMap]);
 
   const mapCombatants = useCallback(
     (fn: (list: Combatant[]) => Combatant[]) =>
@@ -65,13 +69,21 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   );
   const setWounds = useCallback(
     (id: string, wounds: number) =>
-      mapCombatants((prev) => combat.updateCombatantWounds(prev, id, wounds)),
-    [mapCombatants],
+      mapCombatants((prev) =>
+        combat.updateTrackerResolved(prev, npcMap, id, "wounds", (list) =>
+          combat.updateCombatantWounds(list, id, wounds),
+        ),
+      ),
+    [mapCombatants, npcMap],
   );
   const setStrain = useCallback(
     (id: string, strain: number) =>
-      mapCombatants((prev) => combat.updateCombatantStrain(prev, id, strain)),
-    [mapCombatants],
+      mapCombatants((prev) =>
+        combat.updateTrackerResolved(prev, npcMap, id, "strain", (list) =>
+          combat.updateCombatantStrain(list, id, strain),
+        ),
+      ),
+    [mapCombatants, npcMap],
   );
   const setColor = useCallback(
     (id: string, color: CombatantColor | null) =>
@@ -94,8 +106,13 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     [mapCombatants],
   );
   const dropMinion = useCallback(
-    (id: string) => mapCombatants((prev) => combat.dropMinion(prev, id)),
-    [mapCombatants],
+    (id: string) =>
+      mapCombatants((prev) =>
+        combat.updateTrackerResolved(prev, npcMap, id, "wounds", (list) =>
+          combat.dropMinion(list, id),
+        ),
+      ),
+    [mapCombatants, npcMap],
   );
   const healCrit = useCallback(
     (id: string, critId: string) =>
