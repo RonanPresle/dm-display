@@ -1,4 +1,5 @@
 import {
+  npcTranslatables,
   ruleTranslatables,
   skillTranslatables,
   talentTranslatables,
@@ -8,11 +9,13 @@ import {
 } from "@dm-display/shared";
 import {
   openDataDir,
+  npcsDir,
   RULES_DIR,
   SKILLS_FILE,
   TALENTS_DIR,
   type ScanResult,
 } from "./layout.ts";
+import { scanAllNpcs } from "./scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { readSkills } from "./skills-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
@@ -25,18 +28,20 @@ export async function scanTranslations(dataDir: string): Promise<{
   report: TranslationReport;
   warnings: ValidationWarning[];
 }> {
-  const [rules, talents, skills] = await Promise.all([
+  const [rules, talents, skills, npcs] = await Promise.all([
     scanRulesDir(dataDir),
     scanTalentsDir(dataDir),
     readSkills(dataDir),
+    scanAllNpcs(dataDir),
   ]);
   const fileOf = (id: string) => talents.sources.get(id) ?? TALENTS_DIR;
   const report = translationReport([
     ...talentTranslatables(talents.talents, fileOf),
     ...ruleTranslatables(rules, RULES_DIR),
     ...skillTranslatables(skills.skills, SKILLS_FILE),
+    ...npcTranslatables(npcs.npcs, (n) => `${npcsDir(n.world)}/${n.filename}`),
   ]);
-  const warnings = [talents, rules, skills].flatMap((r) => r.warnings);
+  const warnings = [talents, rules, skills, npcs].flatMap((r) => r.warnings);
   return { report, warnings };
 }
 

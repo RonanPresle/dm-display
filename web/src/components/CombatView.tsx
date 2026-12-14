@@ -2,7 +2,7 @@ import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Combatant, CombatantColor } from "../utils/combatState";
-import type { RuleLookup } from "../utils/ruleLookup";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 import { CombatantCard } from "./CombatantCard";
@@ -43,6 +43,7 @@ export function CombatView({
   showWorld,
   combatants,
   onAdd,
+  ruleLookup = EMPTY_RULE_LOOKUP,
   ...handlers
 }: CombatViewProps) {
   const { tx } = useCatalog();
@@ -59,7 +60,12 @@ export function CombatView({
 
   return (
     <div className="space-y-4">
-      <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
+      <CombatNpcPicker
+        npcs={npcs}
+        showWorld={showWorld}
+        ruleLookup={ruleLookup}
+        onAdd={onAdd}
+      />
       {combatants.length === 0 ? (
         <p className={EMPTY_CLS}>{tx.combat.empty}</p>
       ) : (
@@ -112,7 +118,7 @@ export function CombatView({
                 npc={(allNpcs ?? npcs).find(
                   (n) => n.id === selectedCombatant.npcId,
                 )}
-                ruleLookup={handlers.ruleLookup}
+                ruleLookup={ruleLookup}
                 onClose={() => setSelectedId(null)}
                 onPortraitClick={handlers.onPortraitClick}
               />

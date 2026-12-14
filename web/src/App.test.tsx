@@ -734,7 +734,7 @@ describe("App", () => {
 
   const ruleSample = () => {
     const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
-    const talents = [{ name: "Blow", description: "[[states:staggered]]" }];
+    const talents = [{ id: "blow", note: "[[states:staggered]]" }];
     q.rules.push(rulesJson(entries));
     return sample({ npcs: [{ ...npc("Knight", "faerun"), talents }] });
   };
@@ -1233,7 +1233,7 @@ describe("App", () => {
   });
 
   it("resolves talent popups in NPC cards and Combat stats in the screen Language", async () => {
-    const t = [{ name: "[[talents:grit|Grit 2]]", description: "Bonus." }];
+    const t = [{ id: "grit", rank: 2 }];
     const data = sample({
       npcs: [{ ...npc("Knight", "faerun"), talents: t }],
     });
@@ -1241,7 +1241,7 @@ describe("App", () => {
     mountWith(json(data));
     await openNpcs();
     fireEvent.click(screen.getByRole("button", { name: "Knight" }));
-    const npcTrigger = screen.getByRole("button", { name: "Grit 2" });
+    const npcTrigger = screen.getByRole("button", { name: "Cran 2" });
     fireEvent.mouseEnter(npcTrigger);
     expect(screen.getByRole("dialog", { name: "Cran" })).toHaveTextContent(
       "Stress +1.",

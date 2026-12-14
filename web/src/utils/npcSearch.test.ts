@@ -1,7 +1,13 @@
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { matchesNpcQuery } from "./npcSearch";
-import { createRuleLookup } from "./ruleLookup";
+import {
+  EMPTY_RULE_LOOKUP,
+  createRuleLookup,
+  withSkills,
+  withTalentLookup,
+} from "./ruleLookup";
+import { createTalentLookup } from "./talentLookup";
 
 const npc: Npc = npcSchema.parse({
   name: "Frost Mage",
@@ -17,19 +23,53 @@ const npc: Npc = npcSchema.parse({
   soak: 3,
   woundThreshold: 12,
   defense: { melee: 1, ranged: 1 },
-  skills: [{ name: "Arcana", rank: 3 }],
-  talents: [{ name: "Adversary", description: "Upgrade incoming attacks." }],
+  skills: [{ id: "arcana", rank: 3 }],
+  talents: [{ id: "adversary", rank: 1 }],
   abilities: [{ name: "Ice Shroud", description: "Attackers suffer setback." }],
   weapons: [
     {
       name: "Runed Staff",
-      skill: "Melee (Heavy)",
+      skill: "melee-heavy",
       damage: 6,
-      range: "Engaged",
-      qualities: ["Disorient 2", "Concussive 1"],
+      range: "engaged",
+      qualities: [{ id: "disorient", rating: 2 }, { id: "concussive" }],
     },
   ],
 });
+
+const LOOKUP = withTalentLookup(
+  withSkills(
+    createRuleLookup({
+      qualities: {
+        type: "qualities",
+        label: "Qualities",
+        entries: [
+          { id: "disorient", name: "Désorienter", description: "X" },
+          { id: "concussive", name: "Percutant", description: "X" },
+        ],
+      },
+    }),
+    [
+      { id: "arcana", name: "Arcanes", characteristic: "intellect" },
+      {
+        id: "melee-heavy",
+        name: { fr: "Mêlée (Lourd)", en: "Melee (Heavy)" },
+        characteristic: "brawn",
+      },
+    ],
+  ),
+  createTalentLookup([
+    {
+      id: "adversary",
+      tier: 3,
+      activation: "passive",
+      ranked: true,
+      isCustom: false,
+      name: "Adversaire",
+      description: "Améliore les attaques entrantes.",
+    },
+  ]),
+);
 
 describe("matchesNpcQuery", () => {
   it.each([
@@ -37,34 +77,34 @@ describe("matchesNpcQuery", () => {
     ["whitespace query", "   \t "],
     ["name", "  FROST "],
     ["type", "RIV"],
-    ["skill name", "arcana"],
-    ["talent name", "adversary"],
-    ["talent description", "incoming attacks"],
+    ["skill name", "arcanes"],
+    ["talent name", "adversaire"],
+    ["talent description", "attaques entrantes"],
     ["ability name", "ice shroud"],
     ["ability description", "setback"],
     ["weapon name", "runed staff"],
     ["weapon skill", "melee (heavy)"],
-    ["weapon quality", "concussive"],
+    ["weapon quality", "percutant"],
   ])("matches %s case-insensitively", (_, query) => {
-    expect(matchesNpcQuery(npc, query)).toBe(true);
+    expect(matchesNpcQuery(npc, query, LOOKUP)).toBe(true);
+  });
+
+  it("matches an unknown id by its raw id", () => {
+    expect(matchesNpcQuery(npc, "arcana", EMPTY_RULE_LOOKUP)).toBe(true);
   });
 
   it("matches a query typed without accents", () => {
-    expect(matchesNpcQuery({ ...npc, name: "Mage écarlate" }, "ecarlate")).toBe(
-      true,
-    );
+    expect(
+      matchesNpcQuery(
+        { ...npc, name: "Mage écarlate" },
+        "ecarlate",
+        EMPTY_RULE_LOOKUP,
+      ),
+    ).toBe(true);
   });
 
   it("returns false when no searchable field matches", () => {
-    expect(matchesNpcQuery(npc, "goblin")).toBe(false);
-  });
-
-  it("matches custom rule display text without raw markup syntax", () => {
-    const qualities = ["[[qualities:pierce|Pierce 2]]"];
-    const marked = { ...npc, weapons: [{ ...npc.weapons[0]!, qualities }] };
-    expect(matchesNpcQuery(marked, "pierce 2")).toBe(true);
-    expect(matchesNpcQuery(marked, "[[")).toBe(false);
-    expect(matchesNpcQuery(marked, "qualities:")).toBe(false);
+    expect(matchesNpcQuery(npc, "goblin", EMPTY_RULE_LOOKUP)).toBe(false);
   });
 
   it("matches resolved rule names using ruleLookup without brackets", () => {
@@ -72,7 +112,7 @@ describe("matchesNpcQuery", () => {
     const rl = createRuleLookup({
       states: { type: "states", label: "States", entries },
     });
-    const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
+    const talents = [{ id: "hit", note: "[[states:staggered]]" }];
     expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
     expect(matchesNpcQuery({ ...npc, talents }, "states:", rl)).toBe(false);
   });
@@ -83,7 +123,7 @@ describe("matchesNpcQuery", () => {
     const rl = createRuleLookup({
       states: { type: "states", label: "States", entries },
     });
-    const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
+    const talents = [{ id: "hit", note: "[[states:staggered]]" }];
     expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
     expect(matchesNpcQuery({ ...npc, talents }, "staggered", rl)).toBe(true);
   });

@@ -6,11 +6,11 @@
   "soak": 4,
   "woundThreshold": 12,
   "defense": { "melee": 1, "ranged": 0 },
-  "skills": [{ "name": "Melee (Light)", "rank": 2 }, { "name": "Vigilance", "rank": 1 }],
-  "talents": [{ "name": "[[talents:iron-stance|Iron Stance 2]]", "description": "Holds the gate." }],
+  "skills": [{ "id": "melee-light", "rank": 2 }, { "id": "vigilance", "rank": 1 }],
+  "talents": [{ "id": "iron-stance", "rank": 2, "note": "Holds the gate." }],
   "abilities": [{ "name": "Shield Wall", "description": "Gains +1 melee defense near allies and inflicts [[states:staggered]]." }],
-  "weapons": [{ "name": "Shortsword", "skill": "Melee (Light)", "damage": 6, "critical": 3, "range": "Engaged", "qualities": ["[[qualities:pierce|Pierce 2]]"] }],
+  "weapons": [{ "name": "Shortsword", "skill": "melee-light", "damage": 6, "critical": 3, "range": "engaged", "qualities": [{ "id": "pierce", "rating": 2 }] }],
   "equipment": ["Signal horn ([[states:missing|Missing State]])"],
   "portrait": "pnj/city-guard.png",
-  "notes": "Watches the eastern gate."
+  "notes": { "fr": "Watches the eastern gate.", "en": "Watches the east gate." }
 }

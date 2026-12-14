@@ -131,36 +131,17 @@ Rules:
 - `<type>` and `<id>` are matched case-insensitively (`[[Qualities:Pierce|Pierce 2]]` resolves `qualities:pierce`).
 - `<display>` must be non-empty when trimmed and cannot contain `[`, `]`, or `|`.
 - Malformed or unmatched brackets stay untouched as plain text.
-- Markup is parsed, validated, and rendered in `talents[].name`, `talents[].description`, `abilities[].name`, `abilities[].description`, `weapons[].qualities[]`, `equipment[]`, and `notes`. Use `[[talents:<id>]]` or `[[talents:<id>|<display>]]` to link shared Genesys talents (see [docs/talents.md](talents.md)).
+- Markup is parsed, validated, and rendered in free text: `talents[].note`, `abilities[].name`, `abilities[].description`, `equipment[]`, and `notes` (each language of a `{ fr, en }` text). Use `[[talents:<id>]]` or `[[talents:<id>|<display>]]` to link shared Genesys talents (see [docs/talents.md](talents.md)). Talents, qualities and Skills of an NPC are listed by id (see below), not with markup.
 - Hover or focus a resolved token to preview the rule; click (or press `Enter`/`Space`) to pin it open, and press `Escape`, click outside, or click the close button to dismiss.
 
 ### Example NPC JSON snippet
 
 ```json
 {
-  "talents": [
-    {
-      "name": "Shield Bash",
-      "description": "Spend Advantage to inflict [[states:staggered]]."
-    }
-  ],
   "abilities": [
     {
       "name": "Blinding Flash",
       "description": "Targets become [[states:disoriented|Disoriented for 1 round]]."
-    }
-  ],
-  "weapons": [
-    {
-      "name": "Halberd",
-      "skill": "Melee (Heavy)",
-      "damage": 7,
-      "critical": 3,
-      "range": "Engaged",
-      "qualities": [
-        "[[qualities:pierce|Pierce 2]]",
-        "[[qualities:vicious|Vicious 1]]"
-      ]
     }
   ],
   "equipment": ["Reinforced buckler ([[qualities:pierce|Pierce 1]])"],
@@ -168,11 +149,45 @@ Rules:
 }
 ```
 
+## NPC fields that refer by id
+
+An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a straight cut-over: the old shapes (Skill names, `[[...]]` strings in `talents` and `qualities`) are rejected with warnings, with no compatibility path.
+
+```json
+{
+  "skills": [{ "id": "melee-light", "rank": 2 }, { "id": "vigilance" }],
+  "talents": [
+    { "id": "adversary", "rank": 1 },
+    { "id": "iron-stance", "rank": 2, "note": "Holds the gate." }
+  ],
+  "weapons": [
+    {
+      "name": "Halberd",
+      "skill": "melee-light",
+      "damage": 7,
+      "critical": 3,
+      "range": "engaged",
+      "qualities": [{ "id": "pierce", "rating": 2 }, { "id": "vicious" }]
+    }
+  ]
+}
+```
+
+- `skills`: `{ id, rank? }` in file order, `id` being a Skill of `common/skills.json` (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
+- `range`: `engaged`, `short`, `medium`, `long` or `extreme`; the app labels it in the screen Language.
+- `qualities`: `{ id, rating? }`, `id` being an entry of `common/rules/qualities.json`; the rating is optional and not checked.
+- `talents`: `{ id, rank?, note? }`, `id` being a talent of `common/talents/`. Adversary-only talents such as Adversary go in the common talent list. A ranked talent needs a `rank`; an unranked one must have none. The sheet shows the talent's name and rank as a reference, then the `note`, or the talent's own description when there is no `note`.
+- An unknown Skill, talent or quality id, or a rank that does not match the talent's `ranked`, emits a warning (`unknownSkillId`, `unknownTalentId`, `unknownQualityId`, `talentRankMissing`, `talentRankNotAllowed`); the NPC still loads and its sheet shows the raw id.
+
+## Free text in two languages
+
+`name`, `abilities[].name`, `abilities[].description`, `weapons[].name`, each `equipment[]` item, `notes` and `talents[].note` are a French string, or `{ "fr": ..., "en": ... }` with at least one of them. The sheet shows the screen Language and falls back to French with no badge. Missing English texts appear in `pnpm validate:translations` and the Translations drawer. People's names stay untranslated by writing convention.
+
 ## Warnings and Refresh
 
 - Malformed JSON, schema violations, duplicate entry `id`s inside a file, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
 - If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
-- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/` and `common/talents/` to check NPC references.
+- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` to check NPC references.
 - **Failure**: if `GET /api/npcs` fails, the Combat and PNJ Pages show the error; other Pages keep working.
 - After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.

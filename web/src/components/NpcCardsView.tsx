@@ -1,7 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
 import { matchesNpcQuery } from "../utils/npcSearch";
-import type { RuleLookup } from "../utils/ruleLookup";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
 
 export type NpcCardsViewProps = {
@@ -24,7 +24,7 @@ const EMPTY_CLS =
 export function NpcCardsView({
   npcs,
   showWorld,
-  ruleLookup,
+  ruleLookup = EMPTY_RULE_LOOKUP,
   searchQuery = "",
   onSearchChange,
   onPortraitClick,

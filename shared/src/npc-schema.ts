@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { freeTextSchema } from "./free-text.ts";
+import { ruleIdSchema } from "./rule-schema.ts";
 import { schemaKey } from "./schema-key.ts";
+import { talentIdSchema } from "./talent-schema.ts";
 
 const text = z.string().trim().min(1);
 const stat = z.number().int().min(1).max(6);
@@ -16,18 +19,41 @@ export const characteristicsSchema = z.object({
   presence: stat,
 });
 export const defenseSchema = z.object({ melee: nonNeg, ranged: nonNeg });
-export const skillSchema = z.object({ name: text, rank: posInt.optional() });
+/** A Skill of the NPC, by id; no rank means a minion group skill. */
+export const skillSchema = z.object({
+  id: ruleIdSchema,
+  rank: posInt.optional(),
+});
+/** The ranges of the rules, labelled by the interface catalog. */
+export const rangeSchema = z.enum([
+  "engaged",
+  "short",
+  "medium",
+  "long",
+  "extreme",
+]);
+/** A talent of the talent list, by id, with the NPC's own note. */
+export const npcTalentSchema = z.object({
+  id: talentIdSchema,
+  rank: posInt.optional(),
+  note: freeTextSchema.optional(),
+});
 export const namedDescriptionSchema = z.object({
-  name: text,
-  description: text,
+  name: freeTextSchema,
+  description: freeTextSchema,
+});
+/** A weapon quality of the qualities Rules; the rating is not checked. */
+export const weaponQualitySchema = z.object({
+  id: ruleIdSchema,
+  rating: posInt.optional(),
 });
 export const weaponSchema = z.object({
-  name: text,
-  skill: text,
+  name: freeTextSchema,
+  skill: ruleIdSchema,
   damage: nonNeg,
   critical: posInt.optional(),
-  range: text,
-  qualities: z.array(text).default([]),
+  range: rangeSchema,
+  qualities: z.array(weaponQualitySchema).default([]),
 });
 /** A segment of a path under `images/`: no `..`, no hidden or empty name. */
 const isSafeSegment = (s: string) =>
@@ -42,7 +68,7 @@ export const portraitPathSchema = text.refine(
 );
 
 export const npcSchema = z.object({
-  name: text,
+  name: freeTextSchema,
   type: adversaryTypeSchema,
   characteristics: characteristicsSchema,
   soak: nonNeg,
@@ -50,12 +76,12 @@ export const npcSchema = z.object({
   strainThreshold: posInt.optional(),
   defense: defenseSchema,
   skills: z.array(skillSchema).default([]),
-  talents: z.array(namedDescriptionSchema).default([]),
+  talents: z.array(npcTalentSchema).default([]),
   abilities: z.array(namedDescriptionSchema).default([]),
   weapons: z.array(weaponSchema).default([]),
-  equipment: z.array(text).default([]),
+  equipment: z.array(freeTextSchema).default([]),
   portrait: portraitPathSchema.optional(),
-  notes: z.string().optional(),
+  notes: freeTextSchema.optional(),
 });
 /** An NPC file: an NPC, plus the `$schema` editors and agents read. */
 export const npcFileSchema = npcSchema.extend(schemaKey);
@@ -64,6 +90,9 @@ export type AdversaryType = z.infer<typeof adversaryTypeSchema>;
 export type NpcCharacteristics = z.infer<typeof characteristicsSchema>;
 export type NpcDefense = z.infer<typeof defenseSchema>;
 export type NpcSkill = z.infer<typeof skillSchema>;
+export type NpcRange = z.infer<typeof rangeSchema>;
+export type NpcTalent = z.infer<typeof npcTalentSchema>;
+export type NpcWeaponQuality = z.infer<typeof weaponQualitySchema>;
 export type NpcNamedDescription = z.infer<typeof namedDescriptionSchema>;
 export type NpcWeapon = z.infer<typeof weaponSchema>;
 export type Npc = z.infer<typeof npcSchema>;

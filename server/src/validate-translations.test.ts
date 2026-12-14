@@ -38,7 +38,23 @@ const talent = (id: string, name: unknown) => ({
   description: both,
 });
 
+const npcStats = Object.fromEntries(
+  "brawn,agility,intellect,cunning,willpower,presence"
+    .split(",")
+    .map((k) => [k, 2]),
+);
+
 async function seed() {
+  await put("data/worlds/w/npcs/guard.json", {
+    name: "Garde",
+    type: "minion",
+    characteristics: npcStats,
+    soak: 1,
+    woundThreshold: 4,
+    defense: { melee: 0, ranged: 0 },
+    abilities: [{ name: both, description: both }],
+    notes: "Veille.",
+  });
   await put("data/common/rules/states.json", {
     $schema: "../../../schemas/rules.schema.json",
     entries: [
@@ -81,10 +97,15 @@ describe("validate:translations", () => {
         "common/skills.json",
         "  Discrétion",
         "    stealth.name: Discrétion",
+        "worlds/w/npcs/guard.json",
+        "  Garde",
+        "    name: Garde",
+        "    notes: Veille.",
         "",
         "talents: 3 / 4 translated",
         "rules: 2 / 4 translated",
         "skills: 1 / 2 translated",
+        "npcs: 2 / 4 translated",
         "",
       ].join("\n"),
     );
@@ -101,11 +122,13 @@ describe("validate:translations", () => {
       { resource: "talents", translated: 3, total: 4 },
       { resource: "rules", translated: 2, total: 4 },
       { resource: "skills", translated: 1, total: 2 },
+      { resource: "npcs", translated: 2, total: 4 },
     ]);
     expect(report.missing.map((m) => [m.file, m.name])).toEqual([
       ["common/talents/core.json", "Cran"],
       ["common/rules/states.json", "Hébété"],
       ["common/skills.json", "Discrétion"],
+      ["worlds/w/npcs/guard.json", "Garde"],
     ]);
   });
 

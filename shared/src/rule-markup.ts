@@ -53,12 +53,11 @@ export function extractRuleRefs(input: string): RuleReference[] {
 
 export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
   [
-    ...npc.talents.flatMap((t) => [t.name, t.description]),
+    ...npc.talents.flatMap((t) => (t.note === undefined ? [] : [t.note])),
     ...npc.abilities.flatMap((a) => [a.name, a.description]),
-    ...npc.weapons.flatMap((w) => w.qualities),
     ...npc.equipment,
-    ...(npc.notes ? [npc.notes] : []),
-  ].flatMap(extractRuleRefs);
+    ...(npc.notes === undefined ? [] : [npc.notes]),
+  ].flatMap((t) => bothTexts(t).flatMap(extractRuleRefs));
 
 export const extractTalentRuleRefs = ({
   description,

@@ -1,6 +1,7 @@
 import type { AdversaryType, NpcRecord } from "@dm-display/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
+import { npcName } from "../utils/npcDisplay";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
 import { portraitUrl } from "../utils/portraitUrl";
@@ -47,7 +48,8 @@ export function NpcCard({
   onPortraitClick,
   onAddToCombat,
 }: NpcCardProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
+  const name = npcName(npc, language);
   const [expanded, setExpanded] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [qty, setQty] = useState("1");
@@ -75,7 +77,7 @@ export function NpcCard({
   const img = src && (
     <img
       src={src}
-      alt={tx.portrait.alt(npc.name)}
+      alt={tx.portrait.alt(name.text)}
       onError={() => setFailedSrc(src)}
       className={`${PORTRAIT} object-cover`}
     />
@@ -87,7 +89,7 @@ export function NpcCard({
           onPortraitClick ? (
             <button
               type="button"
-              aria-label={tx.portrait.zoom(npc.name)}
+              aria-label={tx.portrait.zoom(name.text)}
               onClick={() => onPortraitClick(src)}
               className={ZOOM_BTN}
             >
@@ -99,27 +101,30 @@ export function NpcCard({
         ) : (
           <svg
             role="img"
-            aria-label={tx.npcs.initials(npc.name)}
+            aria-label={tx.npcs.initials(name.text)}
             viewBox="0 0 48 48"
             className={PLACEHOLDER}
           >
             <text x="24" y="29" textAnchor="middle" fill="currentColor">
-              {initials(npc.name)}
+              {initials(name.text)}
             </text>
           </svg>
         )}
         <h3 className="min-w-0 flex-1">
           <button
             type="button"
-            aria-label={npc.name}
+            aria-label={name.text}
             aria-expanded={expanded}
             onClick={() => setExpanded((v) => !v)}
             className={BTN}
           >
             <span className="min-w-0 flex-1 space-y-1">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="truncate text-base font-semibold">
-                  {npc.name}
+                <span
+                  lang={name.lang}
+                  className="truncate text-base font-semibold"
+                >
+                  {name.text}
                 </span>
                 <span className={`${BADGE} ${TYPE_BADGE[npc.type]}`}>
                   {tx.adversaryTypes[npc.type]}
@@ -150,7 +155,7 @@ export function NpcCard({
             type="number"
             min={1}
             step={1}
-            aria-label={tx.npcs.quantityFor(npc.name)}
+            aria-label={tx.npcs.quantityFor(name.text)}
             value={qty}
             onChange={(e) => setQty(e.target.value)}
             className={QTY_CLS}

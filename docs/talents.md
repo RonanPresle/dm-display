@@ -99,13 +99,14 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
 ## Cross-linking with markup
 
 - **Rules & talents inside talent descriptions**: embed `[[<type>:<id>]]` or `[[<type>:<id>|<display>]]` inside `description` (both languages are checked) (see [docs/rules-and-markup.md](rules-and-markup.md)). Tokens render as interactive hover/pin popups on the **Talents** tab and inside NPC talent popovers.
-- **Talents inside NPC JSON**: reference any official or custom talent using `[[talents:<id>]]` or `[[talents:<id>|<display>]]` in NPC `talents`, `abilities`, `weapons[].qualities`, `equipment`, or `notes`:
+- **Talents inside NPC JSON**: an NPC lists its talents by id, `{ id, rank?, note? }` (see [docs/rules-and-markup.md](rules-and-markup.md#npc-fields-that-refer-by-id)). Talents that only adversaries have, such as Adversary, belong to this common list too. `[[talents:<id>]]` or `[[talents:<id>|<display>]]` still works inside free text (`abilities`, `equipment`, `notes`, a talent `note`):
 
 ```json
 {
-  "talents": [
+  "talents": [{ "id": "iron-stance", "rank": 2 }],
+  "abilities": [
     {
-      "name": "[[talents:iron-stance|Iron Stance 2]]",
+      "name": "Garde",
       "description": "Combines with [[talents:shield-ward]]."
     }
   ]
@@ -118,7 +119,7 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 
 - **Per-entry isolation**: invalid JSON, an old top-level array (`talentFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
 - **Duplicate IDs**: official `talents/*.json` files are scanned before `talents/custom/*.json` (alphabetically). The first entry wins and later case-insensitive duplicates emit a non-blocking warning (custom talents never override official IDs).
-- **Broken links**: unresolved `[[talents:<id>]]` tokens in NPCs and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
+- **Broken links**: unresolved `[[talents:<id>]]` tokens in NPC free text, an unknown talent `id` in an NPC (`unknownTalentId`) and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: validate any talent file (schema + intra/cross-file duplicate IDs) locally with `pnpm validate:talent <path>`.
 - **Endpoint**: `GET /api/talents` serves `{ talents, warnings }`; it reads `common/rules/` to check the references in talent descriptions, and each warning names the citing file.
 - **Failure**: if `GET /api/talents` fails, the Combat, PNJ and Talents Pages show the error; other Pages keep working.

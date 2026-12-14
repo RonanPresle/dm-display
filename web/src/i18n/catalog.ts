@@ -2,6 +2,7 @@ import {
   ERROR_CODES,
   type AdversaryType,
   type NpcCharacteristics,
+  type NpcRange,
   isErrorCode,
   type ErrorCode,
   type ParamValue,
@@ -175,6 +176,13 @@ export const fr = {
     rival: "Rival",
     nemesis: "Némésis",
   } satisfies Record<AdversaryType, string>,
+  ranges: {
+    engaged: "Engagé",
+    short: "Courte",
+    medium: "Moyenne",
+    long: "Longue",
+    extreme: "Extrême",
+  } satisfies Record<NpcRange, string>,
   npcStats: {
     soak: (n: number) => `Encaissement ${n}`,
     wounds: (n: number) => `Blessures ${n}`,
@@ -316,6 +324,16 @@ export const fr = {
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
+    unknownSkillId: ({ field, id }) =>
+      `Compétence inconnue dans « ${field} » : ${id}`,
+    unknownTalentId: ({ field, id }) =>
+      `Talent inconnu dans « ${field} » : ${id}`,
+    unknownQualityId: ({ field, id }) =>
+      `Qualité inconnue dans « ${field} » : ${id}`,
+    talentRankMissing: ({ field, id }) =>
+      `Le talent à rangs « ${id} » n’a pas de rang dans « ${field} »`,
+    talentRankNotAllowed: ({ field, id }) =>
+      `Le talent « ${id} » n’a pas de rangs, mais « ${field} » en donne un`,
     criticalInjuryRangeGap: ({ field, expected }) =>
       `La ligne « ${field} » doit commencer à ${expected}`,
     criticalInjuryOpenRange: ({ field }) =>
@@ -467,6 +485,13 @@ export const en: Catalog = {
     rival: "Rival",
     nemesis: "Nemesis",
   },
+  ranges: {
+    engaged: "Engaged",
+    short: "Short",
+    medium: "Medium",
+    long: "Long",
+    extreme: "Extreme",
+  },
   npcStats: {
     soak: (n) => `Soak ${n}`,
     wounds: (n) => `Wounds ${n}`,
@@ -608,6 +633,13 @@ export const en: Catalog = {
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
+    unknownSkillId: ({ field, id }) => `Unknown skill in “${field}”: ${id}`,
+    unknownTalentId: ({ field, id }) => `Unknown talent in “${field}”: ${id}`,
+    unknownQualityId: ({ field, id }) => `Unknown quality in “${field}”: ${id}`,
+    talentRankMissing: ({ field, id }) =>
+      `Ranked talent “${id}” has no rank in “${field}”`,
+    talentRankNotAllowed: ({ field, id }) =>
+      `Talent “${id}” is not ranked, but “${field}” gives it a rank`,
     criticalInjuryRangeGap: ({ field, expected }) =>
       `Row “${field}” must start at ${expected}`,
     criticalInjuryOpenRange: ({ field }) =>

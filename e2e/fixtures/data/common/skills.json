@@ -2,6 +2,26 @@
   "$schema": "../../../../schemas/skills.schema.json",
   "entries": [
     {
+      "id": "melee-light",
+      "name": { "fr": "Mêlée (légère)", "en": "Melee (Light)" },
+      "characteristic": "brawn"
+    },
+    {
+      "id": "vigilance",
+      "name": { "fr": "Vigilance", "en": "Vigilance" },
+      "characteristic": "willpower"
+    },
+    {
+      "id": "arcana",
+      "name": { "fr": "Arcanes", "en": "Arcana" },
+      "characteristic": "intellect"
+    },
+    {
+      "id": "discipline",
+      "name": { "fr": "Discipline", "en": "Discipline" },
+      "characteristic": "willpower"
+    },
+    {
       "id": "athletics",
       "name": { "fr": "Athlétisme", "en": "Athletics" },
       "characteristic": "brawn"

@@ -1,11 +1,14 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState, type FormEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
+import { npcName } from "../utils/npcDisplay";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { matchesNpcQuery } from "../utils/npcSearch";
 
 export type CombatNpcPickerProps = {
   npcs: NpcRecord[];
   showWorld?: boolean;
+  ruleLookup: RuleLookup;
   onAdd: (npc: NpcRecord, count: number) => void;
 };
 
@@ -17,14 +20,17 @@ const ADD_CLS =
 export function CombatNpcPicker({
   npcs,
   showWorld = false,
+  ruleLookup,
   onAdd,
 }: CombatNpcPickerProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [qty, setQty] = useState("1");
 
-  const filtered = npcs.filter((npc) => matchesNpcQuery(npc, query));
+  const filtered = npcs.filter((npc) =>
+    matchesNpcQuery(npc, query, ruleLookup),
+  );
   const selectedNpc = filtered.find((n) => n.id === selectedId) ?? filtered[0];
   const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
   const canAdd = Boolean(
@@ -64,11 +70,14 @@ export function CombatNpcPicker({
             {npcs.length === 0 ? tx.combat.noNpcs : tx.combat.noMatch}
           </option>
         ) : (
-          filtered.map((npc) => (
-            <option key={npc.id} value={npc.id}>
-              {showWorld ? `${npc.name} (${npc.world})` : npc.name}
-            </option>
-          ))
+          filtered.map((npc) => {
+            const label = npcName(npc, language).text;
+            return (
+              <option key={npc.id} value={npc.id}>
+                {showWorld ? `${label} (${npc.world})` : label}
+              </option>
+            );
+          })
         )}
       </select>
       <input

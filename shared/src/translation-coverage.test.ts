@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  npcTranslatables,
   ruleTranslatables,
   skillTranslatables,
   talentTranslatables,
@@ -98,6 +99,7 @@ describe("translationReport", () => {
       { resource: "talents", translated: 0, total: 3 },
       { resource: "rules", translated: 2, total: 3 },
       { resource: "skills", translated: 0, total: 0 },
+      { resource: "npcs", translated: 0, total: 0 },
     ]);
   });
 
@@ -141,8 +143,44 @@ describe("translationReport", () => {
         { resource: "talents", translated: 0, total: 0 },
         { resource: "rules", translated: 2, total: 2 },
         { resource: "skills", translated: 0, total: 0 },
+        { resource: "npcs", translated: 0, total: 0 },
       ],
       missing: [],
+    });
+  });
+
+  it("covers an NPC's name, abilities, weapons, equipment, notes and talent notes", () => {
+    const en = (fr: string) => ({ fr, en: `${fr} (en)` });
+    const npc = {
+      name: "Garde",
+      abilities: [{ name: en("Mur"), description: "Boucliers" }],
+      weapons: [{ name: "Épée" }, { name: en("Lance") }],
+      equipment: ["Cor", en("Corde")],
+      notes: "Fuit",
+      talents: [{ note: "Oui" }, {}],
+    };
+    const report = translationReport(
+      npcTranslatables([npc], (n) => `worlds/w/npcs/${n.name}.json`),
+    );
+    expect(report.missing).toEqual([
+      {
+        resource: "npcs",
+        file: "worlds/w/npcs/Garde.json",
+        name: "Garde",
+        fields: [
+          { path: "name", fr: "Garde" },
+          { path: "abilities.0.description", fr: "Boucliers" },
+          { path: "weapons.0.name", fr: "Épée" },
+          { path: "equipment.0", fr: "Cor" },
+          { path: "notes", fr: "Fuit" },
+          { path: "talents.0.note", fr: "Oui" },
+        ],
+      },
+    ]);
+    expect(report.coverage).toContainEqual({
+      resource: "npcs",
+      translated: 3,
+      total: 9,
     });
   });
 });

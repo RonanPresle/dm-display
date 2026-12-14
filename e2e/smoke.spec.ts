@@ -22,6 +22,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(rules.warnings).toEqual([]);
   const talents = await (await request.get("/api/talents")).json();
   expect(talents.talents.map((t: { id: string }) => t.id).sort()).toEqual([
+    "adversary",
     "iron-stance",
     "quick-step",
     "shield-ward",
@@ -29,6 +30,10 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(talents.warnings).toEqual([]);
   const skills = await (await request.get("/api/skills")).json();
   expect(skills.skills.map((s: { id: string }) => s.id)).toEqual([
+    "melee-light",
+    "vigilance",
+    "arcana",
+    "discipline",
     "athletics",
     "stealth",
     "lore",

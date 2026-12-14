@@ -40,7 +40,7 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(guard.getByRole("definition").first()).toHaveText("3");
   await expect(guard.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
-    ["Compétences", "Melee (Light) 2"],
+    ["Compétences", "Mêlée (légère) 2"],
     ["Capacités", "Shield Wall"],
     ["Armes", "Shortsword"],
     ["Notes du MJ", "Watches the eastern gate."],

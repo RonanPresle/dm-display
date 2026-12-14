@@ -1,3 +1,4 @@
+import { pickText } from "@dm-display/shared";
 import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
@@ -99,8 +100,8 @@ export function CombatantCard({
   onColorChange,
   onRemove,
 }: CombatantCardProps) {
-  const { tx } = useCatalog();
-  const title = `${combatant.name} #${combatant.instanceNumber}`;
+  const { tx, language } = useCatalog();
+  const title = `${pickText(combatant.name, language).text} #${combatant.instanceNumber}`;
   const incapacitated = isCombatantIncapacitated(combatant);
   const cardTone = incapacitated
     ? "border-rose-700/70 bg-rose-950/20 opacity-80"

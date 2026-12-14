@@ -70,6 +70,32 @@ const warn = (path: string, code: string, params: object = {}) => [
 ];
 const guardRef = (code: string, ref: string) =>
   warn("worlds/alpha/npcs/guard.json", code, { ref });
+const idWarn = (code: string, field: string, id: string) =>
+  warn("worlds/alpha/npcs/guard.json", code, { field, id });
+const talent = (id: string, ranked: boolean) => ({
+  id,
+  tier: 1,
+  activation: "passive",
+  ranked,
+  name: id,
+  description: "D",
+});
+/** A DATA_DIR with one Skill, two talents and one quality. */
+async function mkRefs(rules: Record<string, unknown> = {}) {
+  const root = await mkRules({ "qualities.json": rf("pierce"), ...rules });
+  const entries = [talent("grit", true), talent("tough", false)];
+  const skill = { id: "melee", name: "Melee", characteristic: "brawn" };
+  await mkdir(join(root, "common/talents"), { recursive: true });
+  await writeFile(
+    join(root, "common/talents/core.json"),
+    JSON.stringify({ entries }),
+  );
+  await writeFile(
+    join(root, "common/skills.json"),
+    JSON.stringify({ entries: [skill] }),
+  );
+  return root;
+}
 
 describe("scanNpcs", () => {
   it("returns an error when DATA_DIR is undefined or blank", async () => {
@@ -317,18 +343,12 @@ describe("scanNpcs", () => {
   });
 
   it("produces zero warnings for valid NPC rule references across fields", async () => {
-    const root = await mkRules({
+    const root = await mkRefs({
       "states.json": rf("staggered", "prone"),
       "qualities.json": rf("pierce", "accurate"),
     });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      talents: [
-        {
-          name: "[[states:prone]]",
-          description: "Inflicts [[STATES:STAGGERED]]",
-        },
-      ],
       abilities: [
         {
           name: "[[qualities:accurate]]",
@@ -338,14 +358,14 @@ describe("scanNpcs", () => {
       weapons: [
         {
           name: "Blade",
-          skill: "Melee",
+          skill: "melee",
           damage: 5,
-          range: "Engaged",
-          qualities: ["[[Qualities:Pierce|Pierce 2]]"],
+          range: "engaged",
+          qualities: [{ id: "pierce", rating: 2 }],
         },
       ],
       equipment: ["Shield ([[qualities:accurate]])"],
-      notes: "Applies [[STATES:STAGGERED]]",
+      notes: { fr: "Applies [[STATES:STAGGERED]]", en: "[[states:prone]]" },
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
@@ -378,28 +398,26 @@ describe("scanNpcs", () => {
     const root = await mkRules({ "states.json": rf("staggered") });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      talents: [{ name: "[[states:bad1]]", description: "[[states:missing]]" }],
+      talents: [{ id: "grit", note: "[[states:bad1]] [[states:missing]]" }],
       abilities: [{ name: "A", description: "[[bogus:x]]" }],
       weapons: [
-        {
-          name: "Blade",
-          skill: "Melee",
-          damage: 4,
-          range: "Engaged",
-          qualities: ["[[qualities:pierce]]"],
-        },
+        { name: "[[states:nope]]", skill: "m", damage: 4, range: "long" },
       ],
       equipment: ["[[states:bad2]]"],
       notes: "Repeats [[STATES:Missing|Missing]]",
     });
     const d = await scanOk(root);
+    const ids = [
+      ...idWarn("unknownTalentId", "talents.0.id", "grit"),
+      ...idWarn("unknownSkillId", "weapons.0.skill", "m"),
+    ];
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
     expect(d.warnings).toEqual([
       ...guardRef("unknownRule", "states:bad1"),
       ...guardRef("unknownRule", "states:missing"),
       ...guardRef("unknownRuleType", "bogus:x"),
-      ...guardRef("unknownRule", "qualities:pierce"),
       ...guardRef("unknownRule", "states:bad2"),
+      ...ids,
     ]);
   });
 
@@ -426,5 +444,77 @@ describe("scanNpcs", () => {
       ref: "talents:missing",
     });
     expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([["alpha/g"], exp]);
+  });
+
+  it("warns on unknown Skill, talent and quality ids, and keeps the NPC", async () => {
+    const root = await mkRefs();
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      skills: [
+        { id: "melee", rank: 1 },
+        { id: "ghost", rank: 2 },
+      ],
+      talents: [{ id: "grit", rank: 1 }, { id: "phantom" }],
+      weapons: [
+        {
+          name: "Blade",
+          skill: "nope",
+          damage: 5,
+          range: "short",
+          qualities: [{ id: "pierce", rating: 2 }, { id: "vicious" }],
+        },
+      ],
+    });
+    const d = await scanOk(root);
+    expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
+    expect(d.warnings).toEqual([
+      ...idWarn("unknownSkillId", "skills.1.id", "ghost"),
+      ...idWarn("unknownTalentId", "talents.1.id", "phantom"),
+      ...idWarn("unknownSkillId", "weapons.0.skill", "nope"),
+      ...idWarn("unknownQualityId", "weapons.0.qualities.1.id", "vicious"),
+    ]);
+  });
+
+  it("warns on a ranked talent without rank and an unranked one with it", async () => {
+    const root = await mkRefs();
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      talents: [{ id: "grit" }, { id: "tough", rank: 2 }, { id: "tough" }],
+    });
+    expect((await scanOk(root)).warnings).toEqual([
+      ...idWarn("talentRankMissing", "talents.0.rank", "grit"),
+      ...idWarn("talentRankNotAllowed", "talents.1.rank", "tough"),
+    ]);
+  });
+
+  it("rejects an NPC in the old shape with warnings", async () => {
+    const root = await mkRefs();
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      skills: [{ name: "Melee", rank: 1 }],
+      talents: [{ name: "Grit", description: "D" }],
+      weapons: [
+        {
+          name: "Blade [[qualities:accurate]]",
+          skill: "Melee",
+          damage: 4,
+          range: "engaged",
+          qualities: ["Accurate [[qualities:accurate]]"],
+        },
+      ],
+      equipment: ["Shield"],
+    });
+    const d = await scanOk(root);
+    expect(d.npcs).toEqual([]);
+    expect(d.warnings.map((w) => w.path)).toEqual(
+      Array(d.warnings.length).fill("worlds/alpha/npcs/guard.json"),
+    );
+    expect(d.warnings.map((w) => w.params.field)).toEqual(
+      expect.arrayContaining([
+        "skills.0.id",
+        "talents.0.id",
+        "weapons.0.qualities.0",
+      ]),
+    );
   });
 });

@@ -69,8 +69,8 @@ describe("withTalentLookup", () => {
   it("exposes getTalent while delegating regular rule types", () => {
     const base = createRuleLookup(sampleRules);
     const lookup = withTalentLookup(base, createTalentLookup([adversary]));
-    expect(lookup.getTalent?.("ADVERSARY")).toEqual(adversary);
-    expect(lookup.getTalent?.("missing")).toBeUndefined();
+    expect(lookup.getTalent("ADVERSARY")).toEqual(adversary);
+    expect(lookup.getTalent("missing")).toBeUndefined();
     expect(lookup.get("qualities", "pierce")?.entry).toEqual(pierce);
   });
 });

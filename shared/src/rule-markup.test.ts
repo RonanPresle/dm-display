@@ -92,23 +92,23 @@ describe("rule markup parser", () => {
       soak: 3,
       woundThreshold: 10,
       defense: { melee: 0, ranged: 0 },
-      skills: [{ name: "[[ignore:skill]]" }],
-      talents: [{ name: "[[t:tn]]", description: "[[t:td]]" }],
+      skills: [{ id: "melee" }],
+      talents: [{ id: "adversary", note: { fr: "[[t:tn]]", en: "[[t:td]]" } }],
       abilities: [{ name: "[[a:an]]", description: "[[a:ad]]" }],
       weapons: [
         {
           name: "[[ignore:w]]",
-          skill: "[[ignore:s]]",
+          skill: "melee",
           damage: 5,
-          range: "[[ignore:r]]",
-          qualities: ["[[q:p]]"],
+          range: "short",
+          qualities: [{ id: "pierce" }],
         },
       ],
       equipment: ["[[e:eq]]"],
       notes: "[[n:note]]",
     };
     expect(extractNpcRuleRefs(npc).map((r) => `${r.type}:${r.id}`)).toEqual(
-      "t:tn t:td a:an a:ad q:p e:eq n:note".split(" "),
+      "t:tn t:td a:an a:ad e:eq n:note".split(" "),
     );
     expect(
       extractNpcRuleRefs({ ...npc, notes: undefined }).map((r) => r.id),

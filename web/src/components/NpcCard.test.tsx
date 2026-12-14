@@ -1,6 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../i18n/useCatalog";
 import { NpcCard } from "./NpcCard";
 
 const BASE_NPC: NpcRecord = {
@@ -28,6 +29,19 @@ const renderCard = (o: Partial<NpcRecord> = {}, showWorld?: boolean) =>
 const imgByName = (name: string) => screen.getByRole("img", { name });
 
 describe("NpcCard", () => {
+  it("shows the name in the chosen Language, falling back to French", () => {
+    const name = { fr: "Garde", en: "Guard" };
+    const card = (n: NpcRecord["name"]) => (
+      <LanguageContext value="en">
+        <NpcCard npc={{ ...BASE_NPC, name: n }} />
+      </LanguageContext>
+    );
+    const { rerender } = render(card(name));
+    expect(screen.getByRole("button", { name: "Guard" })).toBeVisible();
+    rerender(card("Garde"));
+    expect(screen.getByRole("button", { name: "Garde" })).toBeVisible();
+  });
+
   it("renders NPC name and core derived stats in the card header", () => {
     renderCard();
     const heading = within(screen.getByRole("article")).getByRole("heading", {
