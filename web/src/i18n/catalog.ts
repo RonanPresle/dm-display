@@ -61,6 +61,9 @@ export const fr = {
     talents: "Talents",
     images: "Illustrations",
   } satisfies Record<Page, string>,
+  filterBar: {
+    clear: "Effacer",
+  },
   emptyPages: {
     scenario: "Aucun scénario pour l’instant.",
     images: "Aucune illustration pour l’instant.",
@@ -159,13 +162,11 @@ export const fr = {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
     search: "Rechercher des PNJ",
     searchPlaceholder: "Nom, type, compétence, talent, capacité, arme…",
-    clear: "Effacer",
-    clearSearch: "Effacer la recherche",
     count: (n: number) => frCount(n, "PNJ", "PNJ"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "PNJ", "PNJ")}`,
     emptyWorld: "Aucun PNJ dans ce monde.",
-    noMatch: (query: string) => `Aucun PNJ ne correspond à « ${query} ».`,
+    noMatch: "Aucun PNJ ne correspond aux filtres.",
     initials: (name: string) => `Initiales de ${name}`,
     quantityFor: (name: string) => `Quantité pour ${name}`,
     addToCombat: "Au combat",
@@ -372,6 +373,9 @@ export const en: Catalog = {
     talents: "Talents",
     images: "Illustrations",
   },
+  filterBar: {
+    clear: "Clear",
+  },
   emptyPages: {
     scenario: "No scenario yet.",
     images: "No illustrations yet.",
@@ -469,12 +473,10 @@ export const en: Catalog = {
     unavailable: (error) => `NPCs unavailable: ${error}`,
     search: "Search NPCs",
     searchPlaceholder: "Name, type, skill, talent, ability, weapon…",
-    clear: "Clear",
-    clearSearch: "Clear search",
     count: (n) => enCount(n, "NPC", "NPCs"),
     countOf: (shown, total) => `${shown} of ${enCount(total, "NPC", "NPCs")}`,
     emptyWorld: "No NPCs in this world.",
-    noMatch: (query) => `No NPCs match "${query}".`,
+    noMatch: "No NPCs match the filters.",
     initials: (name) => `${name} portrait placeholder`,
     quantityFor: (name) => `Quantity for ${name}`,
     addToCombat: "To combat",

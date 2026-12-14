@@ -15,8 +15,10 @@ const named = (entry: { name: FreeText } | undefined, id: string): FreeText =>
   entry?.name ?? id;
 
 /** The label of an adversary type, in both Languages. */
-const typeLabels = (npc: Npc): FreeText =>
-  ({ fr: fr.adversaryTypes[npc.type], en: en.adversaryTypes[npc.type] });
+const typeLabels = (npc: Npc): FreeText => ({
+  fr: fr.adversaryTypes[npc.type],
+  en: en.adversaryTypes[npc.type],
+});
 
 /** Name, type label, skill names, talent names and notes, ability and weapon names. */
 const searchedTexts = (npc: Npc, rl: RuleLookup): FreeText[] => [

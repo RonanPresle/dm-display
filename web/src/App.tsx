@@ -4,6 +4,7 @@ import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
+import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
@@ -53,8 +54,12 @@ import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
+/** Pages whose Filter bar carries the Page title, so the panel adds no heading. */
+const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set(["npcs"]);
+
 type PagePanelProps = {
   label: string;
+  hasHeading: boolean;
   scope: string;
   active: boolean;
   visit: number;
@@ -62,7 +67,14 @@ type PagePanelProps = {
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
-function PagePanel({ label, scope, active, visit, children }: PagePanelProps) {
+function PagePanel({
+  label,
+  hasHeading,
+  scope,
+  active,
+  visit,
+  children,
+}: PagePanelProps) {
   return (
     <section
       role="tabpanel"
@@ -72,7 +84,7 @@ function PagePanel({ label, scope, active, visit, children }: PagePanelProps) {
       className="absolute inset-0 overflow-y-auto"
     >
       <div className="mx-auto max-w-6xl space-y-2 p-6">
-        <h2 className="text-xl font-semibold">{label}</h2>
+        {hasHeading && <h2 className="text-xl font-semibold">{label}</h2>}
         <p className="text-sm text-slate-400">{scope}</p>
         <PageVisitContext value={active ? visit : null}>
           {children}
@@ -229,7 +241,8 @@ function Shell({
     setSelectedWorld(world);
     shellPrefs.saveWorld(world);
   };
-  const [searchQuery, setSearchQuery] = useState("");
+  // Above the Pages, so the Filter bar survives Page switches and World changes.
+  const [npcFilters, setNpcFilters] = useState(DEFAULT_NPC_FILTERS);
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
@@ -311,8 +324,9 @@ function Shell({
           npcs={scopedNpcs}
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          filters={npcFilters}
+          onFiltersChange={setNpcFilters}
+          onClearFilters={() => setNpcFilters(DEFAULT_NPC_FILTERS)}
           onPortraitClick={setZoomedPortrait}
           onAddToCombat={combat.addCombatants}
         />
@@ -362,6 +376,7 @@ function Shell({
                 <PagePanel
                   key={page}
                   label={tx.pages[page]}
+                  hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
                   scope={
                     page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
                   }

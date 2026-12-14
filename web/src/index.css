@@ -160,3 +160,9 @@
     background-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 }
+
+/* The Filter bar has its own Effacer: hide the browser's clear x. */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
