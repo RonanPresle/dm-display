@@ -38,8 +38,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 - [ ] `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each NPC that has a portrait.
 - [ ] `pnpm validate:talent "<DATA_DIR>/common/talents/custom/<file>.json"` passes for each
       custom talent file.
-- [ ] Existing talent files that are a top-level array are converted to
-      `{ "entries": [...] }` (optionally with `$schema`), as they are
-      otherwise rejected with a warning.
+- [ ] Talent files, rules, music and NPC files follow the new data formats:
+      see [data-formats-migration.md](data-formats-migration.md).
 - [ ] Start `pnpm dev`: every World is listed, NPC portraits show, the warnings
       banner has no new entries, and the music bar lists the Common tracks.

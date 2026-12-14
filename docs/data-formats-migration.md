@@ -45,7 +45,7 @@ Format: [rules-and-markup.md](rules-and-markup.md) and `schemas/npc.schema.json`
 - [ ] Weapons: `skill` is a Skill id, `range` is one of `engaged`, `short`, `medium`, `long`, `extreme`, and `qualities` is `[{ "id", "rating" }]` with ids from step 3 (`rating` is optional).
 - [ ] `talents`: `[{ "id", "rank", "note" }]` with ids from step 2. Give `rank` to a ranked talent and not to an unranked one.
 - [ ] Free text (`name`, ability `name` and `description`, weapon `name`, each `equipment` item, `notes`): the `[[...]]` markup stays; add English as `{ "fr", "en" }` only where you want it.
-- [ ] Check each file: `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes, with no unknown Skill, talent or quality id.
+- [ ] Check: `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each file (it checks the schema only, not that ids exist). Then start `pnpm dev`: the warnings banner (`/api/npcs`) lists no unknown Skill, talent or quality id and no wrong talent rank.
 
 ## 5. Definition of done
 
