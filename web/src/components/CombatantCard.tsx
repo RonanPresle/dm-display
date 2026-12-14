@@ -1,3 +1,4 @@
+import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
@@ -8,9 +9,17 @@ import {
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import { GameText } from "./GameText";
+import { BADGE, TYPE_BADGE } from "./npcBadges";
+import { NpcShortStats } from "./NpcStatsLine";
+import { WeaponQualities } from "./NpcSheet";
 
 export type CombatantCardProps = {
   combatant: Combatant;
+  /** The live NPC, for quick stats and weapons; absent when it is no longer loaded. */
+  npc?: NpcRecord;
+  ruleLookup?: RuleLookup;
   selected?: boolean;
   onSelect?: () => void;
   onWoundsChange: (wounds: number) => void;
@@ -93,6 +102,8 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
 
 export function CombatantCard({
   combatant,
+  npc,
+  ruleLookup = EMPTY_RULE_LOOKUP,
   selected = false,
   onSelect,
   onWoundsChange,
@@ -156,6 +167,34 @@ export function CombatantCard({
           {tx.combat.remove}
         </button>
       </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
+          {tx.adversaryTypes[combatant.type]}
+        </span>
+        {npc && <NpcShortStats npc={npc} />}
+      </div>
+      {npc && npc.weapons.length > 0 && (
+        <ul aria-label={tx.npcSheet.weapons} className="space-y-0.5 text-xs">
+          {npc.weapons.map((w, i) => (
+            <li key={i} className="text-slate-300">
+              <span className="font-semibold text-slate-100">
+                <GameText text={w.name} ruleLookup={ruleLookup} />
+              </span>
+              {` · ${tx.npcSheet.damage(w.damage)}`}
+              {w.qualities.length > 0 && (
+                <span className="text-slate-400">
+                  {" ("}
+                  <WeaponQualities
+                    qualities={w.qualities}
+                    ruleLookup={ruleLookup}
+                  />
+                  {")"}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <StatTracker
         label={tx.combat.wounds}
         value={combatant.wounds}

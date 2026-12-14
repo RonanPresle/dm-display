@@ -1,3 +1,4 @@
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -5,6 +6,7 @@ import {
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
+import { createRuleLookup } from "../utils/ruleLookup";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 
 const BASE: Combatant = {
@@ -230,5 +232,68 @@ describe("CombatantCard", () => {
     rerender(<CombatantCard {...props} selected />);
     expect(titleBtn).toHaveAttribute("aria-pressed", "true");
     expect(article).toHaveClass("ring-2", "ring-amber-400/70");
+  });
+
+  describe("compact summary", () => {
+    const npc: NpcRecord = {
+      ...npcSchema.parse({
+        name: "City Guard",
+        type: "minion",
+        characteristics: {
+          brawn: 3,
+          agility: 2,
+          intellect: 2,
+          cunning: 2,
+          willpower: 2,
+          presence: 2,
+        },
+        soak: 4,
+        woundThreshold: 5,
+        defense: { melee: 1, ranged: 0 },
+        weapons: [
+          {
+            name: "Spear",
+            skill: "melee",
+            damage: 6,
+            range: "engaged",
+            qualities: [{ id: "pierce", rating: 2 }],
+          },
+        ],
+      }),
+      id: "eldoria/guard",
+      world: "eldoria",
+      filename: "guard.json",
+    };
+    const rules = createRuleLookup({
+      qualities: {
+        type: "qualities",
+        label: "Qualities",
+        entries: [{ id: "pierce", name: "Pierce", description: "No soak." }],
+      },
+    });
+
+    it("shows the type and the quick stats", () => {
+      renderCard({}, { npc });
+      const card = screen.getByRole("article");
+      expect(card).toHaveTextContent("Sbire");
+      expect(card).toHaveTextContent("Enc. 4 · Bl. 5 · Déf. 1/0");
+    });
+
+    it("lists weapons whose qualities open rule popovers", () => {
+      renderCard({}, { npc, ruleLookup: rules });
+      const card = within(screen.getByRole("article"));
+      expect(card.getByRole("listitem")).toHaveTextContent(
+        "Spear · Dégâts 6 (Pierce 2)",
+      );
+      fireEvent.click(card.getByRole("button", { name: "Pierce 2" }));
+      expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveTextContent(
+        "No soak.",
+      );
+    });
+
+    it("still renders when the NPC is no longer loaded", () => {
+      renderCard();
+      expect(screen.getByRole("article")).toHaveTextContent("Sbire");
+    });
   });
 });

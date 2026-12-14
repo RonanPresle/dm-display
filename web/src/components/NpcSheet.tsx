@@ -113,24 +113,27 @@ const talent =
       </li>
     );
   };
-const quality =
-  (rl: RuleLookup, language: Language) => (q: NpcWeaponQuality, qi: number) => {
-    const display = withNumber(
-      nameOf(rl.get("qualities", q.id)?.entry, q.id, language),
-      q.rating,
-    );
-    return (
-      <Fragment key={qi}>
-        {qi > 0 && ", "}
-        <RuleReference
-          type="qualities"
-          id={q.id}
-          display={display}
-          lookup={rl}
-        />
-      </Fragment>
-    );
-  };
+/** A weapon's qualities as comma-separated rule References. */
+export function WeaponQualities(props: {
+  qualities: NpcWeaponQuality[];
+  ruleLookup: RuleLookup;
+}) {
+  const { language } = useCatalog();
+  return props.qualities.map((q, qi) => (
+    <Fragment key={qi}>
+      {qi > 0 && ", "}
+      <RuleReference
+        type="qualities"
+        id={q.id}
+        display={withNumber(
+          nameOf(props.ruleLookup.get("qualities", q.id)?.entry, q.id, language),
+          q.rating,
+        )}
+        lookup={props.ruleLookup}
+      />
+    </Fragment>
+  ));
+}
 const weapon =
   (rl: RuleLookup, tx: Catalog, language: Language) =>
   (w: NpcWeapon, i: number) => (
@@ -143,7 +146,7 @@ const weapon =
       {w.qualities.length > 0 && (
         <span className="text-slate-400">
           {" ("}
-          {w.qualities.map(quality(rl, language))}
+          <WeaponQualities qualities={w.qualities} ruleLookup={rl} />
           {")"}
         </span>
       )}
