@@ -303,3 +303,37 @@ test("runs the turn order: slots, Suivant, Rounds and reload", async ({
   await panel.getByRole("button", { name: "Confirmer" }).click();
   await expect(slots.getByRole("listitem")).toHaveCount(0);
 });
+
+test("adds, opens and removes a Condition, and keeps it over a reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  await addViaPicker(page, "City Guard (eldoria)", 2);
+  const first = combatantCard(page, "City Guard (1)");
+  await first
+    .getByRole("combobox", { name: "+ État" })
+    .selectOption("staggered");
+  await expect(
+    first.getByRole("combobox", { name: "+ État" }).getByRole("option"),
+  ).toHaveText(["+ État", "Disoriented"]);
+  await expect(
+    combatantCard(page, "City Guard (2)").getByRole("button", {
+      name: "Chancelant",
+    }),
+  ).toHaveCount(0);
+
+  await page.reload();
+  await combatTab(page).click();
+  await first.getByRole("button", { name: "Chancelant", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Chancelant" })).toContainText(
+    "actions",
+  );
+  await page.keyboard.press("Escape");
+  await first
+    .getByRole("button", { name: "Retirer l’état Chancelant" })
+    .click();
+  await expect(first.getByRole("button", { name: "Chancelant" })).toHaveCount(
+    0,
+  );
+});
