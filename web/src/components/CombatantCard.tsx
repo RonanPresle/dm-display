@@ -1,9 +1,9 @@
-import { pickText } from "@dm-display/shared";
 import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   COMBATANT_COLORS,
+  combatantTitle,
   isCombatantIncapacitated,
   type Combatant,
   type CombatantColor,
@@ -20,14 +20,14 @@ export type CombatantCardProps = {
 };
 
 const COLOR_SWATCHES: Record<CombatantColor, string> = {
-  red: "bg-red-500",
   orange: "bg-orange-500",
-  amber: "bg-amber-400",
-  emerald: "bg-emerald-500",
-  sky: "bg-sky-500",
-  indigo: "bg-indigo-500",
   purple: "bg-purple-500",
+  green: "bg-green-500",
+  yellow: "bg-yellow-400",
   pink: "bg-pink-500",
+  white: "bg-slate-100",
+  blue: "bg-blue-500",
+  brown: "bg-amber-800",
 };
 
 const STEP_BTN =
@@ -101,7 +101,8 @@ export function CombatantCard({
   onRemove,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
-  const title = `${pickText(combatant.name, language).text} #${combatant.instanceNumber}`;
+  const title = combatantTitle(combatant, language);
+  const [picking, setPicking] = useState(false);
   const incapacitated = isCombatantIncapacitated(combatant);
   const cardTone = incapacitated
     ? "border-rose-700/70 bg-rose-950/20 opacity-80"
@@ -115,12 +116,15 @@ export function CombatantCard({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          {combatant.color && (
-            <span
-              aria-hidden="true"
-              className={`h-3 w-3 shrink-0 rounded-full ${COLOR_SWATCHES[combatant.color]}`}
-            />
-          )}
+          <button
+            type="button"
+            aria-label={tx.combat.tokenButton(combatant.token)}
+            aria-expanded={picking}
+            onClick={() => setPicking((open) => !open)}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${combatant.color ? `${COLOR_SWATCHES[combatant.color]} text-slate-900` : "border border-dashed border-slate-400 text-slate-300"}`}
+          >
+            {combatant.token}
+          </button>
           <h3
             className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
           >
@@ -166,30 +170,38 @@ export function CombatantCard({
           onChange={onStrainChange}
         />
       )}
-      <fieldset
-        aria-label={tx.combat.tokenColor}
-        className="flex items-center gap-1.5 border-0 p-0 pt-1"
-      >
-        <button
-          type="button"
-          aria-label={tx.combat.noColor}
-          aria-pressed={combatant.color === null}
-          onClick={() => onColorChange(null)}
-          className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
+      {picking && (
+        <fieldset
+          aria-label={tx.combat.tokenColor}
+          className="flex items-center gap-1.5 border-0 p-0 pt-1"
         >
-          {"×"}
-        </button>
-        {COMBATANT_COLORS.map((color) => (
           <button
-            key={color}
             type="button"
-            aria-label={tx.combat.colors[color]}
-            aria-pressed={combatant.color === color}
-            onClick={() => onColorChange(color)}
-            className={`h-5 w-5 rounded-full ${COLOR_SWATCHES[color]} ${combatant.color === color ? ACTIVE_RING : ""}`}
-          />
-        ))}
-      </fieldset>
+            aria-label={tx.combat.noColor}
+            aria-pressed={combatant.color === null}
+            onClick={() => {
+              onColorChange(null);
+              setPicking(false);
+            }}
+            className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
+          >
+            {"×"}
+          </button>
+          {COMBATANT_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={tx.combat.colors[color]}
+              aria-pressed={combatant.color === color}
+              onClick={() => {
+                onColorChange(color);
+                setPicking(false);
+              }}
+              className={`h-5 w-5 rounded-full ${COLOR_SWATCHES[color]} ${combatant.color === color ? ACTIVE_RING : ""}`}
+            />
+          ))}
+        </fieldset>
+      )}
     </article>
   );
 }

@@ -1,21 +1,23 @@
 import {
   adversaryTypeSchema,
   freeTextSchema,
+  pickText,
   type NpcRecord,
 } from "@dm-display/shared";
 import { z } from "zod";
+import type { Language } from "./language";
 
-export const COMBAT_STORAGE_KEY = "dm-display:combat:v1";
+export const COMBAT_STORAGE_KEY = "dm-display:combat:v2";
 
 export const COMBATANT_COLORS = [
-  "red",
   "orange",
-  "amber",
-  "emerald",
-  "sky",
-  "indigo",
   "purple",
+  "green",
+  "yellow",
   "pink",
+  "white",
+  "blue",
+  "brown",
 ] as const;
 
 export type CombatantColor = (typeof COMBATANT_COLORS)[number];
@@ -28,12 +30,17 @@ const combatantSchema = z.object({
   type: adversaryTypeSchema,
   woundThreshold: z.number().int().min(1),
   strainThreshold: z.number().int().min(1).optional(),
-  instanceNumber: z.number().int().min(1),
+  token: z.number().int().min(1),
   wounds: z.number().int().min(0),
   strain: z.number().int().min(0),
   color: z.enum(COMBATANT_COLORS).nullable(),
 });
-const combatStateSchema = z.array(combatantSchema);
+const combatStateSchema = z.object({
+  nextToken: z.number().int().min(1),
+  combatants: z.array(combatantSchema),
+});
+
+export type CombatState = z.infer<typeof combatStateSchema>;
 
 export type Combatant = z.infer<typeof combatantSchema>;
 
@@ -46,26 +53,44 @@ const npcSnapshot = (npc: NpcRecord) => ({
     : {}),
 });
 
+export const EMPTY_COMBAT: CombatState = { nextToken: 1, combatants: [] };
+
+export function combatantTitle(
+  c: Pick<Combatant, "name" | "token">,
+  language: Language,
+): string {
+  return `${pickText(c.name, language).text} (${c.token})`;
+}
+
+/** First palette colour with the fewest users: unused ones first, then cycling. */
+export function nextCombatantColor(combatants: Combatant[]): CombatantColor {
+  const uses = (color: CombatantColor) =>
+    combatants.filter((c) => c.color === color).length;
+  return COMBATANT_COLORS.reduce((best, color) =>
+    uses(color) < uses(best) ? color : best,
+  );
+}
+
 export function addCombatants(
-  combatants: Combatant[],
+  state: CombatState,
   npc: NpcRecord,
   count: number,
-): Combatant[] {
-  if (!Number.isFinite(count) || count < 1) return combatants;
-  const maxInstance = combatants.reduce(
-    (max, c) => (c.npcId === npc.id ? Math.max(max, c.instanceNumber) : max),
-    0,
-  );
-  const added = Array.from({ length: Math.floor(count) }, (_, i) => ({
-    id: crypto.randomUUID(),
-    npcId: npc.id,
-    ...npcSnapshot(npc),
-    instanceNumber: maxInstance + i + 1,
-    wounds: 0,
-    strain: 0,
-    color: null,
-  }));
-  return [...combatants, ...added];
+): CombatState {
+  if (!Number.isFinite(count) || count < 1) return state;
+  const combatants = [...state.combatants];
+  const total = Math.floor(count);
+  for (let i = 0; i < total; i++) {
+    combatants.push({
+      id: crypto.randomUUID(),
+      npcId: npc.id,
+      ...npcSnapshot(npc),
+      token: state.nextToken + i,
+      wounds: 0,
+      strain: 0,
+      color: nextCombatantColor(combatants),
+    });
+  }
+  return { nextToken: state.nextToken + total, combatants };
 }
 
 function updateTracker(
@@ -128,23 +153,23 @@ export function isCombatantIncapacitated(
 
 export function loadCombatState(
   storage?: Pick<Storage, "getItem">,
-): Combatant[] {
+): CombatState {
   try {
     const raw = (storage ?? localStorage).getItem(COMBAT_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return combatStateSchema.safeParse(parsed).data ?? [];
+    return combatStateSchema.safeParse(parsed).data ?? EMPTY_COMBAT;
   } catch {
-    return [];
+    return EMPTY_COMBAT;
   }
 }
 
 export function saveCombatState(
-  combatants: Combatant[],
+  state: CombatState,
   storage?: Pick<Storage, "setItem">,
 ): void {
   try {
     const target = storage ?? localStorage;
-    target.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+    target.setItem(COMBAT_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota or security errors
   }

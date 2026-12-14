@@ -698,7 +698,7 @@ describe("App", () => {
       within(list)
         .getAllByRole("heading")
         .map((h) => h.textContent),
-    ).toEqual(["b #1", "b #2", "b #3"]);
+    ).toEqual(["b (1)", "b (2)", "b (3)"]);
   });
 
   it("scopes combat picker by world without wiping active combatants", async () => {
@@ -714,7 +714,7 @@ describe("App", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Ajouter" }));
     pickWorld("eberron");
     expect(opts()).toEqual(["c"]);
-    expect(within(panel).getByText("a #1")).toBeVisible();
+    expect(within(panel).getByText("a (1)")).toBeVisible();
   });
 
   it("updates wounds and color, removes a combatant, and clears the fight", async () => {
@@ -729,10 +729,11 @@ describe("App", () => {
     click(panel, "Ajouter");
     const first = within(panel).getAllByRole("article")[0]!;
     click(first, "Augmenter les blessures");
-    click(first, "Ciel");
+    click(first, "Jeton 1 : choisir la couleur");
+    click(first, "Bleu");
     expect(within(first).getByLabelText("Blessures")).toHaveValue(1);
-    expect(first).toHaveAttribute("data-color", "sky");
-    click(panel, "Retirer a #2");
+    expect(first).toHaveAttribute("data-color", "blue");
+    click(panel, "Retirer a (2)");
     expect(within(panel).getByText("1 combattant")).toBeVisible();
     click(panel, "Vider le combat");
     click(panel, "Confirmer");
@@ -746,7 +747,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     pickWorld("eberron");
-    fireEvent.click(screen.getByRole("button", { name: "Spy #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Spy (1)" }));
     const stats = screen.getByRole("complementary");
     expect(within(stats).getByText("Secret")).toBeVisible();
     fireEvent.click(within(stats).getByRole("button", { name: /Agrandir/ }));
@@ -789,7 +790,7 @@ describe("App", () => {
       within(list)
         .getAllByRole("heading")
         .map((h) => h.textContent),
-    ).toEqual(["a #1", "b #1", "b #2"]);
+    ).toEqual(["a (1)", "b (2)", "b (3)"]);
   });
 
   const ruleSample = () => {
@@ -899,7 +900,7 @@ describe("App", () => {
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight (1)" }));
     expect(openRule(screen.getByRole("complementary"))).toHaveTextContent("X");
   });
 
@@ -935,7 +936,7 @@ describe("App", () => {
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
     expect(worldSelect()).toHaveValue("eberron");
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
-    expect(within(panel).getByText("Knight #1")).toBeVisible();
+    expect(within(panel).getByText("Knight (1)")).toBeVisible();
   });
 
   const press = (key: string, init: KeyboardEventInit = {}) =>
@@ -1338,7 +1339,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     press("l");
-    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight (1)" }));
     fireEvent.mouseEnter(
       within(screen.getByRole("complementary")).getByRole("button", {
         name: "Grit 2",

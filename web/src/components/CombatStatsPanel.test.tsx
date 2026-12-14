@@ -1,7 +1,11 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { addCombatants, type Combatant } from "../utils/combatState";
+import {
+  EMPTY_COMBAT,
+  addCombatants,
+  type Combatant,
+} from "../utils/combatState";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 
 type Props = Parameters<typeof CombatStatsPanel>[0];
@@ -23,7 +27,7 @@ const NPC: NpcRecord = {
   world: "eldoria",
   filename: "city-guard.json",
 };
-const BASE = addCombatants([], NPC, 2)[1]!;
+const BASE = addCombatants(EMPTY_COMBAT, NPC, 2).combatants[1]!;
 const IMAGES = "/api/worlds/eldoria/images";
 const byRole = (r: string, name: string) => screen.getByRole(r, { name });
 const img = () => byRole("img", "Portrait de City Guard");
@@ -44,7 +48,7 @@ describe("CombatStatsPanel", () => {
       const { unmount } = mount({}, { type });
       const el = within(byRole("complementary", "Fiche du combattant"));
       const h3 = el.getByRole("heading", { level: 3 });
-      expect(h3).toHaveTextContent("City Guard #2");
+      expect(h3).toHaveTextContent("City Guard (2)");
       const cls = el.getByText(labels[type]).className;
       unmount();
       return cls;

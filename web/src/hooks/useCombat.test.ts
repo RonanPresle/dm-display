@@ -1,7 +1,11 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { COMBAT_STORAGE_KEY, addCombatants } from "../utils/combatState";
+import {
+  COMBAT_STORAGE_KEY,
+  EMPTY_COMBAT,
+  addCombatants,
+} from "../utils/combatState";
 import { useCombat } from "./useCombat";
 
 const npc = (id: string, name: string, extra: Partial<NpcRecord> = {}) =>
@@ -19,9 +23,9 @@ describe("useCombat", () => {
   beforeEach(() => localStorage.clear());
 
   it("hydrates from localStorage and falls back to [] on corrupted JSON", () => {
-    const stored = addCombatants([], warlord, 1);
+    const stored = addCombatants(EMPTY_COMBAT, warlord, 1);
     localStorage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(stored));
-    expect(mount().result.current.combatants).toEqual(stored);
+    expect(mount().result.current.combatants).toEqual(stored.combatants);
     localStorage.setItem(COMBAT_STORAGE_KEY, "{not-json");
     expect(mount().result.current.combatants).toEqual([]);
   });
@@ -30,9 +34,11 @@ describe("useCombat", () => {
     const { result: r } = mount();
     act(() => r.current.addCombatants(goblin));
     act(() => r.current.addCombatants(warlord, 2));
-    expect(
-      r.current.combatants.map((c) => `${c.npcId}#${c.instanceNumber}`),
-    ).toEqual(["goblin#1", "warlord#1", "warlord#2"]);
+    expect(r.current.combatants.map((c) => `${c.npcId}#${c.token}`)).toEqual([
+      "goblin#1",
+      "warlord#2",
+      "warlord#3",
+    ]);
   });
 
   it("updates wounds for a combatant via setWounds", () => {
@@ -53,8 +59,8 @@ describe("useCombat", () => {
     const { result: r } = mount();
     act(() => r.current.addCombatants(goblin));
     const id = r.current.combatants[0]!.id;
-    act(() => r.current.setColor(id, "sky"));
-    expect(r.current.combatants[0]?.color).toBe("sky");
+    act(() => r.current.setColor(id, "blue"));
+    expect(r.current.combatants[0]?.color).toBe("blue");
     act(() => r.current.setColor(id, null));
     expect(r.current.combatants[0]?.color).toBeNull();
   });
@@ -72,6 +78,8 @@ describe("useCombat", () => {
     act(() => r.current.addCombatants(goblin, 2));
     act(() => r.current.clearCombat());
     expect(r.current.combatants).toEqual([]);
+    act(() => r.current.addCombatants(goblin));
+    expect(r.current.combatants[0]?.token).toBe(1);
   });
 
   it("persists all mutations to localStorage and restores across remount", () => {
@@ -84,7 +92,7 @@ describe("useCombat", () => {
     act(() => {
       r1.current.setWounds(w!.id, 5);
       r1.current.setStrain(w!.id, 2);
-      r1.current.setColor(w!.id, "red");
+      r1.current.setColor(w!.id, "brown");
       r1.current.removeCombatant(g!.id);
     });
     const snapshot = r1.current.combatants;

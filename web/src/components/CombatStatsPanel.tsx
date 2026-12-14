@@ -1,12 +1,8 @@
-import {
-  pickText,
-  type AdversaryType,
-  type NpcRecord,
-} from "@dm-display/shared";
+import { type AdversaryType, type NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
-import type { Combatant } from "../utils/combatState";
+import { combatantTitle, type Combatant } from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcSheet } from "./NpcSheet";
 import { portraitUrl } from "../utils/portraitUrl";
@@ -66,7 +62,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
           )}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="truncate text-base font-semibold">
-              {`${pickText(combatant.name, language).text} #${combatant.instanceNumber}`}
+              {combatantTitle(combatant, language)}
             </h3>
             <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
               {tx.adversaryTypes[combatant.type]}

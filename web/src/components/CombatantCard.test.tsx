@@ -13,7 +13,7 @@ const BASE: Combatant = {
   name: "City Guard",
   type: "minion",
   woundThreshold: 5,
-  instanceNumber: 2,
+  token: 2,
   wounds: 0,
   strain: 0,
   color: null,
@@ -37,7 +37,7 @@ function renderCard(
 describe("CombatantCard", () => {
   it("renders combatant name with instance number", () => {
     renderCard();
-    expect(screen.getByRole("article")).toHaveTextContent("City Guard #2");
+    expect(screen.getByRole("article")).toHaveTextContent("City Guard (2)");
   });
 
   it("displays wounds and adjusts them with + and - buttons", () => {
@@ -85,45 +85,83 @@ describe("CombatantCard", () => {
     expect(props.onStrainChange).toHaveBeenCalledWith(3);
   });
 
-  it("renders token color swatches and notifies onColorChange", () => {
-    const { props, rerender } = renderCard({ color: null });
+  it("shows the Token number and opens the colour picker only when it is clicked", () => {
+    const { props } = renderCard({ color: null });
+    const token = screen.getByRole("button", {
+      name: "Jeton 2 : choisir la couleur",
+    });
+    expect(token).toHaveTextContent("2");
+    expect(
+      screen.queryByRole("group", { name: "Couleur du jeton" }),
+    ).toBeNull();
+    fireEvent.click(token);
     const group = screen.getByRole("group", { name: "Couleur du jeton" });
     expect(within(group).getAllByRole("button")).toHaveLength(
       COMBATANT_COLORS.length + 1,
     );
-    const noColor = within(group).getByRole("button", {
-      name: "Aucune couleur",
+    expect(props.onColorChange).not.toHaveBeenCalled();
+  });
+
+  it("offers the palette and No colour in the picker and notifies onColorChange", () => {
+    const { props, rerender } = renderCard({ color: null });
+    const token = screen.getByRole("button", {
+      name: "Jeton 2 : choisir la couleur",
     });
-    const sky = within(group).getByRole("button", { name: "Ciel" });
-    expect(noColor).toHaveAttribute("aria-pressed", "true");
-    expect(sky).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(sky);
-    expect(props.onColorChange).toHaveBeenCalledWith("sky");
+    fireEvent.click(token);
+    const group = screen.getByRole("group", { name: "Couleur du jeton" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual([
+      "Aucune couleur",
+      "Orange",
+      "Violet",
+      "Vert",
+      "Jaune",
+      "Rose",
+      "Blanc",
+      "Bleu",
+      "Marron",
+    ]);
+    expect(
+      within(group).getByRole("button", { name: "Aucune couleur" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(group).getByRole("button", { name: "Bleu" }));
+    expect(props.onColorChange).toHaveBeenCalledWith("blue");
+    expect(
+      screen.queryByRole("group", { name: "Couleur du jeton" }),
+    ).toBeNull();
 
     rerender(
-      <CombatantCard {...props} combatant={{ ...BASE, color: "sky" }} />,
+      <CombatantCard {...props} combatant={{ ...BASE, color: "blue" }} />,
     );
-    expect(within(group).getByRole("button", { name: "Ciel" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    fireEvent.click(token);
+    const reopened = screen.getByRole("group", { name: "Couleur du jeton" });
+    expect(
+      within(reopened).getByRole("button", { name: "Bleu" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(
+      within(reopened).getByRole("button", { name: "Aucune couleur" }),
     );
-    fireEvent.click(noColor);
     expect(props.onColorChange).toHaveBeenCalledWith(null);
   });
 
-  it("shows color indicator dot and data-color attribute only when color is set", () => {
+  it("draws the Token disc in its colour, dashed when it has none", () => {
     const { props, rerender } = renderCard({ color: null });
     const article = screen.getByRole("article");
+    const token = screen.getByRole("button", {
+      name: "Jeton 2 : choisir la couleur",
+    });
     expect(article).not.toHaveAttribute("data-color");
-    expect(article.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(token).toHaveClass("border-dashed");
 
     rerender(
-      <CombatantCard {...props} combatant={{ ...BASE, color: "emerald" }} />,
+      <CombatantCard {...props} combatant={{ ...BASE, color: "green" }} />,
     );
-    expect(article).toHaveAttribute("data-color", "emerald");
-    const dot = article.querySelector('[aria-hidden="true"]');
-    expect(dot).not.toBeNull();
-    expect(dot).toHaveClass("bg-emerald-500");
+    expect(article).toHaveAttribute("data-color", "green");
+    expect(token).toHaveClass("bg-green-500");
+    expect(token).not.toHaveClass("border-dashed");
   });
 
   it("marks card incapacitated with rose styling while keeping controls enabled", () => {
@@ -171,7 +209,7 @@ describe("CombatantCard", () => {
   it("calls onRemove when clicking the remove button", () => {
     const { props } = renderCard();
     fireEvent.click(
-      screen.getByRole("button", { name: "Retirer City Guard #2" }),
+      screen.getByRole("button", { name: "Retirer City Guard (2)" }),
     );
     expect(props.onRemove).toHaveBeenCalledTimes(1);
   });
@@ -180,9 +218,9 @@ describe("CombatantCard", () => {
     const onSelect = vi.fn<() => void>();
     const { props, rerender } = renderCard({}, { onSelect, selected: false });
     const article = screen.getByRole("article");
-    const heading = screen.getByRole("heading", { name: "City Guard #2" });
+    const heading = screen.getByRole("heading", { name: "City Guard (2)" });
     const titleBtn = within(heading).getByRole("button", {
-      name: "City Guard #2",
+      name: "City Guard (2)",
     });
     expect(titleBtn).toHaveAttribute("aria-pressed", "false");
     expect(article).not.toHaveClass("ring-2");

@@ -2,7 +2,10 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   COMBAT_STORAGE_KEY,
+  EMPTY_COMBAT,
+  COMBATANT_COLORS,
   addCombatants,
+  combatantTitle,
   isCombatantIncapacitated,
   loadCombatState,
   removeCombatant,
@@ -45,8 +48,9 @@ const warlord = makeNpc({
 });
 
 describe("addCombatants", () => {
-  it("adds N individual combatants with unique ids, snapshot fields, and 1-based numbering", () => {
-    const list = addCombatants([], warlord, 2);
+  it("adds N individual combatants with unique ids, snapshot fields and Token numbers", () => {
+    const state = addCombatants(EMPTY_COMBAT, warlord, 2);
+    const list = state.combatants;
     expect(list).toHaveLength(2);
     expect(list[0]?.id).not.toBe(list[1]?.id);
     expect(list[0]).toMatchObject({
@@ -55,41 +59,73 @@ describe("addCombatants", () => {
       type: "nemesis",
       woundThreshold: 16,
       strainThreshold: 12,
-      instanceNumber: 1,
+      token: 1,
       wounds: 0,
       strain: 0,
-      color: null,
     });
-    expect(list[1]?.instanceNumber).toBe(2);
-    const minion = addCombatants([], goblin, 1)[0];
+    expect(list[1]?.token).toBe(2);
+    expect(state.nextToken).toBe(3);
+    const minion = addCombatants(EMPTY_COMBAT, goblin, 1).combatants[0];
     expect(minion).not.toHaveProperty("strainThreshold");
   });
 
-  it("increments instanceNumber per npcId from the highest existing number", () => {
-    const first = addCombatants([], goblin, 2);
-    const afterGap = first.slice(1);
-    const withMore = addCombatants(afterGap, goblin, 2);
-    const withOther = addCombatants(withMore, warlord, 1);
-    expect(withOther.map((c) => `${c.npcId}#${c.instanceNumber}`)).toEqual([
-      "goblin#2",
-      "goblin#3",
+  it("never reuses a Token number, across NPCs and after removals", () => {
+    const first = addCombatants(EMPTY_COMBAT, goblin, 2);
+    const afterRemoval = {
+      ...first,
+      combatants: removeCombatant(first.combatants, first.combatants[1]!.id),
+    };
+    const next = addCombatants(
+      addCombatants(afterRemoval, warlord, 1),
+      goblin,
+      1,
+    );
+    expect(next.combatants.map((c) => `${c.npcId}#${c.token}`)).toEqual([
+      "goblin#1",
+      "warlord#3",
       "goblin#4",
-      "warlord#1",
     ]);
   });
 
+  it("gives new combatants the first unused palette colour, then cycles", () => {
+    const state = addCombatants(EMPTY_COMBAT, goblin, 10);
+    expect(state.combatants.map((c) => c.color)).toEqual([
+      ...COMBATANT_COLORS,
+      "orange",
+      "purple",
+    ]);
+    const two = addCombatants(EMPTY_COMBAT, goblin, 2);
+    const duplicated = setCombatantColor(
+      two.combatants,
+      two.combatants[0]!.id,
+      "purple",
+    );
+    expect(
+      addCombatants({ ...two, combatants: duplicated }, goblin, 1).combatants[2]
+        ?.color,
+    ).toBe("orange");
+  });
+
   it("floors fractional counts and ignores non-positive or non-finite counts", () => {
-    const base = addCombatants([], goblin, 1);
-    expect(addCombatants(base, goblin, 2.9)).toHaveLength(3);
+    const base = addCombatants(EMPTY_COMBAT, goblin, 1);
+    expect(addCombatants(base, goblin, 2.9).combatants).toHaveLength(3);
     for (const bad of [0, -2, 0.5, Number.NaN, Infinity, -Infinity]) {
       expect(addCombatants(base, goblin, bad)).toBe(base);
     }
   });
 });
 
+describe("combatantTitle", () => {
+  it("shows the name with the Token number in brackets, in the chosen language", () => {
+    const c = { name: { fr: "Garde", en: "Guard" }, token: 3 };
+    expect(combatantTitle(c, "fr")).toBe("Garde (3)");
+    expect(combatantTitle(c, "en")).toBe("Guard (3)");
+  });
+});
+
 describe("updateCombatantWounds", () => {
   it("updates target wounds, clamps to non-negative int, and ignores non-finite", () => {
-    const [a, b] = addCombatants([], goblin, 2);
+    const [a, b] = addCombatants(EMPTY_COMBAT, goblin, 2).combatants;
     const list = [a!, b!];
     const hit = updateCombatantWounds(list, a!.id, 4.8);
     expect(hit.map((c) => c.wounds)).toEqual([4, 0]);
@@ -101,7 +137,7 @@ describe("updateCombatantWounds", () => {
 
 describe("updateCombatantStrain", () => {
   it("updates target strain, clamps to non-negative int, and ignores non-finite", () => {
-    const [a, b] = addCombatants([], warlord, 2);
+    const [a, b] = addCombatants(EMPTY_COMBAT, warlord, 2).combatants;
     const list = [a!, b!];
     const hit = updateCombatantStrain(list, a!.id, 6.7);
     expect(hit.map((c) => c.strain)).toEqual([6, 0]);
@@ -117,9 +153,9 @@ const throwStorageError = (): never => {
 
 describe("combatant operations", () => {
   it("sets/clears color and removes only the matching combatant", () => {
-    const list = addCombatants([], goblin, 2);
-    const colored = setCombatantColor(list, list[0]!.id, "red");
-    expect(colored.map((c) => c.color)).toEqual(["red", null]);
+    const list = addCombatants(EMPTY_COMBAT, goblin, 2).combatants;
+    const colored = setCombatantColor(list, list[0]!.id, "blue");
+    expect(colored.map((c) => c.color)).toEqual(["blue", "purple"]);
     expect(setCombatantColor(colored, list[0]!.id, null)[0]?.color).toBeNull();
     expect(removeCombatant(list, list[0]!.id)).toEqual([list[1]]);
     expect(removeCombatant(list, "missing")).toHaveLength(2);
@@ -127,10 +163,10 @@ describe("combatant operations", () => {
 
   it("resolves liveNpc overrides while keeping state and clearing absent strain", () => {
     const base = {
-      ...addCombatants([], goblin, 1)[0]!,
+      ...addCombatants(EMPTY_COMBAT, goblin, 1).combatants[0]!,
       wounds: 3,
       strain: 2,
-      color: "sky" as const,
+      color: "blue" as const,
     };
     const resolved = resolveCombatant(base, { ...warlord, id: "goblin" });
     expect(resolved).toEqual({
@@ -142,7 +178,10 @@ describe("combatant operations", () => {
     });
     expect(resolveCombatant(base)).toBe(base);
     expect(
-      resolveCombatant(addCombatants([], warlord, 1)[0]!, goblin),
+      resolveCombatant(
+        addCombatants(EMPTY_COMBAT, warlord, 1).combatants[0]!,
+        goblin,
+      ),
     ).not.toHaveProperty("strainThreshold");
   });
 
@@ -161,23 +200,42 @@ describe("combatant operations", () => {
 });
 
 describe("combat storage", () => {
-  it("loads valid combatants from storage and strips unknown fields", () => {
-    const a = { ...addCombatants([], warlord, 1)[0]!, color: "amber" as const };
-    const b = addCombatants([], goblin, 1)[0]!;
-    const stored = JSON.stringify([{ ...a, extra: 1 }, b]);
-    const getItem = (k: string) => (k === COMBAT_STORAGE_KEY ? stored : null);
-    expect(loadCombatState({ getItem })).toEqual([a, b]);
+  const stored = (state: unknown) => (k: string) =>
+    k === COMBAT_STORAGE_KEY ? JSON.stringify(state) : null;
+
+  it("stores combat under the v2 key", () => {
+    expect(COMBAT_STORAGE_KEY).toBe("dm-display:combat:v2");
   });
 
-  it("returns [] on missing, malformed, non-array, or read error", () => {
-    for (const raw of [null, "{bad", "{}", "42"]) {
-      expect(loadCombatState({ getItem: () => raw })).toEqual([]);
+  it("loads a valid state and strips unknown fields", () => {
+    const state = addCombatants(EMPTY_COMBAT, warlord, 2);
+    const withExtra = {
+      ...state,
+      combatants: state.combatants.map((c) => ({ ...c, extra: 1 })),
+    };
+    expect(loadCombatState({ getItem: stored(withExtra) })).toEqual(state);
+  });
+
+  it("starts empty when v2 is missing, even if v1 data exists", () => {
+    const v1 = JSON.stringify(
+      addCombatants(EMPTY_COMBAT, goblin, 1).combatants,
+    );
+    const getItem = (k: string) => (k === "dm-display:combat:v1" ? v1 : null);
+    expect(loadCombatState({ getItem })).toEqual(EMPTY_COMBAT);
+  });
+
+  it("starts empty on malformed, wrongly shaped or unreadable data", () => {
+    for (const raw of ["{bad", "[]", "42", '{"nextToken":1}']) {
+      expect(loadCombatState({ getItem: () => raw })).toEqual(EMPTY_COMBAT);
     }
-    expect(loadCombatState({ getItem: throwStorageError })).toEqual([]);
+    expect(loadCombatState({ getItem: throwStorageError })).toEqual(
+      EMPTY_COMBAT,
+    );
   });
 
-  it("returns [] when any stored item fails validation", () => {
-    const ok = addCombatants([], warlord, 1)[0]!;
+  it("starts empty when any stored combatant or nextToken fails validation", () => {
+    const state = addCombatants(EMPTY_COMBAT, warlord, 1);
+    const ok = state.combatants[0]!;
     const bad = {
       id: " ",
       npcId: "",
@@ -185,35 +243,40 @@ describe("combat storage", () => {
       type: "boss",
       woundThreshold: 0,
       strainThreshold: 1.5,
-      instanceNumber: 0,
+      token: 0,
       wounds: -1,
       strain: 0.5,
       color: "chartreuse",
     };
-    const items = [
-      null,
-      ...Object.entries(bad).map(([k, v]) => ({ ...ok, [k]: v })),
+    const variants = [
+      { ...state, nextToken: 0 },
+      { ...state, combatants: [ok, null] },
+      ...Object.entries(bad).map(([k, v]) => ({
+        ...state,
+        combatants: [ok, { ...ok, [k]: v }],
+      })),
     ];
-    for (const item of items) {
-      expect(
-        loadCombatState({ getItem: () => JSON.stringify([ok, item]) }),
-      ).toEqual([]);
+    for (const variant of variants) {
+      expect(loadCombatState({ getItem: stored(variant) })).toEqual(
+        EMPTY_COMBAT,
+      );
     }
   });
-  it("serializes combatants and ignores storage or localStorage errors", () => {
-    const list = addCombatants([], goblin, 1);
+
+  it("serializes the state and ignores storage or localStorage errors", () => {
+    const state = addCombatants(EMPTY_COMBAT, goblin, 1);
     const saved = new Map<string, string>();
-    saveCombatState(list, { setItem: (k, v) => saved.set(k, v) });
-    expect(saved.get(COMBAT_STORAGE_KEY)).toBe(JSON.stringify(list));
+    saveCombatState(state, { setItem: (k, v) => saved.set(k, v) });
+    expect(saved.get(COMBAT_STORAGE_KEY)).toBe(JSON.stringify(state));
     expect(() =>
-      saveCombatState([], { setItem: throwStorageError }),
+      saveCombatState(EMPTY_COMBAT, { setItem: throwStorageError }),
     ).not.toThrow();
     const spy = vi
       .spyOn(window, "localStorage", "get")
       .mockImplementation(throwStorageError);
     try {
-      expect(loadCombatState()).toEqual([]);
-      expect(() => saveCombatState([])).not.toThrow();
+      expect(loadCombatState()).toEqual(EMPTY_COMBAT);
+      expect(() => saveCombatState(EMPTY_COMBAT)).not.toThrow();
     } finally {
       spy.mockRestore();
     }

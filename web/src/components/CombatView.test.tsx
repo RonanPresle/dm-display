@@ -2,7 +2,11 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
-import { addCombatants, type Combatant } from "../utils/combatState";
+import {
+  EMPTY_COMBAT,
+  addCombatants,
+  type Combatant,
+} from "../utils/combatState";
 import { CombatView, type CombatViewProps } from "./CombatView";
 
 const guard: NpcRecord = {
@@ -77,7 +81,7 @@ describe("CombatView", () => {
   });
 
   it("lists active combatants with count and hides empty state", () => {
-    mount(addCombatants([], guard, 2));
+    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
     expect(screen.getByText("2 combattants")).toBeVisible();
     const list = screen.getByRole("list", { name: "Combattants" });
     expect(within(list).getAllByRole("article")).toHaveLength(2);
@@ -85,42 +89,46 @@ describe("CombatView", () => {
       within(list)
         .getAllByRole("heading")
         .map((h) => h.textContent),
-    ).toEqual(["City Guard #1", "City Guard #2"]);
+    ).toEqual(["City Guard (1)", "City Guard (2)"]);
     expect(
       screen.queryByText(/Aucun combattant pour l’instant/),
     ).not.toBeInTheDocument();
   });
 
   it("uses singular label when exactly one combatant is active", () => {
-    mount(addCombatants([], guard, 1));
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     expect(screen.getByText("1 combattant")).toBeVisible();
   });
 
   it("forwards wounds changes with combatant id", () => {
-    const combatants = addCombatants([], guard, 2);
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
     const { onWoundsChange } = mount(combatants);
     fireEvent.click(screen.getAllByLabelText("Augmenter les blessures")[1]!);
     expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
   });
 
   it("forwards strain changes with combatant id", () => {
-    const nemesis = { ...addCombatants([], guard, 1)[0]!, strainThreshold: 10 };
+    const nemesis = {
+      ...addCombatants(EMPTY_COMBAT, guard, 1).combatants[0]!,
+      strainThreshold: 10,
+    };
     const { onStrainChange } = mount([nemesis]);
     fireEvent.click(btn("Augmenter le stress"));
     expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
   });
 
   it("forwards token color changes with combatant id", () => {
-    const combatants = addCombatants([], guard, 1);
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
     const { onColorChange } = mount(combatants);
-    fireEvent.click(btn("Ciel"));
-    expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "sky");
+    fireEvent.click(btn("Jeton 1 : choisir la couleur"));
+    fireEvent.click(btn("Bleu"));
+    expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "blue");
   });
 
   it("forwards individual combatant removal with id", () => {
-    const combatants = addCombatants([], guard, 2);
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
     const { onRemove } = mount(combatants);
-    fireEvent.click(btn("Retirer City Guard #2"));
+    fireEvent.click(btn("Retirer City Guard (2)"));
     expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
   });
 
@@ -128,7 +136,7 @@ describe("CombatView", () => {
     const { unmount } = mount([]);
     expect(queryBtn("Vider le combat")).not.toBeInTheDocument();
     unmount();
-    mount(addCombatants([], guard, 1));
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     fireEvent.click(btn("Vider le combat"));
     expect(queryBtn("Vider le combat")).not.toBeInTheDocument();
     expect(btn("Confirmer")).toBeVisible();
@@ -136,7 +144,7 @@ describe("CombatView", () => {
   });
 
   it("cancels clear confirmation without calling onClear", () => {
-    const { onClear } = mount(addCombatants([], guard, 1));
+    const { onClear } = mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     fireEvent.click(btn("Vider le combat"));
     fireEvent.click(btn("Annuler"));
     expect(btn("Vider le combat")).toBeVisible();
@@ -144,7 +152,7 @@ describe("CombatView", () => {
   });
 
   it("calls onClear and resets confirmation state on confirm", () => {
-    const { onClear } = mount(addCombatants([], guard, 1));
+    const { onClear } = mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     fireEvent.click(btn("Vider le combat"));
     fireEvent.click(btn("Confirmer"));
     expect(onClear).toHaveBeenCalledTimes(1);
@@ -152,7 +160,7 @@ describe("CombatView", () => {
   });
 
   it("resets clear confirmation after combatants empty out and are re-added", () => {
-    const initial = addCombatants([], guard, 1);
+    const initial = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
     const { update } = mount(initial);
     fireEvent.click(btn("Vider le combat"));
     update([]);
@@ -162,13 +170,13 @@ describe("CombatView", () => {
   });
 
   it("opens stats panel side-by-side when clicking a combatant", () => {
-    mount(addCombatants([], guard, 1));
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
     expect(queryStats()).toBeNull();
-    fireEvent.click(btn("City Guard #1"));
+    fireEvent.click(btn("City Guard (1)"));
     const panel = queryStats()!;
     expect(panel).toBeVisible();
     expect(within(panel).getByText("Encaissement 4")).toBeVisible();
-    expect(btn("City Guard #1")).toHaveAttribute("aria-pressed", "true");
+    expect(btn("City Guard (1)")).toHaveAttribute("aria-pressed", "true");
     expect(panel.parentElement).toHaveClass(
       "grid",
       "lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]",
@@ -176,48 +184,51 @@ describe("CombatView", () => {
   });
 
   it("switches stats panel between combatants and toggles off on re-click", () => {
-    mount(addCombatants([], guard, 2));
-    fireEvent.click(btn("City Guard #1"));
+    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
+    fireEvent.click(btn("City Guard (1)"));
     expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
-      "City Guard #1",
+      "City Guard (1)",
     );
-    fireEvent.click(btn("City Guard #2"));
+    fireEvent.click(btn("City Guard (2)"));
     expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
-      "City Guard #2",
+      "City Guard (2)",
     );
-    fireEvent.click(btn("City Guard #2"));
+    fireEvent.click(btn("City Guard (2)"));
     expect(queryStats()).toBeNull();
   });
 
   it("closes stats panel when clicking close", () => {
-    mount(addCombatants([], guard, 1));
-    fireEvent.click(btn("City Guard #1"));
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    fireEvent.click(btn("City Guard (1)"));
     fireEvent.click(btn("Fermer la fiche"));
     expect(queryStats()).toBeNull();
   });
 
   it("hides stats panel when the selected combatant is removed", () => {
-    const combatants = addCombatants([], guard, 2);
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
     const { update } = mount(combatants);
-    fireEvent.click(btn("City Guard #1"));
+    fireEvent.click(btn("City Guard (1)"));
     update([combatants[1]!]);
     expect(queryStats()).toBeNull();
   });
 
   it("looks up stats from allNpcs when npcs is world-scoped", () => {
-    mount(addCombatants([], guard, 1), false, { npcs: [], allNpcs: [guard] });
-    fireEvent.click(btn("City Guard #1"));
+    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants, false, {
+      npcs: [],
+      allNpcs: [guard],
+    });
+    fireEvent.click(btn("City Guard (1)"));
     expect(within(queryStats()!).getByText("Encaissement 4")).toBeVisible();
   });
 
   it("forwards onPortraitClick from the stats panel", () => {
     const onPortraitClick = vi.fn<(src: string) => void>();
     const withArt = { ...guard, portrait: "guard.png" };
-    mount(addCombatants([], withArt, 1), false, {
+    mount(addCombatants(EMPTY_COMBAT, withArt, 1).combatants, false, {
       npcs: [withArt],
       onPortraitClick,
     });
-    fireEvent.click(btn("City Guard #1"));
+    fireEvent.click(btn("City Guard (1)"));
     fireEvent.click(btn("Agrandir le portrait de City Guard"));
     expect(onPortraitClick).toHaveBeenCalledWith(
       "/api/worlds/eldoria/images/guard.png",
@@ -225,7 +236,7 @@ describe("CombatView", () => {
   });
 
   it("shows the fight in English when the Language is English", () => {
-    const combatants = addCombatants([], guard, 1);
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
     const onAll = vi.fn<() => void>();
     render(
       <LanguageContext value="en">
@@ -245,8 +256,8 @@ describe("CombatView", () => {
     expect(screen.getByText("1 combatant")).toBeVisible();
     expect(screen.getByRole("list", { name: "Combatants" })).toBeVisible();
     expect(btn("Increase Wounds")).toBeVisible();
-    expect(btn("Remove City Guard #1")).toBeVisible();
-    fireEvent.click(btn("City Guard #1"));
+    expect(btn("Remove City Guard (1)")).toBeVisible();
+    fireEvent.click(btn("City Guard (1)"));
     const sheet = screen.getByRole("complementary", {
       name: "Combatant sheet",
     });
