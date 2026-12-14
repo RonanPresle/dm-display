@@ -246,3 +246,42 @@ test("keeps the selected sheet over a reload and opens it in PNJ", async ({
     .click();
   await expect(sheet()).toHaveCount(0);
 });
+
+test("runs the turn order: slots, Suivant, Rounds and reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  const panel = combatPanel(page);
+  const slots = panel.getByRole("list", { name: "Créneaux d’initiative" });
+  await expect(panel).toContainText("Au tour de —");
+  await panel.getByRole("button", { name: "Suivant" }).click();
+  await expect(panel.getByRole("heading", { name: "Round 1" })).toBeVisible();
+
+  await panel.getByRole("button", { name: "+ Créneau PJ" }).click();
+  await addViaPicker(page, "City Guard (eldoria)", 2);
+  await expect(slots.getByRole("listitem")).toHaveCount(3);
+  await expect(panel).toContainText("Au tour de PJ");
+
+  await panel.getByRole("button", { name: "Créneau 2 : passer à PJ" }).click();
+  await panel.getByRole("button", { name: "Retirer le créneau 3" }).click();
+  await expect(slots.getByRole("listitem")).toHaveCount(2);
+
+  await panel.getByRole("button", { name: "Suivant" }).click();
+  await expect(panel).toContainText("Au tour de PJ");
+  await panel.getByRole("button", { name: "Suivant" }).click();
+  await expect(panel.getByRole("heading", { name: "Round 2" })).toBeVisible();
+
+  await page.reload();
+  await combatTab(page).click();
+  await expect(panel.getByRole("heading", { name: "Round 2" })).toBeVisible();
+  await expect(slots.getByRole("listitem")).toHaveCount(2);
+
+  await panel.getByRole("button", { name: "Réinitialiser" }).click();
+  await expect(panel.getByRole("heading", { name: "Round 1" })).toBeVisible();
+  await expect(slots.getByRole("listitem")).toHaveCount(2);
+
+  await panel.getByRole("button", { name: "Vider le combat" }).click();
+  await panel.getByRole("button", { name: "Confirmer" }).click();
+  await expect(slots.getByRole("listitem")).toHaveCount(0);
+});
