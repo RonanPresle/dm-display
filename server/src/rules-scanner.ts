@@ -16,11 +16,7 @@ import {
 } from "@dm-display/shared";
 import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import {
-  npcsDir,
-  RULES_DIR as RULES,
-  TALENTS_DIR,
-} from "./layout.ts";
+import { npcsDir, RULES_DIR as RULES, TALENTS_DIR } from "./layout.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
