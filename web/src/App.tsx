@@ -50,7 +50,11 @@ import {
   withSkills,
   withTalentLookup,
 } from "./utils/ruleLookup";
-import { focusSearch, searchTargetName } from "./utils/searchTarget";
+import {
+  focusSearch,
+  searchTargetName,
+  type Drawer,
+} from "./utils/searchTarget";
 import * as shellPrefs from "./utils/shellPrefs";
 import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
@@ -119,8 +123,6 @@ type StatusInput = {
   isLoading: boolean;
   worlds: unknown[];
 };
-
-type Drawer = "rules" | "translations" | "warnings";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 

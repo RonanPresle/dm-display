@@ -34,8 +34,8 @@ describe("isNpcFiltered", () => {
   it("is true as soon as the search has text", () => {
     expect(isNpcFiltered({ ...DEFAULT_NPC_FILTERS, query: "x" })).toBe(true);
   });
-  it("counts a blank search, which Effacer can still empty", () => {
-    expect(isNpcFiltered({ ...DEFAULT_NPC_FILTERS, query: "   " })).toBe(true);
+  it("ignores a blank search, which hides nothing", () => {
+    expect(isNpcFiltered({ ...DEFAULT_NPC_FILTERS, query: "   " })).toBe(false);
   });
 });
 

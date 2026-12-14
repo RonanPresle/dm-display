@@ -29,6 +29,7 @@ describe("talentFilter", () => {
   it("detects any filter that differs from its default", () => {
     expect(isTalentFiltered(f())).toBe(false);
     expect(isTalentFiltered(f({ query: "grit" }))).toBe(true);
+    expect(isTalentFiltered(f({ query: "   " }))).toBe(false);
     expect(isTalentFiltered(f({ tier: 2 }))).toBe(true);
     expect(isTalentFiltered(f({ activation: "passive" }))).toBe(true);
     expect(isTalentFiltered(f({ ranked: "ranked" }))).toBe(true);

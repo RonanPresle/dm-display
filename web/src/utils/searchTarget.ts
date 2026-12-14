@@ -1,12 +1,12 @@
 import type { Page } from "./pages";
 
 /** The drawers that can be open over a Page. */
-export type OpenDrawer = "rules" | "translations" | "warnings" | null;
+export type Drawer = "rules" | "translations" | "warnings";
 
 /** The `data-search` name of the field `/` focuses, or null when none applies. */
 export function searchTargetName(
   activePage: Page,
-  drawer: OpenDrawer,
+  drawer: Drawer | null,
 ): string | null {
   if (drawer === "rules") return "rules";
   // A drawer without a search covers the Page: nothing to focus.

@@ -8,9 +8,9 @@ export type NpcFilters = { query: string; type: NpcTypeFilter };
 
 export const DEFAULT_NPC_FILTERS: NpcFilters = { query: "", type: "all" };
 
-/** True as soon as the Filter bar differs from its default (drives `Effacer`). */
+/** True as soon as the Filter bar differs from its default; a blank search hides nothing (drives `Effacer`). */
 export const isNpcFiltered = (filters: NpcFilters): boolean =>
-  filters.query !== DEFAULT_NPC_FILTERS.query ||
+  filters.query.trim() !== DEFAULT_NPC_FILTERS.query ||
   filters.type !== DEFAULT_NPC_FILTERS.type;
 
 export const filterNpcs = (
