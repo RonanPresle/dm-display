@@ -1,4 +1,7 @@
 import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
+import { useState } from "react";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   filterNpcs,
@@ -7,6 +10,7 @@ import {
 } from "../utils/npcFilters";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
+import { NpcSheetPanel } from "./NpcSheetPanel";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 
@@ -18,9 +22,18 @@ export type NpcCardsViewProps = {
   onFiltersChange: (filters: NpcFilters) => void;
   /** Resets the Filter bar to its default. */
   onClearFilters: () => void;
+  onSelect: (npc: NpcRecord) => void;
+  /** The NPC whose sheet the right panel shows, even when the filters hide its card. */
+  selectedNpc: NpcRecord | undefined;
   onPortraitClick?: (src: string) => void;
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
+
+/** Where grid and panel fit side by side; below it the sheet is a drawer. */
+const WIDE_QUERY = "(min-width: 64rem)";
+const PANEL = "min-w-0 rounded-lg border border-slate-800 bg-slate-900/80 p-3";
+const DRAWER =
+  "fixed inset-y-0 right-0 z-40 w-[min(28rem,100vw)] overflow-y-auto border-l border-slate-800 bg-slate-950 p-3 shadow-2xl";
 
 const TYPE_VALUES = ["all", ...adversaryTypeSchema.options] as const;
 
@@ -31,16 +44,54 @@ export function NpcCardsView({
   filters,
   onFiltersChange,
   onClearFilters,
+  onSelect,
+  selectedNpc,
   onPortraitClick,
   onAddToCombat,
 }: NpcCardsViewProps) {
   const { tx } = useCatalog();
+  const wide = useMediaQuery(WIDE_QUERY, true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerShown = !wide && drawerOpen;
+  useOverlay(drawerShown, () => setDrawerOpen(false));
+  const select = (npc: NpcRecord) => {
+    setDrawerOpen(true);
+    onSelect(npc);
+  };
   const filtered = filterNpcs(npcs, filters, ruleLookup);
   const isFiltered = isNpcFiltered(filters);
   const count = isFiltered
     ? tx.npcs.countOf(filtered.length, npcs.length)
     : tx.npcs.count(npcs.length);
 
+  const panel = (
+    <NpcSheetPanel
+      npc={selectedNpc}
+      ruleLookup={ruleLookup}
+      onPortraitClick={onPortraitClick}
+      onClose={drawerShown ? () => setDrawerOpen(false) : undefined}
+    />
+  );
+  const list =
+    npcs.length === 0 ? (
+      <ListEmpty message={tx.npcs.emptyWorld} />
+    ) : filtered.length === 0 ? (
+      <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
+    ) : (
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {filtered.map((npc) => (
+          <NpcCard
+            key={npc.id}
+            npc={npc}
+            showWorld={showWorld}
+            selected={npc.id === selectedNpc?.id}
+            onSelect={select}
+            onPortraitClick={onPortraitClick}
+            onAddToCombat={onAddToCombat}
+          />
+        ))}
+      </div>
+    );
   return (
     <div className="space-y-4">
       <FilterBar
@@ -67,23 +118,20 @@ export function NpcCardsView({
         onClear={onClearFilters}
         count={count}
       />
-      {npcs.length === 0 ? (
-        <ListEmpty message={tx.npcs.emptyWorld} />
-      ) : filtered.length === 0 ? (
-        <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
-      ) : (
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          {filtered.map((npc) => (
-            <NpcCard
-              key={npc.id}
-              npc={npc}
-              showWorld={showWorld}
-              onPortraitClick={onPortraitClick}
-              onAddToCombat={onAddToCombat}
-            />
-          ))}
-        </div>
-      )}
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">{list}</div>
+        {wide ? (
+          <aside aria-label={tx.npcs.sheet} className={`${PANEL} w-96`}>
+            {panel}
+          </aside>
+        ) : (
+          drawerShown && (
+            <aside aria-label={tx.npcs.sheet} className={DRAWER}>
+              {panel}
+            </aside>
+          )
+        )}
+      </div>
     </div>
   );
 }

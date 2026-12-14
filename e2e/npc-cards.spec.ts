@@ -11,7 +11,9 @@ const npcPanel = async (page: Page) => {
 const npcCard = (panel: Locator, name: string) =>
   panel.locator("article", { hasText: name });
 
-test("filters NPC cards by world and expands stat block", async ({ page }) => {
+test("filters NPC cards by world and shows the selected sheet in the panel", async ({
+  page,
+}) => {
   await page.goto("/");
   const worldFilter = page.getByLabel("Monde");
   const panel = await npcPanel(page);
@@ -32,21 +34,39 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(guard).toBeHidden();
 
   await worldFilter.selectOption("eldoria");
-  const toggle = guard.getByRole("button", { name: "City Guard", exact: true });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+  await expect(sheet).toContainText(
+    "Sélectionnez un PNJ pour afficher sa fiche.",
+  );
+  const select = guard.getByRole("button", { name: "City Guard", exact: true });
+  await expect(select).toHaveAttribute("aria-pressed", "false");
+  await select.click();
+  await expect(select).toHaveAttribute("aria-pressed", "true");
+  await expect(guard.getByLabel("Caractéristiques")).toHaveCount(0);
 
-  await expect(guard.getByRole("definition").first()).toHaveText("3");
-  await expect(guard.getByLabel("Caractéristiques")).toContainText("Vigueur");
+  await expect(sheet.getByRole("heading", { level: 3 })).toContainText(
+    "City Guard",
+  );
+  await expect(sheet.getByRole("definition").first()).toHaveText("3");
+  await expect(sheet.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
     ["Compétences", "Mêlée (légère) 2"],
     ["Capacités", "Shield Wall"],
     ["Armes", "Shortsword"],
     ["Notes du MJ", "Watches the eastern gate."],
   ]) {
-    await expect(guard.getByRole("region", { name })).toContainText(text);
+    await expect(sheet.getByRole("region", { name })).toContainText(text);
   }
+
+  // Filters never clear it; a World change does when the NPC is not in it.
+  await page.getByLabel("Rechercher des PNJ").fill("zzz");
+  await expect(sheet).toContainText("City Guard");
+  await page.getByLabel("Rechercher des PNJ").fill("");
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  await expect(sheet).toContainText("City Guard");
+  await worldFilter.selectOption("frostholm");
+  await expect(sheet).toContainText("Sélectionnez un PNJ");
 });
 
 test("searches NPCs by name and abilities", async ({ page }) => {

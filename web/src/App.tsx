@@ -5,6 +5,7 @@ import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
+import { selectionAfterWorldChange } from "./utils/npcSelection";
 import { DEFAULT_TALENT_FILTERS } from "./utils/talentFilter";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
@@ -240,8 +241,11 @@ function Shell({
     setNav((n) => (n.page === page ? n : { page, visit: n.visit + 1 }));
     shellPrefs.savePage(page);
   }, []);
+  // Kept while the Page stays mounted; filters never clear it (ADR 0001).
+  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
+    setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
     setSelectedWorld(world);
     shellPrefs.saveWorld(world);
   };
@@ -344,6 +348,8 @@ function Shell({
           filters={npcFilters}
           onFiltersChange={setNpcFilters}
           onClearFilters={() => setNpcFilters(DEFAULT_NPC_FILTERS)}
+          onSelect={(npc) => setSelectedNpcId(npc.id)}
+          selectedNpc={npcs.find((n) => n.id === selectedNpcId)}
           onPortraitClick={setZoomedPortrait}
           onAddToCombat={combat.addCombatants}
         />

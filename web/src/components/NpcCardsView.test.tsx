@@ -1,6 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
 import { LanguageContext } from "../i18n/useCatalog";
 import { DEFAULT_NPC_FILTERS, type NpcFilters } from "../utils/npcFilters";
 import { NpcCardsView, type NpcCardsViewProps } from "./NpcCardsView";
@@ -31,9 +32,11 @@ const baseProps = {
   filters: DEFAULT_NPC_FILTERS,
   onFiltersChange: noop,
   onClearFilters: noop,
+  onSelect: noop,
+  selectedNpc: undefined,
 } satisfies Pick<
   NpcCardsViewProps,
-  "filters" | "onFiltersChange" | "onClearFilters"
+  "filters" | "onFiltersChange" | "onClearFilters" | "onSelect" | "selectedNpc"
 >;
 
 describe("NpcCardsView", () => {
@@ -92,6 +95,8 @@ describe("NpcCardsView", () => {
       filters={{ query, type }}
       onFiltersChange={onFiltersChange}
       onClearFilters={onClearFilters}
+      onSelect={noop}
+      selectedNpc={undefined}
     />
   );
 
@@ -194,5 +199,112 @@ describe("NpcCardsView", () => {
     expect(
       screen.getByText("Aucun PNJ ne correspond aux filtres."),
     ).toBeVisible();
+  });
+
+  describe("sheet panel", () => {
+    const guard = makeNpc("guard", "City Guard", "eldoria");
+    const captain = makeNpc("captain", "Watch Captain", "eldoria");
+
+    it("shows the prompt until an NPC is selected, then its sheet", () => {
+      const props = { ...baseProps, npcs: [guard, captain], showWorld: false };
+      const { rerender } = render(<NpcCardsView {...props} />);
+      const panel = screen.getByRole("complementary", { name: "Fiche du PNJ" });
+      expect(panel).toHaveTextContent(
+        "Sélectionnez un PNJ pour afficher sa fiche.",
+      );
+      rerender(<NpcCardsView {...props} selectedNpc={guard} />);
+      expect(within(panel).getByLabelText("Caractéristiques")).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "City Guard", pressed: true }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Watch Captain", pressed: false }),
+      ).toBeVisible();
+    });
+
+    it("selects a card on click without expanding it", () => {
+      const onSelect = vi.fn<(npc: NpcRecord) => void>();
+      render(
+        <NpcCardsView
+          {...baseProps}
+          npcs={[guard]}
+          showWorld={false}
+          onSelect={onSelect}
+        />,
+      );
+      fireEvent.click(screen.getByRole("article"));
+      expect(onSelect).toHaveBeenCalledWith(guard);
+    });
+
+    it("keeps showing the sheet when the filters hide its card", () => {
+      render(
+        <NpcCardsView
+          {...baseProps}
+          npcs={[guard, captain]}
+          showWorld={false}
+          filters={{ ...DEFAULT_NPC_FILTERS, query: "captain" }}
+          selectedNpc={guard}
+        />,
+      );
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(
+        screen.getByRole("complementary", { name: "Fiche du PNJ" }),
+      ).toHaveTextContent("City Guard");
+    });
+
+    describe("on a narrow viewport", () => {
+      beforeEach(() => {
+        vi.stubGlobal("matchMedia", () => ({
+          matches: false,
+          addEventListener: noop,
+          removeEventListener: noop,
+        }));
+      });
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      const narrow = (selected: NpcRecord | undefined) => (
+        <NpcCardsView
+          {...baseProps}
+          npcs={[guard]}
+          showWorld={false}
+          selectedNpc={selected}
+        />
+      );
+
+      it("opens the sheet as a drawer on selection and closes it with its button", () => {
+        render(narrow(guard));
+        expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole("article"));
+        const drawer = screen.getByRole("complementary", {
+          name: "Fiche du PNJ",
+        });
+        expect(drawer).toHaveClass("fixed");
+        fireEvent.click(
+          within(drawer).getByRole("button", { name: "Fermer la fiche" }),
+        );
+        expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+      });
+
+      it("closes the drawer with Escape through the Overlay stack", () => {
+        const Shell = () => {
+          const stack = useOverlayStack();
+          return (
+            <OverlayStackContext value={stack}>
+              <button type="button" onClick={() => stack.closeTop()}>
+                esc
+              </button>
+              {narrow(guard)}
+            </OverlayStackContext>
+          );
+        };
+        render(<Shell />);
+        fireEvent.click(screen.getByRole("article"));
+        expect(screen.getByRole("complementary")).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "esc" }));
+        expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+      });
+    });
   });
 });

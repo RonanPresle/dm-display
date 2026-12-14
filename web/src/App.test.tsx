@@ -288,6 +288,66 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("eberron");
   });
 
+  describe("NPC selection", () => {
+    const sheet = () =>
+      screen.getByRole("complementary", { name: "Fiche du PNJ" });
+    const card = (name: string) =>
+      screen.getByRole("button", { name }).closest("article");
+
+    it("starts empty, selects on click, and survives a Page switch", async () => {
+      mountWith(json(sample()));
+      const panel = await openNpcs();
+      expect(sheet()).toHaveTextContent(
+        "Sélectionnez un PNJ pour afficher sa fiche.",
+      );
+      fireEvent.click(within(panel).getByRole("button", { name: "b" }));
+      expect(
+        within(sheet()).getByRole("heading", { level: 3 }),
+      ).toHaveTextContent("b");
+      fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+      fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
+      expect(
+        within(sheet()).getByRole("heading", { level: 3 }),
+      ).toHaveTextContent("b");
+    });
+
+    it("is not kept across a reload", async () => {
+      const first = mountWith(json(sample()));
+      await openNpcs();
+      fireEvent.click(screen.getByRole("button", { name: "a" }));
+      first.unmount();
+      mountWith(json(sample()));
+      await openNpcs();
+      expect(sheet()).toHaveTextContent("Sélectionnez un PNJ");
+    });
+
+    it("clears on a World change only when the NPC is not in the new World", async () => {
+      mountWith(json(sample()));
+      await openNpcs();
+      fireEvent.click(screen.getByRole("button", { name: "a" }));
+      pickWorld("faerun");
+      expect(sheet()).toHaveTextContent("a");
+      expect(card("a")).toHaveClass("border-accent");
+      pickWorld("eberron");
+      expect(sheet()).toHaveTextContent("Sélectionnez un PNJ");
+      pickWorld("faerun");
+      expect(sheet()).toHaveTextContent("Sélectionnez un PNJ");
+    });
+
+    it("is never cleared by search, even when the grid hides the card", async () => {
+      mountWith(json(sample()));
+      await openNpcs();
+      fireEvent.click(screen.getByRole("button", { name: "a" }));
+      fireEvent.change(searchBox(), { target: { value: "c" } });
+      expect(
+        screen.queryByRole("button", { name: "a" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(sheet()).getByRole("heading", { level: 3 }),
+      ).toHaveTextContent("a");
+    });
+  });
+
   it("scopes the NPC count when selecting a world", async () => {
     mountWith(json(sample()));
     const panel = await openNpcs();
@@ -1056,6 +1116,13 @@ describe("App", () => {
       ) => void listeners.delete(fn),
     };
     vi.stubGlobal("matchMedia", (query: string) => {
+      // The PNJ Page asks for its own width query: wide, as in the default.
+      if (query.startsWith("(min-width"))
+        return {
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        };
       expect(query).toBe("(prefers-color-scheme: dark)");
       return mql;
     });
