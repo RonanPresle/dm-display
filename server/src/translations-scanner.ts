@@ -1,5 +1,6 @@
 import {
   ruleTranslatables,
+  skillTranslatables,
   talentTranslatables,
   translationReport,
   type TranslationReport,
@@ -8,10 +9,12 @@ import {
 import {
   openDataDir,
   RULES_DIR,
+  SKILLS_FILE,
   TALENTS_DIR,
   type ScanResult,
 } from "./layout.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
+import { readSkills } from "./skills-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
 /**
@@ -22,21 +25,24 @@ export async function scanTranslations(dataDir: string): Promise<{
   report: TranslationReport;
   warnings: ValidationWarning[];
 }> {
-  const [rules, talents] = await Promise.all([
+  const [rules, talents, skills] = await Promise.all([
     scanRulesDir(dataDir),
     scanTalentsDir(dataDir),
+    readSkills(dataDir),
   ]);
   const fileOf = (id: string) => talents.sources.get(id) ?? TALENTS_DIR;
   const report = translationReport([
     ...talentTranslatables(talents.talents, fileOf),
     ...ruleTranslatables(rules, RULES_DIR),
+    ...skillTranslatables(skills.skills, SKILLS_FILE),
   ]);
-  return { report, warnings: [...talents.warnings, ...rules.warnings] };
+  const warnings = [talents, rules, skills].flatMap((r) => r.warnings);
+  return { report, warnings };
 }
 
 /**
  * `GET /api/translations`: the report alone. Its warnings already come with
- * `/api/rules` and `/api/talents`.
+ * `/api/rules`, `/api/talents` and `/api/skills`.
  */
 export async function scanTranslationReport(
   dataDir: string | undefined,

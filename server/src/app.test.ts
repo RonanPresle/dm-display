@@ -194,6 +194,7 @@ describe("createAppServer", () => {
         coverage: [
           { resource: "talents", translated: 1, total: 2 },
           { resource: "rules", translated: 0, total: 0 },
+          { resource: "skills", translated: 0, total: 0 },
         ],
         missing: [
           {
@@ -205,6 +206,22 @@ describe("createAppServer", () => {
         ],
       },
     ]);
+  });
+
+  it("GET /api/skills returns the Skills of common/skills.json", async () => {
+    const root = await mkDir();
+    const skill = {
+      id: "stealth",
+      name: "Discrétion",
+      characteristic: "agility",
+    };
+    await write(
+      join(root, "common", "skills.json"),
+      JSON.stringify({ entries: [skill] }),
+    );
+    const r = await (await serve(root))("/api/skills");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([200, { skills: [skill], warnings: [] }]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
@@ -256,6 +273,7 @@ describe("createAppServer", () => {
         "/api/npcs",
         "/api/music",
         "/api/translations",
+        "/api/skills",
         "/api/worlds/eldoria/scenario",
       ]) {
         const r = await get(url);

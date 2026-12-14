@@ -48,6 +48,16 @@ async function seed() {
   });
   await put("data/common/talents/core.json", [talent("grit", "Cran")]);
   await put("data/common/talents/custom/home.json", [talent("dash", both)]);
+  await put("data/common/skills.json", {
+    entries: [
+      { id: "stealth", name: "Discrétion", characteristic: "agility" },
+      {
+        id: "cool",
+        name: { fr: "Calme", en: "Cool" },
+        characteristic: "presence",
+      },
+    ],
+  });
 }
 
 describe("validate:translations", () => {
@@ -64,9 +74,13 @@ describe("validate:translations", () => {
         "  Hébété",
         "    dazed.name: Hébété",
         "    dazed.description: Sonné.",
+        "common/skills.json",
+        "  Discrétion",
+        "    stealth.name: Discrétion",
         "",
         "talents: 3 / 4 translated",
         "rules: 2 / 4 translated",
+        "skills: 1 / 2 translated",
         "",
       ].join("\n"),
     );
@@ -82,10 +96,12 @@ describe("validate:translations", () => {
     expect(report.coverage).toEqual([
       { resource: "talents", translated: 3, total: 4 },
       { resource: "rules", translated: 2, total: 4 },
+      { resource: "skills", translated: 1, total: 2 },
     ]);
     expect(report.missing.map((m) => [m.file, m.name])).toEqual([
       ["common/talents/core.json", "Cran"],
       ["common/rules/states.json", "Hébété"],
+      ["common/skills.json", "Discrétion"],
     ]);
   });
 

@@ -10,6 +10,7 @@ const REPORT: TranslationReport = {
   coverage: [
     { resource: "talents", translated: 1, total: 4 },
     { resource: "rules", translated: 2, total: 2 },
+    { resource: "skills", translated: 0, total: 1 },
   ],
   missing: [
     {
@@ -26,6 +27,12 @@ const REPORT: TranslationReport = {
       file: "common/talents/custom/homebrew.json",
       name: "Garde",
       fields: [{ path: "ward.description", fr: "Un [[states:x|bouclier]]." }],
+    },
+    {
+      resource: "skills",
+      file: "common/skills.json",
+      name: "Discrétion",
+      fields: [{ path: "stealth.name", fr: "Discrétion" }],
     },
   ],
 };
@@ -65,11 +72,14 @@ describe("TranslationsDrawer", () => {
     const ward = within(dialog).getByRole("region", { name: "Garde" });
     expect(ward).toHaveTextContent("common/talents/custom/homebrew.json");
     expect(fieldRows(ward)).toEqual(["ward.descriptionUn bouclier."]);
+    const stealth = within(dialog).getByRole("region", { name: "Discrétion" });
+    expect(stealth).toHaveTextContent("Compétences");
+    expect(stealth).toHaveTextContent("common/skills.json");
   });
 
   it("shows the coverage per resource and filters the list by resource", () => {
     renderDrawer();
-    const all = screen.getByRole("button", { name: "Tout 3 / 6" });
+    const all = screen.getByRole("button", { name: "Tout 3 / 7" });
     expect(all).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Talents 1 / 4" })).toBeVisible();
     const rules = screen.getByRole("button", { name: "Règles 2 / 2" });
@@ -90,8 +100,9 @@ describe("TranslationsDrawer", () => {
     expect(dialog).toHaveTextContent(
       "Fields without English, with their French text",
     );
-    expect(screen.getByRole("button", { name: "All 3 / 6" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "All 3 / 7" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Rules 2 / 2" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Skills 0 / 1" })).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Close translations" }),
     ).toBeVisible();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ruleTranslatables,
+  skillTranslatables,
   talentTranslatables,
   translationReport,
 } from "./translation-coverage.ts";
@@ -96,7 +97,37 @@ describe("translationReport", () => {
     expect(report.coverage).toEqual([
       { resource: "talents", translated: 0, total: 3 },
       { resource: "rules", translated: 2, total: 3 },
+      { resource: "skills", translated: 0, total: 0 },
     ]);
+  });
+
+  it("counts Skill names, in common/skills.json", () => {
+    const report = translationReport(
+      skillTranslatables(
+        [
+          { id: "stealth", name: "Discrétion", characteristic: "agility" },
+          {
+            id: "cool",
+            name: { fr: "Calme", en: "Cool" },
+            characteristic: "presence",
+          },
+        ],
+        "common/skills.json",
+      ),
+    );
+    expect(report.missing).toEqual([
+      {
+        resource: "skills",
+        file: "common/skills.json",
+        name: "Discrétion",
+        fields: [{ path: "stealth.name", fr: "Discrétion" }],
+      },
+    ]);
+    expect(report.coverage).toContainEqual({
+      resource: "skills",
+      translated: 1,
+      total: 2,
+    });
   });
 
   it("is complete when every French text has English", () => {
@@ -109,6 +140,7 @@ describe("translationReport", () => {
       coverage: [
         { resource: "talents", translated: 0, total: 0 },
         { resource: "rules", translated: 2, total: 2 },
+        { resource: "skills", translated: 0, total: 0 },
       ],
       missing: [],
     });

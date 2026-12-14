@@ -21,6 +21,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 <DATA_DIR>/
   common/
     music.json
+    skills.json
     rules/
       critical-injuries.json
       qualities.json
@@ -48,8 +49,9 @@ Moving from the older flat layout? Follow
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
 file format and `[[type:id]]` NPC markup syntax,
 [docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and
-`[[talents:<id>]]` markup, and [docs/music.md](docs/music.md) for the
-`music.json` background music format.
+`[[talents:<id>]]` markup, [docs/skills.md](docs/skills.md) for the Skills
+list, and [docs/music.md](docs/music.md) for the `music.json` background music
+format.
 
 ## Development
 
@@ -83,7 +85,7 @@ schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
 out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
-An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), `states.json` and `qualities.json`
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), `skills.json` (`skills.schema.json`), `states.json` and `qualities.json`
 (`rules.schema.json`) and `critical-injuries.json`
 (`critical-injuries.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the

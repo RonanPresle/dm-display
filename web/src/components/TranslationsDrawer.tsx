@@ -29,7 +29,11 @@ const PANEL =
   "flex h-full w-[560px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)";
 
 const resourceLabel = (tx: Catalog, resource: TranslatedResource) =>
-  resource === "talents" ? tx.pages.talents : tx.shell.rules;
+  ({
+    talents: tx.pages.talents,
+    rules: tx.shell.rules,
+    skills: tx.npcSheet.skills,
+  })[resource];
 
 function CoverageRow(p: {
   label: string;

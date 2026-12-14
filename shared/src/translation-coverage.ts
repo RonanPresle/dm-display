@@ -3,10 +3,11 @@ import type { ApiRulesResponse } from "./api-types.ts";
 import type { CriticalInjury } from "./critical-injury-schema.ts";
 import type { FreeText } from "./free-text.ts";
 import type { RuleEntry } from "./rule-schema.ts";
+import type { SkillEntry } from "./skill-schema.ts";
 import type { Talent } from "./talent-schema.ts";
 
-/** Resources holding free text, in report order. NPCs and Skills come later. */
-export const translatedResourceSchema = z.enum(["talents", "rules"]);
+/** Resources holding free text, in report order. NPCs come later. */
+export const translatedResourceSchema = z.enum(["talents", "rules", "skills"]);
 
 const missingFieldSchema = z.object({ path: z.string(), fr: z.string() });
 /** An item with French text and no English: its own result kind (ADR 0003). */
@@ -84,6 +85,18 @@ export const talentTranslatables = (
   talents: readonly Talent[],
   fileOf: (id: string) => string,
 ): Translatable[] => talents.map((t) => item("talents", fileOf(t.id), t.id, t));
+
+/** Every Skill's name; `file` is `common/skills.json`. */
+export const skillTranslatables = (
+  skills: readonly SkillEntry[],
+  file: string,
+): Translatable[] =>
+  skills.map((s) => ({
+    resource: "skills",
+    file,
+    name: frOf(s.name) ?? enOf(s.name) ?? s.id,
+    fields: [[`${s.id}.name`, s.name]],
+  }));
 
 /**
  * Coverage of free text: a field counts when it holds French, and is

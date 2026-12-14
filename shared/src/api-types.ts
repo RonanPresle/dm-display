@@ -3,6 +3,7 @@ import { criticalInjurySchema } from "./critical-injury-schema.ts";
 import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
+import { skillEntrySchema } from "./skill-schema.ts";
 import { talentRecordSchema } from "./talent-schema.ts";
 
 const str = z.string();
@@ -36,6 +37,11 @@ export const apiTalentsResponseSchema = z.object({
   talents: z.array(talentRecordSchema),
   warnings: z.array(validationWarningSchema),
 });
+/** The Skills of `common/skills.json`, with their warnings. */
+export const apiSkillsResponseSchema = z.object({
+  skills: z.array(skillEntrySchema),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every World's NPCs, each carrying its `world`, with their warnings. */
 export const apiNpcsResponseSchema = z.object({
   npcs: z.array(npcRecordSchema),
@@ -51,6 +57,7 @@ export type ApiMusicResponse = z.infer<typeof apiMusicResponseSchema>;
 export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
 export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;
 export type ApiTalentsResponse = z.infer<typeof apiTalentsResponseSchema>;
+export type ApiSkillsResponse = z.infer<typeof apiSkillsResponseSchema>;
 export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
