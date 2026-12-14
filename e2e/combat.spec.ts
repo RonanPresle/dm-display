@@ -319,7 +319,7 @@ test("adds, opens and removes a Condition, and keeps it over a reload", async ({
     .selectOption("staggered");
   await expect(
     first.getByRole("combobox", { name: "+ État" }).getByRole("option"),
-  ).toHaveText(["+ État", "Disoriented", "Prone", "Immobilized"]);
+  ).toHaveText(["+ État", "Disoriented", "À terre", "Immobilisé"]);
   await expect(
     combatantCard(page, "City Guard (2)").getByRole("button", {
       name: "Chancelant",

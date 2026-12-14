@@ -110,7 +110,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   }
   await btn(drawer, "Effacer la recherche").click();
   await expect(search).toHaveValue("");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");
