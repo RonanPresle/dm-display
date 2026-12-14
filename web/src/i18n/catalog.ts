@@ -162,6 +162,13 @@ export const fr = {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
     search: "Rechercher des PNJ",
     searchPlaceholder: "Nom, type, compétence, talent, capacité, arme…",
+    typeFilter: {
+      label: "Type de PNJ",
+      all: "Tous",
+      minion: "Sbires",
+      rival: "Rivaux",
+      nemesis: "Némésis",
+    },
     count: (n: number) => frCount(n, "PNJ", "PNJ"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "PNJ", "PNJ")}`,
@@ -473,6 +480,13 @@ export const en: Catalog = {
     unavailable: (error) => `NPCs unavailable: ${error}`,
     search: "Search NPCs",
     searchPlaceholder: "Name, type, skill, talent, ability, weapon…",
+    typeFilter: {
+      label: "NPC type",
+      all: "All",
+      minion: "Minions",
+      rival: "Rivals",
+      nemesis: "Nemeses",
+    },
     count: (n) => enCount(n, "NPC", "NPCs"),
     countOf: (shown, total) => `${shown} of ${enCount(total, "NPC", "NPCs")}`,
     emptyWorld: "No NPCs in this world.",

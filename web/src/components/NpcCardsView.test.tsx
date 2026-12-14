@@ -84,11 +84,12 @@ describe("NpcCardsView", () => {
     onFiltersChange = spy(),
     npcs = [guard, captain],
     onClearFilters = vi.fn<() => void>(),
+    type: NpcFilters["type"] = "all",
   ) => (
     <NpcCardsView
       npcs={npcs}
       showWorld={false}
-      filters={{ query }}
+      filters={{ query, type }}
       onFiltersChange={onFiltersChange}
       onClearFilters={onClearFilters}
     />
@@ -103,7 +104,7 @@ describe("NpcCardsView", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(btn("Watch Captain")).toBeVisible();
     fireEvent.change(input, { target: { value: "guard" } });
-    expect(onChange).toHaveBeenCalledWith({ query: "guard" });
+    expect(onChange).toHaveBeenCalledWith({ query: "guard", type: "all" });
   });
 
   it("shows Effacer only while filtered and resets the bar on click", () => {
@@ -155,7 +156,7 @@ describe("NpcCardsView", () => {
           {...baseProps}
           npcs={npcs}
           showWorld={false}
-          filters={{ query }}
+          filters={{ query, type: "all" }}
           onAddToCombat={vi.fn<(npc: NpcRecord, count: number) => void>()}
         />
       </LanguageContext>
@@ -175,5 +176,23 @@ describe("NpcCardsView", () => {
     rerender(view("dragon"));
     expect(screen.getByText("No NPCs match the filters.")).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Clear" })).toHaveLength(2);
+  });
+
+  it("filters by type, reports the choice and counts it as filtered", () => {
+    const onChange = spy();
+    const rival = { ...captain, id: "w/r", type: "rival" as const };
+    render(view("", onChange, [guard, rival], vi.fn<() => void>(), "rival"));
+    expect(screen.getByRole("radio", { name: "Rivaux" })).toBeChecked();
+    expect(screen.getByText("1 sur 2 PNJ")).toBeVisible();
+    expect(btn("Effacer")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Némésis" }));
+    expect(onChange).toHaveBeenCalledWith({ query: "", type: "nemesis" });
+  });
+
+  it("shows the empty state when the type hides everything", () => {
+    render(view("", spy(), [guard], vi.fn<() => void>(), "nemesis"));
+    expect(
+      screen.getByText("Aucun PNJ ne correspond aux filtres."),
+    ).toBeVisible();
   });
 });

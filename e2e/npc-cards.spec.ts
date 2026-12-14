@@ -170,6 +170,38 @@ test("search ignores case, accents and Language, and survives Page and World cha
   await expect(page.getByLabel("Rechercher des PNJ")).toHaveValue("");
 });
 
+test("the type filter narrows the grid, shows Effacer and survives Page and World changes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const nemesis = panel.getByRole("radio", { name: "Némésis", exact: true });
+  await expect(panel.getByRole("radio", { name: "Tous" })).toBeChecked();
+
+  await nemesis.check({ force: true });
+  await expect(panel).toContainText("1 sur 2 PNJ");
+  await expect(npcCard(panel, "Frost Mage")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Effacer" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await page.getByRole("tab", { name: "PNJ" }).click();
+  await expect(nemesis).toBeChecked();
+
+  await page.getByLabel("Monde").selectOption("eldoria");
+  await expect(nemesis).toBeChecked();
+  await expect(panel).toContainText("0 sur 1 PNJ");
+  await expect(panel).toContainText("Aucun PNJ ne correspond aux filtres.");
+
+  await panel.getByRole("button", { name: "Effacer" }).first().click();
+  await expect(panel.getByRole("radio", { name: "Tous" })).toBeChecked();
+  await expect(panel).toContainText("1 PNJ");
+
+  await nemesis.check({ force: true });
+  await page.reload();
+  await npcPanel(page);
+  await expect(page.getByRole("radio", { name: "Tous" })).toBeChecked();
+});
+
 test("the PNJ Filter bar matches the canvas in dark at 1440x900", async ({
   page,
 }) => {

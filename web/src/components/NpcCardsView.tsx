@@ -8,6 +8,7 @@ import {
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
 import { Button } from "./ui/Button";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { FilterBar } from "./ui/FilterBar";
 import { StableText } from "./ui/StableText";
 
@@ -22,6 +23,8 @@ export type NpcCardsViewProps = {
   onPortraitClick?: (src: string) => void;
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
 };
+
+const TYPE_VALUES = ["all", "minion", "rival", "nemesis"] as const;
 
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
@@ -54,6 +57,17 @@ export function NpcCardsView({
           value: filters.query,
           onChange: (query) => onFiltersChange({ ...filters, query }),
         }}
+        controls={
+          <SegmentedControl
+            label={tx.npcs.typeFilter.label}
+            value={filters.type}
+            options={TYPE_VALUES.map((value) => ({
+              value,
+              label: tx.npcs.typeFilter[value],
+            }))}
+            onChange={(type) => onFiltersChange({ ...filters, type })}
+          />
+        }
         filtered={isFiltered}
         onClear={onClearFilters}
         count={count}
