@@ -153,6 +153,28 @@ describe("NpcCardsView", () => {
     expect(onAdd).toHaveBeenCalledWith(guard, 3);
   });
 
+  it("shares one quantity between the card and the sheet of the selected NPC", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    render(
+      <NpcCardsView
+        {...baseProps}
+        npcs={[guard]}
+        selectedNpc={guard}
+        showWorld={false}
+        onAddToCombat={onAdd}
+      />,
+    );
+    const [cardQty, sheetQty] = screen.getAllByRole("spinbutton", {
+      name: "Quantité pour City Guard",
+    });
+    fireEvent.change(cardQty!, { target: { value: "5" } });
+    expect(sheetQty).toHaveValue(5);
+    fireEvent.click(screen.getAllByRole("button", { name: "Au combat" })[1]!);
+    expect(onAdd).toHaveBeenCalledWith(guard, 5);
+    expect(cardQty).toHaveValue(1);
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+  });
+
   it("shows the NPCs in English when the Language is English", () => {
     const npcs = [guard, makeNpc("mage", "Frost Mage", "frostholm")];
     const view = (query: string) => (
@@ -172,7 +194,7 @@ describe("NpcCardsView", () => {
       screen.getByRole("searchbox", { name: "Search NPCs" }),
     ).toBeVisible();
     expect(screen.getAllByText("Minion")).toHaveLength(2);
-    expect(screen.getAllByText("Soak 4")).toHaveLength(2);
+    expect(screen.getAllByText(/Soak 4/)).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "To combat" })).toHaveLength(
       2,
     );

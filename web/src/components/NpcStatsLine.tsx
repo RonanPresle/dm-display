@@ -16,3 +16,20 @@ export function NpcStatsLine({ npc }: { npc: NpcRecord }) {
     </span>
   );
 }
+
+/** The card's one-line stats: `Enc. · Bl. · Str. · Déf.`. */
+export function NpcShortStats({ npc }: { npc: NpcRecord }) {
+  const { tx } = useCatalog();
+  const { melee, ranged } = npc.defense;
+  return (
+    <span className="text-xs text-slate-300 tabular-nums">
+      {tx.npcStats.short(
+        npc.soak,
+        npc.woundThreshold,
+        npc.strainThreshold,
+        melee,
+        ranged,
+      )}
+    </span>
+  );
+}

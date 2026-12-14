@@ -197,6 +197,14 @@ export const fr = {
     wounds: (n: number) => `Blessures ${n}`,
     strain: (n: number) => `Stress ${n}`,
     defense: (melee: number, ranged: number) => `Défense ${melee}/${ranged}`,
+    short: (
+      soak: number,
+      wounds: number,
+      strain: number | undefined,
+      melee: number,
+      ranged: number,
+    ) =>
+      `Enc. ${soak} · Bl. ${wounds}${strain === undefined ? "" : ` · Str. ${strain}`} · Déf. ${melee}/${ranged}`,
   },
   portrait: {
     alt: (name: string) => `Portrait de ${name}`,
@@ -515,6 +523,8 @@ export const en: Catalog = {
     wounds: (n) => `Wounds ${n}`,
     strain: (n) => `Strain ${n}`,
     defense: (melee, ranged) => `Defense ${melee}/${ranged}`,
+    short: (soak, wounds, strain, melee, ranged) =>
+      `Soak ${soak} · WT ${wounds}${strain === undefined ? "" : ` · ST ${strain}`} · Def. ${melee}/${ranged}`,
   },
   portrait: {
     alt: (name) => `${name} portrait`,

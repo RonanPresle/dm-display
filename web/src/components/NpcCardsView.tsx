@@ -1,6 +1,7 @@
 import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useNpcAddToCombat } from "../hooks/useNpcAddToCombat";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -50,6 +51,7 @@ export function NpcCardsView({
   onAddToCombat,
 }: NpcCardsViewProps) {
   const { tx } = useCatalog();
+  const addControlFor = useNpcAddToCombat(onAddToCombat);
   const wide = useMediaQuery(WIDE_QUERY, true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerShown = !wide && drawerOpen;
@@ -69,6 +71,7 @@ export function NpcCardsView({
       npc={selectedNpc}
       ruleLookup={ruleLookup}
       onPortraitClick={onPortraitClick}
+      addControl={selectedNpc && addControlFor?.(selectedNpc)}
       onClose={drawerShown ? () => setDrawerOpen(false) : undefined}
     />
   );
@@ -87,7 +90,7 @@ export function NpcCardsView({
             selected={npc.id === selectedNpc?.id}
             onSelect={select}
             onPortraitClick={onPortraitClick}
-            onAddToCombat={onAddToCombat}
+            addControl={addControlFor?.(npc)}
           />
         ))}
       </div>

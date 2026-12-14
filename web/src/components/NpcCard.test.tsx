@@ -1,8 +1,18 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
+import type { NpcAddControl } from "../hooks/useNpcAddToCombat";
 import { NpcCard } from "./NpcCard";
+
+const control = (o: Partial<NpcAddControl> = {}) => ({
+  value: "1",
+  added: null,
+  valid: true,
+  onChange: vi.fn<(value: string) => void>(),
+  onAdd: vi.fn<() => void>(),
+  ...o,
+});
 
 const BASE_NPC: NpcRecord = {
   ...npcSchema.parse({
@@ -49,9 +59,7 @@ describe("NpcCard", () => {
     });
     const toggle = within(heading).getByRole("button", { name: "City Guard" });
     expect(toggle).toHaveTextContent("City Guard");
-    expect(toggle).toHaveTextContent("Encaissement 4");
-    expect(toggle).toHaveTextContent("Blessures 5");
-    expect(toggle).toHaveTextContent("Défense 1/2");
+    expect(toggle).toHaveTextContent("Enc. 4 · Bl. 5 · Déf. 1/2");
   });
 
   it("renders distinct adversary type badges for minion, rival, and nemesis", () => {
@@ -67,9 +75,9 @@ describe("NpcCard", () => {
 
   it("renders strain threshold only when defined", () => {
     const { rerender } = renderCard({ strainThreshold: 12 });
-    expect(screen.getByText("Stress 12")).toBeVisible();
+    expect(screen.getByText(/Str\. 12/)).toBeVisible();
     rerender(<NpcCard npc={BASE_NPC} />);
-    expect(screen.queryByText(/Stress/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Str\./)).not.toBeInTheDocument();
   });
 
   it("renders world badge only when showWorld is true", () => {
@@ -115,7 +123,7 @@ describe("NpcCard", () => {
     const onSelect = vi.fn<(npc: NpcRecord) => void>();
     render(<NpcCard npc={BASE_NPC} onSelect={onSelect} />);
     fireEvent.click(screen.getByRole("article"));
-    fireEvent.click(screen.getByText("Encaissement 4"));
+    fireEvent.click(screen.getByText(/Enc\. 4/));
     fireEvent.click(screen.getByRole("button", { name: "City Guard" }));
     expect(onSelect).toHaveBeenCalledTimes(3);
     expect(onSelect).toHaveBeenCalledWith(BASE_NPC);
@@ -165,91 +173,31 @@ describe("NpcCard", () => {
     expect(zoom()).not.toBeInTheDocument();
   });
 
-  it("submits default quantity 1 to onAddToCombat without selecting the card", () => {
-    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-    const onSelect = vi.fn<(npc: NpcRecord) => void>();
-    render(
-      <NpcCard npc={BASE_NPC} onAddToCombat={onAdd} onSelect={onSelect} />,
+  it("shows the short stats line and an add form only with an addControl", () => {
+    const { rerender } = render(<NpcCard npc={BASE_NPC} />);
+    expect(screen.getByText("Enc. 4 · Bl. 5 · Déf. 1/2")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Au combat" })).toBeNull();
+    rerender(
+      <NpcCard
+        npc={{ ...BASE_NPC, strainThreshold: 6 }}
+        addControl={control()}
+      />,
     );
-    const qty = screen.getByRole("spinbutton", {
-      name: "Quantité pour City Guard",
-    });
-    expect(qty).toHaveValue(1);
-    fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
-    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 1);
+    expect(
+      screen.getByText("Enc. 4 · Bl. 5 · Str. 6 · Déf. 1/2"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Au combat" })).toBeEnabled();
+  });
+
+  it("does not select the card when the form is used", () => {
+    const onSelect = vi.fn<(npc: NpcRecord) => void>();
+    const addControl = control();
+    render(
+      <NpcCard npc={BASE_NPC} addControl={addControl} onSelect={onSelect} />,
+    );
     fireEvent.click(screen.getByRole("spinbutton"));
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  it("submits custom quantity N and resets quantity input to 1", () => {
-    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
-    const qty = screen.getByRole("spinbutton", {
-      name: "Quantité pour City Guard",
-    });
-    fireEvent.change(qty, { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
-    expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 4);
-    expect(qty).toHaveValue(1);
-  });
-
-  it("disables Add to combat for invalid quantities", () => {
-    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
-    const qty = screen.getByRole("spinbutton", {
-      name: "Quantité pour City Guard",
-    });
-    const btn = screen.getByRole("button", { name: "Au combat" });
-    for (const bad of ["0", "", "-2", "1.5"]) {
-      fireEvent.change(qty, { target: { value: bad } });
-      expect(btn).toBeDisabled();
-      fireEvent.submit(btn.closest("form")!);
-    }
-    expect(onAdd).not.toHaveBeenCalled();
-  });
-
-  it("shows brief Added N status feedback for 1500ms and resets timer on re-add", () => {
-    vi.useFakeTimers();
-    try {
-      const { unmount } = render(
-        <NpcCard
-          npc={BASE_NPC}
-          onAddToCombat={vi.fn<(npc: NpcRecord, count: number) => void>()}
-        />,
-      );
-      const qty = screen.getByRole("spinbutton", {
-        name: "Quantité pour City Guard",
-      });
-      const btn = screen.getByRole("button", { name: "Au combat" });
-      fireEvent.change(qty, { target: { value: "2" } });
-      fireEvent.click(btn);
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Ajouté au combat ×2",
-      );
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      fireEvent.click(btn);
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Ajouté au combat ×1",
-      );
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Ajouté au combat ×1",
-      );
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
-      fireEvent.click(btn);
-      unmount();
-      act(() => {
-        vi.advanceTimersByTime(1500);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(addControl.onAdd).toHaveBeenCalledOnce();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

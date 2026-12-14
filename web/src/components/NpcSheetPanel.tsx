@@ -2,6 +2,8 @@ import type { NpcRecord } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import type { NpcAddControl } from "../hooks/useNpcAddToCombat";
+import { NpcAddForm } from "./NpcAddForm";
 import { NpcPortrait } from "./NpcPortrait";
 import { NpcSheet } from "./NpcSheet";
 import { NpcStatsLine } from "./NpcStatsLine";
@@ -11,6 +13,8 @@ export type NpcSheetPanelProps = {
   npc: NpcRecord | undefined;
   ruleLookup?: RuleLookup;
   onPortraitClick?: (src: string) => void;
+  /** The selected NPC's quantity and add; none hides the form. */
+  addControl?: NpcAddControl;
   /** Shows a close button, for the narrow drawer. */
   onClose?: () => void;
 };
@@ -26,6 +30,7 @@ export function NpcSheetPanel({
   npc,
   ruleLookup = EMPTY_RULE_LOOKUP,
   onPortraitClick,
+  addControl,
   onClose,
 }: NpcSheetPanelProps) {
   const { tx, language } = useCatalog();
@@ -49,13 +54,14 @@ export function NpcSheetPanel({
   const name = npcName(npc, language);
   return (
     <div className="@container space-y-3">
-      <header className="flex items-center gap-3">
+      <header className="flex items-start gap-3">
         <NpcPortrait
           npc={npc}
           name={name.text}
+          size="sheet"
           onPortraitClick={onPortraitClick}
         />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="flex flex-wrap items-center gap-2">
             <span lang={name.lang} className="text-base font-semibold">
               {name.text}
@@ -64,6 +70,9 @@ export function NpcSheetPanel({
             <span className={WORLD}>{npc.world}</span>
           </h3>
           <NpcStatsLine npc={npc} />
+          {addControl && (
+            <NpcAddForm name={name.text} control={addControl} variant="sheet" />
+          )}
         </div>
         {closeButton}
       </header>
