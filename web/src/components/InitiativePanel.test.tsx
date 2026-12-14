@@ -20,6 +20,7 @@ const guard = (id: string, token: number): Combatant => ({
   strain: 0,
   woundThreshold: 5,
   color: null,
+  conditions: [],
 });
 const GUARDS = [guard("g1", 1), guard("g2", 2), guard("g3", 3)];
 
