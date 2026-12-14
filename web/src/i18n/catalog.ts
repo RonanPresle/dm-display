@@ -176,6 +176,9 @@ export const fr = {
     quantityFor: (name: string) => `Quantité pour ${name}`,
     addToCombat: "Au combat",
     added: (n: number) => `Ajouté au combat ×${n}`,
+    sheet: "Fiche du PNJ",
+    selectPrompt: "Sélectionnez un PNJ pour afficher sa fiche.",
+    closeSheet: "Fermer la fiche",
   },
   adversaryTypes: {
     minion: "Sbire",
@@ -491,6 +494,9 @@ export const en: Catalog = {
     quantityFor: (name) => `Quantity for ${name}`,
     addToCombat: "To combat",
     added: (n) => `Added to combat ×${n}`,
+    sheet: "NPC sheet",
+    selectPrompt: "Select an NPC to show their sheet.",
+    closeSheet: "Close the sheet",
   },
   adversaryTypes: {
     minion: "Minion",
