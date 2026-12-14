@@ -6,6 +6,7 @@ import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 import { CombatantCard } from "./CombatantCard";
+import { InitiativePanel, type InitiativeProps } from "./InitiativePanel";
 
 export type CombatViewProps = {
   npcs: NpcRecord[];
@@ -16,6 +17,7 @@ export type CombatViewProps = {
   selectedCombatantId: string | null;
   onSelect: (id: string | null) => void;
   onOpenInNpc: (npcId: string) => void;
+  initiative: InitiativeProps;
   onAdd: (npc: NpcRecord, count: number) => void;
   onWoundsChange: (id: string, wounds: number) => void;
   onStrainChange: (id: string, strain: number) => void;
@@ -47,6 +49,7 @@ export function CombatView({
   combatants,
   selectedCombatantId,
   onSelect,
+  initiative,
   onAdd,
   ruleLookup = EMPTY_RULE_LOOKUP,
   ...handlers
@@ -75,6 +78,7 @@ export function CombatView({
           ruleLookup={ruleLookup}
           onAdd={onAdd}
         />
+        <InitiativePanel {...initiative} />
       </section>
       <section aria-label={tx.combat.fightColumn} className="min-w-0 space-y-3">
         {combatants.length === 0 ? (

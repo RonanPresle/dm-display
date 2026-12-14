@@ -334,6 +334,16 @@ function Shell({
           selectedCombatantId={combat.selectedCombatantId}
           onSelect={combat.selectCombatant}
           onOpenInNpc={openInNpc}
+          initiative={{
+            slots: combat.slots,
+            currentSlot: combat.currentSlot,
+            round: combat.round,
+            onAddSlot: combat.addSlot,
+            onSwitchSlot: combat.switchSlotSide,
+            onRemoveSlot: combat.removeSlot,
+            onNext: combat.nextSlot,
+            onReset: combat.resetTurnOrder,
+          }}
           onAdd={combat.addCombatants}
           onWoundsChange={combat.setWounds}
           onStrainChange={combat.setStrain}

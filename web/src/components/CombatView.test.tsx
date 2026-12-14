@@ -35,6 +35,17 @@ const btn = (name: string, index?: number) =>
   index === undefined
     ? screen.getByRole("button", { name })
     : screen.getAllByRole("button", { name })[index]!;
+const INITIATIVE: CombatViewProps["initiative"] = {
+  slots: [],
+  currentSlot: 0,
+  round: 1,
+  onAddSlot: vi.fn<(side: "pc" | "npc") => void>(),
+  onSwitchSlot: vi.fn<(id: string) => void>(),
+  onRemoveSlot: vi.fn<(id: string) => void>(),
+  onNext: vi.fn<() => void>(),
+  onReset: vi.fn<() => void>(),
+};
+
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
 const queryStats = () =>
   screen.queryByRole("complementary", { name: "Fiche du combattant" });
@@ -60,7 +71,13 @@ const mount = (
     onClear: vi.fn<CombatViewProps["onClear"]>(),
     onOpenInNpc: vi.fn<CombatViewProps["onOpenInNpc"]>(),
   };
-  const props = { npcs: [guard], showWorld, ...spies, ...extra };
+  const props = {
+    npcs: [guard],
+    showWorld,
+    initiative: INITIATIVE,
+    ...spies,
+    ...extra,
+  };
   const ui = (c: Combatant[]) => <Selectable {...props} combatants={c} />;
   const view = render(ui(combatants));
   const update = (list: Combatant[]) => view.rerender(ui(list));
@@ -78,6 +95,9 @@ describe("CombatView", () => {
     ).toBeVisible();
     expect(within(center).getByText(/Aucun combattant/)).toBeVisible();
     expect(right).toHaveTextContent("Sélectionnez un combattant");
+    expect(
+      within(left).getByRole("region", { name: "Initiative" }),
+    ).toBeVisible();
   });
 
   it("puts the selected Combatant's sheet in the right column", () => {
@@ -280,6 +300,7 @@ describe("CombatView", () => {
           npcs={[guard]}
           showWorld={false}
           combatants={combatants}
+          initiative={INITIATIVE}
           onAdd={onAll}
           onWoundsChange={onAll}
           onStrainChange={onAll}
@@ -319,6 +340,7 @@ describe("CombatView", () => {
         npcs={[guard]}
         showWorld={false}
         combatants={combatants}
+        initiative={INITIATIVE}
         selectedCombatantId={combatants[1]!.id}
         onSelect={vi.fn<() => void>()}
         onOpenInNpc={onOpenInNpc}

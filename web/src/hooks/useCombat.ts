@@ -1,16 +1,27 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as combat from "../utils/combatState";
+import * as turns from "../utils/initiativeSlots";
 import type {
   Combatant,
   CombatantColor,
   CombatState,
+  InitiativeSlot,
+  SlotSide,
 } from "../utils/combatState";
 
 export type CombatStore = {
   combatants: Combatant[];
   selectedCombatantId: string | null;
   selectCombatant: (id: string | null) => void;
+  slots: InitiativeSlot[];
+  currentSlot: number;
+  round: number;
+  addSlot: (side: SlotSide) => void;
+  switchSlotSide: (id: string) => void;
+  removeSlot: (id: string) => void;
+  nextSlot: () => void;
+  resetTurnOrder: () => void;
   addCombatants: (npc: NpcRecord, count?: number) => void;
   setWounds: (id: string, wounds: number) => void;
   setStrain: (id: string, strain: number) => void;
@@ -69,10 +80,33 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   );
   const clearCombat = useCallback(() => setRaw(combat.EMPTY_COMBAT), []);
 
+  const addSlot = useCallback(
+    (side: SlotSide) => setRaw((prev) => turns.addSlot(prev, side)),
+    [],
+  );
+  const switchSlotSide = useCallback(
+    (id: string) => setRaw((prev) => turns.switchSlotSide(prev, id)),
+    [],
+  );
+  const removeSlot = useCallback(
+    (id: string) => setRaw((prev) => turns.removeSlot(prev, id)),
+    [],
+  );
+  const nextSlot = useCallback(() => setRaw(turns.nextSlot), []);
+  const resetTurnOrder = useCallback(() => setRaw(turns.resetTurnOrder), []);
+
   return {
     combatants,
     selectedCombatantId: raw.selectedCombatantId,
     selectCombatant,
+    slots: raw.slots,
+    currentSlot: raw.currentSlot,
+    round: raw.round,
+    addSlot,
+    switchSlotSide,
+    removeSlot,
+    nextSlot,
+    resetTurnOrder,
     addCombatants,
     setWounds,
     setStrain,

@@ -82,6 +82,32 @@ describe("useCombat", () => {
     expect(r.current.combatants[0]?.token).toBe(1);
   });
 
+  it("keeps slots, current slot and Round across a remount", () => {
+    const { result: r1, unmount } = mount();
+    act(() => r1.current.addCombatants(goblin, 2));
+    act(() => r1.current.addSlot("pc"));
+    act(() => r1.current.nextSlot());
+    act(() => r1.current.nextSlot());
+    const { slots, currentSlot, round } = r1.current;
+    expect([slots.length, currentSlot, round]).toEqual([3, 2, 1]);
+    unmount();
+    const { result: r2 } = mount();
+    expect(r2.current.slots).toEqual(slots);
+    expect([r2.current.currentSlot, r2.current.round]).toEqual([2, 1]);
+  });
+
+  it("wraps into a new Round, resets the turn order and clears it all", () => {
+    const { result: r } = mount();
+    act(() => r.current.addCombatants(goblin));
+    act(() => r.current.nextSlot());
+    expect([r.current.round, r.current.currentSlot]).toEqual([2, 0]);
+    act(() => r.current.resetTurnOrder());
+    expect([r.current.round, r.current.slots.length]).toEqual([1, 1]);
+    act(() => r.current.nextSlot());
+    act(() => r.current.clearCombat());
+    expect([r.current.round, r.current.slots.length]).toEqual([1, 0]);
+  });
+
   it("persists all mutations to localStorage and restores across remount", () => {
     const { result: r1, unmount: u1 } = mount();
     act(() => {
