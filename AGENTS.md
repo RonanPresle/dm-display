@@ -3,7 +3,6 @@
 ## Git policy
 
 - pull-requests: required
-- max-lines-per-pr: 400
 
 ## Agent skills
 
