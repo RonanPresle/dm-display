@@ -482,7 +482,7 @@ describe("scanNpcs", () => {
       talents: [{ id: "grit" }, { id: "tough", rank: 2 }, { id: "tough" }],
     });
     expect((await scanOk(root)).warnings).toEqual([
-      ...idWarn("talentRankMissing", "talents.0", "grit"),
+      ...idWarn("talentRankMissing", "talents.0.rank", "grit"),
       ...idWarn("talentRankNotAllowed", "talents.1.rank", "tough"),
     ]);
   });
@@ -493,6 +493,16 @@ describe("scanNpcs", () => {
       ...npc("Guard"),
       skills: [{ name: "Melee", rank: 1 }],
       talents: [{ name: "Grit", description: "D" }],
+      weapons: [
+        {
+          name: "Blade [[qualities:accurate]]",
+          skill: "Melee",
+          damage: 4,
+          range: "engaged",
+          qualities: ["Accurate [[qualities:accurate]]"],
+        },
+      ],
+      equipment: ["Shield"],
     });
     const d = await scanOk(root);
     expect(d.npcs).toEqual([]);
@@ -500,7 +510,11 @@ describe("scanNpcs", () => {
       Array(d.warnings.length).fill("worlds/alpha/npcs/guard.json"),
     );
     expect(d.warnings.map((w) => w.params.field)).toEqual(
-      expect.arrayContaining(["skills.0.id", "talents.0.id"]),
+      expect.arrayContaining([
+        "skills.0.id",
+        "talents.0.id",
+        "weapons.0.qualities.0",
+      ]),
     );
   });
 });

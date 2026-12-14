@@ -42,7 +42,9 @@ export function validateNpcIds(
           warning(path, "unknownTalentId", { field: `${field}.id`, id }),
         );
       else if (talent.ranked && rank === undefined)
-        out.push(warning(path, "talentRankMissing", { field, id }));
+        out.push(
+          warning(path, "talentRankMissing", { field: `${field}.rank`, id }),
+        );
       else if (!talent.ranked && rank !== undefined)
         out.push(
           warning(path, "talentRankNotAllowed", { field: `${field}.rank`, id }),
