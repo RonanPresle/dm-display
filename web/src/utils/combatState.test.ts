@@ -5,10 +5,12 @@ import {
   EMPTY_COMBAT,
   COMBATANT_COLORS,
   addCombatants,
+  addCondition,
   combatantTitle,
   isCombatantIncapacitated,
   loadCombatState,
   removeCombatant,
+  removeCondition,
   resolveCombatant,
   saveCombatState,
   setCombatantColor,
@@ -254,6 +256,53 @@ describe("combatant operations", () => {
         strain: 5,
       }),
     ).toBe(false);
+  });
+});
+
+describe("conditions", () => {
+  const two = addCombatants(EMPTY_COMBAT, warlord, 2).combatants;
+  const [a, b] = [two[0]!, two[1]!];
+
+  it("starts without conditions", () => {
+    expect(a.conditions).toEqual([]);
+  });
+
+  it("adds a condition to one combatant only, at most once", () => {
+    const once = addCondition(two, a.id, "staggered");
+    const twice = addCondition(once, a.id, "staggered");
+    expect(twice[0]?.conditions).toEqual(["staggered"]);
+    expect(twice[1]?.conditions).toEqual([]);
+    expect(addCondition(twice, a.id, "disoriented")[0]?.conditions).toEqual([
+      "staggered",
+      "disoriented",
+    ]);
+  });
+
+  it("removes a condition from that combatant only", () => {
+    const both = addCondition(addCondition(two, a.id, "x"), b.id, "x");
+    const next = removeCondition(both, a.id, "x");
+    expect(next[0]?.conditions).toEqual([]);
+    expect(next[1]?.conditions).toEqual(["x"]);
+  });
+
+  it("survives a reload and defaults to none for older data", () => {
+    const state = {
+      ...EMPTY_COMBAT,
+      nextToken: 3,
+      combatants: addCondition(two, a.id, "staggered"),
+    };
+    const store = new Map<string, string>();
+    saveCombatState(state, { setItem: (k, v) => void store.set(k, v) });
+    const getItem = (k: string) => store.get(k) ?? null;
+    expect(loadCombatState({ getItem })).toEqual(state);
+    const legacy = {
+      ...state,
+      combatants: state.combatants.map(({ conditions: _c, ...rest }) => rest),
+    };
+    const loaded = loadCombatState({
+      getItem: () => JSON.stringify(legacy),
+    });
+    expect(loaded.combatants[0]?.conditions).toEqual([]);
   });
 });
 

@@ -34,6 +34,8 @@ const combatantSchema = z.object({
   wounds: z.number().int().min(0),
   strain: z.number().int().min(0),
   color: z.enum(COMBATANT_COLORS).nullable(),
+  /** Ids of the states Rules; presence only, at most once each. */
+  conditions: z.array(text).default([]),
 });
 const slotSchema = z.object({
   id: text,
@@ -107,6 +109,7 @@ export function addCombatants(
       wounds: 0,
       strain: 0,
       color: nextCombatantColor(combatants),
+      conditions: [],
     });
   }
   const added = combatants.slice(state.combatants.length);
@@ -172,6 +175,30 @@ export function setCombatantColor(
   color: CombatantColor | null,
 ): Combatant[] {
   return combatants.map((c) => (c.id === id ? { ...c, color } : c));
+}
+
+export function addCondition(
+  combatants: Combatant[],
+  id: string,
+  condition: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id && !c.conditions.includes(condition)
+      ? { ...c, conditions: [...c.conditions, condition] }
+      : c,
+  );
+}
+
+export function removeCondition(
+  combatants: Combatant[],
+  id: string,
+  condition: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id
+      ? { ...c, conditions: c.conditions.filter((x) => x !== condition) }
+      : c,
+  );
 }
 
 export function removeCombatant(list: Combatant[], id: string): Combatant[] {

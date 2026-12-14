@@ -26,6 +26,8 @@ export type CombatStore = {
   setWounds: (id: string, wounds: number) => void;
   setStrain: (id: string, strain: number) => void;
   setColor: (id: string, color: CombatantColor | null) => void;
+  addCondition: (id: string, condition: string) => void;
+  removeCondition: (id: string, condition: string) => void;
   removeCombatant: (id: string) => void;
   clearCombat: () => void;
 };
@@ -67,6 +69,16 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   const setColor = useCallback(
     (id: string, color: CombatantColor | null) =>
       mapCombatants((prev) => combat.setCombatantColor(prev, id, color)),
+    [mapCombatants],
+  );
+  const addCondition = useCallback(
+    (id: string, condition: string) =>
+      mapCombatants((prev) => combat.addCondition(prev, id, condition)),
+    [mapCombatants],
+  );
+  const removeCondition = useCallback(
+    (id: string, condition: string) =>
+      mapCombatants((prev) => combat.removeCondition(prev, id, condition)),
     [mapCombatants],
   );
   const removeCombatant = useCallback(
@@ -111,6 +123,8 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     setWounds,
     setStrain,
     setColor,
+    addCondition,
+    removeCondition,
     removeCombatant,
     clearCombat,
   };
