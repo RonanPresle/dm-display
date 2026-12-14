@@ -90,8 +90,8 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await expect(disDlg).toBeHidden();
 
   const npcs = await openTab(page, "PNJ");
-  const guard = card(npcs, "City Guard");
-  await btn(guard, "City Guard").click();
+  await btn(card(npcs, "City Guard"), "City Guard").click();
+  const guard = npcs.getByRole("complementary", { name: "Fiche du PNJ" });
   const talReg = guard.getByRole("region", { name: "Talents" });
   await expect(talReg).toContainText("Holds the gate.");
   const tBtn = btn(guard, "Posture de fer 2");
