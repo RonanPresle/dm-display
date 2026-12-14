@@ -17,7 +17,7 @@ const characteristics = Object.fromEntries(
 const NPC: NpcRecord = {
   ...npcSchema.parse({
     name: "City Guard",
-    type: "minion",
+    type: "rival",
     characteristics,
     soak: 4,
     woundThreshold: 5,

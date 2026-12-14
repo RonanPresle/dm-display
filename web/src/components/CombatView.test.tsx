@@ -13,7 +13,7 @@ import { CombatView, type CombatViewProps } from "./CombatView";
 const guard: NpcRecord = {
   ...npcSchema.parse({
     name: "City Guard",
-    type: "minion",
+    type: "rival",
     characteristics: {
       brawn: 3,
       agility: 2,
@@ -341,7 +341,7 @@ describe("CombatView", () => {
     const sheet = screen.getByRole("complementary", {
       name: "Combatant sheet",
     });
-    expect(within(sheet).getByText("Minion")).toBeVisible();
+    expect(within(sheet).getByText("Rival")).toBeVisible();
     expect(within(sheet).getByText("Soak 4")).toBeVisible();
     fireEvent.click(btn("Clear combat"));
     expect(btn("Confirm")).toBeVisible();

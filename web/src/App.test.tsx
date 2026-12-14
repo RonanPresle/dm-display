@@ -14,10 +14,14 @@ const apiError = (code: string, status = 503) =>
   json({ error: { code, params: {} } }, status);
 const MISSING = "Le dossier DATA_DIR n'existe pas";
 
-const npc = (id: string, world: string): NpcRecord => ({
+const npc = (
+  id: string,
+  world: string,
+  type: NpcRecord["type"] = "minion",
+): NpcRecord => ({
   ...npcSchema.parse({
     name: id,
-    type: "minion",
+    type,
     characteristics: {
       brawn: 3,
       agility: 2,
@@ -41,6 +45,16 @@ const sample = (overrides: Partial<ApiNpcsResponse> = {}): ApiNpcsResponse => ({
   warnings: [],
   ...overrides,
 });
+
+/** Rivals: a Minion added with a quantity makes one group, not N cards. */
+const rivals = () =>
+  sample({
+    npcs: [
+      npc("a", "faerun", "rival"),
+      npc("b", "faerun", "rival"),
+      npc("c", "eberron", "rival"),
+    ],
+  });
 
 const worldSelect = () => screen.getByRole("combobox", { name: "Monde" });
 const openNpcs = async () => {
@@ -672,7 +686,7 @@ describe("App", () => {
   });
 
   it("shows empty combat state and adds multiple independent combatants", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
@@ -720,7 +734,7 @@ describe("App", () => {
   });
 
   it("updates wounds and color, removes a combatant, and clears the fight", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
@@ -764,7 +778,7 @@ describe("App", () => {
   });
 
   it("adds 1 and N combatants from NPC cards, updates Combat tab badge, and lists them", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     const npcsPanel = await openNpcs();
     const [cardA, cardB] = within(npcsPanel).getAllByRole("article");
     fireEvent.click(within(cardA!).getByRole("button", { name: "Au combat" }));

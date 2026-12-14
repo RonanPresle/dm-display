@@ -15,6 +15,7 @@ const BASE: Combatant = {
   name: "City Guard",
   type: "minion",
   woundThreshold: 5,
+  members: 1,
   token: 2,
   wounds: 0,
   strain: 0,

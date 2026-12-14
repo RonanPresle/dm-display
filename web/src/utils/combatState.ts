@@ -29,7 +29,10 @@ const combatantSchema = z.object({
   npcId: text,
   name: freeTextSchema,
   type: adversaryTypeSchema,
+  /** Per minion for a Minion group; pooled thresholds come from `members`. */
   woundThreshold: z.number().int().min(1),
+  /** Minions in a Minion group; 1 for any other Combatant. */
+  members: z.number().int().min(1).default(1),
   strainThreshold: z.number().int().min(1).optional(),
   token: z.number().int().min(1),
   wounds: z.number().int().min(0),
@@ -96,6 +99,19 @@ export function nextCombatantColor(combatants: Combatant[]): CombatantColor {
   );
 }
 
+/** The wound threshold of the whole Combatant: pooled across a Minion group. */
+export const pooledWoundThreshold = (
+  c: Pick<Combatant, "woundThreshold" | "members">,
+): number => c.woundThreshold * c.members;
+
+/** Minions of a group still up: each full threshold of wounds takes one out. */
+export function standingMembers(
+  c: Pick<Combatant, "woundThreshold" | "members" | "wounds">,
+): number {
+  const down = Math.max(0, Math.ceil(c.wounds / c.woundThreshold) - 1);
+  return Math.max(0, c.members - down);
+}
+
 export function addCombatants(
   state: CombatState,
   npc: NpcRecord,
@@ -103,12 +119,15 @@ export function addCombatants(
 ): CombatState {
   if (!Number.isFinite(count) || count < 1) return state;
   const combatants = [...state.combatants];
-  const total = Math.floor(count);
+  const requested = Math.floor(count);
+  const isGroup = npc.type === "minion";
+  const total = isGroup ? 1 : requested;
   for (let i = 0; i < total; i++) {
     combatants.push({
       id: crypto.randomUUID(),
       npcId: npc.id,
       ...npcSnapshot(npc),
+      members: isGroup ? requested : 1,
       token: state.nextToken + i,
       wounds: 0,
       strain: 0,
@@ -148,7 +167,8 @@ function updateTracker(
   if (!Number.isFinite(value)) return combatants;
   return combatants.map((c) => {
     if (c.id !== id) return c;
-    const threshold = field === "wounds" ? c.woundThreshold : c.strainThreshold;
+    const threshold =
+      field === "wounds" ? pooledWoundThreshold(c) : c.strainThreshold;
     if (threshold === undefined) return c;
     const next = Math.min(
       trackerMax(threshold),
@@ -255,11 +275,16 @@ export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {
 export function isCombatantIncapacitated(
   c: Pick<
     Combatant,
-    "type" | "wounds" | "strain" | "woundThreshold" | "strainThreshold"
+    | "type"
+    | "wounds"
+    | "strain"
+    | "woundThreshold"
+    | "members"
+    | "strainThreshold"
   >,
 ): boolean {
   return (
-    c.wounds > c.woundThreshold ||
+    c.wounds > pooledWoundThreshold(c) ||
     (c.type === "nemesis" &&
       c.strainThreshold !== undefined &&
       c.strain > c.strainThreshold)

@@ -10,6 +10,8 @@ import {
   combatantTitle,
   healCombatantCrit,
   isCombatantIncapacitated,
+  pooledWoundThreshold,
+  standingMembers,
   loadCombatState,
   removeCombatant,
   removeCondition,
@@ -42,7 +44,13 @@ function makeNpc(
   return { ...parsed, id, world, filename };
 }
 
-const goblin = makeNpc({ id: "goblin", name: "Goblin", woundThreshold: 5 });
+const goblin = makeNpc({
+  id: "goblin",
+  name: "Goblin",
+  type: "rival",
+  woundThreshold: 5,
+});
+const skeleton = makeNpc({ id: "skeleton", name: "Skeleton", woundThreshold: 5 });
 const warlord = makeNpc({
   id: "warlord",
   name: "Warlord",
@@ -150,6 +158,58 @@ describe("addCombatants", () => {
   });
 });
 
+describe("minion groups", () => {
+  it("makes one group of N: one combatant, one Token, one slot", () => {
+    const state = addCombatants(EMPTY_COMBAT, skeleton, 3);
+    expect(state.combatants).toHaveLength(1);
+    expect(state.combatants[0]).toMatchObject({
+      type: "minion",
+      members: 3,
+      woundThreshold: 5,
+      token: 1,
+    });
+    expect(state.nextToken).toBe(2);
+    expect(state.slots).toHaveLength(1);
+    const again = addCombatants(state, skeleton, 2);
+    expect(again.combatants.map((c) => [c.token, c.members])).toEqual([
+      [1, 3],
+      [2, 2],
+    ]);
+    expect(again.slots).toHaveLength(2);
+  });
+
+  it("keeps rivals and nemeses as individual combatants of one", () => {
+    const state = addCombatants(EMPTY_COMBAT, goblin, 2);
+    expect(state.combatants.map((c) => c.members)).toEqual([1, 1]);
+  });
+
+  it("pools the wound threshold and derives the standing members", () => {
+    const [group] = addCombatants(EMPTY_COMBAT, skeleton, 3).combatants;
+    expect(pooledWoundThreshold(group!)).toBe(15);
+    const standing = (wounds: number) =>
+      standingMembers({ ...group!, wounds });
+    expect([0, 1, 5, 6, 10, 11, 15, 16, 30].map(standing)).toEqual([
+      3, 3, 3, 2, 2, 1, 1, 0, 0,
+    ]);
+  });
+
+  it("caps wounds at twice the pooled threshold and flags incapacitation above it", () => {
+    const [group] = addCombatants(EMPTY_COMBAT, skeleton, 3).combatants;
+    expect(updateCombatantWounds([group!], group!.id, 31)[0]?.wounds).toBe(30);
+    expect(isCombatantIncapacitated({ ...group!, wounds: 15 })).toBe(false);
+    expect(isCombatantIncapacitated({ ...group!, wounds: 16 })).toBe(true);
+  });
+
+  it("loads older data as a group of one", () => {
+    const [group] = addCombatants(EMPTY_COMBAT, skeleton, 1).combatants;
+    const { members: _members, ...old } = group!;
+    const storage = {
+      getItem: () => JSON.stringify({ ...EMPTY_COMBAT, combatants: [old] }),
+    };
+    expect(loadCombatState(storage).combatants[0]?.members).toBe(1);
+  });
+});
+
 describe("combatantTitle", () => {
   it("shows the name with the Token number in brackets, in the chosen language", () => {
     const c = { name: { fr: "Garde", en: "Guard" }, token: 3 };
@@ -240,6 +300,7 @@ describe("combatant operations", () => {
       wounds: 0,
       strain: 0,
       woundThreshold: 5,
+      members: 1,
     };
     expect(isCombatantIncapacitated({ ...base, wounds: 5 })).toBe(false);
     expect(isCombatantIncapacitated({ ...base, wounds: 6 })).toBe(true);

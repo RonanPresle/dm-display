@@ -9,7 +9,7 @@ import {
 import { useCombat } from "./useCombat";
 
 const npc = (id: string, name: string, extra: Partial<NpcRecord> = {}) =>
-  ({ id, name, type: "minion", woundThreshold: 5, ...extra }) as NpcRecord;
+  ({ id, name, type: "rival", woundThreshold: 5, ...extra }) as NpcRecord;
 
 const goblin = npc("goblin", "Goblin");
 const warlord = npc("warlord", "Warlord", {
