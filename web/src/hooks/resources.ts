@@ -2,6 +2,7 @@ import {
   apiMusicResponseSchema,
   apiNpcsResponseSchema,
   apiRulesResponseSchema,
+  apiSkillsResponseSchema,
   apiTalentsResponseSchema,
   apiWorldsResponseSchema,
   translationReportSchema,
@@ -51,4 +52,11 @@ export const useTranslations = () =>
     complete: true,
     coverage: [],
     missing: [],
+  });
+
+/** The Skills of Common; nothing displays them yet. */
+export const useSkills = () =>
+  useApiResource("/api/skills", apiSkillsResponseSchema, {
+    skills: [],
+    warnings: [],
   });

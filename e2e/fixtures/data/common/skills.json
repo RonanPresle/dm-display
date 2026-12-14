@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../../schemas/skills.schema.json",
+  "entries": [
+    {
+      "id": "athletics",
+      "name": { "fr": "Athlétisme", "en": "Athletics" },
+      "characteristic": "brawn"
+    },
+    { "id": "stealth", "name": "Discrétion", "characteristic": "agility" },
+    {
+      "id": "lore",
+      "name": { "fr": "Connaissance", "en": "Lore" },
+      "characteristic": "intellect"
+    }
+  ]
+}

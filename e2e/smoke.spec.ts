@@ -27,6 +27,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "shield-ward",
   ]);
   expect(talents.warnings).toEqual([]);
+  const skills = await (await request.get("/api/skills")).json();
+  expect(skills.skills.map((s: { id: string }) => s.id)).toEqual([
+    "athletics",
+    "stealth",
+    "lore",
+  ]);
+  expect(skills.warnings).toEqual([]);
   const npcs = await (await request.get("/api/npcs")).json();
   expect(
     npcs.npcs.map((n: { id: string; world: string }) => [n.id, n.world]),

@@ -90,6 +90,7 @@ describe("App", () => {
     talents: [] as Response[],
     music: [] as Response[],
     translations: [] as Response[],
+    skills: [] as Response[],
   };
   const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
     json({ talents, warnings });
@@ -100,6 +101,8 @@ describe("App", () => {
     json({ states, qualities: [], criticalInjuries: [], warnings });
   const musicJson = (warnings: unknown[] = []) =>
     json({ tracks: [], warnings });
+  const skillsJson = (warnings: unknown[] = []) =>
+    json({ skills: [], warnings });
   const translationsJson = () =>
     json({
       complete: false,
@@ -129,6 +132,7 @@ describe("App", () => {
     q.talents = [];
     q.music = [];
     q.translations = [];
+    q.skills = [];
     // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/npcs": () => q.npcs.shift(),
@@ -137,6 +141,7 @@ describe("App", () => {
       "/api/talents": () => q.talents.shift() ?? talentsJson(),
       "/api/music": () => q.music.shift() ?? musicJson(),
       "/api/translations": () => q.translations.shift() ?? translationsJson(),
+      "/api/skills": () => q.skills.shift() ?? skillsJson(),
     };
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
@@ -460,7 +465,9 @@ describe("App", () => {
     render(<App toastTimers={fakeClock()} />);
     await refreshWith(json(sample()));
     const urls = () => fetchMock.mock.calls.map(([u]) => u);
-    const all = ["worlds", "rules", "talents", "npcs", "music", "translations"];
+    const all = "worlds rules talents npcs music translations skills".split(
+      " ",
+    );
     for (const r of all)
       expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
     expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
@@ -481,9 +488,11 @@ describe("App", () => {
     q.rules.push(rulesJson([], [w("common/rules/x")]));
     q.talents.push(talentsJson([], [w("common/talents/x")]));
     q.music.push(musicJson([w("common/music.json")]));
+    q.skills.push(skillsJson([w("common/skills.json")]));
     mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
-    const b = await openWarnings(5);
-    expect(b).toHaveTextContent("5 avertissements dans 5 fichiers");
+    const b = await openWarnings(6);
+    expect(b).toHaveTextContent("6 avertissements dans 6 fichiers");
+    expect(b).toHaveTextContent("common/skills.json");
     for (const p of ["worlds/x", "common/rules/x", "common/talents/x"])
       expect(b).toHaveTextContent(p);
     expect(b).toHaveTextContent("common/music.json");

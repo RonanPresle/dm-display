@@ -18,6 +18,7 @@ import {
   useMusic,
   useNpcs,
   useRules,
+  useSkills,
   useTranslations,
   useTalents,
   useWorlds,
@@ -183,7 +184,9 @@ function Shell({
   const npcLoad = useNpcs();
   const music = useMusic();
   const translations = useTranslations();
-  const resources = [worlds, rules, talents, npcLoad, music];
+  // Nothing shows Skills yet; NPC sheets will (#310).
+  const skills = useSkills();
+  const resources = [worlds, rules, talents, npcLoad, music, skills];
   // Loads and refreshes with the others; it has no warnings of its own.
   const loads = [...resources, translations];
   // A DATA_DIR error already shows in the one banner, so no other load error.
