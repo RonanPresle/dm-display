@@ -332,3 +332,27 @@ test("the PNJ Page cards match the canvas in dark at 1440x900", async ({
     .click();
   await expect(panel).toHaveScreenshot("npc-page-dark.png");
 });
+
+test("opens the sheet as a drawer on a narrow viewport and keeps it in the panel on a wide one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const sheet = page.getByRole("complementary", { name: "Fiche du PNJ" });
+  await expect(sheet).toBeHidden();
+  const guard = npcCard(panel, "City Guard");
+  await guard.getByRole("button", { name: "City Guard", exact: true }).click();
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("City Guard");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // The selection survives: the wide layout shows the same sheet in the panel.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("City Guard");
+  await expect(
+    guard.getByRole("button", { name: "City Guard", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});

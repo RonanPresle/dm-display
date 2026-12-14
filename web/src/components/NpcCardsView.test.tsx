@@ -326,6 +326,9 @@ describe("NpcCardsView", () => {
         expect(screen.getByRole("complementary")).toBeVisible();
         fireEvent.click(screen.getByRole("button", { name: "esc" }));
         expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "City Guard" }),
+        ).toHaveAttribute("aria-pressed", "true");
       });
     });
   });
