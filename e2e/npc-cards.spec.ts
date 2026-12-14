@@ -97,6 +97,37 @@ test("searches NPCs by name and abilities", async ({ page }) => {
   await expect(mage).toBeVisible();
 });
 
+test("shows initials and no zoom button for an NPC without a portrait, on card and sheet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const mage = npcCard(panel, "Frost Mage");
+  await expect(
+    mage.getByRole("img", { name: "Initiales de Frost Mage" }),
+  ).toHaveText("FM");
+  await expect(mage.locator("[data-zoom]")).toHaveCount(0);
+  await mage.click();
+  const header = panel.locator("header").filter({ hasText: "Frost Mage" });
+  await expect(
+    header.getByRole("img", { name: "Initiales de Frost Mage" }),
+  ).toHaveText("FM");
+  await expect(header.locator("[data-zoom]")).toHaveCount(0);
+});
+
+test("falls back to initials when a portrait file fails to load", async ({
+  page,
+}) => {
+  await page.route("**/api/worlds/eldoria/images/**", (r) => r.abort());
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const guard = npcCard(panel, "City Guard");
+  await expect(
+    guard.getByRole("img", { name: "Initiales de City Guard" }),
+  ).toHaveText("CG");
+  await expect(guard.locator("[data-zoom]")).toHaveCount(0);
+});
+
 test("opens player-safe portrait modal and closes it", async ({ page }) => {
   await page.goto("/");
   await npcPanel(page);

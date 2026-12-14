@@ -71,4 +71,27 @@ describe("NpcSheetPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fermer la fiche" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it("shows the initials and no zoom button when the NPC has no portrait", () => {
+    render(<NpcSheetPanel npc={NPC} onPortraitClick={vi.fn()} />);
+    const initials = screen.getByRole("img", { name: "Initiales de Garde" });
+    expect(initials).toHaveTextContent("G");
+    expect(initials).toHaveClass("font-heading");
+    expect(screen.queryByRole("button", { name: /Agrandir/ })).toBeNull();
+  });
+
+  it("falls back to the initials, without zoom, when the portrait fails to load", () => {
+    render(
+      <NpcSheetPanel
+        npc={{ ...NPC, portrait: "pnj/missing.png" }}
+        onPortraitClick={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Agrandir/ })).toBeVisible();
+    fireEvent.error(screen.getByRole("img", { name: "Portrait de Garde" }));
+    expect(
+      screen.getByRole("img", { name: "Initiales de Garde" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Agrandir/ })).toBeNull();
+  });
 });
