@@ -67,6 +67,8 @@ const mount = (
     onWoundsChange: vi.fn<CombatViewProps["onWoundsChange"]>(),
     onStrainChange: vi.fn<CombatViewProps["onStrainChange"]>(),
     onColorChange: vi.fn<CombatViewProps["onColorChange"]>(),
+    onConditionAdd: vi.fn<CombatViewProps["onConditionAdd"]>(),
+    onConditionRemove: vi.fn<CombatViewProps["onConditionRemove"]>(),
     onRemove: vi.fn<CombatViewProps["onRemove"]>(),
     onClear: vi.fn<CombatViewProps["onClear"]>(),
     onOpenInNpc: vi.fn<CombatViewProps["onOpenInNpc"]>(),
@@ -85,6 +87,16 @@ const mount = (
 };
 
 describe("CombatView", () => {
+  it("adds a Condition to the card's own Combatant", () => {
+    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
+    const { onConditionAdd } = mount(combatants, false, {
+      states: [{ id: "staggered", name: "Staggered", description: "No." }],
+    });
+    const selects = screen.getAllByRole("combobox", { name: "+ État" });
+    fireEvent.change(selects[1]!, { target: { value: "staggered" } });
+    expect(onConditionAdd).toHaveBeenCalledWith(combatants[1]!.id, "staggered");
+  });
+
   it("lays the Page out in three columns: adversaries, fight and sheet", () => {
     mount([]);
     const left = screen.getByRole("region", { name: "Adversaires" });
@@ -306,6 +318,8 @@ describe("CombatView", () => {
           onWoundsChange={onAll}
           onStrainChange={onAll}
           onColorChange={onAll}
+          onConditionAdd={onAll}
+          onConditionRemove={onAll}
           onRemove={onAll}
           onClear={onAll}
         />
@@ -349,6 +363,8 @@ describe("CombatView", () => {
         onWoundsChange={vi.fn<() => void>()}
         onStrainChange={vi.fn<() => void>()}
         onColorChange={vi.fn<() => void>()}
+        onConditionAdd={vi.fn<() => void>()}
+        onConditionRemove={vi.fn<() => void>()}
         onRemove={vi.fn<() => void>()}
         onClear={vi.fn<() => void>()}
       />,

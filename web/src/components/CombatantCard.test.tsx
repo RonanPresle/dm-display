@@ -1,4 +1,4 @@
-import { npcSchema, type NpcRecord } from "@dm-display/shared";
+import { npcSchema, type NpcRecord, type RuleEntry } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -19,6 +19,7 @@ const BASE: Combatant = {
   wounds: 0,
   strain: 0,
   color: null,
+  conditions: [],
 };
 
 function renderCard(
@@ -30,6 +31,8 @@ function renderCard(
     onWoundsChange: vi.fn<(wounds: number) => void>(),
     onStrainChange: vi.fn<(strain: number) => void>(),
     onColorChange: vi.fn<(color: CombatantColor | null) => void>(),
+    onConditionAdd: vi.fn<(condition: string) => void>(),
+    onConditionRemove: vi.fn<(condition: string) => void>(),
     onRemove: vi.fn<() => void>(),
     ...handlers,
   };
@@ -341,6 +344,58 @@ describe("CombatantCard", () => {
     it("still renders when the NPC is no longer loaded", () => {
       renderCard();
       expect(screen.getByRole("article")).toHaveTextContent("Sbire");
+    });
+  });
+
+  describe("conditions", () => {
+    const states: RuleEntry[] = [
+      {
+        id: "staggered",
+        name: { fr: "Chancelant", en: "Staggered" },
+        description: { fr: "Pas d’action.", en: "No action." },
+      },
+      { id: "disoriented", name: "Disoriented", description: "Setback." },
+    ];
+    const ruleLookup = createRuleLookup({
+      states: { type: "states", label: "États", entries: states },
+    });
+    const conditionProps = { states, ruleLookup };
+
+    it("lists every state in the current Language and adds the chosen one", () => {
+      const { props } = renderCard({}, conditionProps);
+      const select = screen.getByRole("combobox", { name: "+ État" });
+      expect(
+        within(select)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["+ État", "Chancelant", "Disoriented"]);
+      fireEvent.change(select, { target: { value: "staggered" } });
+      expect(props.onConditionAdd).toHaveBeenCalledWith("staggered");
+    });
+
+    it("can't add a state already present twice", () => {
+      renderCard({ conditions: ["staggered"] }, conditionProps);
+      const select = screen.getByRole("combobox", { name: "+ État" });
+      expect(
+        within(select)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["+ État", "Disoriented"]);
+    });
+
+    it("opens the rule popover from the tag and removes with the cross", () => {
+      const { props } = renderCard(
+        { conditions: ["staggered"] },
+        conditionProps,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Chancelant" }));
+      expect(
+        screen.getByRole("dialog", { name: "Chancelant" }),
+      ).toHaveTextContent("Pas d’action.");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Retirer l’état Chancelant" }),
+      );
+      expect(props.onConditionRemove).toHaveBeenCalledWith("staggered");
     });
   });
 });

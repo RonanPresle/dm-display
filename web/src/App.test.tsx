@@ -707,7 +707,9 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     const opts = () =>
-      within(panel)
+      within(
+        within(panel).getByRole("form", { name: "Ajouter des adversaires" }),
+      )
         .getAllByRole("option")
         .map((o) => o.textContent);
     expect(opts()).toEqual(["a (faerun)", "b (faerun)", "c (eberron)"]);

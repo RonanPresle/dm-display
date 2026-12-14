@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import type { NpcRecord, RuleEntry } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Combatant, CombatantColor } from "../utils/combatState";
@@ -13,6 +13,8 @@ export type CombatViewProps = {
   allNpcs?: NpcRecord[];
   showWorld: boolean;
   ruleLookup?: RuleLookup;
+  /** Every entry of the states rule file. */
+  states?: readonly RuleEntry[];
   combatants: Combatant[];
   selectedCombatantId: string | null;
   onSelect: (id: string | null) => void;
@@ -22,6 +24,8 @@ export type CombatViewProps = {
   onWoundsChange: (id: string, wounds: number) => void;
   onStrainChange: (id: string, strain: number) => void;
   onColorChange: (id: string, color: CombatantColor | null) => void;
+  onConditionAdd: (id: string, condition: string) => void;
+  onConditionRemove: (id: string, condition: string) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
   onPortraitClick?: (src: string) => void;
@@ -52,6 +56,7 @@ export function CombatView({
   initiative,
   onAdd,
   ruleLookup = EMPTY_RULE_LOOKUP,
+  states,
   ...handlers
 }: CombatViewProps) {
   const { tx } = useCatalog();
@@ -120,6 +125,11 @@ export function CombatView({
                     onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
                     onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
                     onColorChange={(col) => handlers.onColorChange(c.id, col)}
+                    states={states}
+                    onConditionAdd={(k) => handlers.onConditionAdd(c.id, k)}
+                    onConditionRemove={(k) =>
+                      handlers.onConditionRemove(c.id, k)
+                    }
                     onRemove={() => handlers.onRemove(c.id)}
                   />
                 </li>

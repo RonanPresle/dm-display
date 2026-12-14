@@ -348,6 +348,9 @@ function Shell({
           onWoundsChange={combat.setWounds}
           onStrainChange={combat.setStrain}
           onColorChange={combat.setColor}
+          states={rules.states}
+          onConditionAdd={combat.addCondition}
+          onConditionRemove={combat.removeCondition}
           onRemove={combat.removeCombatant}
           onClear={combat.clearCombat}
           onPortraitClick={setZoomedPortrait}

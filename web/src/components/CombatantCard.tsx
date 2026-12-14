@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import { pickText, type NpcRecord, type RuleEntry } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -11,6 +11,8 @@ import {
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { StatTracker } from "./CombatantTracker";
 import { GameText } from "./GameText";
+import { RuleReference } from "./RuleMarkupText";
+import { Select } from "./ui/Select";
 import { BADGE, TYPE_BADGE } from "./npcBadges";
 import { NpcShortStats } from "./NpcStatsLine";
 import { WeaponQualities } from "./NpcSheet";
@@ -25,6 +27,10 @@ export type CombatantCardProps = {
   onWoundsChange: (wounds: number) => void;
   onStrainChange: (strain: number) => void;
   onColorChange: (color: CombatantColor | null) => void;
+  /** Every entry of the states rule file, offered by "+ État". */
+  states?: readonly RuleEntry[];
+  onConditionAdd: (condition: string) => void;
+  onConditionRemove: (condition: string) => void;
   onRemove: () => void;
 };
 
@@ -69,6 +75,57 @@ function CombatantWeapons(props: { npc: NpcRecord; ruleLookup: RuleLookup }) {
   );
 }
 
+type ConditionsProps = {
+  conditions: readonly string[];
+  states: readonly RuleEntry[];
+  ruleLookup: RuleLookup;
+  onAdd: (condition: string) => void;
+  onRemove: (condition: string) => void;
+};
+
+function Conditions(p: ConditionsProps) {
+  const { tx, language } = useCatalog();
+  const nameOf = (id: string) => {
+    const entry = p.states.find((s) => s.id === id);
+    return entry ? pickText(entry.name, language).text : id;
+  };
+  const options = [
+    { value: "", label: tx.combat.addCondition },
+    ...p.states
+      .filter((s) => !p.conditions.includes(s.id))
+      .map((s) => ({ value: s.id, label: nameOf(s.id) })),
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <ul aria-label={tx.combat.conditions} className="contents">
+        {p.conditions.map((id) => (
+          <li
+            key={id}
+            className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5"
+          >
+            <RuleReference type="states" id={id} lookup={p.ruleLookup} />
+            <button
+              type="button"
+              aria-label={tx.combat.removeCondition(nameOf(id))}
+              onClick={() => p.onRemove(id)}
+              className="text-slate-400 hover:text-rose-300"
+            >
+              {"×"}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Select
+        label={tx.combat.addCondition}
+        hideLabel
+        value=""
+        options={options}
+        onChange={(value) => value && p.onAdd(value)}
+      />
+    </div>
+  );
+}
+
 function CombatantSummary(props: {
   type: Combatant["type"];
   npc?: NpcRecord;
@@ -98,6 +155,9 @@ export function CombatantCard({
   onWoundsChange,
   onStrainChange,
   onColorChange,
+  states = [],
+  onConditionAdd,
+  onConditionRemove,
   onRemove,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
@@ -176,6 +236,13 @@ export function CombatantCard({
             onChange={onStrainChange}
           />
         )}
+      <Conditions
+        conditions={combatant.conditions}
+        states={states}
+        ruleLookup={ruleLookup}
+        onAdd={onConditionAdd}
+        onRemove={onConditionRemove}
+      />
       {picking && (
         <fieldset
           aria-label={tx.combat.tokenColor}

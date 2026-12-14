@@ -303,6 +303,9 @@ export const fr = {
     tokenColor: "Couleur du jeton",
     tokenButton: (token: number) => `Jeton ${token} : choisir la couleur`,
     noColor: "Aucune couleur",
+    conditions: "États",
+    addCondition: "+ État",
+    removeCondition: (name: string) => `Retirer l’état ${name}`,
     colors: {
       orange: "Orange",
       purple: "Violet",
@@ -644,6 +647,9 @@ export const en: Catalog = {
     tokenColor: "Token colour",
     tokenButton: (token) => `Token ${token}: choose colour`,
     noColor: "No colour",
+    conditions: "States",
+    addCondition: "+ State",
+    removeCondition: (name) => `Remove state ${name}`,
     colors: {
       orange: "Orange",
       purple: "Purple",
