@@ -9,7 +9,9 @@ import {
   addCondition,
   combatantTitle,
   healCombatantCrit,
+  dropMinion,
   isCombatantIncapacitated,
+  isCritDue,
   pooledWoundThreshold,
   standingMembers,
   loadCombatState,
@@ -236,6 +238,48 @@ describe("updateCombatantWounds", () => {
     const [a] = addCombatants(EMPTY_COMBAT, goblin, 1).combatants;
     expect(updateCombatantWounds([a!], a!.id, 10)[0]?.wounds).toBe(10);
     expect(updateCombatantWounds([a!], a!.id, 11)[0]?.wounds).toBe(10);
+  });
+});
+
+describe("dropMinion and isCritDue", () => {
+  const grunt = makeNpc({
+    id: "grunt",
+    name: "Grunt",
+    type: "minion",
+    woundThreshold: 4,
+  });
+
+  it("adds one threshold + 1 wounds so exactly one member drops", () => {
+    const [g] = addCombatants(EMPTY_COMBAT, grunt, 3).combatants;
+    expect(g!.members).toBe(3);
+    const hit = dropMinion([g!], g!.id)[0]!;
+    expect(hit.wounds).toBe(5);
+    expect(standingMembers(hit)).toBe(2);
+    expect(standingMembers(dropMinion([hit], g!.id)[0]!)).toBe(1);
+  });
+
+  it("ignores a non-minion", () => {
+    const [a] = addCombatants(EMPTY_COMBAT, warlord, 1).combatants;
+    const list = [a!];
+    expect(dropMinion(list, a!.id)).toBe(list);
+  });
+
+  it("is due for a nemesis over threshold with no crit, and clears", () => {
+    const [a] = addCombatants(EMPTY_COMBAT, warlord, 1).combatants;
+    const t = a!.woundThreshold;
+    expect(isCritDue({ ...a!, wounds: t })).toBe(false);
+    expect(isCritDue({ ...a!, wounds: t + 1 })).toBe(true);
+    expect(
+      isCritDue({ ...a!, wounds: t + 1, crits: [{ id: "x", total: 5 }] }),
+    ).toBe(false);
+  });
+
+  it("is never due for a rival or a minion group", () => {
+    const rival = makeNpc({ id: "r", name: "Rival", type: "rival" });
+    const [r] = addCombatants(EMPTY_COMBAT, rival, 1).combatants;
+    expect(isCritDue({ ...r!, wounds: 99 })).toBe(false);
+    const [g] = addCombatants(EMPTY_COMBAT, goblin, 2).combatants;
+    expect(isCritDue({ ...g!, wounds: 99 })).toBe(false);
   });
 });
 

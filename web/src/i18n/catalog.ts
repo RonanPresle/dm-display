@@ -311,6 +311,8 @@ export const fr = {
     },
     crit: {
       button: "Critique",
+      due: "Critique due",
+      minionDropped: (who: string) => `${who} : un sbire tombe`,
       noTable:
         "Aucune table de blessures critiques valide : voir les avertissements des règles.",
       total: "Total final du jet de critique",
@@ -682,6 +684,8 @@ export const en: Catalog = {
     },
     crit: {
       button: "Critical",
+      due: "Critical due",
+      minionDropped: (who) => `${who}: a minion dropped`,
       noTable: "No valid Critical injury table: see the rules warnings.",
       total: "Final Critical roll total",
       hint: (unhealed: number) =>

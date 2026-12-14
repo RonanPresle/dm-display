@@ -186,6 +186,32 @@ export function updateCombatantWounds(
   return updateTracker(combatants, id, "wounds", wounds);
 }
 
+/** A Critique on a Minion group: one minion's threshold + 1 wounds, so one member drops. */
+export function dropMinion(combatants: Combatant[], id: string): Combatant[] {
+  const group = combatants.find((c) => c.id === id);
+  if (!group || group.type !== "minion") return combatants;
+  return updateTracker(
+    combatants,
+    id,
+    "wounds",
+    group.wounds + group.woundThreshold + 1,
+  );
+}
+
+/** A nemesis over its wound threshold owes a Critique until one is added. Derived, never stored. */
+export function isCritDue(
+  c: Pick<
+    Combatant,
+    "type" | "wounds" | "woundThreshold" | "members" | "crits"
+  >,
+): boolean {
+  return (
+    c.type === "nemesis" &&
+    c.wounds > pooledWoundThreshold(c) &&
+    c.crits.length === 0
+  );
+}
+
 export function updateCombatantStrain(
   combatants: Combatant[],
   id: string,

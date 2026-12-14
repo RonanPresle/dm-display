@@ -29,6 +29,7 @@ export type CombatViewProps = {
   onConditionRemove: (id: string, condition: string) => void;
   onRemove: (id: string) => void;
   onCritAdd: (id: string, total: number) => void;
+  onMinionCrit: (id: string) => void;
   onCritHeal: (id: string, critId: string) => void;
   onClear: () => void;
   onPortraitClick?: (src: string) => void;
@@ -124,6 +125,7 @@ export function CombatView({
                     ruleLookup={ruleLookup}
                     criticalInjuries={criticalInjuries}
                     onCritAdd={(t) => handlers.onCritAdd(c.id, t)}
+                    onMinionCrit={() => handlers.onMinionCrit(c.id)}
                     onCritHeal={(k) => handlers.onCritHeal(c.id, k)}
                     selected={selectedCombatant?.id === c.id}
                     acted={initiative.slots.some((s) => s.combatantId === c.id)}

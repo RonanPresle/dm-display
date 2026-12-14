@@ -33,6 +33,7 @@ export type CombatStore = {
   addCondition: (id: string, condition: string) => void;
   removeCondition: (id: string, condition: string) => void;
   addCrit: (id: string, total: number) => void;
+  dropMinion: (id: string) => void;
   healCrit: (id: string, critId: string) => void;
   removeCombatant: (id: string) => void;
   clearCombat: () => void;
@@ -90,6 +91,10 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
   const addCrit = useCallback(
     (id: string, total: number) =>
       mapCombatants((prev) => combat.addCombatantCrit(prev, id, total)),
+    [mapCombatants],
+  );
+  const dropMinion = useCallback(
+    (id: string) => mapCombatants((prev) => combat.dropMinion(prev, id)),
     [mapCombatants],
   );
   const healCrit = useCallback(
@@ -160,6 +165,7 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     addCondition,
     removeCondition,
     addCrit,
+    dropMinion,
     healCrit,
     removeCombatant,
     clearCombat,

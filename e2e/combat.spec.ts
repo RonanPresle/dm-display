@@ -469,3 +469,54 @@ test("a Critical injury text opens its Condition as a rule popover", async ({
     "actions",
   );
 });
+
+test("Critique drops one Minion and is due on a nemesis over its threshold", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-crit-e2e-", async (tempDir) => {
+    const dir = join(tempDir, "worlds/eldoria/npcs");
+    const guard = JSON.parse(
+      await readFile(join(dir, "city-guard.json"), "utf8"),
+    );
+    const write = (file: string, npc: object) =>
+      writeFile(join(dir, file), JSON.stringify(npc));
+    await write("skeleton-horde.json", {
+      ...guard,
+      name: "Skeleton Horde",
+      type: "minion",
+      woundThreshold: 5,
+    });
+    await write("dread-baron.json", {
+      ...guard,
+      name: "Dread Baron",
+      type: "nemesis",
+      woundThreshold: 6,
+      strainThreshold: 6,
+    });
+    await page.goto("/");
+    await combatTab(page).click();
+    await addViaPicker(page, "Skeleton Horde (eldoria)", 3);
+    await addViaPicker(page, "Dread Baron (eldoria)");
+
+    const group = combatantCard(page, "Skeleton Horde (1)");
+    await group.getByRole("button", { name: "Critique" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Skeleton Horde (1) : un sbire tombe",
+    );
+    await expect(group).toContainText("2/3 sbires");
+    await expect(group.getByRole("textbox")).toHaveCount(0);
+
+    const baron = combatantCard(page, "Dread Baron (2)");
+    await setCounter(baron, "Blessures", 6);
+    await expect(
+      baron.getByRole("button", { name: "Critique due" }),
+    ).toHaveCount(0);
+    await setCounter(baron, "Blessures", 7);
+    await baron.getByRole("button", { name: "Critique due" }).click();
+    await baron.getByRole("textbox", { name: /Total final/ }).fill("7");
+    await baron.getByRole("textbox", { name: /Total final/ }).press("Enter");
+    await expect(
+      baron.getByRole("button", { name: "Critique", exact: true }),
+    ).toBeVisible();
+  });
+});

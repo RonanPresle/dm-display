@@ -10,6 +10,7 @@ import {
   COMBATANT_COLORS,
   combatantTitle,
   isCombatantIncapacitated,
+  isCritDue,
   pooledWoundThreshold,
   standingMembers,
   type Combatant,
@@ -47,6 +48,7 @@ export type CombatantCardProps = {
   onConditionRemove: (condition: string) => void;
   onRemove: () => void;
   onCritAdd: (total: number) => void;
+  onMinionCrit: () => void;
   onCritHeal: (critId: string) => void;
 };
 
@@ -237,6 +239,7 @@ export function CombatantCard({
   onConditionRemove,
   onRemove,
   onCritAdd,
+  onMinionCrit,
   onCritHeal,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
@@ -326,7 +329,10 @@ export function CombatantCard({
         crits={combatant.crits}
         table={criticalInjuries}
         ruleLookup={ruleLookup}
+        minion={combatant.type === "minion"}
+        due={isCritDue(combatant)}
         onAdd={onCritAdd}
+        onMinion={onMinionCrit}
         onHeal={onCritHeal}
       />
       {picking && (

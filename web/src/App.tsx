@@ -357,6 +357,7 @@ function Shell({
           onConditionAdd={combat.addCondition}
           onConditionRemove={combat.removeCondition}
           onCritAdd={combat.addCrit}
+          onMinionCrit={combat.dropMinion}
           onCritHeal={combat.healCrit}
           onRemove={combat.removeCombatant}
           onClear={combat.clearCombat}

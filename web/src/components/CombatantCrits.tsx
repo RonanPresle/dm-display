@@ -18,11 +18,18 @@ export type CombatantCritsProps = {
   /** The Critical injury table; empty when missing or invalid. */
   table?: readonly CriticalInjury[];
   ruleLookup?: RuleLookup;
+  /** A Minion group: Critique drops one member, no table or list. */
+  minion?: boolean;
+  /** A nemesis over its threshold: Critique is highlighted. */
+  due?: boolean;
   onAdd: (total: number) => void;
+  onMinion?: () => void;
   onHeal: (critId: string) => void;
 };
 
 const NO_TABLE: readonly CriticalInjury[] = [];
+const DUE =
+  "rounded border border-accent bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/25";
 const BTN =
   "rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -107,13 +114,16 @@ export function CombatantCrits({
   crits,
   table = NO_TABLE,
   ruleLookup = EMPTY_RULE_LOOKUP,
+  minion = false,
+  due = false,
   onAdd,
+  onMinion,
   onHeal,
 }: CombatantCritsProps) {
   const { tx, language } = useCatalog();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const disabled = table.length === 0;
+  const disabled = !minion && table.length === 0;
   const add = (total: number) => {
     const entry = critForTotal(table, total);
     if (!entry) return;
@@ -121,17 +131,21 @@ export function CombatantCrits({
     toast(tx.combat.crit.added(pickText(entry.name, language).text, title));
     setOpen(false);
   };
+  const dropMinion = () => {
+    onMinion?.();
+    toast(tx.combat.crit.minionDropped(title));
+  };
   return (
     <div className="space-y-2">
       <button
         type="button"
         disabled={disabled}
         title={disabled ? tx.combat.crit.noTable : undefined}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={BTN}
+        aria-expanded={minion ? undefined : open}
+        onClick={minion ? dropMinion : () => setOpen((o) => !o)}
+        className={due ? DUE : BTN}
       >
-        {tx.combat.crit.button}
+        {due ? tx.combat.crit.due : tx.combat.crit.button}
       </button>
       {open && !disabled && <CritForm unhealed={crits.length} onSubmit={add} />}
       {crits.length > 0 && (

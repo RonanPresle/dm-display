@@ -37,6 +37,7 @@ function renderCard(
     onConditionRemove: vi.fn<(condition: string) => void>(),
     onRemove: vi.fn<() => void>(),
     onCritAdd: vi.fn<(total: number) => void>(),
+    onMinionCrit: vi.fn<() => void>(),
     onCritHeal: vi.fn<(critId: string) => void>(),
     ...handlers,
   };

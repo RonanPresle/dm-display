@@ -75,6 +75,7 @@ const mount = (
     onConditionRemove: vi.fn<CombatViewProps["onConditionRemove"]>(),
     onRemove: vi.fn<CombatViewProps["onRemove"]>(),
     onCritAdd: vi.fn<CombatViewProps["onCritAdd"]>(),
+    onMinionCrit: vi.fn<CombatViewProps["onMinionCrit"]>(),
     onCritHeal: vi.fn<CombatViewProps["onCritHeal"]>(),
     onClear: vi.fn<CombatViewProps["onClear"]>(),
     onOpenInNpc: vi.fn<CombatViewProps["onOpenInNpc"]>(),
@@ -328,6 +329,7 @@ describe("CombatView", () => {
           onConditionRemove={onAll}
           onRemove={onAll}
           onCritAdd={onAll}
+          onMinionCrit={onAll}
           onCritHeal={onAll}
           onClear={onAll}
         />
@@ -375,6 +377,7 @@ describe("CombatView", () => {
         onConditionRemove={vi.fn<() => void>()}
         onRemove={vi.fn<() => void>()}
         onCritAdd={vi.fn<() => void>()}
+        onMinionCrit={vi.fn<() => void>()}
         onCritHeal={vi.fn<() => void>()}
         onClear={vi.fn<() => void>()}
       />,

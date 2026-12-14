@@ -131,6 +131,24 @@ describe("CombatantCrits", () => {
     );
   });
 
+  it("on a Minion group drops one member with a Toast, with no field or table", () => {
+    const onMinion = vi.fn<() => void>();
+    const { props, show } = setup({ minion: true, table: [], onMinion });
+    fireEvent.click(screen.getByRole("button", { name: "Critique" }));
+    expect(onMinion).toHaveBeenCalledTimes(1);
+    expect(props.onAdd).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledWith("Boss (3) : un sbire tombe");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("shows Critique due when due, and still opens the field", () => {
+    setup({ due: true });
+    expect(screen.queryByRole("button", { name: "Critique" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Critique due" }));
+    expect(screen.getByRole("textbox", { name: /Total final/ })).toBeVisible();
+  });
+
   it("disables Critique with a tooltip when the table is missing", () => {
     setup({ table: [] });
     const button = screen.getByRole("button", { name: "Critique" });
