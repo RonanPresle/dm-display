@@ -4,7 +4,7 @@ These are the rules to keep in mind when writing or reviewing code in this repo.
 
 If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
 
-`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`.
+`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal, or a template string with words around its values, in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`.
 
 ## 1. Types
 
@@ -95,5 +95,6 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Mock only at system boundaries: `fetch`, `localStorage`, time, the YouTube IFrame API and the file system when a temp directory is impractical. Never mock your own modules. If that is hard, the interface needs redesigning.
 - A fake of a boundary reproduces the behaviour the code relies on, not just return values: calling convention, DOM changes, event order. Example: the YouTube fake in `web/src/test/fakeYoutube.ts` requires the player as `this` and replaces its element with an `<iframe>`, like the real API.
 - A hook or component whose effect starts async work (a fetch, loading the YouTube API) has a test that mounts it under `<StrictMode>`. StrictMode runs effects twice, and the second run must not duplicate the work.
+- Label text shown through `StableText` holds both Languages in the DOM, the other one `aria-hidden`. Query it by accessible name (`getByRole(..., { name })`), not by `textContent`.
 - Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
 - Tests never read the GM's real `DATA_DIR`. Server tests write to a temp directory. E2E tests run against `e2e/fixtures/data/`, and fixtures stay synthetic.

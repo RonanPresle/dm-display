@@ -44,10 +44,18 @@ describe("no-literal-props", () => {
     ).toEqual(["aria-label", "title", "placeholder", "alt", "label"]);
   });
 
+  it("flags words written around the values of a template string", async () => {
+    expect(
+      await flagged(
+        `<img aria-label={\`Decrease \${label}\`} title={\`\${n} items\`} />`,
+      ),
+    ).toEqual(["aria-label", "title"]);
+  });
+
   it("lets catalog text, computed values and other props through", async () => {
     expect(
       await flagged(
-        `<img aria-label={tx.a} title={\`\${n} x\`} alt="" className="c" id="i" />`,
+        `<img aria-label={tx.a} title={\`\${a}: \${b} \u00d7\`} alt="" className="c" id="i" />`,
       ),
     ).toEqual([]);
   });
