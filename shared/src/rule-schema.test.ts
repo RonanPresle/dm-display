@@ -40,6 +40,15 @@ describe("rule schemas", () => {
     };
     expect(ruleEntrySchema.parse(raw)).toEqual(entry);
   });
+  it("parses a name and description in French and English", () => {
+    const raw = {
+      id: "pierce",
+      name: { fr: "Perforant", en: "Pierce" },
+      description: { en: "Ignore soak." },
+    };
+    expect(ruleEntrySchema.parse(raw)).toEqual(raw);
+    expect(ok(ruleEntrySchema, { ...entry, name: {} })).toBe(false);
+  });
   it("rejects blank or missing rule entry fields", () => {
     expect(ok(ruleEntrySchema, { ...entry, name: "   " })).toBe(false);
     expect(ok(ruleEntrySchema, { ...entry, description: "  " })).toBe(false);

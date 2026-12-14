@@ -19,7 +19,7 @@ Interactively author a custom Genesys talent in `<DATA_DIR>/common/talents/custo
 
 Ask concise questions (French default; English translation optional) to cover every `talentSchema` field (`shared/src/talent-schema.ts`, documented in `docs/talents.md`):
 
-- **Concept & name (`fr.name`)**: French display name (non-empty trimmed string).
+- **Concept & name (`name`)**: French display name (non-empty trimmed string). Free text fields (`name`, `description`) are a plain French string, or `{ "fr": "…", "en": "…" }` when the user also wants English (see `docs/talents.md`).
 - **`id`**: lowercase slug matching `^[a-z0-9][a-z0-9_-]*$` (propose a kebab-case slug derived from the name). Immediately check against all IDs collected in step 1 (case-insensitive) across `<DATA_DIR>/common/talents/*.json` and `<DATA_DIR>/common/talents/custom/*.json`; if it collides, warn the user and pick a unique `id` (custom talents must never duplicate official or custom IDs).
 - **`tier`**: integer `1`–`5`.
 - **`activation`**: one of:
@@ -30,8 +30,8 @@ Ask concise questions (French default; English translation optional) to cover ev
   - `"active-incidental-out-of-turn"`
 - **`ranked`**: boolean (`true` or `false`).
 - **`source`** (optional): trimmed non-empty campaign/setting label (omit if none).
-- **`fr.description`**: non-empty trimmed GFM Markdown effect description (raw HTML is escaped; never include raw HTML).
-- **`en`** (optional): ask whether the user also wants an English `{ "name", "description" }` translation. At least one of `fr` or `en` is required.
+- **`description`**: non-empty trimmed GFM Markdown effect description in French (raw HTML is escaped; never include raw HTML).
+- **English** (optional): ask whether the user also wants an English translation. If so, write each text field as `{ "fr": "…", "en": "…" }`, translating `name` and `description` separately and keeping markup tokens unchanged; otherwise keep plain French strings.
 - Do **not** include an `isCustom` field in the JSON file—the server sets `isCustom: true` automatically for files inside `<DATA_DIR>/common/talents/custom/`.
 - **Inline markup**: when `<DATA_DIR>/common/rules/` (or existing talents) contains matching entries, use `[[type:id]]` or `[[type:id|display]]` (e.g., `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`). **Never invent IDs** that were not found in step 1—use plain text when no matching rule exists.
 
@@ -43,11 +43,11 @@ Ask concise questions (French default; English translation optional) to cover ev
 4. Check filesystem safety without following symlinks (`lstat`):
    - **Never delete existing files** and **never silently overwrite** an existing file or talent entry.
    - Ensure `<DATA_DIR>/common`, `<DATA_DIR>/common/talents` and `<DATA_DIR>/common/talents/custom` exist as regular directories (create if missing; stop and warn if any is a file or symlink).
-   - If the target file already exists: stop and warn if it is a directory, symlink, invalid JSON, or not a JSON array; verify the new `id` does not duplicate any entry in that file before appending.
+   - If the target file already exists: stop and warn if it is a directory, symlink, invalid JSON, or not an object with an `entries` array (a top-level array is the old shape: tell the user it is no longer loaded and offer to wrap it as `{ "$schema": ..., "entries": [...] }`); verify the new `id` does not duplicate any entry in `entries` before appending.
 
 ## 4. Write and validate
 
-1. Write the updated JSON array (UTF-8, 2-space indent, trailing newline) to `<DATA_DIR>/common/talents/custom/<file>.json`.
+1. Write the updated file (UTF-8, 2-space indent, trailing newline): `{ "$schema": "<path to schemas/talents.schema.json, relative to the file>", "entries": [...] }`. A new file starts with `$schema`; appending adds the talent to `entries`. Write it to `<DATA_DIR>/common/talents/custom/<file>.json`.
 2. Run validation from the repository root (checks JSON syntax, `talentFileSchema`, intra-file duplicates, and cross-file duplicates across official and custom talent files):
 
    ```sh

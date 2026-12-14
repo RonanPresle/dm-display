@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../../../schemas/npc.schema.json",
   "name": "City Guard",
   "type": "rival",
   "characteristics": { "brawn": 3, "agility": 2, "intellect": 2, "cunning": 2, "willpower": 2, "presence": 2 },

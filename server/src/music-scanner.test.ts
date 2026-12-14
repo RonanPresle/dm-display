@@ -16,6 +16,7 @@ afterEach(async () => {
 });
 
 const ID = "dQw4w9WgXcQ";
+const SCHEMA = "../../schemas/music.schema.json";
 const tr = (title: string, url = `https://youtu.be/${ID}`) => ({ title, url });
 const err = (code: string) => ({ ok: false, error: { code, params: {} } });
 const w = (path: string, code: string, params: object = {}) => [
@@ -30,7 +31,9 @@ async function mk(files: Record<string, unknown>) {
   for (const [scope, v] of Object.entries(files)) {
     const d = scopeDir(root, scope);
     await fs.mkdir(d, { recursive: true });
-    const s = typeof v === "string" ? v : JSON.stringify(v);
+    // A list of tracks is written as the file shape `{ $schema, entries }`.
+    const file = Array.isArray(v) ? { $schema: SCHEMA, entries: v } : v;
+    const s = typeof file === "string" ? file : JSON.stringify(file);
     await fs.writeFile(join(d, "music.json"), s);
   }
   return root;
@@ -95,7 +98,10 @@ describe("scanMusicDataDir", () => {
       rules: [tr("R")],
     };
     const root = await mk({ ...f, a: [tr("A")] });
-    await fs.writeFile(join(root, "music.json"), JSON.stringify([tr("Old")]));
+    await fs.writeFile(
+      join(root, "music.json"),
+      JSON.stringify({ entries: [tr("Old")] }),
+    );
     const d = await scanOk(root);
     const got = d.tracks.map((t) => `${t.id}:${t.world}`);
     const exp = ["/0:null", "a/0:a", "rules/0:rules", "z/0:z"];
@@ -130,10 +136,23 @@ describe("scanMusicDataDir", () => {
       expect([d.tracks, d.warnings]).toEqual([[], exp]);
     });
   });
-  it("warns when music.json root is not a JSON array", async () => {
-    const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
-    const exp = w("common/music.json", "expectedArray");
+  it("warns with its own code when music.json is a top-level array", async () => {
+    const d = await scanF({
+      ".": JSON.stringify([tr("Old")]),
+      alpha: [tr("Ok")],
+    });
+    const exp = w("common/music.json", "musicFileIsArray");
     expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
+  });
+  it("warns when music.json has no entries list", async () => {
+    const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
+    const exp = w("common/music.json", "invalidType", { field: "entries" });
+    expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
+  });
+  it("loads entries whether or not the file names its $schema", async () => {
+    const d = await scanF({ ".": { entries: [tr("Bare")] } });
+    expect(d.tracks.map((t) => t.title)).toEqual(["Bare"]);
+    expect(d.warnings).toEqual([]);
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {
     const bad = { title: "Bad", url: "nope" };
@@ -141,7 +160,7 @@ describe("scanMusicDataDir", () => {
     const got = d.tracks.map((t) => `${t.id}:${t.title}`);
     const exp = ["alpha/0:A", "alpha/2:C"];
     const warn = w("worlds/alpha/music.json", "invalidYoutubeUrl", {
-      field: "1.url",
+      field: "entries.1.url",
     });
     expect([got, d.warnings]).toEqual([exp, warn]);
   });

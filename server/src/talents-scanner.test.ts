@@ -17,12 +17,11 @@ afterEach(async () => {
 });
 const b = { activation: "passive" as const, ranked: false };
 const tal = (id: string, tier = 1, name = id) => {
-  return { ...b, id, tier, en: { name, description: "D" } };
+  return { ...b, id, tier, name, description: "D" };
 };
 const td = (id: string, fr: string, en: string) => ({
   ...tal(id),
-  fr: { name: id, description: fr },
-  en: { name: id, description: en },
+  description: { fr, en },
 });
 const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
 const w = (path: string, code: string, params: object = {}) => [
@@ -35,7 +34,9 @@ async function mk(files: Files, sub = "talents", r?: string) {
   const root = r ?? (await mkDir());
   await mkdir(join(root, "common", sub), { recursive: true });
   for (const [f, v] of Object.entries(files)) {
-    const s = typeof v === "string" ? v : JSON.stringify(v);
+    // A list is the content of `entries`; a string is written as is.
+    const file = Array.isArray(v) ? { $schema: "x.json", entries: v } : v;
+    const s = typeof file === "string" ? file : JSON.stringify(file);
     await writeFile(join(root, "common", sub, f), s);
   }
   return root;
@@ -82,20 +83,29 @@ describe("talents scanner", () => {
     });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
-  it("warns when a talent file root is not a JSON array", async () => {
+  it("warns when a talent file is an array, the old shape", async () => {
+    const r = await scanT({ "old.json": "[]", "ok.json": [tal("ok")] });
+    const exp = w("common/talents/old.json", "talentFileIsArray");
+    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
+  });
+  it("warns when a talent file has no entries list", async () => {
     const r = await scanT({ "obj.json": {}, "ok.json": [tal("ok")] });
-    const exp = w("common/talents/obj.json", "expectedArray");
+    const exp = w("common/talents/obj.json", "invalidType", {
+      field: "entries",
+    });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns with entry index on schema errors keeping valid siblings", async () => {
     const r = await scanT({ "m.json": [tal("a"), tal("b", 9), tal("c")] });
-    const exp = w("common/talents/m.json", "tooBig", { field: "1.tier" });
+    const exp = w("common/talents/m.json", "tooBig", {
+      field: "entries.1.tier",
+    });
     expect([ids(r), r.warnings]).toEqual([["a", "c"], exp]);
   });
   it("keeps first entry and warns on duplicate ids within and across files", async () => {
     const a = [tal("g", 1, "1"), tal("G", 2, "2")];
     const r = await scanT({ "a.json": a, "b.json": [tal("G", 3, "3")] });
-    expect(r.talents.map((t) => `${t.id}:${t.en?.name}`)).toEqual(["g:1"]);
+    expect(r.talents.map((t) => [t.id, t.name])).toEqual([["g", "1"]]);
     expect(r.warnings).toEqual([
       ...dupId("common/talents/a.json", "g"),
       ...dupId("common/talents/b.json", "g"),
@@ -150,8 +160,11 @@ describe("talents scanner", () => {
     };
     await mk(c, "talents/custom", root);
     const r = await scanTalentsDir(root);
-    const got = r.talents.map((t) => `${t.id}:${t.en?.name}:${t.isCustom}`);
-    expect(got).toEqual(["g:Off:false", "hb:HB1:true"]);
+    const got = r.talents.map((t) => [t.id, t.name, t.isCustom]);
+    expect(got).toEqual([
+      ["g", "Off", false],
+      ["hb", "HB1", true],
+    ]);
     expect(r.warnings).toEqual([
       ...dupId("common/talents/custom/a.json", "g"),
       ...dupId("common/talents/custom/b.json", "hb"),
@@ -170,8 +183,12 @@ describe("talents scanner", () => {
         line: 1,
         column: 2,
       }),
-      ...w("common/talents/custom/mix.json", "tooBig", { field: "1.tier" }),
-      ...w("common/talents/custom/obj.json", "expectedArray"),
+      ...w("common/talents/custom/mix.json", "tooBig", {
+        field: "entries.1.tier",
+      }),
+      ...w("common/talents/custom/obj.json", "invalidType", {
+        field: "entries",
+      }),
     ]);
   });
   it("returns sources map of talent ids to official and custom filenames", async () => {

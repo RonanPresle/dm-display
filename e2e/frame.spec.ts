@@ -35,7 +35,7 @@ test("keeps a Page's scroll position across Page switches", async ({
 test("shows the last item of a long Page above the music bar", async ({
   page,
 }) => {
-  const bar = page.getByRole("region", { name: "Music player" });
+  const bar = page.getByRole("region", { name: "Lecteur de musique" });
   await expect(bar).toBeVisible();
   const npcs = await openPage(page, "PNJ");
   await expect(npcs.locator("article")).toHaveCount(2);
@@ -53,7 +53,7 @@ test("shows the last item of a long Page above the music bar", async ({
 test("restores the last Page and World after a reload", async ({ page }) => {
   const npcs = await openPage(page, "PNJ");
   await page.getByLabel("Monde").selectOption("frostholm");
-  await expect(npcs).toContainText("1 NPCs");
+  await expect(npcs).toContainText("1 PNJ");
 
   await page.reload();
   await expect(page.getByRole("tab", { name: "PNJ" })).toHaveAttribute(
@@ -62,6 +62,6 @@ test("restores the last Page and World after a reload", async ({ page }) => {
   );
   await expect(page.getByLabel("Monde")).toHaveValue("frostholm");
   await expect(page.getByRole("tabpanel", { name: "PNJ" })).toContainText(
-    "1 NPCs",
+    "1 PNJ",
   );
 });

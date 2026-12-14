@@ -1,17 +1,14 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
-import {
-  ACTIVATION_LABELS,
-  resolveTalentLocale,
-  type TalentLanguage,
-} from "../utils/talentDisplay";
+import { pickTalentText } from "../utils/talentDisplay";
+import { OnlyBadge } from "./OnlyBadge";
 import { RuleMarkupText } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type TalentCardProps = {
   talent: TalentRecord;
-  globalLanguage: TalentLanguage;
   ruleLookup?: RuleLookup;
 };
 
@@ -21,29 +18,12 @@ const BADGE =
   "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-200";
 const CUSTOM_BADGE =
   "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-xs font-medium text-violet-200";
-const TOGGLE_BTN =
-  "shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const FALLBACK_BADGE =
   "shrink-0 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
 
-export function TalentCard({
-  talent,
-  globalLanguage,
-  ruleLookup,
-}: TalentCardProps) {
-  const [override, setOverride] = useState<{
-    base: TalentLanguage;
-    lang: TalentLanguage;
-  } | null>(null);
-  if (override && override.base !== globalLanguage) setOverride(null);
-  const preferred =
-    override?.base === globalLanguage ? override.lang : globalLanguage;
-  const { lang, text, isFallback, hasBoth } = resolveTalentLocale(
-    talent,
-    preferred,
-  );
-  const other: TalentLanguage = lang === "fr" ? "en" : "fr";
-  const otherLabel = other.toUpperCase();
+export function TalentCard({ talent, ruleLookup }: TalentCardProps) {
+  const { tx, language } = useCatalog();
+  const { name, description } = pickTalentText(talent, language);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={ruleLookup} />,
     [ruleLookup],
@@ -51,31 +31,25 @@ export function TalentCard({
   return (
     <article className={CARD}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-base font-semibold text-slate-100">{text.name}</h3>
-        {hasBoth ? (
-          <button
-            type="button"
-            title={`Switch to ${otherLabel}`}
-            onClick={() => setOverride({ base: globalLanguage, lang: other })}
-            className={TOGGLE_BTN}
-          >
-            {otherLabel}
-          </button>
-        ) : isFallback ? (
-          <span className={FALLBACK_BADGE}>{`${lang.toUpperCase()} only`}</span>
-        ) : null}
+        <h3 lang={name.lang} className="text-base font-semibold text-slate-100">
+          {name.text}
+        </h3>
+        <OnlyBadge picks={[name, description]} className={FALLBACK_BADGE} />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className={BADGE}>{`Tier ${talent.tier}`}</span>
-        <span className={BADGE}>{ACTIVATION_LABELS[talent.activation]}</span>
+        <span className={BADGE}>{tx.talents.tierN(talent.tier)}</span>
+        <span className={BADGE}>{tx.activations[talent.activation]}</span>
         <span className={BADGE}>
-          {talent.ranked ? "Ranked: Yes" : "Ranked: No"}
+          {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </span>
         {talent.source && <span className={BADGE}>{talent.source}</span>}
-        {talent.isCustom && <span className={CUSTOM_BADGE}>Custom</span>}
+        {talent.isCustom && (
+          <span className={CUSTOM_BADGE}>{tx.talents.custom}</span>
+        )}
       </div>
       <SafeMarkdown
-        content={text.description}
+        content={description.text}
+        lang={description.lang}
         className="mt-2"
         renderText={renderText}
       />

@@ -3,6 +3,7 @@ import {
   apiMusicResponseSchema,
   extractYoutubeVideoId,
   musicEntrySchema,
+  musicFileSchema,
   musicTrackSchema,
 } from "./index.ts";
 
@@ -106,5 +107,17 @@ describe("apiMusicResponseSchema", () => {
     expect(ok(apiMusicResponseSchema, { tracks: [] })).toBe(false);
     const bad = { tracks: [{ ...track, videoId: "bad" }], warnings: [] };
     expect(ok(apiMusicResponseSchema, bad)).toBe(false);
+  });
+});
+
+describe("musicFileSchema", () => {
+  const file = { $schema: "../s.json", entries: [{ title: "T", url: ID }] };
+  it("takes entries under an optional $schema, and no bare array", () => {
+    expect(ok(musicFileSchema, file)).toBe(true);
+    expect(ok(musicFileSchema, { entries: [] })).toBe(true);
+    expect(ok(musicFileSchema, [file.entries[0]])).toBe(false);
+    expect(ok(musicFileSchema, { entries: [{ title: "T", url: "no" }] })).toBe(
+      false,
+    );
   });
 });

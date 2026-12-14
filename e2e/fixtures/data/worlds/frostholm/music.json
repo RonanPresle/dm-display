@@ -1,3 +1,6 @@
-[
-  { "title": "Glacier Wind", "url": "VIDEO_ID_03" }
-]
+{
+  "$schema": "../../../../../schemas/music.schema.json",
+  "entries": [
+    { "title": "Glacier Wind", "url": "VIDEO_ID_03" }
+  ]
+}

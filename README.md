@@ -21,6 +21,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 <DATA_DIR>/
   common/
     music.json
+    skills.json
     rules/
       critical-injuries.json
       qualities.json
@@ -48,8 +49,9 @@ Moving from the older flat layout? Follow
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
 file format and `[[type:id]]` NPC markup syntax,
 [docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and
-`[[talents:<id>]]` markup, and [docs/music.md](docs/music.md) for the
-`music.json` background music format.
+`[[talents:<id>]]` markup, [docs/skills.md](docs/skills.md) for the Skills
+list, and [docs/music.md](docs/music.md) for the `music.json` background music
+format.
 
 ## Development
 
@@ -62,17 +64,36 @@ pnpm dev
 
 ## Quality checks
 
-| Command                       | Description                                                              |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `pnpm lint`                   | Run oxlint across workspaces                                             |
-| `pnpm format`                 | Format files with Prettier                                               |
-| `pnpm format:check`           | Check formatting with Prettier                                           |
-| `pnpm typecheck`              | Run TypeScript type checking                                             |
-| `pnpm test`                   | Run tests with Vitest                                                    |
-| `pnpm check`                  | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
-| `pnpm build`                  | Type-check and build workspaces                                          |
-| `pnpm validate:npc <path>`    | Validate an NPC JSON file against `npcSchema` and images                 |
-| `pnpm validate:talent <path>` | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
+| Command                               | Description                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm lint`                           | Run oxlint across workspaces                                             |
+| `pnpm format`                         | Format files with Prettier                                               |
+| `pnpm format:check`                   | Check formatting with Prettier                                           |
+| `pnpm typecheck`                      | Run TypeScript type checking                                             |
+| `pnpm test`                           | Run tests with Vitest                                                    |
+| `pnpm check`                          | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
+| `pnpm build`                          | Type-check and build workspaces                                          |
+| `pnpm validate:npc <path>`            | Validate an NPC JSON file against `npcSchema` and images                 |
+| `pnpm validate:talent <path>`         | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
+| `pnpm validate:translations [--json]` | List French texts with no English translation, per file and field        |
+| `pnpm generate:schemas`               | Rewrite the JSON Schemas in `schemas/` from the zod schemas              |
+
+### JSON Schemas of data files
+
+`schemas/` holds the JSON Schema of each data file, generated from the zod
+schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
+out of date). They describe what authors write; business checks (unique ids,
+critical injury ranges, portrait paths) stay with `pnpm validate:*`.
+
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (`skills.schema.json`), `states.json` and `qualities.json`
+(`rules.schema.json`) and `critical-injuries.json`
+(`critical-injuries.schema.json`) may name their schema in a `$schema` key,
+which the app ignores. Its value is the path to the schema relative to the
+data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
+when DATA_DIR sits next to the clone (the repo is private, so no public URL).
+`music.json`, `skills.json` and the talent files are objects,
+`{ "$schema": ..., "entries": [...] }`; the old top-level array of music or
+talents is rejected with a warning.
 
 ## RPG authoring skills
 

@@ -135,12 +135,12 @@ describe("createAppServer", () => {
     const file = join(root, "common", "talents", "core.json");
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "grit") => [
-      { ...t, id, en: { name, description: "D" } },
+      { ...t, id, name: { en: name }, description: "D" },
     ];
-    await write(file, JSON.stringify(body("G1")));
+    await write(file, JSON.stringify({ entries: body("G1") }));
     await write(
       join(root, "common", "talents", "custom", "hb.json"),
-      JSON.stringify(body("HB", "hb")),
+      JSON.stringify({ entries: body("HB", "hb") }),
     );
     const get = await serve(root);
     const r = await get("/api/talents");
@@ -155,18 +155,18 @@ describe("createAppServer", () => {
         warnings: [],
       },
     ]);
-    await write(file, JSON.stringify(body("G2")));
+    await write(file, JSON.stringify({ entries: body("G2") }));
     const [, second] = asJson(await get("/api/talents"));
-    expect(second.talents[0].en.name).toBe("G2");
+    expect(second.talents[0].name).toEqual({ en: "G2" });
   });
 
   it("GET /api/talents warns on a talent citing an unknown rule", async () => {
     const root = await mkDir();
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const en = { name: "Grit", description: "[[states:nope]]" };
+    const text = { name: "Grit", description: { en: "[[states:nope]]" } };
     await write(
       join(root, "common", "talents", "core.json"),
-      JSON.stringify([{ ...t, en }]),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
     const ref = {
@@ -175,6 +175,53 @@ describe("createAppServer", () => {
       params: { ref: "states:nope" },
     };
     expect(asJson(await get("/api/talents"))[1].warnings).toEqual([ref]);
+  });
+
+  it("GET /api/translations reports the missing Translations, like the CLI", async () => {
+    const root = await mkDir();
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const text = { name: { fr: "Cran", en: "Grit" }, description: "Tenace" };
+    await write(
+      join(root, "common", "talents", "core.json"),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
+    );
+    const r = await (await serve(root))("/api/translations");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([
+      200,
+      {
+        complete: false,
+        coverage: [
+          { resource: "talents", translated: 1, total: 2 },
+          { resource: "rules", translated: 0, total: 0 },
+          { resource: "skills", translated: 0, total: 0 },
+        ],
+        missing: [
+          {
+            resource: "talents",
+            file: "common/talents/core.json",
+            name: "Cran",
+            fields: [{ path: "grit.description", fr: "Tenace" }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("GET /api/skills returns the Skills of common/skills.json", async () => {
+    const root = await mkDir();
+    const skill = {
+      id: "stealth",
+      name: "Discrétion",
+      characteristic: "agility",
+    };
+    await write(
+      join(root, "common", "skills.json"),
+      JSON.stringify({ entries: [skill] }),
+    );
+    const r = await (await serve(root))("/api/skills");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    expect(asJson(r)).toEqual([200, { skills: [skill], warnings: [] }]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {
@@ -225,6 +272,8 @@ describe("createAppServer", () => {
         "/api/talents",
         "/api/npcs",
         "/api/music",
+        "/api/translations",
+        "/api/skills",
         "/api/worlds/eldoria/scenario",
       ]) {
         const r = await get(url);
@@ -240,11 +289,11 @@ describe("createAppServer", () => {
     const t = (title: string) => ({ title, url: `https://youtu.be/${id}` });
     await write(
       join(root, "common", "music.json"),
-      JSON.stringify([t("Tavern")]),
+      JSON.stringify({ entries: [t("Tavern")] }),
     );
     await write(
       join(root, "worlds", "eldoria", "music.json"),
-      JSON.stringify([t("Boss"), { title: "Bad", url: "nope" }]),
+      JSON.stringify({ entries: [t("Boss"), { title: "Bad", url: "nope" }] }),
     );
     const r = await (await serve(root))("/api/music");
     expect(r.status).toBe(200);
@@ -256,7 +305,7 @@ describe("createAppServer", () => {
       { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toMatchObject([
-      { path: "worlds/eldoria/music.json", params: { field: "1.url" } },
+      { path: "worlds/eldoria/music.json", params: { field: "entries.1.url" } },
     ]);
   });
 
@@ -266,7 +315,9 @@ describe("createAppServer", () => {
     const put = (title: string) =>
       write(
         file,
-        JSON.stringify([{ title, url: "https://youtu.be/dQw4w9WgXcQ" }]),
+        JSON.stringify({
+          entries: [{ title, url: "https://youtu.be/dQw4w9WgXcQ" }],
+        }),
       );
     await put("T1");
     const get = await serve(root);

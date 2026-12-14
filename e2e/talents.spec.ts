@@ -13,61 +13,64 @@ const openTab = async (page: Page, name: string) => {
   return page.getByRole("tabpanel", { name });
 };
 
-test("hides talents world, persists FR/EN, peeks", async ({ page }) => {
+test("hides talents world and follows the screen Language", async ({
+  page,
+}) => {
   await page.goto("/");
   const worlds = page.getByLabel("Monde").locator("option");
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
-  const lang = panel.getByRole("group", { name: "Talent language" });
-  await expect(btn(lang, "FR")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("group")).toHaveCount(0);
   await expect(panel.locator("article")).toHaveCount(3);
-  await expect(card(panel, "Posture de fer")).not.toContainText("Custom");
-  await expect(card(panel, "Quick Step")).toContainText("EN only");
-  await expect(card(panel, "Égide de garde")).toContainText("Custom");
+  await expect(card(panel, "Posture de fer")).not.toContainText("Maison");
+  await expect(card(panel, "Posture de fer")).not.toContainText("seul");
+  await expect(card(panel, "Quick Step")).toContainText("EN seul");
+  await expect(card(panel, "Égide de garde")).toContainText("Maison");
 
-  await btn(lang, "EN").click();
-  await expect(card(panel, "Iron Stance")).toBeVisible();
-  await expect(card(panel, "Quick Step")).not.toContainText("EN only");
-  await expect(card(panel, "Shield Ward")).toContainText("Custom");
-
-  await page.reload();
-  const rel = await openTab(page, "Talents");
-  const rLang = rel.getByRole("group", { name: "Talent language" });
-  await expect(btn(rLang, "EN")).toHaveAttribute("aria-pressed", "true");
-  await btn(card(rel, "Iron Stance"), "FR").click();
-  await expect(card(rel, "Posture de fer")).toContainText("+1 Encaissement");
-  await expect(card(rel, "Shield Ward")).toContainText("Reduces melee damage.");
+  await page.keyboard.press("l");
+  await expect(card(panel, "Iron Stance")).toContainText("+1 Soak");
+  await expect(card(panel, "Quick Step")).not.toContainText("only");
+  const ward = card(panel, "Égide de garde");
+  await expect(ward).toContainText("FR only");
+  await expect(ward.getByRole("heading")).toHaveAttribute("lang", "fr");
+  await expect(ward).toContainText("Homebrew");
 });
 
 test("searches cross-language and filters metadata", async ({ page }) => {
   await page.goto("/");
   const panel = await openTab(page, "Talents");
   const cards = panel.locator("article");
-  await panel.getByLabel("Search talents").fill("Iron Stance");
+  await panel.getByLabel("Rechercher des talents").fill("Iron Stance");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
+  await page.keyboard.press("l");
+  await panel.getByLabel("Search talents").fill("posture");
+  await expect(cards).toHaveCount(1);
+  await expect(panel).toContainText("Iron Stance");
+  await btn(panel, "Clear filters").click();
+  await page.keyboard.press("l");
 
   for (const [label, val, count, has, lacks] of [
-    ["Filter by origin", "official", 2, "Quick Step", "Égide de garde"],
-    ["Filter by origin", "custom", 1, "Égide de garde", "Quick Step"],
-    ["Filter by origin", "all", 3, "Posture de fer", ""],
-    ["Filter by tier", "2", 2, "Quick Step", "Posture de fer"],
-    ["Filter by activation", "active-maneuver", 1, "Quick Step", ""],
-    ["Filter by ranked", "ranked", 0, "", ""],
+    ["Origine", "official", 2, "Quick Step", "Égide de garde"],
+    ["Origine", "custom", 1, "Égide de garde", "Quick Step"],
+    ["Origine", "all", 3, "Posture de fer", ""],
+    ["Rang", "2", 2, "Quick Step", "Posture de fer"],
+    ["Activation", "active-maneuver", 1, "Quick Step", ""],
+    ["Cumulable", "ranked", 0, "", ""],
   ] as const) {
     await panel.getByLabel(label).selectOption(val);
     await expect(cards).toHaveCount(count);
     if (has) await expect(panel).toContainText(has);
     if (lacks) await expect(panel).not.toContainText(lacks);
   }
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
-  await panel.getByLabel("Filter by ranked").selectOption("ranked");
+  await panel.getByLabel("Cumulable").selectOption("ranked");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
-  await btn(panel, "Clear filters").click();
+  await btn(panel, "Effacer les filtres").click();
   await expect(cards).toHaveCount(3);
 });
 
@@ -94,27 +97,22 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   const tBtn = btn(guard, "Iron Stance 2");
   await tBtn.hover();
   const frDlg = dlg(page, "Posture de fer");
-  for (const t of ["Tier 1", "Passive", "Ranked: Yes", "Synthetic Core"]) {
+  for (const t of ["Rang 1", "Passif", "Cumulable", "Synthetic Core"]) {
     await expect(frDlg).toContainText(t);
   }
   await expect(frDlg.locator("strong")).toHaveText("+1 Encaissement");
   await tBtn.click();
   await expect(frDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
-  await btn(frDlg, "EN").click();
-
-  const enDlg = dlg(page, "Iron Stance");
-  await expect(enDlg).toHaveAttribute("data-pinned", "true");
-  await expect(enDlg.locator("strong")).toHaveText("+1 Soak");
-  await btn(enDlg, "Disoriented").hover();
+  await btn(frDlg, "Disoriented").hover();
   await expect(disDlg).toContainText("Adds 1 setback die.");
-  await btn(enDlg, "Disoriented").click();
+  await btn(frDlg, "Disoriented").click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.keyboard.press("Escape");
   await expect(disDlg).toBeHidden();
-  await expect(enDlg).toBeVisible();
+  await expect(frDlg).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(enDlg).toBeHidden();
+  await expect(frDlg).toBeHidden();
 });
 
 test("reloads edited and custom talents on Refresh", async ({ page }) => {
@@ -125,7 +123,15 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     const corePath = join(tempDir, "common/talents/core.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
-    const customJson = `[{"id":"arcane-spark","tier":3,"activation":"active-action","ranked":false,"fr":{"name":"Étincelle arcanique","description":"Canalise l'éther."}}]`;
+    const spark = {
+      id: "arcane-spark",
+      tier: 3,
+      activation: "active-action",
+      ranked: false,
+      name: "Étincelle arcanique",
+      description: "Canalise l'éther.",
+    };
+    const customJson = JSON.stringify({ entries: [spark] });
     await writeFile(
       join(tempDir, "common/talents/custom/extra.json"),
       customJson,
@@ -134,6 +140,6 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await expect(panel.locator("article")).toHaveCount(4);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
     await expect(panel).not.toContainText("Posture de fer");
-    await expect(card(panel, "Étincelle arcanique")).toContainText("Custom");
+    await expect(card(panel, "Étincelle arcanique")).toContainText("Maison");
   });
 });

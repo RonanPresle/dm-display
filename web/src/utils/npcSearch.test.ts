@@ -49,6 +49,12 @@ describe("matchesNpcQuery", () => {
     expect(matchesNpcQuery(npc, query)).toBe(true);
   });
 
+  it("matches a query typed without accents", () => {
+    expect(matchesNpcQuery({ ...npc, name: "Mage écarlate" }, "ecarlate")).toBe(
+      true,
+    );
+  });
+
   it("returns false when no searchable field matches", () => {
     expect(matchesNpcQuery(npc, "goblin")).toBe(false);
   });
@@ -69,5 +75,16 @@ describe("matchesNpcQuery", () => {
     const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
     expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
     expect(matchesNpcQuery({ ...npc, talents }, "states:", rl)).toBe(false);
+  });
+
+  it("matches a cited rule by its name in either language", () => {
+    const name = { fr: "Chancelant", en: "Staggered" };
+    const entries = [{ id: "staggered", name, description: "X" }];
+    const rl = createRuleLookup({
+      states: { type: "states", label: "States", entries },
+    });
+    const talents = [{ name: "Hit", description: "[[states:staggered]]" }];
+    expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
+    expect(matchesNpcQuery({ ...npc, talents }, "staggered", rl)).toBe(true);
   });
 });

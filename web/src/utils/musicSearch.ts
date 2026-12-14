@@ -1,16 +1,18 @@
 import type { MusicTrack } from "@dm-display/shared";
+import type { Language } from "./language";
+import { collatorFor, matchesSearch } from "./textSearch";
 
-export function matchesTrackQuery(track: MusicTrack, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return track.title.toLowerCase().includes(needle);
-}
+export const matchesTrackQuery = (track: MusicTrack, query: string): boolean =>
+  matchesSearch(query, [track.title]);
 
+/** Tracks of `activeWorld` (all when empty), global ones first, by title. */
 export function filterAndSortTracks(
   tracks: MusicTrack[],
   activeWorld: string,
   query: string,
+  language: Language,
 ): MusicTrack[] {
+  const { compare } = collatorFor(language);
   return tracks
     .filter(
       (track) =>
@@ -22,7 +24,7 @@ export function filterAndSortTracks(
     .sort(
       (a, b) =>
         Number(a.world !== null) - Number(b.world !== null) ||
-        a.title.localeCompare(b.title, undefined, { sensitivity: "base" }) ||
-        a.id.localeCompare(b.id),
+        compare(a.title, b.title) ||
+        compare(a.id, b.id),
     );
 }

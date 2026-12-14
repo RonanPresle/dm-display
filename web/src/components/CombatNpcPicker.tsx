@@ -1,5 +1,6 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState, type FormEvent } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import { matchesNpcQuery } from "../utils/npcSearch";
 
 export type CombatNpcPickerProps = {
@@ -18,6 +19,7 @@ export function CombatNpcPicker({
   showWorld = false,
   onAdd,
 }: CombatNpcPickerProps) {
+  const { tx } = useCatalog();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [qty, setQty] = useState("1");
@@ -38,20 +40,20 @@ export function CombatNpcPicker({
 
   return (
     <form
-      aria-label="Add combatants"
+      aria-label={tx.combat.addForm}
       onSubmit={handleSubmit}
       className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3"
     >
       <input
         type="search"
-        aria-label="Filter combat NPCs"
-        placeholder="Filter NPCs…"
+        aria-label={tx.combat.filter}
+        placeholder={tx.combat.filterPlaceholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className={`${CTRL_CLS} min-w-40 flex-1`}
       />
       <select
-        aria-label="Select NPC"
+        aria-label={tx.combat.selectNpc}
         value={selectedNpc?.id ?? ""}
         disabled={filtered.length === 0}
         onChange={(e) => setSelectedId(e.target.value)}
@@ -59,7 +61,7 @@ export function CombatNpcPicker({
       >
         {filtered.length === 0 ? (
           <option value="" disabled>
-            {npcs.length === 0 ? "No NPCs available" : "No matching NPCs"}
+            {npcs.length === 0 ? tx.combat.noNpcs : tx.combat.noMatch}
           </option>
         ) : (
           filtered.map((npc) => (
@@ -71,7 +73,7 @@ export function CombatNpcPicker({
       </select>
       <input
         type="number"
-        aria-label="Quantity"
+        aria-label={tx.combat.quantity}
         min={1}
         step={1}
         value={qty}
@@ -79,7 +81,7 @@ export function CombatNpcPicker({
         className={`${CTRL_CLS} w-20`}
       />
       <button type="submit" disabled={!canAdd} className={ADD_CLS}>
-        Add
+        {tx.combat.add}
       </button>
     </form>
   );

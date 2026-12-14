@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["oxc", "unicorn", "typescript", "react", "jsx-a11y", "vitest"],
+  "jsPlugins": ["./web/lint/no-literal-props.ts"],
   "ignorePatterns": ["dist", "coverage"],
   "rules": {
     "eslint/complexity": ["error", { "max": 15 }],
@@ -13,14 +14,18 @@
       { "assertionStyle": "never" }
     ],
     "typescript/no-floating-promises": "error",
-    "typescript/no-misused-promises": "error"
+    "typescript/no-misused-promises": "error",
+    "react/jsx-no-literals": "error",
+    "dm-display/no-literal-props": "error"
   },
   "overrides": [
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "e2e/**"],
       "rules": {
         "typescript/consistent-type-assertions": "off",
-        "typescript/no-non-null-assertion": "off"
+        "typescript/no-non-null-assertion": "off",
+        "react/jsx-no-literals": "off",
+        "dm-display/no-literal-props": "off"
       }
     }
   ]

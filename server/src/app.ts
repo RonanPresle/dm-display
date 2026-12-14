@@ -9,7 +9,9 @@ import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanRules } from "./rules-scanner.ts";
 import { scanNpcs } from "./scanner.ts";
+import { scanSkills } from "./skills-scanner.ts";
 import { scanTalents } from "./talents-scanner.ts";
+import { scanTranslationReport } from "./translations-scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
@@ -53,6 +55,8 @@ const SCANS = new Map<string, Scan>([
   ["/api/talents", scanTalents],
   ["/api/npcs", scanNpcs],
   ["/api/music", scanMusicDataDir],
+  ["/api/translations", scanTranslationReport],
+  ["/api/skills", scanSkills],
 ]);
 
 /** Streams `worlds/<rw>/images/<rawPath…>`; every segment is checked. */

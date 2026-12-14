@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { schemaKey } from "./schema-key.ts";
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_HOSTS = new Set([
@@ -50,6 +51,20 @@ export const musicEntrySchema = z
   .object({ title: text, url: youtubeUrlSchema })
   .transform(({ title, url }) => ({ title, videoId: url }));
 
+/**
+ * A `music.json` file, with each entry left unparsed so that a bad entry costs
+ * only itself. The tracks sit under `entries` so the file can carry `$schema`.
+ */
+export const musicFileShellSchema = z.object({
+  ...schemaKey,
+  entries: z.array(z.unknown()),
+});
+
+/** The same file with every entry checked: what authors write. */
+export const musicFileSchema = musicFileShellSchema.extend({
+  entries: z.array(musicEntrySchema),
+});
+
 export const musicTrackSchema = z.object({
   id: text,
   title: text,
@@ -58,4 +73,5 @@ export const musicTrackSchema = z.object({
 });
 
 export type MusicEntry = z.infer<typeof musicEntrySchema>;
+export type MusicFile = z.infer<typeof musicFileSchema>;
 export type MusicTrack = z.infer<typeof musicTrackSchema>;

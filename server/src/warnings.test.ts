@@ -15,12 +15,19 @@ const w = (code: string, params: object) => ({ path: "p", code, params });
 
 describe("schemaWarnings", () => {
   it("maps zod issues to generic codes with the dotted field path", () => {
-    const entries = [{ id: "a", name: "", description: 3 }];
+    const entries = [{ id: 3, name: "", description: "d" }];
     const r = issuesOf(ruleFileSchema.safeParse({ entries }));
     expect(schemaWarnings("p", r, [])).toEqual([
+      w("invalidType", { field: "entries.0.id" }),
       w("tooSmall", { field: "entries.0.name" }),
-      w("invalidType", { field: "entries.0.description" }),
     ]);
+  });
+
+  it("gives a root that is not an object its own code, not an empty field", () => {
+    for (const root of [null, "x", 3]) {
+      const r = issuesOf(ruleFileSchema.safeParse(root));
+      expect(schemaWarnings("p", r, [])).toEqual([w("fileNotObject", {})]);
+    }
   });
 
   it("prefixes the field with the position of the entry in its file", () => {
@@ -33,17 +40,14 @@ describe("schemaWarnings", () => {
   it("gives business checks inside a schema their own code", () => {
     const dup = { id: "a", name: "A", description: "d" };
     const rules = ruleFileSchema.safeParse({ entries: [dup, dup] });
-    const talent = { id: "t", tier: 1, activation: "passive", ranked: false };
     const music = musicEntrySchema.safeParse({ title: "T", url: "nope" });
     const npc = portraitPathSchema.safeParse("../x.png");
     expect([
       ...schemaWarnings("p", issuesOf(rules), []),
-      ...schemaWarnings("p", issuesOf(talentSchema.safeParse(talent)), [0]),
       ...schemaWarnings("p", issuesOf(music), [1]),
       ...schemaWarnings("p", issuesOf(npc), []),
     ]).toEqual([
       w("duplicateRuleId", { field: "entries.1.id", id: "a" }),
-      w("talentWithoutText", { field: "0" }),
       w("invalidYoutubeUrl", { field: "1.url" }),
       w("unsafePortrait", { field: "" }),
     ]);

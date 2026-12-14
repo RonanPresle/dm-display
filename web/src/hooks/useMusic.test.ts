@@ -40,33 +40,36 @@ describe("useMusic", () => {
     expect(result.current).toMatchObject({ ...d, error: null });
   });
 
-  it("translates a coded error body through the catalog", async () => {
+  it("keeps the code and params of an error body", async () => {
     mock(json({ error: { code: "dataDirMissing", params: {} } }, 503));
-    const msg = "Le dossier DATA_DIR n'existe pas";
-    expect((await load()).result.current.error).toBe(msg);
+    const msg = { code: "dataDirMissing", params: {} };
+    expect((await load()).result.current.error).toEqual(msg);
   });
 
-  it("shows the code of an error the catalog does not know", async () => {
+  it("keeps a code the catalog does not know", async () => {
     mock(json({ error: { code: "newCode", params: {} } }, 503));
-    const msg = "Erreur inconnue (newCode)";
-    expect((await load()).result.current.error).toBe(msg);
+    const msg = { code: "newCode", params: {} };
+    expect((await load()).result.current.error).toEqual(msg);
   });
 
   it("falls back to HTTP status when error response is not JSON", async () => {
     mock(new Response("boom", { status: 500 }));
-    const msg = "Échec du chargement (HTTP 500)";
-    expect((await load()).result.current.error).toBe(msg);
+    const msg = { code: "network.httpError", params: { status: 500 } };
+    expect((await load()).result.current.error).toEqual(msg);
   });
 
   it("reports an error when /api/music is malformed", async () => {
     mock(json({ tracks: [{ title: "No id" }] }));
-    const msg = "Réponse invalide du serveur";
-    expect((await load()).result.current.error).toBe(msg);
+    const msg = { code: "network.invalidResponse", params: {} };
+    expect((await load()).result.current.error).toEqual(msg);
   });
 
   it("surfaces network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    expect((await load()).result.current.error).toBe("Serveur injoignable");
+    expect((await load()).result.current.error).toEqual({
+      code: "network.unreachable",
+      params: {},
+    });
   });
 
   it("re-fetches on refresh while keeping prior tracks during load", async () => {
@@ -85,7 +88,7 @@ describe("useMusic", () => {
     const d = payload("Boss");
     mock(json({ error: { code: "internalError", params: {} } }, 500), json(d));
     const { result: r } = await load();
-    expect(r.current.error).toBe("Erreur interne du serveur");
+    expect(r.current.error).toEqual({ code: "internalError", params: {} });
     expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...d, error: null, isLoading: false });
   });

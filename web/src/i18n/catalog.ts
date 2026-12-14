@@ -1,9 +1,16 @@
 import {
   ERROR_CODES,
+  type AdversaryType,
+  type NpcCharacteristics,
   isErrorCode,
   type ErrorCode,
   type ParamValue,
+  type TalentActivation,
 } from "@dm-display/shared";
+import type { CombatantColor } from "../utils/combatState";
+import type { PlayerError } from "../hooks/useYoutubePlayer";
+import type { Language } from "../utils/language";
+import type { Page } from "../utils/pages";
 
 type ParamName = (typeof ERROR_CODES)[ErrorCode][number];
 type ParamsOf<C extends ErrorCode> = Readonly<
@@ -15,14 +22,50 @@ export type ErrorMessages = {
   readonly [C in ErrorCode]: (params: ParamsOf<C>) => string;
 };
 
+/** "1 combattant", "3 combattants": the noun agrees with the Language's plural rules. */
+const counter = (language: Language) => {
+  const rules = new Intl.PluralRules(language);
+  return (n: number, one: string, other: string) =>
+    `${n} ${rules.select(n) === "one" ? one : other}`;
+};
+const frCount = counter("fr");
+const enCount = counter("en");
+
 /**
  * The interface catalog (ADR 0003): every visible string of the web app.
  * `en` is typed from `fr`, so both must hold the same keys.
  */
 export const fr = {
   unknownError: (code: string) => `Erreur inconnue (${code})`,
+  shell: {
+    appTitle: "Écran du MJ",
+    pages: "Pages",
+    shortcut: (key: number) => `Raccourci : ${key}`,
+    language: "Langue",
+    languageTitle: "Langue de l’écran (raccourci : L)",
+    world: "Monde",
+    allWorlds: "Tous les mondes",
+    allWorldsGlobal: "Tous les mondes (global)",
+    rules: "Règles",
+    rulesTitle: "Raccourci : R",
+    refresh: "Actualiser",
+    themeToLight: "Thème clair",
+    themeToDark: "Thème sombre",
+    themeTitle: (label: string) => `${label} (raccourci : T)`,
+  },
+  pages: {
+    scenario: "Scénario",
+    combat: "Combat",
+    npcs: "PNJ",
+    talents: "Talents",
+    images: "Illustrations",
+  } satisfies Record<Page, string>,
+  emptyPages: {
+    scenario: "Aucun scénario pour l’instant.",
+    images: "Aucune illustration pour l’instant.",
+  },
   load: {
-    httpError: (status: number) => `Échec du chargement (HTTP ${status})`,
+    httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
     invalidResponse: "Réponse invalide du serveur",
     unreachable: "Serveur injoignable",
   },
@@ -31,6 +74,27 @@ export const fr = {
     noWorlds:
       "Aucun monde trouvé dans DATA_DIR. Ajoutez un dossier de monde puis cliquez sur Actualiser.",
     checkAndRefresh: "Vérifiez DATA_DIR puis cliquez sur Actualiser.",
+  },
+  warnings: {
+    title: "Avertissements",
+    buttonTitle: "Problèmes trouvés dans les fichiers de données",
+    summary: (warnings: number, files: number) =>
+      `${frCount(warnings, "avertissement", "avertissements")} dans ${frCount(files, "fichier", "fichiers")}`,
+    close: "Fermer les avertissements",
+  },
+  translations: {
+    title: "Traductions",
+    buttonTitle: "Couverture des traductions anglaises",
+    subtitle: "Champs sans anglais, avec leur texte français",
+    coverage: "Couverture par ressource",
+    everything: "Tout",
+    allTranslated: "Tout est traduit pour cette ressource.",
+    unavailable: (error: string) => `Traductions indisponibles : ${error}`,
+    close: "Fermer les traductions",
+  },
+  counter: {
+    decrease: (label: string) => `${label} : diminuer`,
+    increase: (label: string) => `${label} : augmenter`,
   },
   refresh: {
     done: "Données rechargées",
@@ -42,12 +106,173 @@ export const fr = {
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
       "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
+    close: "Fermer les règles",
+    search: "Rechercher des règles",
+    searchPlaceholder: "Rechercher par nom ou description…",
+    clear: "Effacer",
+    clearSearch: "Effacer la recherche",
+    filterByType: "Type de règle",
+    all: "Tout",
+    noMatch: "Aucune règle ne correspond au filtre.",
+    clearFilters: "Effacer les filtres",
+    closeRule: "Fermer la règle",
+  },
+  freeText: {
+    /** Badge on game text shown in its only language, "FR" or "EN". */
+    only: (lang: string) => `${lang} seul`,
   },
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
+    search: "Rechercher des talents",
+    searchPlaceholder: "Rechercher en FR ou EN…",
+    tier: "Rang",
+    allTiers: "Tous les rangs",
+    tierN: (n: number) => `Rang ${n}`,
+    activation: "Activation",
+    allActivations: "Toutes activations",
+    ranked: "Cumulable",
+    rankedAll: "Cumulable ou non",
+    notRanked: "Non cumulable",
+    origin: "Origine",
+    allOrigins: "Toutes origines",
+    official: "Officiels",
+    custom: "Maison",
+    clearFilters: "Effacer les filtres",
+    resetFilters: "Réinitialiser les filtres",
+    count: (n: number) => frCount(n, "talent", "talents"),
+    countOf: (shown: number, total: number) =>
+      `${shown} sur ${frCount(total, "talent", "talents")}`,
+    empty:
+      "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.",
+    noMatch: "Aucun talent ne correspond aux filtres.",
+    close: "Fermer le talent",
   },
+  activations: {
+    passive: "Passif",
+    "active-action": "Actif (action)",
+    "active-maneuver": "Actif (manœuvre)",
+    "active-incidental": "Actif (incident)",
+    "active-incidental-out-of-turn": "Actif (incident, hors tour)",
+  } satisfies Record<TalentActivation, string>,
   npcs: {
     unavailable: (error: string) => `PNJ indisponibles : ${error}`,
+    search: "Rechercher des PNJ",
+    searchPlaceholder: "Nom, type, compétence, talent, capacité, arme…",
+    clear: "Effacer",
+    clearSearch: "Effacer la recherche",
+    count: (n: number) => frCount(n, "PNJ", "PNJ"),
+    countOf: (shown: number, total: number) =>
+      `${shown} sur ${frCount(total, "PNJ", "PNJ")}`,
+    emptyWorld: "Aucun PNJ dans ce monde.",
+    noMatch: (query: string) => `Aucun PNJ ne correspond à « ${query} ».`,
+    initials: (name: string) => `Initiales de ${name}`,
+    quantityFor: (name: string) => `Quantité pour ${name}`,
+    addToCombat: "Au combat",
+    added: (n: number) => `Ajouté au combat ×${n}`,
+  },
+  adversaryTypes: {
+    minion: "Sbire",
+    rival: "Rival",
+    nemesis: "Némésis",
+  } satisfies Record<AdversaryType, string>,
+  npcStats: {
+    soak: (n: number) => `Encaissement ${n}`,
+    wounds: (n: number) => `Blessures ${n}`,
+    strain: (n: number) => `Stress ${n}`,
+    defense: (melee: number, ranged: number) => `Défense ${melee}/${ranged}`,
+  },
+  portrait: {
+    alt: (name: string) => `Portrait de ${name}`,
+    zoom: (name: string) => `Agrandir le portrait de ${name}`,
+    preview: "Aperçu du portrait",
+    previewAlt: "Portrait du PNJ",
+  },
+  npcSheet: {
+    characteristics: "Caractéristiques",
+    characteristicNames: {
+      brawn: "Vigueur",
+      agility: "Agilité",
+      intellect: "Intell.",
+      cunning: "Ruse",
+      willpower: "Volonté",
+      presence: "Présence",
+    } satisfies Record<keyof NpcCharacteristics, string>,
+    skills: "Compétences",
+    talents: "Talents",
+    abilities: "Capacités",
+    weapons: "Armes",
+    equipment: "Équipement",
+    gmNotes: "Notes du MJ",
+    damage: (n: number) => `Dégâts ${n}`,
+    critical: (n: number) => `Crit. ${n}`,
+  },
+  music: {
+    player: "Lecteur de musique",
+    openList: "Ouvrir la liste des pistes",
+    closeList: "Fermer la liste des pistes",
+    noTrack: "Aucune piste",
+    loop: "Boucle",
+    play: "Lecture",
+    pause: "Pause",
+    restart: "Recommencer",
+    errors: {
+      playback: "Erreur de lecture YouTube",
+      apiLoad: "Impossible de charger le lecteur YouTube",
+    } satisfies Record<PlayerError, string>,
+    search: "Rechercher une piste",
+    searchPlaceholder: "Rechercher une piste…",
+    clear: "Effacer",
+    list: "Liste des pistes",
+    noMatch: (query: string) => `Aucune piste ne correspond à « ${query} ».`,
+    noTrackWorld: "Aucune piste pour ce monde.",
+    global: "Global",
+  },
+  combat: {
+    empty:
+      "Aucun combattant pour l’instant. Choisissez un PNJ ci-dessus pour commencer le combat.",
+    count: (n: number) => frCount(n, "combattant", "combattants"),
+    clear: "Vider le combat",
+    confirm: "Confirmer",
+    cancel: "Annuler",
+    list: "Combattants",
+    addForm: "Ajouter des adversaires",
+    filter: "Filtrer les PNJ du combat",
+    filterPlaceholder: "Filtrer les PNJ…",
+    selectNpc: "PNJ à ajouter",
+    noNpcs: "Aucun PNJ disponible",
+    noMatch: "Aucun PNJ ne correspond",
+    quantity: "Quantité",
+    add: "Ajouter",
+    incapacitated: "Hors de combat",
+    remove: "Retirer",
+    removeNamed: (title: string) => `Retirer ${title}`,
+    wounds: {
+      name: "Blessures",
+      decrease: "Diminuer les blessures",
+      increase: "Augmenter les blessures",
+    },
+    strain: {
+      name: "Stress",
+      decrease: "Diminuer le stress",
+      increase: "Augmenter le stress",
+    },
+    tokenColor: "Couleur du jeton",
+    noColor: "Aucune couleur",
+    colors: {
+      red: "Rouge",
+      orange: "Orange",
+      amber: "Ambre",
+      emerald: "Émeraude",
+      sky: "Ciel",
+      indigo: "Indigo",
+      purple: "Violet",
+      pink: "Rose",
+    } satisfies Record<CombatantColor, string>,
+    sheet: "Fiche du combattant",
+    closeSheet: "Fermer la fiche",
+    close: "Fermer",
+    npcMissing:
+      "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
@@ -66,7 +291,11 @@ export const fr = {
     readError: ({ errno }) => `Lecture impossible (${errno})`,
     invalidJson: ({ line, column }) =>
       `JSON invalide (ligne ${line}, colonne ${column})`,
-    expectedArray: () => "Le fichier doit contenir une liste",
+    musicFileIsArray: () =>
+      'Le fichier doit être un objet { "entries": [...] }, pas une liste',
+    talentFileIsArray: () =>
+      'Le fichier doit être un objet { "entries": [...] }, pas une liste',
+    fileNotObject: () => "Le fichier doit contenir un objet JSON",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
     tooBig: ({ field }) => `Valeur trop grande dans « ${field} »`,
@@ -80,7 +309,8 @@ export const fr = {
     duplicateRuleId: ({ field, id }) =>
       `Identifiant de règle en double dans « ${field} » : ${id}`,
     duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
-    talentWithoutText: ({ field }) => `Talent sans texte dans « ${field} »`,
+    duplicateSkillId: ({ field, id }) =>
+      `Identifiant de compétence en double dans « ${field} » : ${id}`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
     unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
@@ -101,6 +331,33 @@ export type Catalog = typeof fr;
 
 export const en: Catalog = {
   unknownError: (code) => `Unknown error (${code})`,
+  shell: {
+    appTitle: "GM Screen",
+    pages: "Pages",
+    shortcut: (key) => `Shortcut: ${key}`,
+    language: "Language",
+    languageTitle: "Screen language (shortcut: L)",
+    world: "World",
+    allWorlds: "All worlds",
+    allWorldsGlobal: "All worlds (global)",
+    rules: "Rules",
+    rulesTitle: "Shortcut: R",
+    refresh: "Refresh",
+    themeToLight: "Light theme",
+    themeToDark: "Dark theme",
+    themeTitle: (label) => `${label} (shortcut: T)`,
+  },
+  pages: {
+    scenario: "Scenario",
+    combat: "Combat",
+    npcs: "NPCs",
+    talents: "Talents",
+    images: "Illustrations",
+  },
+  emptyPages: {
+    scenario: "No scenario yet.",
+    images: "No illustrations yet.",
+  },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
     invalidResponse: "Invalid response from the server",
@@ -112,6 +369,27 @@ export const en: Catalog = {
       "No Worlds found in DATA_DIR. Add a World folder and click Refresh.",
     checkAndRefresh: "Check DATA_DIR, then click Refresh.",
   },
+  warnings: {
+    title: "Warnings",
+    buttonTitle: "Problems found in the data files",
+    summary: (warnings, files) =>
+      `${enCount(warnings, "warning", "warnings")} in ${enCount(files, "file", "files")}`,
+    close: "Close warnings",
+  },
+  translations: {
+    title: "Translations",
+    buttonTitle: "English translation coverage",
+    subtitle: "Fields without English, with their French text",
+    coverage: "Coverage per resource",
+    everything: "All",
+    allTranslated: "Everything is translated for this resource.",
+    unavailable: (error) => `Translations unavailable: ${error}`,
+    close: "Close translations",
+  },
+  counter: {
+    decrease: (label) => `Decrease ${label}`,
+    increase: (label) => `Increase ${label}`,
+  },
   refresh: {
     done: "Data reloaded",
     failed: "Reload failed",
@@ -122,12 +400,171 @@ export const en: Catalog = {
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
       "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
+    close: "Close rules",
+    search: "Search rules",
+    searchPlaceholder: "Search by name or description…",
+    clear: "Clear",
+    clearSearch: "Clear search",
+    filterByType: "Rule type",
+    all: "All",
+    noMatch: "No rule matches the filter.",
+    clearFilters: "Clear filters",
+    closeRule: "Close rule",
+  },
+  freeText: {
+    only: (lang) => `${lang} only`,
   },
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
+    search: "Search talents",
+    searchPlaceholder: "Search in EN or FR…",
+    tier: "Tier",
+    allTiers: "All tiers",
+    tierN: (n) => `Tier ${n}`,
+    activation: "Activation",
+    allActivations: "All activations",
+    ranked: "Ranked",
+    rankedAll: "Ranked or not",
+    notRanked: "Not ranked",
+    origin: "Origin",
+    allOrigins: "All origins",
+    official: "Official",
+    custom: "Homebrew",
+    clearFilters: "Clear filters",
+    resetFilters: "Reset filters",
+    count: (n) => enCount(n, "talent", "talents"),
+    countOf: (shown, total) =>
+      `${shown} of ${enCount(total, "talent", "talents")}`,
+    empty:
+      "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.",
+    noMatch: "No talent matches the filters.",
+    close: "Close talent",
+  },
+  activations: {
+    passive: "Passive",
+    "active-action": "Active (Action)",
+    "active-maneuver": "Active (Maneuver)",
+    "active-incidental": "Active (Incidental)",
+    "active-incidental-out-of-turn": "Active (Incidental, Out of Turn)",
   },
   npcs: {
     unavailable: (error) => `NPCs unavailable: ${error}`,
+    search: "Search NPCs",
+    searchPlaceholder: "Name, type, skill, talent, ability, weapon…",
+    clear: "Clear",
+    clearSearch: "Clear search",
+    count: (n) => enCount(n, "NPC", "NPCs"),
+    countOf: (shown, total) => `${shown} of ${enCount(total, "NPC", "NPCs")}`,
+    emptyWorld: "No NPCs in this world.",
+    noMatch: (query) => `No NPCs match "${query}".`,
+    initials: (name) => `${name} portrait placeholder`,
+    quantityFor: (name) => `Quantity for ${name}`,
+    addToCombat: "To combat",
+    added: (n) => `Added to combat ×${n}`,
+  },
+  adversaryTypes: {
+    minion: "Minion",
+    rival: "Rival",
+    nemesis: "Nemesis",
+  },
+  npcStats: {
+    soak: (n) => `Soak ${n}`,
+    wounds: (n) => `Wounds ${n}`,
+    strain: (n) => `Strain ${n}`,
+    defense: (melee, ranged) => `Defense ${melee}/${ranged}`,
+  },
+  portrait: {
+    alt: (name) => `${name} portrait`,
+    zoom: (name) => `Zoom portrait of ${name}`,
+    preview: "Portrait preview",
+    previewAlt: "NPC portrait",
+  },
+  npcSheet: {
+    characteristics: "Characteristics",
+    characteristicNames: {
+      brawn: "Brawn",
+      agility: "Agility",
+      intellect: "Intellect",
+      cunning: "Cunning",
+      willpower: "Willpower",
+      presence: "Presence",
+    },
+    skills: "Skills",
+    talents: "Talents",
+    abilities: "Abilities",
+    weapons: "Weapons",
+    equipment: "Equipment",
+    gmNotes: "GM notes",
+    damage: (n) => `Damage ${n}`,
+    critical: (n) => `Crit. ${n}`,
+  },
+  music: {
+    player: "Music player",
+    openList: "Open track list",
+    closeList: "Close track list",
+    noTrack: "No track",
+    loop: "Loop",
+    play: "Play",
+    pause: "Pause",
+    restart: "Restart",
+    errors: {
+      playback: "YouTube playback error",
+      apiLoad: "Could not load the YouTube player",
+    },
+    search: "Search a track",
+    searchPlaceholder: "Search a track…",
+    clear: "Clear",
+    list: "Track list",
+    noMatch: (query) => `No tracks match "${query}".`,
+    noTrackWorld: "No track for this world.",
+    global: "Global",
+  },
+  combat: {
+    empty:
+      "No combatants in the fight yet. Choose an NPC above to start combat.",
+    count: (n) => enCount(n, "combatant", "combatants"),
+    clear: "Clear combat",
+    confirm: "Confirm",
+    cancel: "Cancel",
+    list: "Combatants",
+    addForm: "Add adversaries",
+    filter: "Filter combat NPCs",
+    filterPlaceholder: "Filter NPCs…",
+    selectNpc: "NPC to add",
+    noNpcs: "No NPCs available",
+    noMatch: "No matching NPCs",
+    quantity: "Quantity",
+    add: "Add",
+    incapacitated: "Incapacitated",
+    remove: "Remove",
+    removeNamed: (title) => `Remove ${title}`,
+    wounds: {
+      name: "Wounds",
+      decrease: "Decrease Wounds",
+      increase: "Increase Wounds",
+    },
+    strain: {
+      name: "Strain",
+      decrease: "Decrease Strain",
+      increase: "Increase Strain",
+    },
+    tokenColor: "Token colour",
+    noColor: "No colour",
+    colors: {
+      red: "Red",
+      orange: "Orange",
+      amber: "Amber",
+      emerald: "Emerald",
+      sky: "Sky",
+      indigo: "Indigo",
+      purple: "Purple",
+      pink: "Pink",
+    },
+    sheet: "Combatant sheet",
+    closeSheet: "Close sheet",
+    close: "Close",
+    npcMissing:
+      "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",
   },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",
@@ -146,7 +583,11 @@ export const en: Catalog = {
     readError: ({ errno }) => `Cannot read the file (${errno})`,
     invalidJson: ({ line, column }) =>
       `Invalid JSON (line ${line}, column ${column})`,
-    expectedArray: () => "The file must hold a list",
+    musicFileIsArray: () =>
+      'The file must be an object { "entries": [...] }, not a list',
+    talentFileIsArray: () =>
+      'The file must be an object { "entries": [...] }, not a list',
+    fileNotObject: () => "The file must hold a JSON object",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
     tooBig: ({ field }) => `Value too big in “${field}”`,
@@ -160,7 +601,8 @@ export const en: Catalog = {
     duplicateRuleId: ({ field, id }) =>
       `Duplicate rule id in “${field}”: ${id}`,
     duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
-    talentWithoutText: ({ field }) => `Talent without text in “${field}”`,
+    duplicateSkillId: ({ field, id }) =>
+      `Duplicate skill id in “${field}”: ${id}`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
     unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
@@ -176,6 +618,8 @@ export const en: Catalog = {
       `“${field}” is required except on the open-ended last row`,
   },
 };
+
+export const CATALOGS: Readonly<Record<Language, Catalog>> = { fr, en };
 
 /** Every param any code takes, a missing one shown as "?". */
 const fillParams = (
@@ -207,3 +651,29 @@ export const translateError = (
   isErrorCode(code)
     ? catalog.errors[code](fillParams(params))
     : catalog.unknownError(code);
+
+/** A load failure as a code, translated when shown so it follows the Language. */
+export type LoadError = {
+  code: string;
+  params: Readonly<Record<string, ParamValue>>;
+};
+
+/** Load failures the web app detects itself, with no server body to read. */
+export const NETWORK_ERRORS = {
+  unreachable: "network.unreachable",
+  httpError: "network.httpError",
+  invalidResponse: "network.invalidResponse",
+} as const;
+
+const NETWORK_TEXT: Readonly<
+  Record<string, (catalog: Catalog, error: LoadError) => string>
+> = {
+  [NETWORK_ERRORS.unreachable]: (c) => c.load.unreachable,
+  [NETWORK_ERRORS.invalidResponse]: (c) => c.load.invalidResponse,
+  [NETWORK_ERRORS.httpError]: (c, { params }) =>
+    c.load.httpError(params.status ?? "?"),
+};
+
+export const loadErrorText = (catalog: Catalog, error: LoadError): string =>
+  NETWORK_TEXT[error.code]?.(catalog, error) ??
+  translateError(catalog, error.code, error.params);

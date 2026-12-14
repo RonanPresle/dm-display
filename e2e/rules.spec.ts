@@ -4,11 +4,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
 const PIERCE = ["Pierce", "Qualités", "soak"] as const;
-const STAGGERED = ["Staggered", "États", "actions"] as const;
+const STAGGERED = ["Chancelant", "États", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Rules reference" });
+  page.getByRole("dialog", { name: "Règles" });
 
 async function expandCityGuard(page: Page) {
   await page.getByRole("tab", { name: "PNJ" }).click();
@@ -45,30 +45,35 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await page.goto("/");
   const opts = page.getByLabel("Monde").locator("option");
   await expect(opts).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
-  const warnings = page.getByRole("region", { name: "Data warnings" });
+  await page.getByRole("button", { name: /^Avertissements/ }).click();
+  const warnings = page.getByRole("dialog", { name: "Avertissements" });
   await expect(warnings).toContainText("worlds/eldoria/npcs/city-guard.json");
   await expect(warnings).toContainText("states:missing");
   await expect(warnings).not.toContainText("critical-injuries.json");
+  await page.getByRole("button", { name: "Fermer les avertissements" }).click();
+  await expect(warnings).toBeHidden();
 
   const guard = await expandCityGuard(page);
-  const equip = guard.getByRole("region", { name: "Equipment" });
+  const equip = guard.getByRole("region", { name: "Équipement" });
   await expect(equip).toContainText("Signal horn (Missing State)");
   await expect(equip).not.toContainText("[[");
   await expect(equip.getByRole("button")).toHaveCount(0);
   const esc = () => page.keyboard.press("Escape");
   const out = () => page.getByRole("heading", { name: "Écran du MJ" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
-  await checkPopup(page, btn(guard, "Staggered"), STAGGERED, out);
+  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, out);
 });
 
 test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: /^Combat/ }).click();
   const combat = page.getByRole("tabpanel", { name: "Combat" });
-  await combat.getByLabel("Select NPC").selectOption("City Guard (eldoria)");
-  await btn(combat, "Add").click();
+  await combat.getByLabel("PNJ à ajouter").selectOption("City Guard (eldoria)");
+  await btn(combat, "Ajouter").click();
   await btn(page, "City Guard #1").click();
-  const stats = page.getByRole("complementary", { name: "Combatant stats" });
+  const stats = page.getByRole("complementary", {
+    name: "Fiche du combattant",
+  });
   await checkPopup(page, btn(stats, "Pierce 2"), PIERCE);
 });
 
@@ -83,16 +88,16 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(cards).toHaveCount(4);
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
-    ["Qualités", 2, "Pierce", "Staggered"],
-    ["États", 2, "Staggered", "Pierce"],
-    ["All", 4, "Pierce", ""],
+    ["Qualités", 2, "Pierce", "Chancelant"],
+    ["États", 2, "Chancelant", "Pierce"],
+    ["Tout", 4, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
     await expect(cards).toHaveCount(count);
     await expect(drawer).toContainText(has);
     if (lacks) await expect(drawer).not.toContainText(lacks);
   }
-  const search = drawer.getByLabel("Search rules");
+  const search = drawer.getByLabel("Rechercher des règles");
   for (const [query, expected] of [
     ["Vicious", "Vicious"],
     ["setback", "Disoriented"],
@@ -101,7 +106,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
     await expect(cards).toHaveCount(1);
     await expect(drawer).toContainText(expected);
   }
-  await btn(drawer, "Clear search").click();
+  await btn(drawer, "Effacer la recherche").click();
   await expect(search).toHaveValue("");
   await expect(cards).toHaveCount(4);
   await page.keyboard.press("Escape");
@@ -109,6 +114,23 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
   await expect(rulesBtn).toBeFocused();
+});
+
+test("finds a rule by its name in the other Language", async ({ page }) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const fr = rulesDialog(page);
+  await fr.getByLabel("Rechercher des règles").fill("staggered");
+  await expect(fr.locator("article")).toHaveCount(1);
+  await expect(fr.getByRole("heading", { level: 3 })).toHaveText("Chancelant");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("l");
+  await btn(page, "Rules").click();
+  const en = page.getByRole("dialog", { name: "Rules" });
+  await en.getByLabel("Search rules").fill("chancelant");
+  await expect(en.locator("article")).toHaveCount(1);
+  await expect(en.getByRole("heading", { level: 3 })).toHaveText("Staggered");
 });
 
 test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {

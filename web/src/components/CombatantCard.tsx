@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { Catalog } from "../i18n/catalog";
+import { useCatalog } from "../i18n/useCatalog";
 import {
   COMBATANT_COLORS,
   isCombatantIncapacitated,
@@ -34,7 +36,7 @@ const NUM_INPUT =
 const ACTIVE_RING = "ring-2 ring-slate-200 ring-offset-1 ring-offset-slate-900";
 
 type StatTrackerProps = {
-  label: string;
+  label: Catalog["combat"]["wounds"];
   value: number;
   threshold: number;
   onChange: (value: number) => void;
@@ -55,21 +57,21 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
   };
   return (
     <div className="flex items-center gap-2 text-xs text-slate-300">
-      <span className="w-14 font-medium">{label}</span>
+      <span className="w-14 font-medium">{label.name}</span>
       <button
         type="button"
-        aria-label={`Decrease ${label}`}
+        aria-label={label.decrease}
         disabled={value <= 0}
         onClick={() => step(Math.max(0, value - 1))}
         className={STEP_BTN}
       >
-        -
+        {"-"}
       </button>
       <input
         type="number"
         min={0}
         step={1}
-        aria-label={label}
+        aria-label={label.name}
         value={draft ?? String(value)}
         onChange={(e) => handleInput(e.target.value)}
         onBlur={() => setDraft(null)}
@@ -78,11 +80,11 @@ function StatTracker({ label, value, threshold, onChange }: StatTrackerProps) {
       <span className="text-slate-400">{`/ ${threshold}`}</span>
       <button
         type="button"
-        aria-label={`Increase ${label}`}
+        aria-label={label.increase}
         onClick={() => step(value + 1)}
         className={STEP_BTN}
       >
-        +
+        {"+"}
       </button>
     </div>
   );
@@ -97,6 +99,7 @@ export function CombatantCard({
   onColorChange,
   onRemove,
 }: CombatantCardProps) {
+  const { tx } = useCatalog();
   const title = `${combatant.name} #${combatant.instanceNumber}`;
   const incapacitated = isCombatantIncapacitated(combatant);
   const cardTone = incapacitated
@@ -135,51 +138,51 @@ export function CombatantCard({
           </h3>
           {incapacitated && (
             <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
-              Incapacitated
+              {tx.combat.incapacitated}
             </span>
           )}
         </div>
         <button
           type="button"
-          aria-label={`Remove ${title}`}
+          aria-label={tx.combat.removeNamed(title)}
           onClick={onRemove}
           className="shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
         >
-          Remove
+          {tx.combat.remove}
         </button>
       </div>
       <StatTracker
-        label="Wounds"
+        label={tx.combat.wounds}
         value={combatant.wounds}
         threshold={combatant.woundThreshold}
         onChange={onWoundsChange}
       />
       {combatant.strainThreshold !== undefined && (
         <StatTracker
-          label="Strain"
+          label={tx.combat.strain}
           value={combatant.strain}
           threshold={combatant.strainThreshold}
           onChange={onStrainChange}
         />
       )}
       <fieldset
-        aria-label="Token color"
+        aria-label={tx.combat.tokenColor}
         className="flex items-center gap-1.5 border-0 p-0 pt-1"
       >
         <button
           type="button"
-          aria-label="No color"
+          aria-label={tx.combat.noColor}
           aria-pressed={combatant.color === null}
           onClick={() => onColorChange(null)}
           className={`h-5 w-5 rounded-full border border-slate-600 bg-slate-950 text-[10px] leading-none text-slate-400 ${combatant.color === null ? ACTIVE_RING : ""}`}
         >
-          ×
+          {"×"}
         </button>
         {COMBATANT_COLORS.map((color) => (
           <button
             key={color}
             type="button"
-            aria-label={color.charAt(0).toUpperCase() + color.slice(1)}
+            aria-label={tx.combat.colors[color]}
             aria-pressed={combatant.color === color}
             onClick={() => onColorChange(color)}
             className={`h-5 w-5 rounded-full ${COLOR_SWATCHES[color]} ${combatant.color === color ? ACTIVE_RING : ""}`}

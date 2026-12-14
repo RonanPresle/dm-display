@@ -30,12 +30,12 @@ const openApp = async (page: Page) => {
     route.fulfill({ contentType: "application/javascript", body: YT_STUB_JS }),
   );
   await page.goto("/");
-  return page.getByRole("region", { name: "Music player" });
+  return page.getByRole("region", { name: "Lecteur de musique" });
 };
 const btn = (root: Page | Locator, name: string | RegExp) =>
   root.getByRole("button", { name, exact: typeof name === "string" });
 const trackList = (bar: Locator) =>
-  bar.getByRole("list", { name: "Music tracks" });
+  bar.getByRole("list", { name: "Liste des pistes" });
 const trackItems = (bar: Locator) => trackList(bar).getByRole("listitem");
 const ytCalls = (page: Page) =>
   page.evaluate(() => (window as unknown as { __yt?: YtStub }).__yt?.calls);
@@ -63,19 +63,19 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
 
   const bar = await openApp(page);
   await expect(bar).toBeVisible();
-  await expect(bar).toContainText("No track selected");
-  await expect(btn(bar, "Play")).toBeDisabled();
-  await expect(btn(bar, "Restart")).toBeDisabled();
+  await expect(bar).toContainText("Aucune piste");
+  await expect(btn(bar, "Lecture")).toBeDisabled();
+  await expect(btn(bar, "Recommencer")).toBeDisabled();
 
   for (const tab of [/^Combat/, "Talents", "PNJ"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(bar).toBeVisible();
   }
 
-  const openBtn = btn(bar, "Open track list");
+  const openBtn = btn(bar, "Ouvrir la liste des pistes");
   await expect(openBtn).toHaveAttribute("aria-expanded", "false");
   await openBtn.click();
-  await expect(btn(bar, "Close track list")).toHaveAttribute(
+  await expect(btn(bar, "Fermer la liste des pistes")).toHaveAttribute(
     "aria-expanded",
     "true",
   );
@@ -95,12 +95,12 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
 }) => {
   const bar = await openApp(page);
 
-  await btn(bar, "Open track list").click();
-  const search = bar.getByLabel("Search tracks");
+  await btn(bar, "Ouvrir la liste des pistes").click();
+  const search = bar.getByLabel("Rechercher une piste");
   await search.fill("siege");
   await expect(trackItems(bar)).toHaveCount(1);
   await expect(trackItems(bar).first()).toContainText("Siege Drums");
-  await btn(bar, "Clear").click();
+  await btn(bar, "Effacer").click();
   await expect(search).toHaveValue("");
   await expect(trackItems(bar)).toHaveCount(3);
 
@@ -112,17 +112,17 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
   await expect.poll(() => ytCalls(page)).toEqual([["create", "VIDEO_ID_01"]]);
 
   await btn(bar, "Pause").click();
-  await expect(btn(bar, "Play")).toBeVisible();
-  await btn(bar, "Play").click();
+  await expect(btn(bar, "Lecture")).toBeVisible();
+  await btn(bar, "Lecture").click();
   await expect(btn(bar, "Pause")).toBeVisible();
 
-  await btn(bar, "Restart").click();
+  await btn(bar, "Recommencer").click();
   await page.evaluate(() =>
     (window as unknown as { __yt?: YtStub }).__yt?.triggerEnded(),
   );
 
-  await btn(bar, "Open track list").click();
-  await btn(bar, "Clear").click();
+  await btn(bar, "Ouvrir la liste des pistes").click();
+  await btn(bar, "Effacer").click();
   await btn(bar, /Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(trackList(bar)).toBeHidden();
@@ -145,7 +145,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   const bar = await openApp(page);
   const worldFilter = page.getByLabel("Monde");
 
-  await btn(bar, "Open track list").click();
+  await btn(bar, "Ouvrir la liste des pistes").click();
   await btn(bar, /Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(btn(bar, "Pause")).toBeEnabled();
@@ -153,7 +153,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   await worldFilter.selectOption("frostholm");
   await expect(bar).toContainText("Siege Drums");
   await expect(btn(bar, "Pause")).toBeVisible();
-  await btn(bar, "Open track list").click();
+  await btn(bar, "Ouvrir la liste des pistes").click();
   await expect(trackItems(bar)).toHaveText([
     /^Tavern Ambience\s*Global$/,
     /^Glacier Wind\s*frostholm$/,
@@ -168,7 +168,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   }
 
   await worldFilter.selectOption("eldoria");
-  await btn(bar, "Open track list").click();
+  await btn(bar, "Ouvrir la liste des pistes").click();
   await expect(trackItems(bar)).toHaveText([
     /^Tavern Ambience\s*Global$/,
     /^Siege Drums\s*eldoria$/,

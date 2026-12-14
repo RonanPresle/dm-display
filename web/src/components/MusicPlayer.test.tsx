@@ -14,6 +14,7 @@ import {
   YT_STATE,
   type FakeYoutubePlayer,
 } from "../test/fakeYoutube";
+import { LanguageContext } from "../i18n/useCatalog";
 import { MusicPlayer, type MusicPlayerProps } from "./MusicPlayer";
 
 const track: MusicTrack = {
@@ -53,13 +54,13 @@ describe("MusicPlayer", () => {
 
   it("renders empty state with disabled controls, loop indicator, and player container", () => {
     view();
-    const bar = screen.getByRole("region", { name: "Music player" });
+    const bar = screen.getByRole("region", { name: "Lecteur de musique" });
     expect(within(bar).getByTestId("youtube-player")).toBeInTheDocument();
     expect(ps).toHaveLength(0);
-    expect(within(bar).getByText("No track selected")).toBeVisible();
-    expect(within(bar).getByText("Loop")).toBeVisible();
-    expect(btn("Play")).toBeDisabled();
-    expect(btn("Restart")).toBeDisabled();
+    expect(within(bar).getByText("Aucune piste")).toBeVisible();
+    expect(within(bar).getByText("Boucle")).toBeVisible();
+    expect(btn("Lecture")).toBeDisabled();
+    expect(btn("Recommencer")).toBeDisabled();
     expect(within(bar).queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -71,19 +72,19 @@ describe("MusicPlayer", () => {
     expect(iframe.parentElement).toBe(frame);
     expect(frame).toHaveClass("h-12", "w-20", "shrink-0");
     expect(screen.getByText("Tavern Theme")).toBeVisible();
-    expect(btn("Play")).toBeDisabled();
-    expect(btn("Restart")).toBeDisabled();
+    expect(btn("Lecture")).toBeDisabled();
+    expect(btn("Recommencer")).toBeDisabled();
   });
 
   it("enables Play/Pause and Restart when ready and drives the YouTube player", async () => {
     view({ currentTrack: track });
     const { p, o } = await createdPlayer();
     act(() => o.events?.onReady?.());
-    expect(btn("Play")).toBeEnabled();
-    expect(btn("Restart")).toBeEnabled();
-    fireEvent.click(btn("Play"));
+    expect(btn("Lecture")).toBeEnabled();
+    expect(btn("Recommencer")).toBeEnabled();
+    fireEvent.click(btn("Lecture"));
     expect(p.playVideo).toHaveBeenCalledTimes(1);
-    fireEvent.click(btn("Restart"));
+    fireEvent.click(btn("Recommencer"));
     expect(p.seekTo).toHaveBeenCalledWith(0, true);
     act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
     fireEvent.click(btn("Pause"));
@@ -103,30 +104,36 @@ describe("MusicPlayer", () => {
     const { o } = await createdPlayer();
     act(() => o.events?.onError?.({ data: 150 }));
     expect(screen.getByRole("status")).toHaveTextContent(
-      "YouTube playback error",
+      "Erreur de lecture YouTube",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("opens and closes the track list via the protruding toggle button", () => {
     view();
-    const toggle = btn("Open track list");
+    const toggle = btn("Ouvrir la liste des pistes");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveTextContent("▲");
     expect(toggle).toHaveClass("absolute", "-top-7", "right-6");
-    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
     fireEvent.click(toggle);
-    expect(btn("Close track list")).toHaveAttribute("aria-expanded", "true");
+    expect(btn("Fermer la liste des pistes")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(toggle).toHaveTextContent("▼");
-    const list = screen.getByRole("list", { name: "Music tracks" });
+    const list = screen.getByRole("list", { name: "Liste des pistes" });
     expect(list).toBeVisible();
     expect(
       list.compareDocumentPosition(screen.getByTestId("youtube-player")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     fireEvent.click(toggle);
-    expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
+    expect(btn("Ouvrir la liste des pistes")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
   });
 
   it("hides the track list toggle button when tracks is empty", () => {
@@ -137,11 +144,14 @@ describe("MusicPlayer", () => {
   it("calls onSelectTrack and closes the panel when a track is clicked", () => {
     const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
     view({ onSelectTrack });
-    fireEvent.click(btn("Open track list"));
+    fireEvent.click(btn("Ouvrir la liste des pistes"));
     fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
     expect(onSelectTrack).toHaveBeenCalledWith(track);
-    expect(screen.queryByRole("list", { name: "Music tracks" })).toBeNull();
-    expect(btn("Open track list")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
+    expect(btn("Ouvrir la liste des pistes")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("reloads the current track when it is picked again after an error", async () => {
@@ -149,9 +159,31 @@ describe("MusicPlayer", () => {
     const { p, o } = await createdPlayer();
     act(() => o.events?.onReady?.());
     act(() => o.events?.onError?.({ data: 150 }));
-    fireEvent.click(btn("Open track list"));
+    fireEvent.click(btn("Ouvrir la liste des pistes"));
     fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
     expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows the music bar in English when the Language is English", async () => {
+    render(
+      <LanguageContext value="en">
+        {el({ currentTrack: track })}
+      </LanguageContext>,
+    );
+    const bar = screen.getByRole("region", { name: "Music player" });
+    expect(within(bar).getByText("Loop")).toBeVisible();
+    expect(btn("Play")).toBeVisible();
+    expect(btn("Restart")).toBeVisible();
+    const { o } = await createdPlayer();
+    act(() => o.events?.onError?.({ data: 150 }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "YouTube playback error",
+    );
+    fireEvent.click(btn("Open track list"));
+    expect(
+      screen.getByRole("searchbox", { name: "Search a track" }),
+    ).toHaveAttribute("placeholder", "Search a track…");
+    expect(screen.getByRole("list", { name: "Track list" })).toBeVisible();
   });
 });

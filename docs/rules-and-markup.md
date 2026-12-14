@@ -28,12 +28,14 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 
 `states.json` and `qualities.json` must match `ruleFileSchema`. Their chip names ("États", "Qualités") come from the interface catalog; a `label` field in the file is ignored.
 
-| Field                   | Required | Rules                                                                |
-| ----------------------- | -------- | -------------------------------------------------------------------- |
-| `entries`               | Yes      | Array of rule entries (duplicate case-insensitive `id`s are invalid) |
-| `entries[].id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed and normalized lowercase)      |
-| `entries[].name`        | Yes      | Trimmed non-empty display name                                       |
-| `entries[].description` | Yes      | Trimmed non-empty GFM Markdown description (raw HTML is escaped)     |
+| Field                   | Required | Rules                                                                   |
+| ----------------------- | -------- | ----------------------------------------------------------------------- |
+| `entries`               | Yes      | Array of rule entries (duplicate case-insensitive `id`s are invalid)    |
+| `entries[].id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed and normalized lowercase)         |
+| `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one |
+| `entries[].description` | Yes      | Free text, like `name`; GFM Markdown (raw HTML is escaped)              |
+
+The Rules drawer and the rule popovers show each text in the screen Language. A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge. The drawer search matches both languages.
 
 ### Example: `common/rules/qualities.json`
 
@@ -61,8 +63,11 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
   "entries": [
     {
       "id": "staggered",
-      "name": "Staggered",
-      "description": "The character **cannot perform actions** until the end of their next turn."
+      "name": { "fr": "Chancelant", "en": "Staggered" },
+      "description": {
+        "fr": "Le personnage **ne peut pas effectuer d'action** jusqu'à la fin de son prochain tour.",
+        "en": "The character **cannot perform actions** until the end of their next turn."
+      }
     },
     {
       "id": "disoriented",

@@ -107,6 +107,17 @@ describe("fixed rule files", () => {
     });
   });
 
+  it("reads files that name their JSON Schema", async () => {
+    const $schema = "../../schemas/rules.schema.json";
+    const r = await scanRules({
+      "states.json": { $schema, ...rf("prone") },
+      "critical-injuries.json": { $schema, entries: [nick, dead] },
+    });
+    expect(r.warnings).toEqual([]);
+    expect(r.states).toEqual(rf("prone").entries);
+    expect(r.criticalInjuries).toEqual([nick, dead]);
+  });
+
   it("ignores any other file with an unknown rules file warning", async () => {
     const r = await scanRules({
       "magic-effects.json": rf("a"),

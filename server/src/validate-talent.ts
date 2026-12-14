@@ -34,6 +34,13 @@ async function resolveTalentsDir(p: string, o?: Opts) {
   const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
   return v ? resolve(dd ? "." : dirname(ef), v, TALENTS_DIR) : undefined;
 }
+const entriesOf = (raw: unknown): unknown[] =>
+  raw &&
+  typeof raw === "object" &&
+  "entries" in raw &&
+  Array.isArray(raw.entries)
+    ? raw.entries
+    : [];
 async function collectPeerIds(tDir: string, selfPath: string) {
   const peers = new Map<string, string>();
   const self = await canon(selfPath);
@@ -43,7 +50,7 @@ async function collectPeerIds(tDir: string, selfPath: string) {
       const full = join(dir, f);
       if ((await canon(full)) === self) continue;
       const raw = await readJson(full);
-      for (const x of Array.isArray(raw) ? raw : []) {
+      for (const x of entriesOf(raw)) {
         const id = x && typeof x === "object" && "id" in x ? x.id : undefined;
         const p = talentIdSchema.safeParse(id);
         if (p.success && !peers.has(p.data)) peers.set(p.data, pre + f);
@@ -69,20 +76,24 @@ export async function validateTalentFile(filePath: string, opts?: Opts) {
     const m = errCode(e) === "ENOENT";
     return fail(m ? `File not found: ${r}` : `Cannot read file: ${errMsg(e)}`);
   }
+  if (Array.isArray(raw))
+    return fail(
+      'A top-level array is the old format: wrap it as { "entries": [...] }',
+    );
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
   const tDir = await resolveTalentsDir(r, opts);
   const peers = tDir ? await collectPeerIds(tDir, r) : new Map();
   const errs: string[] = [];
   const seen = new Set<string>();
-  for (const { id } of parsed.data) {
+  for (const { id } of parsed.data.entries) {
     const p = peers.get(id);
     const d = seen.has(id) ? "within file" : p && `already defined in ${p}`;
     if (d) errs.push(`Duplicate talent id "${id}" ${d}`);
     seen.add(id);
   }
   if (errs.length) return fail(...errs);
-  return { ok: true as const, talents: parsed.data, filePath: r };
+  return { ok: true as const, talents: parsed.data.entries, filePath: r };
 }
 export async function runCli(argv: string[]): Promise<number> {
   const target = argv.length === 1 ? argv[0]?.trim() : "";

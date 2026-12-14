@@ -1,6 +1,7 @@
 import type { SharedRules } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { LanguageContext } from "../i18n/useCatalog";
 import { RulesDrawer } from "./RulesDrawer";
 
 const category = (type: string, label: string, items: [string, string][]) => ({
@@ -23,9 +24,10 @@ const RULES: SharedRules = { state: STATES, quality: QUALITIES };
 
 const renderDrawer = (rules = RULES, onClose = vi.fn<() => void>()) =>
   render(<RulesDrawer rules={rules} error={null} onClose={onClose} />);
-const dialog = () => screen.getByRole("dialog", { name: "Rules reference" });
+const dialog = () => screen.getByRole("dialog", { name: "Règles" });
 const button = (name: string) => screen.getByRole("button", { name });
-const searchBox = () => screen.getByRole("searchbox", { name: "Search rules" });
+const searchBox = () =>
+  screen.getByRole("searchbox", { name: "Rechercher des règles" });
 const ruleTitles = () =>
   screen.queryAllByRole("heading", { level: 3 }).map((el) => el.textContent);
 
@@ -37,7 +39,7 @@ describe("RulesDrawer", () => {
     expect(dialog()).toHaveFocus();
     expect(searchBox()).toHaveAttribute(
       "placeholder",
-      "Search rules by name or description…",
+      "Rechercher par nom ou description…",
     );
     expect(dialog()).toHaveAttribute("aria-modal", "true");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
@@ -59,12 +61,12 @@ describe("RulesDrawer", () => {
   });
 
   it.each([
-    ["close button", () => fireEvent.click(button("Close rules"))],
+    ["close button", () => fireEvent.click(button("Fermer les règles"))],
     ["backdrop click", () => fireEvent.click(dialog())],
   ])("dismisses via %s only", (_via, close) => {
     const onClose = vi.fn<() => void>();
     renderDrawer(RULES, onClose);
-    fireEvent.click(screen.getByRole("heading", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("heading", { name: "Règles" }));
     fireEvent.keyDown(window, { key: "Enter" });
     expect(onClose).not.toHaveBeenCalled();
     close();
@@ -84,33 +86,33 @@ describe("RulesDrawer", () => {
   it("shows Clear search button while query is non-empty and resets search", () => {
     renderDrawer();
     expect(
-      screen.queryByRole("button", { name: "Clear search" }),
+      screen.queryByRole("button", { name: "Effacer la recherche" }),
     ).not.toBeInTheDocument();
     fireEvent.change(searchBox(), { target: { value: "fire" } });
-    expect(button("Clear search")).toHaveTextContent("Clear");
-    fireEvent.click(button("Clear search"));
+    expect(button("Effacer la recherche")).toHaveTextContent("Effacer");
+    fireEvent.click(button("Effacer la recherche"));
     expect(searchBox()).toHaveValue("");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
     expect(
-      screen.queryByRole("button", { name: "Clear search" }),
+      screen.queryByRole("button", { name: "Effacer la recherche" }),
     ).not.toBeInTheDocument();
   });
 
   it("filters rules by type pill and tracks aria-pressed state", () => {
     renderDrawer();
     const filterGroup = screen.getByRole("group", {
-      name: "Filter by rule type",
+      name: "Type de règle",
     });
     expect(filterGroup).toBeInTheDocument();
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button("Qualities"));
-    expect(button("All")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "false");
     expect(button("Qualities")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
     fireEvent.click(button("States"));
     expect(ruleTitles()).toEqual(["Stunned"]);
-    fireEvent.click(button("All"));
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button("Tout"));
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
 
@@ -119,9 +121,9 @@ describe("RulesDrawer", () => {
     fireEvent.click(button("States"));
     fireEvent.change(searchBox(), { target: { value: "fire" } });
     expect(ruleTitles()).toEqual([]);
-    expect(dialog()).toHaveTextContent("No rules match the current filter.");
-    fireEvent.click(button("Clear filters"));
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(dialog()).toHaveTextContent("Aucune règle ne correspond au filtre.");
+    fireEvent.click(button("Effacer les filtres"));
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
     expect(searchBox()).toHaveValue("");
     expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
   });
@@ -134,23 +136,82 @@ describe("RulesDrawer", () => {
     rerender(
       <RulesDrawer rules={{ state: STATES }} error={null} onClose={onClose} />,
     );
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Stunned"]);
   });
 
   it("supports a category with type slug 'all' without colliding with All pill", () => {
-    const allCat = category("all", "All-purpose", [["Shared", "Common rule"]]);
+    const allCat = category("all", "Commun", [["Shared", "Common rule"]]);
     renderDrawer({ all: allCat, state: STATES });
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
-    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Commun")).toHaveAttribute("aria-pressed", "false");
     expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
-    fireEvent.click(button("All-purpose"));
-    expect(button("All")).toHaveAttribute("aria-pressed", "false");
-    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button("Commun"));
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Commun")).toHaveAttribute("aria-pressed", "true");
     expect(ruleTitles()).toEqual(["Shared"]);
-    fireEvent.click(button("All"));
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
-    expect(button("All-purpose")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button("Tout"));
+    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Commun")).toHaveAttribute("aria-pressed", "false");
     expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
+  });
+
+  it("reads its controls in the screen Language", () => {
+    render(
+      <LanguageContext value="en">
+        <RulesDrawer rules={RULES} error={null} onClose={vi.fn<() => void>()} />
+      </LanguageContext>,
+    );
+    expect(screen.getByRole("dialog", { name: "Rules" })).toBeVisible();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search rules" }), {
+      target: { value: "nothing" },
+    });
+    expect(screen.getByText("No rule matches the filter.")).toBeVisible();
+    expect(button("Close rules")).toBeVisible();
+    expect(button("All")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows rules in the screen Language, marking French-only ones", () => {
+    const rules: SharedRules = {
+      state: {
+        type: "state",
+        label: "States",
+        entries: [
+          {
+            id: "stunned",
+            name: { fr: "Sonné", en: "Stunned" },
+            description: { fr: "Aucune action.", en: "No action." },
+          },
+          { id: "prone", name: "À terre", description: "Au sol." },
+        ],
+      },
+    };
+    const { rerender } = renderDrawer(rules);
+    expect(ruleTitles()).toEqual(["À terre", "Sonné"]);
+    expect(dialog()).not.toHaveTextContent("FR seul");
+    rerender(
+      <LanguageContext value="en">
+        <RulesDrawer rules={rules} error={null} onClose={vi.fn<() => void>()} />
+      </LanguageContext>,
+    );
+    expect(ruleTitles()).toEqual(["À terre", "Stunned"]);
+    expect(screen.getByText("No action.")).toBeVisible();
+    const prone = screen.getByRole("heading", { name: "À terre" });
+    expect(prone.closest("article")).toHaveTextContent("FR only");
+    expect(
+      screen.getByRole("heading", { name: "Stunned" }).closest("article"),
+    ).not.toHaveTextContent("only");
+    expect(screen.getByRole("heading", { name: "À terre" })).toHaveAttribute(
+      "lang",
+      "fr",
+    );
+    expect(screen.getByText("Au sol.").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "fr",
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search rules" }), {
+      target: { value: "sonné" },
+    });
+    expect(ruleTitles()).toEqual(["Stunned"]);
   });
 });

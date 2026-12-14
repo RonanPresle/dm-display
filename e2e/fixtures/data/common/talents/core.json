@@ -1,4 +1,7 @@
-[
-  { "id": "iron-stance", "tier": 1, "activation": "passive", "ranked": true, "source": "Synthetic Core", "fr": { "name": "Posture de fer", "description": "Ajoute **+1 Encaissement** face à [[states:disoriented]]." }, "en": { "name": "Iron Stance", "description": "Adds **+1 Soak** against [[states:disoriented]]." } },
-  { "id": "quick-step", "tier": 2, "activation": "active-maneuver", "ranked": false, "en": { "name": "Quick Step", "description": "Move swiftly across rough terrain." } }
-]
+{
+  "$schema": "../../../../../schemas/talents.schema.json",
+  "entries": [
+    { "id": "iron-stance", "tier": 1, "activation": "passive", "ranked": true, "source": "Synthetic Core", "name": { "fr": "Posture de fer", "en": "Iron Stance" }, "description": { "fr": "Ajoute **+1 Encaissement** face à [[states:disoriented]].", "en": "Adds **+1 Soak** against [[states:disoriented]]." } },
+    { "id": "quick-step", "tier": 2, "activation": "active-maneuver", "ranked": false, "name": { "en": "Quick Step" }, "description": { "en": "Move swiftly across rough terrain." } }
+  ]
+}

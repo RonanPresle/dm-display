@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { freeTextSchema } from "./free-text.ts";
+import { schemaKey } from "./schema-key.ts";
 
 const text = z.string().trim().min(1);
 const slug = z
@@ -11,8 +13,8 @@ export const ruleIdSchema = slug;
 export const ruleTypeSchema = slug;
 export const ruleEntrySchema = z.object({
   id: ruleIdSchema,
-  name: text,
-  description: text,
+  name: freeTextSchema,
+  description: freeTextSchema,
 });
 
 function uniqueIds(
@@ -34,7 +36,7 @@ function uniqueIds(
 
 /** A fixed rule file (`states.json`, `qualities.json`); a `label` is ignored. */
 export const ruleFileSchema = z
-  .object({ entries: z.array(ruleEntrySchema) })
+  .object({ ...schemaKey, entries: z.array(ruleEntrySchema) })
   .superRefine(uniqueIds);
 export const ruleCategorySchema = z
   .object({

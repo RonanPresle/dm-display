@@ -90,6 +90,16 @@ describe("scanNpcs", () => {
     expect(await scanNpcs(filePath)).toEqual(dataDirErr("dataDirNotDirectory"));
   });
 
+  it("reads an NPC file with $schema, leaving it out of the record", async () => {
+    const root = await makeTempDir();
+    const $schema = "../../../schemas/npc.schema.json";
+    await writeNpc(root, "alpha", "guard.json", { $schema, ...npc("Guard") });
+    const data = await scanOk(root);
+    expect(data.warnings).toEqual([]);
+    expect(data.npcs).toHaveLength(1);
+    expect(data.npcs[0]).not.toHaveProperty("$schema");
+  });
+
   it("reads Worlds only under worlds/, whatever their names", async () => {
     const root = await makeTempDir();
     await writeNpc(root, "rules", "guard.json", npc("Guard"));
@@ -277,7 +287,8 @@ describe("scanNpcs", () => {
       [],
       [
         ...rWarn("states.json", "tooSmall", { field: "entries.0.name" }),
-        ...rWarn("states.json", "invalidType", {
+        // A missing free text matches neither a string nor `{ fr, en }`.
+        ...rWarn("states.json", "invalidField", {
           field: "entries.0.description",
         }),
       ],
@@ -393,12 +404,13 @@ describe("scanNpcs", () => {
   });
 
   it("produces zero warnings for valid official and custom talent refs in NPCs", async () => {
-    const en = { name: "T", description: "D" };
-    const b = { tier: 1, activation: "passive", ranked: false, en };
+    const text = { name: "T", description: "D" };
+    const b = { tier: 1, activation: "passive", ranked: false, ...text };
     const t = (id: string) => ({ ...b, id });
-    const root = await mkRules({ "core.json": [t("grit")] }, "common/talents");
+    const core = { entries: [t("grit")] };
+    const root = await mkRules({ "core.json": core }, "common/talents");
     await mkdir(join(root, "common/talents/custom"), { recursive: true });
-    const hb = JSON.stringify([t("iron-will")]);
+    const hb = JSON.stringify({ entries: [t("iron-will")] });
     await writeFile(join(root, "common/talents/custom/hb.json"), hb);
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });

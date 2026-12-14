@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../../schemas/critical-injuries.schema.json",
   "entries": [
     {
       "min": 1,

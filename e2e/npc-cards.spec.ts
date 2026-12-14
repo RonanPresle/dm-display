@@ -18,7 +18,7 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   const guard = npcCard(panel, "City Guard");
   const mage = npcCard(panel, "Frost Mage");
 
-  await expect(panel).toContainText("2 NPCs");
+  await expect(panel).toContainText("2 PNJ");
   await expect(guard).toContainText("eldoria");
   await expect(mage).toContainText("frostholm");
 
@@ -28,7 +28,7 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(guard).not.toContainText("eldoria");
 
   await worldFilter.selectOption("frostholm");
-  await expect(mage).toContainText("Strain 16");
+  await expect(mage).toContainText("Stress 16");
   await expect(guard).toBeHidden();
 
   await worldFilter.selectOption("eldoria");
@@ -38,12 +38,12 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
   await expect(guard.getByRole("definition").first()).toHaveText("3");
-  await expect(guard.getByLabel("Characteristics")).toContainText("Brawn");
+  await expect(guard.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
-    ["Skills", "Melee (Light) 2"],
-    ["Abilities", "Shield Wall"],
-    ["Weapons", "Shortsword"],
-    ["DM Notes", "Watches the eastern gate."],
+    ["Compétences", "Melee (Light) 2"],
+    ["Capacités", "Shield Wall"],
+    ["Armes", "Shortsword"],
+    ["Notes du MJ", "Watches the eastern gate."],
   ]) {
     await expect(guard.getByRole("region", { name })).toContainText(text);
   }
@@ -52,27 +52,27 @@ test("filters NPC cards by world and expands stat block", async ({ page }) => {
 test("searches NPCs by name and abilities", async ({ page }) => {
   await page.goto("/");
   const panel = await npcPanel(page);
-  const search = page.getByLabel("Search NPCs");
+  const search = page.getByLabel("Rechercher des PNJ");
   const guard = npcCard(panel, "City Guard");
   const mage = npcCard(panel, "Frost Mage");
 
   await search.fill("City Guard");
-  await expect(panel).toContainText("1 of 2 NPCs");
+  await expect(panel).toContainText("1 sur 2 PNJ");
   await expect(guard).toBeVisible();
   await expect(mage).toBeHidden();
 
   await search.fill("Frostbite Aura");
-  await expect(panel).toContainText("1 of 2 NPCs");
+  await expect(panel).toContainText("1 sur 2 PNJ");
   await expect(mage).toBeVisible();
   await expect(guard).toBeHidden();
 
   await search.fill("Dragon");
-  await expect(panel).toContainText("0 of 2 NPCs");
-  await expect(panel).toContainText('No NPCs match "Dragon".');
+  await expect(panel).toContainText("0 sur 2 PNJ");
+  await expect(panel).toContainText("Aucun PNJ ne correspond à « Dragon ».");
 
-  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByRole("button", { name: "Effacer la recherche" }).click();
   await expect(search).toHaveValue("");
-  await expect(panel).toContainText("2 NPCs");
+  await expect(panel).toContainText("2 PNJ");
   await expect(guard).toBeVisible();
   await expect(mage).toBeVisible();
 });
@@ -81,20 +81,24 @@ test("opens player-safe portrait modal and closes it", async ({ page }) => {
   await page.goto("/");
   await npcPanel(page);
   const zoom = page.getByRole("button", {
-    name: "Zoom portrait of City Guard",
+    name: "Agrandir le portrait de City Guard",
   });
   await zoom.click();
 
-  const dialog = page.getByRole("dialog", { name: "Portrait preview" });
+  const dialog = page.getByRole("dialog", { name: "Aperçu du portrait" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
   await expect(dialog.locator("*")).toHaveCount(1);
   await expect(dialog).toHaveText("");
-  for (const text of ["City Guard", "Soak", "Watches the eastern gate."]) {
+  for (const text of [
+    "City Guard",
+    "Encaissement",
+    "Watches the eastern gate.",
+  ]) {
     await expect(dialog).not.toContainText(text);
   }
 
-  const img = dialog.getByRole("img", { name: "NPC portrait" });
+  const img = dialog.getByRole("img", { name: "Portrait du PNJ" });
   await expect(img).toBeVisible();
   await expect(img).toHaveAttribute("src", GUARD_PORTRAIT);
   await expect
@@ -121,7 +125,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     await page.goto("/");
     const panel = await npcPanel(page);
     const guard = npcCard(panel, "City Guard");
-    await expect(guard).toContainText("Wounds 12");
+    await expect(guard).toContainText("Blessures 12");
 
     const guardPath = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
     const data = JSON.parse(await readFile(guardPath, "utf8")) as object;
@@ -134,7 +138,7 @@ test("reloads disk edits on Refresh without server restart", async ({
 
     const veteran = npcCard(panel, "Veteran Guard");
     await expect(veteran).toBeVisible();
-    await expect(veteran).toContainText("Wounds 18");
+    await expect(veteran).toContainText("Blessures 18");
     await expect(guard).toBeHidden();
   });
 });

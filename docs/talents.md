@@ -1,6 +1,6 @@
 # Genesys Talents & Bilingual Markup
 
-Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). They power the global **Talents** tab (bilingual FR/EN) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
+Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). They power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
 
 ## Folder layout
 
@@ -31,77 +31,74 @@ Shared Genesys talents live in **Common**, in `<DATA_DIR>/common/talents/` (kept
 
 ## Talent file JSON schema
 
-Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSchema)`). Do **not** add `isCustom` in JSON files—the server derives it from the folder.
+Each `.json` file is an object `{ "$schema", "entries" }` matching `talentFileSchema`: `entries` is the list of talents and `$schema` (optional) points the editor at `schemas/talents.schema.json`, as a path relative to the file. A file that is a top-level array, the old shape, is not loaded: it gives a warning. A bad entry costs only itself. Do **not** add `isCustom` in JSON files—the server derives it from the folder.
 
-| Field        | Required | Rules                                                                                                                         |
-| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique across all files)                                         |
-| `tier`       | Yes      | Integer `1`–`5`                                                                                                               |
-| `activation` | Yes      | `"passive"`, `"active-action"`, `"active-maneuver"`, `"active-incidental"`, or `"active-incidental-out-of-turn"`              |
-| `ranked`     | Yes      | Boolean (`true` or `false`)                                                                                                   |
-| `source`     | No       | Trimmed non-empty book/setting label (e.g., `"Core Rulebook"`)                                                                |
-| `fr`         | *        | `{ "name": string, "description": string }` (trimmed, non-empty; description supports safe GFM Markdown; raw HTML is escaped) |
-| `en`         | *        | `{ "name": string, "description": string }` (same rules as `fr`)                                                              |
+| Field         | Required | Rules                                                                                                            |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique across all files)                            |
+| `tier`        | Yes      | Integer `1`–`5`                                                                                                  |
+| `activation`  | Yes      | `"passive"`, `"active-action"`, `"active-maneuver"`, `"active-incidental"`, or `"active-incidental-out-of-turn"` |
+| `ranked`      | Yes      | Boolean (`true` or `false`)                                                                                      |
+| `source`      | No       | Trimmed non-empty book/setting label (e.g., `"Core Rulebook"`)                                                   |
+| `name`        | Yes      | Free text: a French string, or `{ "fr": string, "en": string }` with at least one (trimmed, non-empty)           |
+| `description` | Yes      | Free text, like `name`; safe GFM Markdown (raw HTML is escaped)                                                  |
 
-\* At least one of `fr` or `en` is required. The **Talents** tab defaults to **FR** (persisted in `localStorage`) and falls back to the available language with an `EN only` / `FR only` badge when the active language is missing.
+Each text field is translated on its own (ADR 0003): a plain string is French, the **Source language**. Talents follow the screen Language (the header **FR / EN** switch, shortcut `L`). A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge.
 
 ### Example: `common/talents/core.json` (synthetic)
 
 ```json
-[
-  {
-    "id": "iron-stance",
-    "tier": 1,
-    "activation": "passive",
-    "ranked": true,
-    "source": "Synthetic Core",
-    "fr": {
-      "name": "Posture de fer",
-      "description": "Ajoute **+1 Encaissement** et résiste à [[states:staggered|Chancelant]]."
+{
+  "$schema": "../../../dm-display/schemas/talents.schema.json",
+  "entries": [
+    {
+      "id": "iron-stance",
+      "tier": 1,
+      "activation": "passive",
+      "ranked": true,
+      "source": "Synthetic Core",
+      "name": { "fr": "Posture de fer", "en": "Iron Stance" },
+      "description": {
+        "fr": "Ajoute **+1 Encaissement** et résiste à [[states:staggered]].",
+        "en": "Adds **+1 Soak** and resists [[states:staggered]]."
+      }
     },
-    "en": {
-      "name": "Iron Stance",
-      "description": "Adds **+1 Soak** and resists [[states:staggered]]."
+    {
+      "id": "quick-step",
+      "tier": 2,
+      "activation": "active-maneuver",
+      "ranked": false,
+      "name": { "en": "Quick Step" },
+      "description": {
+        "en": "Move one range band even while [[states:disoriented]]."
+      }
     }
-  },
-  {
-    "id": "quick-step",
-    "tier": 2,
-    "activation": "active-maneuver",
-    "ranked": false,
-    "en": {
-      "name": "Quick Step",
-      "description": "Move one range band even while [[states:disoriented]]."
-    }
-  }
-]
+  ]
+}
 ```
 
 ### Example: `common/talents/custom/homebrew.json` (synthetic)
 
 ```json
-[
-  {
-    "id": "shield-ward",
-    "tier": 2,
-    "activation": "active-incidental-out-of-turn",
-    "ranked": false,
-    "source": "Campaign Homebrew",
-    "fr": {
+{
+  "$schema": "../../../../dm-display/schemas/talents.schema.json",
+  "entries": [
+    {
+      "id": "shield-ward",
+      "tier": 2,
+      "activation": "active-incidental-out-of-turn",
+      "ranked": false,
+      "source": "Campaign Homebrew",
       "name": "Égide de garde",
       "description": "Subit **1 stress** pour réduire les dégâts d'une attaque de mêlée de 2."
-    },
-    "en": {
-      "name": "Shield Ward",
-      "description": "Suffer **1 strain** to reduce melee hit damage by 2."
     }
-  }
-]
+  ]
+}
 ```
 
 ## Cross-linking with markup
 
-- **Rules & talents inside talent descriptions**: embed `[[<type>:<id>]]` or `[[<type>:<id>|<display>]]` inside `fr.description` / `en.description` (see [docs/rules-and-markup.md](rules-and-markup.md)). Tokens render as interactive hover/pin popups on the **Talents** tab and inside NPC talent popovers.
+- **Rules & talents inside talent descriptions**: embed `[[<type>:<id>]]` or `[[<type>:<id>|<display>]]` inside `description` (both languages are checked) (see [docs/rules-and-markup.md](rules-and-markup.md)). Tokens render as interactive hover/pin popups on the **Talents** tab and inside NPC talent popovers.
 - **Talents inside NPC JSON**: reference any official or custom talent using `[[talents:<id>]]` or `[[talents:<id>|<display>]]` in NPC `talents`, `abilities`, `weapons[].qualities`, `equipment`, or `notes`:
 
 ```json
@@ -115,11 +112,11 @@ Each `.json` file is a JSON array matching `talentFileSchema` (`z.array(talentSc
 }
 ```
 
-Hover, focus, or click a resolved talent token on an NPC card or Combat quick stats to open its popover with Tier, Activation, Ranked, Source, optional `Custom` badge, and inline **FR / EN** switch.
+Hover, focus, or click a resolved talent token on an NPC card or Combat quick stats to open its popover with Tier, Activation, Ranked, Source, optional `Custom` badge, in the screen Language.
 
 ## Validation, warnings, and Refresh
 
-- **Per-entry isolation**: invalid JSON or a non-array root rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
+- **Per-entry isolation**: invalid JSON, an old top-level array (`talentFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` (or `common/talents/custom/<file>`) warning.
 - **Duplicate IDs**: official `talents/*.json` files are scanned before `talents/custom/*.json` (alphabetically). The first entry wins and later case-insensitive duplicates emit a non-blocking warning (custom talents never override official IDs).
 - **Broken links**: unresolved `[[talents:<id>]]` tokens in NPCs and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: validate any talent file (schema + intra/cross-file duplicate IDs) locally with `pnpm validate:talent <path>`.

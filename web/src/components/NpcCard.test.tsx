@@ -35,13 +35,13 @@ describe("NpcCard", () => {
     });
     const toggle = within(heading).getByRole("button", { name: "City Guard" });
     expect(toggle).toHaveTextContent("City Guard");
-    expect(toggle).toHaveTextContent("Soak 4");
-    expect(toggle).toHaveTextContent("Wounds 5");
-    expect(toggle).toHaveTextContent("Defense 1/2");
+    expect(toggle).toHaveTextContent("Encaissement 4");
+    expect(toggle).toHaveTextContent("Blessures 5");
+    expect(toggle).toHaveTextContent("Défense 1/2");
   });
 
   it("renders distinct adversary type badges for minion, rival, and nemesis", () => {
-    const labels = { minion: "Minion", rival: "Rival", nemesis: "Nemesis" };
+    const labels = { minion: "Sbire", rival: "Rival", nemesis: "Némésis" };
     const classes = (["minion", "rival", "nemesis"] as const).map((type) => {
       const { unmount } = renderCard({ type });
       const cls = screen.getByText(labels[type]).className;
@@ -53,9 +53,9 @@ describe("NpcCard", () => {
 
   it("renders strain threshold only when defined", () => {
     const { rerender } = renderCard({ strainThreshold: 12 });
-    expect(screen.getByText("Strain 12")).toBeVisible();
+    expect(screen.getByText("Stress 12")).toBeVisible();
     rerender(<NpcCard npc={BASE_NPC} />);
-    expect(screen.queryByText(/Strain/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Stress/)).not.toBeInTheDocument();
   });
 
   it("renders world badge only when showWorld is true", () => {
@@ -67,7 +67,7 @@ describe("NpcCard", () => {
 
   it("renders URL-encoded portrait image outside the expand button", () => {
     renderCard({ world: "old world", portrait: "pnj/city guard.png" });
-    const img = imgByName("City Guard portrait");
+    const img = imgByName("Portrait de City Guard");
     const url = "/api/worlds/old%20world/images/pnj/city%20guard.png";
     expect(img).toHaveAttribute("src", url);
     expect(screen.getByRole("button")).not.toContainElement(img);
@@ -75,17 +75,17 @@ describe("NpcCard", () => {
 
   it("renders initials placeholder when portrait is missing", () => {
     renderCard();
-    const ph = imgByName("City Guard portrait placeholder");
+    const ph = imgByName("Initiales de City Guard");
     expect(ph).toHaveTextContent("CG");
   });
 
   it("falls back to placeholder on portrait error and retries on URL change", () => {
     const { rerender } = renderCard({ portrait: "missing.png" });
-    fireEvent.error(imgByName("City Guard portrait"));
-    expect(imgByName("City Guard portrait placeholder")).toBeVisible();
+    fireEvent.error(imgByName("Portrait de City Guard"));
+    expect(imgByName("Initiales de City Guard")).toBeVisible();
     rerender(<NpcCard npc={{ ...BASE_NPC, portrait: "fixed.png" }} />);
     const fixed = "/api/worlds/eldoria/images/fixed.png";
-    expect(imgByName("City Guard portrait")).toHaveAttribute("src", fixed);
+    expect(imgByName("Portrait de City Guard")).toHaveAttribute("src", fixed);
   });
 
   it("starts collapsed and toggles NpcStatDetails on click", () => {
@@ -95,14 +95,16 @@ describe("NpcCard", () => {
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Characteristics")).toBeVisible();
+    expect(screen.getByLabelText("Caractéristiques")).toBeVisible();
     fireEvent.click(btn);
     expect(btn).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
   });
 
   const zoom = () =>
-    screen.queryByRole("button", { name: "Zoom portrait of City Guard" });
+    screen.queryByRole("button", {
+      name: "Agrandir le portrait de City Guard",
+    });
 
   it("invokes onPortraitClick without expanding the card when portrait is clicked", () => {
     const fn = vi.fn<(s: string) => void>();
@@ -124,7 +126,7 @@ describe("NpcCard", () => {
     rerender(
       <NpcCard npc={{ ...BASE_NPC, portrait: "b.png" }} onPortraitClick={fn} />,
     );
-    fireEvent.error(imgByName("City Guard portrait"));
+    fireEvent.error(imgByName("Portrait de City Guard"));
     expect(zoom()).not.toBeInTheDocument();
   });
 
@@ -132,10 +134,10 @@ describe("NpcCard", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
     const qty = screen.getByRole("spinbutton", {
-      name: "Quantity for City Guard",
+      name: "Quantité pour City Guard",
     });
     expect(qty).toHaveValue(1);
-    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
     expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 1);
     expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
       "aria-expanded",
@@ -147,10 +149,10 @@ describe("NpcCard", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
     const qty = screen.getByRole("spinbutton", {
-      name: "Quantity for City Guard",
+      name: "Quantité pour City Guard",
     });
     fireEvent.change(qty, { target: { value: "4" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add to combat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
     expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 4);
     expect(qty).toHaveValue(1);
   });
@@ -159,9 +161,9 @@ describe("NpcCard", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
     const qty = screen.getByRole("spinbutton", {
-      name: "Quantity for City Guard",
+      name: "Quantité pour City Guard",
     });
-    const btn = screen.getByRole("button", { name: "Add to combat" });
+    const btn = screen.getByRole("button", { name: "Au combat" });
     for (const bad of ["0", "", "-2", "1.5"]) {
       fireEvent.change(qty, { target: { value: bad } });
       expect(btn).toBeDisabled();
@@ -180,21 +182,27 @@ describe("NpcCard", () => {
         />,
       );
       const qty = screen.getByRole("spinbutton", {
-        name: "Quantity for City Guard",
+        name: "Quantité pour City Guard",
       });
-      const btn = screen.getByRole("button", { name: "Add to combat" });
+      const btn = screen.getByRole("button", { name: "Au combat" });
       fireEvent.change(qty, { target: { value: "2" } });
       fireEvent.click(btn);
-      expect(screen.getByRole("status")).toHaveTextContent("Added 2");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Ajouté au combat ×2",
+      );
       act(() => {
         vi.advanceTimersByTime(1000);
       });
       fireEvent.click(btn);
-      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Ajouté au combat ×1",
+      );
       act(() => {
         vi.advanceTimersByTime(1000);
       });
-      expect(screen.getByRole("status")).toHaveTextContent("Added 1");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Ajouté au combat ×1",
+      );
       act(() => {
         vi.advanceTimersByTime(500);
       });

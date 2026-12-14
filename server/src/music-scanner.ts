@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   musicEntrySchema,
+  musicFileShellSchema,
   type ApiMusicResponse,
   type MusicTrack,
   type ValidationWarning,
@@ -27,7 +28,7 @@ async function scanScope(dir: string, world: string | null) {
   const warnings: ValidationWarning[] = [];
   const rel =
     world === null ? `${COMMON}/${FILE}` : `${WORLDS}/${world}/${FILE}`;
-  const fail = (w: ValidationWarning) => ({ tracks, warnings: [w] });
+  const fail = (...w: ValidationWarning[]) => ({ tracks, warnings: w });
   const path = join(dir, FILE);
   let raw: unknown;
   try {
@@ -38,10 +39,13 @@ async function scanScope(dir: string, world: string | null) {
     if (errCode(err) === "ENOENT") return { tracks, warnings };
     return fail(fileWarning(rel, err));
   }
-  if (!Array.isArray(raw)) return fail(warning(rel, "expectedArray", {}));
-  for (const [i, item] of raw.entries()) {
+  if (Array.isArray(raw)) return fail(warning(rel, "musicFileIsArray", {}));
+  const file = musicFileShellSchema.safeParse(raw);
+  if (!file.success) return fail(...schemaWarnings(rel, file.error, []));
+  for (const [i, item] of file.data.entries.entries()) {
     const p = musicEntrySchema.safeParse(item);
-    if (!p.success) warnings.push(...schemaWarnings(rel, p.error, [i]));
+    if (!p.success)
+      warnings.push(...schemaWarnings(rel, p.error, ["entries", i]));
     else tracks.push({ id: `${scope}/${i}`, ...p.data, world });
   }
   return { tracks, warnings };

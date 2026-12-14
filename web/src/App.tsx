@@ -10,13 +10,16 @@ import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
-import { WarningBanner } from "./components/WarningBanner";
+import { TranslationsDrawer } from "./components/TranslationsDrawer";
+import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import {
   useMusic,
   useNpcs,
   useRules,
+  useSkills,
+  useTranslations,
   useTalents,
   useWorlds,
 } from "./hooks/resources";
@@ -27,12 +30,18 @@ import {
   useToastState,
   type ToastTimers,
 } from "./hooks/useToast";
-import { useTalentLanguage } from "./hooks/useTalentLanguage";
+import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
-import { fr } from "./i18n/catalog";
+import {
+  CATALOGS,
+  loadErrorText,
+  type Catalog,
+  type LoadError,
+} from "./i18n/catalog";
+import { LanguageContext, useCatalog } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
-import { ALL_WORLDS, PAGE_LABELS, PAGES, type Page } from "./utils/pages";
+import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import {
   createRuleLookup,
   ruleCategories,
@@ -91,12 +100,12 @@ function scopeToWorld(
 }
 
 type StatusInput = {
-  error: string | null;
+  error: LoadError | null;
   isLoading: boolean;
   worlds: unknown[];
 };
 
-type Drawer = "rules";
+type Drawer = "rules" | "translations" | "warnings";
 
 const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
 
@@ -106,19 +115,20 @@ const BANNER = "shrink-0 border-b px-6 py-3 text-sm";
  */
 function StatusBanner(d: StatusInput) {
   const { error, worlds } = d;
+  const { tx } = useCatalog();
   if (error)
     return (
       <section
         role="alert"
         className={`${BANNER} border-red-500/40 bg-red-950/40 text-red-200`}
       >
-        <p className="font-medium">{error}</p>
-        <p className="mt-1 text-red-300">{fr.dataDir.checkAndRefresh}</p>
+        <p className="font-medium">{loadErrorText(tx, error)}</p>
+        <p className="mt-1 text-red-300">{tx.dataDir.checkAndRefresh}</p>
       </section>
     );
   const message = d.isLoading
-    ? fr.dataDir.loading
-    : !worlds.length && fr.dataDir.noWorlds;
+    ? tx.dataDir.loading
+    : !worlds.length && tx.dataDir.noWorlds;
   if (!message) return null;
   return (
     <output className={`${BANNER} block border-divider text-slate-400`}>
@@ -128,11 +138,11 @@ function StatusBanner(d: StatusInput) {
 }
 
 /** The refresh Toast; none when a newer refresh superseded this one. */
-function refreshMessage(outcomes: LoadOutcome[]) {
+function refreshMessage(tx: Catalog, outcomes: LoadOutcome[]) {
   if (outcomes.includes("superseded")) return null;
   return outcomes.every((o) => o === "ok")
-    ? fr.refresh.done
-    : fr.refresh.failed;
+    ? tx.refresh.done
+    : tx.refresh.failed;
 }
 
 /** Rules and talents both resolve the markup of the Pages that show these. */
@@ -140,11 +150,12 @@ function MarkupAlerts(p: {
   rulesError: string | null;
   talentsError: string | null;
 }) {
+  const { tx } = useCatalog();
   return (
     <>
       {p.rulesError && <RulesError error={p.rulesError} />}
       {p.talentsError && (
-        <ResourceError message={fr.talents.unavailable(p.talentsError)} />
+        <ResourceError message={tx.talents.unavailable(p.talentsError)} />
       )}
     </>
   );
@@ -152,20 +163,37 @@ function MarkupAlerts(p: {
 
 type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
 
-export function App({
+/** The GM screen, under the Language every catalog text is read in. */
+export function App(props: AppProps) {
+  const language = useLanguage();
+  return (
+    <LanguageContext value={language.language}>
+      <Shell {...props} language={language} />
+    </LanguageContext>
+  );
+}
+
+function Shell({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
-}: AppProps) {
+  language,
+}: AppProps & { language: ReturnType<typeof useLanguage> }) {
   const worlds = useWorlds();
   const rules = useRules();
   const talents = useTalents();
   const npcLoad = useNpcs();
   const music = useMusic();
-  const resources = [worlds, rules, talents, npcLoad, music];
+  const translations = useTranslations();
+  // Nothing shows Skills yet; NPC sheets will (#310).
+  const skills = useSkills();
+  const resources = [worlds, rules, talents, npcLoad, music, skills];
+  // Loads and refreshes with the others; it has no warnings of its own.
+  const loads = [...resources, translations];
   // A DATA_DIR error already shows in the one banner, so no other load error.
-  const loadError = (r: { error: string | null }) =>
-    worlds.error ? null : r.error;
-  const ruleCats = useMemo(() => ruleCategories(rules), [rules]);
+  const tx = CATALOGS[language.language];
+  const loadError = (r: { error: LoadError | null }) =>
+    worlds.error || !r.error ? null : loadErrorText(tx, r.error);
+  const ruleCats = useMemo(() => ruleCategories(rules, tx), [rules, tx]);
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);
   const talentLookup = useMemo(
@@ -178,13 +206,12 @@ export function App({
   const { npcs } = npcLoad;
   const npcsError = loadError(npcLoad);
   const npcsAlert = npcsError && (
-    <ResourceError message={fr.npcs.unavailable(npcsError)} />
+    <ResourceError message={tx.npcs.unavailable(npcsError)} />
   );
   const combat = useCombat(npcs);
-  const [talentLanguage, setTalentLanguage] = useTalentLanguage();
   const markupLookup = useMemo(
-    () => withTalentLookup(ruleLookup, talentLookup, talentLanguage),
-    [ruleLookup, talentLookup, talentLanguage],
+    () => withTalentLookup(ruleLookup, talentLookup),
+    [ruleLookup, talentLookup],
   );
   const [nav, setNav] = useState(() => ({
     page: shellPrefs.loadPage(),
@@ -206,6 +233,9 @@ export function App({
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
+  const warnings = resources.flatMap((r) => r.warnings);
+  // A refresh that clears every warning also closes their drawer.
+  if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
   const toggleDrawer = useCallback(
     (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
     [],
@@ -213,9 +243,11 @@ export function App({
   const overlays = useOverlayStack();
   const toast = useToastState(toastTimers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
+  const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
     const message = refreshMessage(
-      await Promise.all(resources.map((r) => r.refresh())),
+      tx,
+      await Promise.all(loads.map((r) => r.refresh())),
     );
     if (message) toast.show(message);
   };
@@ -227,11 +259,12 @@ export function App({
           toggleTheme?.();
           return toggleTheme !== null;
         }
-        if (action.kind === "page") goToPage(action.page);
+        if (action.kind === "toggleLanguage") toggleLanguage();
+        else if (action.kind === "page") goToPage(action.page);
         else toggleDrawer("rules");
         return true;
       },
-      [goToPage, toggleDrawer, toggleTheme, overlays],
+      [goToPage, toggleDrawer, toggleTheme, toggleLanguage, overlays],
     ),
   );
   const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
@@ -244,11 +277,11 @@ export function App({
     worlds.worlds,
     npcs,
   );
-  const scopeLabel = activeWorld || "Tous les mondes";
+  const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   const pages: Record<Page, ReactNode> = {
-    scenario: <EmptyPage>Aucun scénario pour l’instant.</EmptyPage>,
+    scenario: <EmptyPage>{tx.emptyPages.scenario}</EmptyPage>,
     combat: (
       <>
         {npcsAlert}
@@ -287,15 +320,10 @@ export function App({
     talents: (
       <>
         {markupAlerts}
-        <TalentsView
-          talents={talents.talents}
-          language={talentLanguage}
-          onLanguageChange={setTalentLanguage}
-          ruleLookup={markupLookup}
-        />
+        <TalentsView talents={talents.talents} ruleLookup={markupLookup} />
       </>
     ),
-    images: <EmptyPage>Aucune image pour l’instant.</EmptyPage>,
+    images: <EmptyPage>{tx.emptyPages.images}</EmptyPage>,
   };
 
   return (
@@ -309,43 +337,64 @@ export function App({
             selectedWorld={activeWorld}
             onWorldChange={pickWorld}
             onRefresh={() => void refreshAll()}
-            isLoading={resources.some((r) => r.isLoading)}
+            isLoading={loads.some((r) => r.isLoading)}
             combatCount={combat.combatants.length}
             onOpenRules={() => setDrawer("rules")}
             rulesOpen={rulesOpen}
+            translationsOpen={drawer === "translations"}
+            onToggleTranslations={() => toggleDrawer("translations")}
+            warningCount={warnings.length}
+            warningsOpen={drawer === "warnings"}
+            onToggleWarnings={() => toggleDrawer("warnings")}
             themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
+            onLanguageChange={language.setLanguage}
           />
-          <WarningBanner warnings={resources.flatMap((r) => r.warnings)} />
-          <StatusBanner
-            error={worlds.error}
-            isLoading={worlds.isLoading}
-            worlds={worlds.worlds}
-          />
-          <main className="relative min-h-0 flex-1">
-            {PAGES.map((page) => (
-              <PagePanel
-                key={page}
-                label={PAGE_LABELS[page]}
-                scope={
-                  page === "talents" ? "Tous les mondes (global)" : scopeLabel
-                }
-                active={page === activePage}
-                visit={nav.visit}
-              >
-                {pages[page]}
-              </PagePanel>
-            ))}
-            <Toast message={toast.message} />
-          </main>
-          {showMusicBar && (
-            <MusicPlayer
-              tracks={music.tracks}
-              activeWorld={activeWorld}
-              currentTrack={currentTrack}
-              onSelectTrack={setSelectedTrack}
-              loadError={music.error}
+          {/* Drawers below the header fill this area (canvas). */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <StatusBanner
+              error={worlds.error}
+              isLoading={worlds.isLoading}
+              worlds={worlds.worlds}
             />
-          )}
+            <main className="relative min-h-0 flex-1">
+              {PAGES.map((page) => (
+                <PagePanel
+                  key={page}
+                  label={tx.pages[page]}
+                  scope={
+                    page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
+                  }
+                  active={page === activePage}
+                  visit={nav.visit}
+                >
+                  {pages[page]}
+                </PagePanel>
+              ))}
+              <Toast message={toast.message} />
+            </main>
+            {showMusicBar && (
+              <MusicPlayer
+                tracks={music.tracks}
+                activeWorld={activeWorld}
+                currentTrack={currentTrack}
+                onSelectTrack={setSelectedTrack}
+                loadError={music.error && loadErrorText(tx, music.error)}
+              />
+            )}
+            {drawer === "translations" && (
+              <TranslationsDrawer
+                report={translations}
+                error={loadError(translations)}
+                onClose={() => setDrawer(null)}
+              />
+            )}
+            {drawer === "warnings" && (
+              <WarningsDrawer
+                warnings={warnings}
+                onClose={() => setDrawer(null)}
+              />
+            )}
+          </div>
           {rulesOpen && (
             <RulesDrawer
               rules={ruleCats}

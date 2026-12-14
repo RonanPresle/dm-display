@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
+          },
+          "characteristic": {
+            "type": "string",
+            "enum": [
+              "brawn",
+              "agility",
+              "intellect",
+              "cunning",
+              "willpower",
+              "presence"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "characteristic"
+        ]
+      }
+    }
+  },
+  "required": [
+    "entries"
+  ]
+}

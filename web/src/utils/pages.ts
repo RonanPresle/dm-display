@@ -8,13 +8,5 @@ export const PAGES = [
 ] as const;
 export type Page = (typeof PAGES)[number];
 
-export const PAGE_LABELS: Record<Page, string> = {
-  scenario: "Scénario",
-  combat: "Combat",
-  npcs: "PNJ",
-  talents: "Talents",
-  images: "Images",
-};
-
 /** The World selection that shows every World at once. */
 export const ALL_WORLDS = "";

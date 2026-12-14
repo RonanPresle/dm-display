@@ -22,7 +22,7 @@ Background music tracks are defined as read-only JSON files in `<DATA_DIR>/commo
 
 ## JSON schema
 
-Each `music.json` file is a JSON array of track objects matching `musicEntrySchema`:
+Each `music.json` file is an object with an optional `$schema` and an `entries` array of track objects matching `musicEntrySchema`. The generated `schemas/music.schema.json` describes it (see the [README](../README.md#json-schemas-of-data-files)); the app ignores `$schema`. A file that is a top-level array, the format before this one, is rejected with its own warning.
 
 | Field   | Required | Rules                                                      |
 | ------- | -------- | ---------------------------------------------------------- |
@@ -44,24 +44,27 @@ YouTube playlists and non-YouTube URLs are rejected.
 ### Example: `<DATA_DIR>/common/music.json`
 
 ```json
-[
-  {
-    "title": "Tavern Ambience",
-    "url": "https://www.youtube.com/watch?v=VIDEO_ID_01"
-  },
-  {
-    "title": "Dungeon Crawl",
-    "url": "https://youtu.be/VIDEO_ID_02"
-  },
-  {
-    "title": "Boss Battle",
-    "url": "VIDEO_ID_03"
-  }
-]
+{
+  "$schema": "../../dm-display/schemas/music.schema.json",
+  "entries": [
+    {
+      "title": "Tavern Ambience",
+      "url": "https://www.youtube.com/watch?v=VIDEO_ID_01"
+    },
+    {
+      "title": "Dungeon Crawl",
+      "url": "https://youtu.be/VIDEO_ID_02"
+    },
+    {
+      "title": "Boss Battle",
+      "url": "VIDEO_ID_03"
+    }
+  ]
+}
 ```
 
 ## Validation, warnings, and Refresh
 
-- Invalid JSON, non-array roots, or unreadable files emit a non-blocking warning (`common/music.json` or `worlds/<world>/music.json`) without blocking other scopes.
-- Individual invalid entries are skipped with a warning naming the field from the entry index (e.g. `3.url`) while valid sibling entries still load.
+- Invalid JSON, a top-level array, a missing `entries` list, or unreadable files emit a non-blocking warning (`common/music.json` or `worlds/<world>/music.json`) without blocking other scopes.
+- Individual invalid entries are skipped with a warning naming the field from the entry index (e.g. `entries.3.url`) while valid sibling entries still load.
 - Click **Refresh** in the top bar after editing `music.json` to reload tracks without restarting the server.

@@ -123,12 +123,16 @@ describe("rule markup parser", () => {
     );
     expect(renderRuleMarkupPlainText("[[q:stun]]")).toBe("stun");
   });
-  it("extracts rule refs from talent fr and en descriptions only", () => {
-    const fr = { name: "[[ignore:fr]]", description: "[[states:prone]]" };
-    const en = { name: "[[ignore:en]]", description: "[[talents:grit|Grit]]" };
-    const refs = extractTalentRuleRefs({ fr, en }).map((r) => r.raw);
+  it("extracts rule refs from both languages of a talent description only", () => {
+    const talent = {
+      name: { fr: "[[ignore:fr]]", en: "[[ignore:en]]" },
+      description: { fr: "[[states:prone]]", en: "[[talents:grit|Grit]]" },
+    };
+    const refs = extractTalentRuleRefs(talent).map((r) => r.raw);
     expect(refs).toEqual(["[[states:prone]]", "[[talents:grit|Grit]]"]);
-    const plain = { name: "N", description: "P" };
-    expect(extractTalentRuleRefs({ en: plain })).toEqual([]);
+    const plain = { name: "N", description: "[[states:prone]]" };
+    expect(extractTalentRuleRefs(plain).map((r) => r.raw)).toEqual([
+      "[[states:prone]]",
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import type { MusicTrack } from "@dm-display/shared";
+import { useCatalog } from "../i18n/useCatalog";
 import { filterAndSortTracks } from "../utils/musicSearch";
 
 export type MusicTrackListProps = {
@@ -20,7 +21,13 @@ const BADGE =
   "shrink-0 rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300";
 
 export function MusicTrackList(p: MusicTrackListProps) {
-  const visible = filterAndSortTracks(p.tracks, p.activeWorld, p.query);
+  const { tx, language } = useCatalog();
+  const visible = filterAndSortTracks(
+    p.tracks,
+    p.activeWorld,
+    p.query,
+    language,
+  );
   const trimmed = p.query.trim();
   return (
     <div className="border-b border-slate-800">
@@ -28,8 +35,8 @@ export function MusicTrackList(p: MusicTrackListProps) {
         <div className="flex items-center gap-2">
           <input
             type="search"
-            aria-label="Search tracks"
-            placeholder="Search tracks…"
+            aria-label={tx.music.search}
+            placeholder={tx.music.searchPlaceholder}
             value={p.query}
             onChange={(e) => p.onQueryChange(e.target.value)}
             className={INPUT}
@@ -40,19 +47,17 @@ export function MusicTrackList(p: MusicTrackListProps) {
               onClick={() => p.onQueryChange("")}
               className={CLEAR}
             >
-              Clear
+              {tx.music.clear}
             </button>
           )}
         </div>
         {visible.length === 0 ? (
           <p className="py-2 text-xs text-slate-400">
-            {trimmed
-              ? `No tracks match "${trimmed}".`
-              : "No tracks for this world."}
+            {trimmed ? tx.music.noMatch(trimmed) : tx.music.noTrackWorld}
           </p>
         ) : (
           <ul
-            aria-label="Music tracks"
+            aria-label={tx.music.list}
             className="max-h-60 space-y-1 overflow-y-auto"
           >
             {visible.map((t) => {
@@ -66,7 +71,7 @@ export function MusicTrackList(p: MusicTrackListProps) {
                     className={`${ROW} ${active ? "bg-slate-800 text-amber-300" : "text-slate-100"}`}
                   >
                     <span className="truncate">{t.title}</span>
-                    <span className={BADGE}>{t.world ?? "Global"}</span>
+                    <span className={BADGE}>{t.world ?? tx.music.global}</span>
                   </button>
                 </li>
               );

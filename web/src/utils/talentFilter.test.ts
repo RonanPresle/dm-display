@@ -18,8 +18,11 @@ const TALENT: TalentRecord = {
   ranked: true,
   isCustom: false,
   source: "Core p.73",
-  fr: { name: "Parade", description: "Réduit les dégâts [[q:stun|étourdi]]." },
-  en: { name: "Parry", description: "Reduce melee damage [[q:pierce|armor]]." },
+  name: { fr: "Parade", en: "Parry" },
+  description: {
+    fr: "Réduit les dégâts [[q:stun|étourdi]].",
+    en: "Reduce melee damage [[q:pierce|armor]].",
+  },
 };
 
 describe("talentFilter", () => {
@@ -89,5 +92,9 @@ describe("talentFilter", () => {
       true,
     );
     expect(matchesTalentFilters(TALENT, f({ query: "[[q:" }))).toBe(false);
+  });
+
+  it("matches a query typed without accents", () => {
+    expect(matchesTalentFilters(TALENT, f({ query: "degats" }))).toBe(true);
   });
 });

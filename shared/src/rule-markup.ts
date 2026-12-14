@@ -1,3 +1,4 @@
+import { bothTexts } from "./free-text.ts";
 import type { Npc } from "./npc-schema.ts";
 import type { Talent } from "./talent-schema.ts";
 
@@ -59,8 +60,10 @@ export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
     ...(npc.notes ? [npc.notes] : []),
   ].flatMap(extractRuleRefs);
 
-export const extractTalentRuleRefs = ({ fr, en }: Pick<Talent, "fr" | "en">) =>
-  [fr?.description ?? "", en?.description ?? ""].flatMap(extractRuleRefs);
+export const extractTalentRuleRefs = ({
+  description,
+}: Pick<Talent, "description">) =>
+  bothTexts(description).flatMap(extractRuleRefs);
 
 export const renderRuleMarkupPlainText = (
   input: string,

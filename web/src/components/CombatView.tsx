@@ -1,5 +1,6 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import type { Combatant, CombatantColor } from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
@@ -44,6 +45,7 @@ export function CombatView({
   onAdd,
   ...handlers
 }: CombatViewProps) {
+  const { tx } = useCatalog();
   const [confirming, setConfirming] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   if (combatants.length === 0 && confirming) setConfirming(false);
@@ -59,27 +61,33 @@ export function CombatView({
     <div className="space-y-4">
       <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
       {combatants.length === 0 ? (
-        <p className={EMPTY_CLS}>
-          No combatants in the fight yet. Choose an NPC above to start combat.
-        </p>
+        <p className={EMPTY_CLS}>{tx.combat.empty}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-slate-300">
-              {`${combatants.length} ${combatants.length === 1 ? "combatant" : "combatants"}`}
+              {tx.combat.count(combatants.length)}
             </p>
             {confirming ? (
               <div className="flex items-center gap-2">
-                <Btn label="Confirm clear" onClick={confirm} cls={BTN_DANGER} />
-                <Btn label="Cancel" onClick={cancel} cls={BTN_MUTED} />
+                <Btn
+                  label={tx.combat.confirm}
+                  onClick={confirm}
+                  cls={BTN_DANGER}
+                />
+                <Btn
+                  label={tx.combat.cancel}
+                  onClick={cancel}
+                  cls={BTN_MUTED}
+                />
               </div>
             ) : (
-              <Btn label="Clear fight" onClick={ask} cls={BTN_CLEAR} />
+              <Btn label={tx.combat.clear} onClick={ask} cls={BTN_CLEAR} />
             )}
           </div>
           <div className={selectedCombatant ? SPLIT_CLS : undefined}>
             <ul
-              aria-label="Active combatants"
+              aria-label={tx.combat.list}
               className="grid gap-3 md:grid-cols-2"
             >
               {combatants.map((c) => (

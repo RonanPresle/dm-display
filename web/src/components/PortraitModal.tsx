@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useOverlay } from "../hooks/useOverlay";
+import { useCatalog } from "../i18n/useCatalog";
 
 export type PortraitModalProps = { src: string; onClose: () => void };
 
@@ -8,6 +9,7 @@ const BACKDROP =
 const IMG = "max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl";
 
 export function PortraitModal({ src, onClose }: PortraitModalProps) {
+  const { tx } = useCatalog();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const prev = document.activeElement;
@@ -23,12 +25,12 @@ export function PortraitModal({ src, onClose }: PortraitModalProps) {
       ref={ref}
       open
       aria-modal="true"
-      aria-label="Portrait preview"
+      aria-label={tx.portrait.preview}
       tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className={BACKDROP}
     >
-      <img src={src} alt="NPC portrait" className={IMG} />
+      <img src={src} alt={tx.portrait.previewAlt} className={IMG} />
     </dialog>
   );
 }

@@ -5,12 +5,13 @@ import {
   type LoadOutcome,
   type Schema,
 } from "../utils/apiResponse";
-import { fr } from "../i18n/catalog";
+import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 
 /** Where a load stands, beside the data it last produced. */
 export type LoadState = {
   isLoading: boolean;
-  error: string | null;
+  /** A code, translated when shown so it follows the Language. */
+  error: LoadError | null;
   refresh: () => Promise<LoadOutcome>;
 };
 export type ApiResource<T> = T & LoadState;
@@ -18,8 +19,8 @@ export type ApiResource<T> = T & LoadState;
 /**
  * Loads one `/api/*` endpoint on mount and on `refresh`, validating the body
  * with `schema`. A newer load aborts the older one, whose result is ignored.
- * `empty` stands in until the first load succeeds. Every error message comes
- * from the interface catalog.
+ * `empty` stands in until the first load succeeds. An error is a code that
+ * the views translate when shown (`loadErrorText`).
  */
 export function useApiResource<T extends object>(
   url: string,
@@ -28,7 +29,7 @@ export function useApiResource<T extends object>(
 ): ApiResource<T> {
   const [data, setData] = useState(empty);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoadError | null>(null);
   const acRef = useRef<AbortController | null>(null);
 
   const runLoad = useCallback(async (): Promise<LoadOutcome> => {
@@ -36,9 +37,9 @@ export function useApiResource<T extends object>(
     const ac = new AbortController();
     acRef.current = ac;
     const stale = () => acRef.current !== ac || ac.signal.aborted;
-    const fail = (msg: string): LoadOutcome => {
+    const fail = (err: LoadError): LoadOutcome => {
       if (stale()) return "superseded";
-      setError(msg);
+      setError(err);
       return "failed";
     };
     try {
@@ -53,7 +54,7 @@ export function useApiResource<T extends object>(
       return "ok";
     } catch {
       // fetch rejects only when the server cannot be reached (or on abort).
-      return fail(fr.load.unreachable);
+      return fail({ code: NETWORK_ERRORS.unreachable, params: {} });
     } finally {
       if (!stale()) setIsLoading(false);
     }

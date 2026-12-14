@@ -46,23 +46,32 @@ describe("useApiResource", () => {
     expect(result.current).toMatchObject({ ...body("a"), error: null });
   });
 
-  it("translates a coded error body through the catalog", async () => {
+  it("keeps the code and params of an error body", async () => {
     const error = { code: "dataDirUnreadable", params: {} };
     fetchMock.mockResolvedValueOnce(json({ error }, 503));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Le dossier DATA_DIR est illisible");
+    expect(result.current.error).toEqual({
+      code: "dataDirUnreadable",
+      params: {},
+    });
   });
 
   it("falls back to the HTTP status when the error body is not JSON", async () => {
     fetchMock.mockResolvedValueOnce(new Response("boom", { status: 500 }));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Échec du chargement (HTTP 500)");
+    expect(result.current.error).toEqual({
+      code: "network.httpError",
+      params: { status: 500 },
+    });
   });
 
   it("surfaces a network failure without crashing", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const { result } = await renderLoaded();
-    expect(result.current.error).toBe("Serveur injoignable");
+    expect(result.current.error).toEqual({
+      code: "network.unreachable",
+      params: {},
+    });
   });
 
   it("re-fetches on refresh while keeping prior data during the load", async () => {
@@ -85,7 +94,7 @@ describe("useApiResource", () => {
     );
     fetchMock.mockResolvedValueOnce(json(body("a")));
     const { result: r } = await renderLoaded();
-    expect(r.current.error).toBe("Erreur interne du serveur");
+    expect(r.current.error).toEqual({ code: "internalError", params: {} });
     expect(await act(() => r.current.refresh())).toBe("ok");
     expect(r.current).toMatchObject({ ...body("a"), error: null });
   });
@@ -95,7 +104,10 @@ describe("useApiResource", () => {
     fetchMock.mockResolvedValueOnce(json({ items: [1] }));
     const { result: r } = await renderLoaded();
     expect(await act(() => r.current.refresh())).toBe("failed");
-    expect(r.current.error).toBe("Réponse invalide du serveur");
+    expect(r.current.error).toEqual({
+      code: "network.invalidResponse",
+      params: {},
+    });
     expect(r.current.items).toEqual(body("a").items);
   });
 
