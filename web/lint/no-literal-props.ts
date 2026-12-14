@@ -19,7 +19,7 @@ const isFields = (value: unknown): value is Fields =>
 const isNode = (value: unknown): value is Node =>
   isFields(value) && typeof value.type === "string";
 
-/** The text a prop value spells out literally, or null if it is computed. */
+/** The words a prop value spells out literally, or null if it is computed. */
 const literalText = (value: unknown): string | null => {
   if (!isNode(value)) return null;
   if (value.type === "Literal")
@@ -28,10 +28,15 @@ const literalText = (value: unknown): string | null => {
     return literalText(value.expression);
   if (value.type !== "TemplateLiteral") return null;
   const { expressions, quasis } = value;
-  if (!Array.isArray(expressions) || expressions.length > 0) return null;
-  const [quasi] = Array.isArray(quasis) ? quasis : [];
-  const cooked = isFields(quasi) && isFields(quasi.value) && quasi.value.cooked;
-  return typeof cooked === "string" ? cooked : null;
+  if (!Array.isArray(expressions) || !Array.isArray(quasis)) return null;
+  const text = quasis
+    .map((quasi) =>
+      isFields(quasi) && isFields(quasi.value) ? quasi.value.cooked : null,
+    )
+    .filter((cooked): cooked is string => typeof cooked === "string")
+    .join("");
+  // `${n} items` spells out words around its values; `${a}: ${b}` does not.
+  return expressions.length === 0 || /\p{L}/u.test(text) ? text : null;
 };
 
 const propName = (node: Node): string | null =>
