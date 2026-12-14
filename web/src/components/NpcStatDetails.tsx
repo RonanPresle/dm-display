@@ -4,6 +4,7 @@ import {
   type Npc,
   type NpcNamedDescription,
   type NpcTalent,
+  type NpcWeaponQuality,
   type NpcWeapon,
 } from "@dm-display/shared";
 import { Fragment, type ReactNode } from "react";
@@ -86,7 +87,7 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
 /** Name and rank as a Reference, then the NPC's note or the talent's text. */
 const talent =
   (rl: RuleLookup, language: Language) => (t: NpcTalent, i: number) => {
-    const known = rl.getTalent?.(t.id);
+    const known = rl.getTalent(t.id);
     const display = withNumber(nameOf(known, t.id, language), t.rank);
     const own = known && pickText(known.description, language);
     return (
@@ -113,8 +114,7 @@ const talent =
     );
   };
 const quality =
-  (rl: RuleLookup, language: Language) =>
-  (q: { id: string; rating?: number | undefined }, qi: number) => {
+  (rl: RuleLookup, language: Language) => (q: NpcWeaponQuality, qi: number) => {
     const display = withNumber(
       nameOf(rl.get("qualities", q.id)?.entry, q.id, language),
       q.rating,
@@ -136,7 +136,7 @@ const weapon =
   (w: NpcWeapon, i: number) => (
     <li key={i} className={WPN}>
       <span className="font-semibold text-slate-100">{txt(w.name, rl)}</span>
-      {` · ${nameOf(rl.getSkill?.(w.skill), w.skill, language)}`}
+      {` · ${nameOf(rl.getSkill(w.skill), w.skill, language)}`}
       {` · ${tx.npcSheet.damage(w.damage)}`}
       {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
       {` · ${tx.ranges[w.range]}`}
@@ -155,8 +155,11 @@ export function NpcStatDetails(props: NpcStatDetailsProps) {
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
   const skills = npc.skills.map((s) =>
-    withNumber(nameOf(ruleLookup.getSkill?.(s.id), s.id, language), s.rank),
+    withNumber(nameOf(ruleLookup.getSkill(s.id), s.id, language), s.rank),
   );
+  const { notes } = npc;
+  const hasNotes =
+    notes !== undefined && pickText(notes, language).text.trim() !== "";
   return (
     <div className="space-y-3 text-sm text-slate-200">
       <dl aria-label={t.characteristics} className={GRID}>
@@ -172,12 +175,10 @@ export function NpcStatDetails(props: NpcStatDetailsProps) {
       {section(t.abilities, npc.abilities, STACK, named(ruleLookup))}
       {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup, tx, language))}
       {section(t.equipment, npc.equipment, CHIPS, markupChip(ruleLookup))}
-      {npc.notes !== undefined && (
+      {notes !== undefined && hasNotes && (
         <section aria-label={t.gmNotes} className={NOTES}>
           <h4 className={`${H4_BASE} text-amber-300`}>{t.gmNotes}</h4>
-          <p className="mt-1 whitespace-pre-line">
-            {txt(npc.notes, ruleLookup)}
-          </p>
+          <p className="mt-1 whitespace-pre-line">{txt(notes, ruleLookup)}</p>
         </section>
       )}
     </div>

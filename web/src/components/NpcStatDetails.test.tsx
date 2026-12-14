@@ -197,6 +197,14 @@ describe("NpcStatDetails", () => {
     expect(region).toHaveTextContent("Secretly loyal.");
   });
 
+  it.each([[""], ["  \n "], [{ fr: " " }]])(
+    "omits the DM notes section for blank notes %j",
+    (notes) => {
+      renderDetails({ notes });
+      expect(screen.queryByRole("region", { name: "Notes du MJ" })).toBeNull();
+    },
+  );
+
   it("omits empty optional sections", () => {
     renderDetails();
     expect(screen.queryAllByRole("region")).toEqual([]);
