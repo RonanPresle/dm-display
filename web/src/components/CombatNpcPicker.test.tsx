@@ -102,7 +102,14 @@ describe("CombatNpcPicker", () => {
     expect(role("button", "Ajouter")).toBeDisabled();
   });
 
-  it.each(["0", "-2", "1.5", ""])(
+  it("accepts the 1 and 20 limits", () => {
+    const onAdd = mount([guard]);
+    setVal("spinbutton", "Quantité", "20");
+    fireEvent.click(role("button", "Ajouter"));
+    expect(onAdd).toHaveBeenCalledWith(guard, 20);
+  });
+
+  it.each(["0", "-2", "1.5", "", "21", "100"])(
     "rejects invalid quantity %j and blocks submission",
     (badQty) => {
       const onAdd = mount([guard]);
