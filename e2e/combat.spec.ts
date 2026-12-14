@@ -233,11 +233,12 @@ test("keeps the selected sheet over a reload and opens it in PNJ", async ({
     "aria-selected",
     "true",
   );
+  // The card and the sheet header: the NPC is selected, not just listed.
   await expect(
     page.getByRole("tabpanel", { name: "PNJ" }).getByRole("heading", {
-      name: /Frost Mage/,
+      name: "Frost Mage",
     }),
-  ).toBeVisible();
+  ).toHaveCount(2);
 
   await combatTab(page).click();
   await combatantCard(page, "Frost Mage (2)")
