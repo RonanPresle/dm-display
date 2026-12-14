@@ -76,20 +76,39 @@ describe("matchesNpcQuery", () => {
     ["empty query", ""],
     ["whitespace query", "   \t "],
     ["name", "  FROST "],
-    ["type", "RIV"],
+    ["type label in French", "RIVAL"],
     ["skill name", "arcanes"],
     ["talent name", "adversaire"],
-    ["talent description", "attaques entrantes"],
     ["ability name", "ice shroud"],
-    ["ability description", "setback"],
     ["weapon name", "runed staff"],
-    ["weapon skill", "melee (heavy)"],
-    ["weapon quality", "percutant"],
   ])("matches %s case-insensitively", (_, query) => {
     expect(matchesNpcQuery(npc, query, LOOKUP)).toBe(true);
   });
 
-  it("matches an unknown id by its raw id", () => {
+  it.each([
+    ["talent description", "attaques entrantes"],
+    ["ability description", "setback"],
+    ["weapon skill", "melee (heavy)"],
+    ["weapon quality", "percutant"],
+  ])("does not match the %s", (_, query) => {
+    expect(matchesNpcQuery(npc, query, LOOKUP)).toBe(false);
+  });
+
+  it("matches the type label in both Languages, ignoring accents", () => {
+    const nemesis = { ...npc, type: "nemesis" } as const;
+    expect(matchesNpcQuery(nemesis, "nemesis", EMPTY_RULE_LOOKUP)).toBe(true);
+    expect(matchesNpcQuery(nemesis, "Némésis", EMPTY_RULE_LOOKUP)).toBe(true);
+    expect(matchesNpcQuery(nemesis, "minion", EMPTY_RULE_LOOKUP)).toBe(false);
+    const minion = { ...npc, type: "minion" } as const;
+    expect(matchesNpcQuery(minion, "sbire", EMPTY_RULE_LOOKUP)).toBe(true);
+  });
+
+  it("matches a talent note", () => {
+    const talents = [{ id: "adversary", rank: 1, note: "Only vs undead" }];
+    expect(matchesNpcQuery({ ...npc, talents }, "undead", LOOKUP)).toBe(true);
+  });
+
+  it("matches an unknown skill id by its raw id", () => {
     expect(matchesNpcQuery(npc, "arcana", EMPTY_RULE_LOOKUP)).toBe(true);
   });
 
