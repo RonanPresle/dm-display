@@ -5,6 +5,7 @@ import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
+import { DEFAULT_TALENT_FILTERS } from "./utils/talentFilter";
 import { PageVisitContext } from "./components/pageActive";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
@@ -55,7 +56,7 @@ import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
 /** Pages whose Filter bar carries the Page title, so the panel adds no heading. */
-const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set(["npcs"]);
+const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set(["npcs", "talents"]);
 
 type PagePanelProps = {
   label: string;
@@ -243,6 +244,7 @@ function Shell({
   };
   // Above the Pages, so the Filter bar survives Page switches and World changes.
   const [npcFilters, setNpcFilters] = useState(DEFAULT_NPC_FILTERS);
+  const [talentFilters, setTalentFilters] = useState(DEFAULT_TALENT_FILTERS);
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
@@ -335,7 +337,13 @@ function Shell({
     talents: (
       <>
         {markupAlerts}
-        <TalentsView talents={talents.talents} ruleLookup={markupLookup} />
+        <TalentsView
+          talents={talents.talents}
+          ruleLookup={markupLookup}
+          filters={talentFilters}
+          onFiltersChange={setTalentFilters}
+          onClearFilters={() => setTalentFilters(DEFAULT_TALENT_FILTERS)}
+        />
       </>
     ),
     images: <EmptyPage>{tx.emptyPages.images}</EmptyPage>,

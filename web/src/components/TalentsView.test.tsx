@@ -1,7 +1,9 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
+import { DEFAULT_TALENT_FILTERS } from "../utils/talentFilter";
 import { TalentsView } from "./TalentsView";
 
 const BASE: TalentRecord = {
@@ -24,8 +26,19 @@ const mk = (
   name,
   description: "FR",
 });
-const view = (talents: TalentRecord[]) =>
-  render(<TalentsView talents={talents} />);
+/** Keeps the filters like the app shell does, above the view. */
+function Harness({ talents }: { talents: TalentRecord[] }) {
+  const [filters, setFilters] = useState(DEFAULT_TALENT_FILTERS);
+  return (
+    <TalentsView
+      talents={talents}
+      filters={filters}
+      onFiltersChange={setFilters}
+      onClearFilters={() => setFilters(DEFAULT_TALENT_FILTERS)}
+    />
+  );
+}
+const view = (talents: TalentRecord[]) => render(<Harness talents={talents} />);
 
 const EMPTY =
   "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.";
@@ -42,7 +55,8 @@ const SAMPLE: TalentRecord[] = [
     source,
   })),
 ];
-const names = () => screen.queryAllByRole("heading").map((h) => h.textContent);
+const names = () =>
+  screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
 const q = (role: string, name: string) => screen.queryByRole(role, { name });
 const change = (role: string, name: string, value: string) =>
   fireEvent.change(screen.getByRole(role, { name }), { target: { value } });
@@ -66,7 +80,7 @@ describe("TalentsView", () => {
     const zed = { ...mk("zed", 1, { fr: "Zèle", en: "Alacrity" }) };
     render(
       <LanguageContext value="en">
-        <TalentsView talents={[BASE, zed]} />
+        <Harness talents={[BASE, zed]} />
       </LanguageContext>,
     );
     expect(names()).toEqual(["Alacrity", "Grit"]);
@@ -74,17 +88,19 @@ describe("TalentsView", () => {
     expect(q("button", "FR")).toBeNull();
   });
 
-  it("filters talents across languages and by source via live search", () => {
+  it("filters talents across languages by name and description, not source", () => {
     view(SAMPLE);
     const box = screen.getByRole("searchbox", {
       name: "Rechercher des talents",
     });
-    expect(box).toHaveAttribute("placeholder", "Rechercher en FR ou EN…");
+    expect(box).toHaveAttribute("placeholder", "Nom ou description…");
     fireEvent.change(box, { target: { value: "Grit" } });
     expect(names()).toEqual(["Cran"]);
     expect(screen.getByText("1 sur 3 talents")).toBeVisible();
     fireEvent.change(box, { target: { value: "Terrinoth" } });
-    expect(names()).toEqual(["Parade"]);
+    expect(names()).toEqual([]);
+    fireEvent.change(box, { target: { value: "CRAN" } });
+    expect(names()).toEqual(["Cran"]);
   });
 
   it("filters talents by tier", () => {
@@ -107,19 +123,19 @@ describe("TalentsView", () => {
     change("combobox", "Cumulable", "ranked");
     expect(names()).toEqual(["Cran", "Parade"]);
     change("combobox", "Rang", "1");
-    change("searchbox", "Rechercher des talents", "CRB");
+    change("searchbox", "Rechercher des talents", "cran");
     expect(names()).toEqual(["Cran"]);
     expect(screen.getByText("1 sur 3 talents")).toBeVisible();
   });
 
   it("clears active filters from the toolbar button", () => {
     view(SAMPLE);
-    expect(q("button", "Effacer les filtres")).toBeNull();
+    expect(q("button", "Effacer")).toBeNull();
     change("combobox", "Rang", "2");
-    fireEvent.click(q("button", "Effacer les filtres")!);
+    fireEvent.click(q("button", "Effacer")!);
     expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
     expect(screen.getByText("3 talents")).toBeVisible();
-    expect(q("button", "Effacer les filtres")).toBeNull();
+    expect(q("button", "Effacer")).toBeNull();
   });
 
   it("renders empty-match state and resets filters via Réinitialiser les filtres", () => {
@@ -128,16 +144,17 @@ describe("TalentsView", () => {
     expect(screen.getByText("0 sur 3 talents")).toBeVisible();
     const empty = "Aucun talent ne correspond aux filtres.";
     expect(screen.getByText(empty)).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Réinitialiser les filtres" }),
-    );
+    // The empty state carries its own Effacer, after the bar's.
+    fireEvent.click(screen.getAllByRole("button", { name: "Effacer" }).at(-1)!);
     expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
   });
 
-  it("hides filter toolbar when no talents exist", () => {
+  it("keeps the Filter bar and its title when no talents exist", () => {
     view([]);
-    expect(q("searchbox", "Rechercher des talents")).toBeNull();
-    expect(q("combobox", "Rang")).toBeNull();
+    expect(q("searchbox", "Rechercher des talents")).toBeVisible();
+    expect(q("combobox", "Rang")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Talents" })).toBeVisible();
+    expect(screen.getByText("0 talent")).toBeVisible();
   });
 
   const CUSTOM_T: TalentRecord = {
@@ -181,17 +198,15 @@ describe("TalentsView", () => {
     change("combobox", "Rang", "1");
     change("combobox", "Activation", "passive");
     change("combobox", "Cumulable", "ranked");
-    change("searchbox", "Rechercher des talents", "House");
+    change("searchbox", "Rechercher des talents", "maison");
     expect(names()).toEqual(["Maison"]);
     expect(screen.getByText("1 sur 5 talents")).toBeVisible();
   });
 
-  it("restores origin filter to All via Effacer les filtres", () => {
+  it("restores origin filter to All via Effacer", () => {
     view(MIXED);
     change("combobox", "Origine", "custom");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Effacer les filtres" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
     expect(screen.getByRole("combobox", { name: "Origine" })).toHaveValue(
       "all",
     );
@@ -205,9 +220,7 @@ describe("TalentsView", () => {
     expect(
       screen.getByText("Aucun talent ne correspond aux filtres."),
     ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Réinitialiser les filtres" }),
-    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Effacer" }).at(-1)!);
     expect(screen.getByRole("combobox", { name: "Origine" })).toHaveValue(
       "all",
     );
@@ -217,13 +230,13 @@ describe("TalentsView", () => {
   it("reads its toolbar and counts in the screen Language", () => {
     render(
       <LanguageContext value="en">
-        <TalentsView talents={SAMPLE} />
+        <Harness talents={SAMPLE} />
       </LanguageContext>,
     );
     change("combobox", "Tier", "2");
     expect(screen.getByText("1 of 3 talents")).toBeVisible();
     const act = screen.getByRole("combobox", { name: "Activation" });
     expect(within(act).getByRole("option", { name: "Passive" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Clear filters" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeVisible();
   });
 });

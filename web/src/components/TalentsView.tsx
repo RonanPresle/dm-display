@@ -1,125 +1,135 @@
 import { talentActivationSchema, type TalentRecord } from "@dm-display/shared";
-import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { sortTalents } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
 import { TalentCard } from "./TalentCard";
+import { Button } from "./ui/Button";
+import { FilterBar } from "./ui/FilterBar";
+import { Select, type SelectOption } from "./ui/Select";
+import { StableText } from "./ui/StableText";
 
 export type TalentsViewProps = {
   talents: TalentRecord[];
   ruleLookup?: RuleLookup;
+  filters: tf.TalentFilters;
+  onFiltersChange: (filters: tf.TalentFilters) => void;
+  /** Resets the Filter bar to its default. */
+  onClearFilters: () => void;
 };
 
 const TIERS = [1, 2, 3, 4, 5];
 const ACTIVATIONS = talentActivationSchema.options;
 
-/** The filter selects' `[value, label]` options in the screen Language. */
-const filterOptions = ({ talents: t, activations }: Catalog) => ({
-  tier: [["", t.allTiers], ...TIERS.map((n) => [`${n}`, t.tierN(n)])],
-  activation: [
-    ["", t.allActivations],
-    ...ACTIVATIONS.map((a) => [a, activations[a]]),
-  ],
-  ranked: [
-    ["all", t.rankedAll],
-    ["ranked", t.ranked],
-    ["unranked", t.notRanked],
-  ],
-  origin: [
-    ["all", t.allOrigins],
-    ["official", t.official],
-    ["custom", t.custom],
-  ],
-});
+/** The filter selects' options in the screen Language. */
+const filterOptions = ({ talents: t, activations }: Catalog) => {
+  const o = (value: string, label: string): SelectOption => ({ value, label });
+  return {
+    tier: [o("", t.allTiers), ...TIERS.map((n) => o(`${n}`, t.tierN(n)))],
+    activation: [
+      o("", t.allActivations),
+      ...ACTIVATIONS.map((a) => o(a, activations[a])),
+    ],
+    ranked: [
+      o("all", t.rankedAll),
+      o("ranked", t.ranked),
+      o("unranked", t.notRanked),
+    ],
+    origin: [
+      o("all", t.allOrigins),
+      o("official", t.official),
+      o("custom", t.custom),
+    ],
+  };
+};
 const EMPTY_CLS =
   "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
-const FIELD_CLS =
-  "rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
-const CLEAR_CLS =
-  "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-700";
+const SELECT_CLS = "min-h-[34px]! py-[5px]! text-[13px]!";
 
-export function TalentsView(p: TalentsViewProps) {
+export function TalentsView({
+  talents,
+  ruleLookup,
+  filters,
+  onFiltersChange,
+  onClearFilters,
+}: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
-  const [f, setF] = useState(tf.DEFAULT_TALENT_FILTERS);
-  const sorted = sortTalents(p.talents, language);
-  const visible = sorted.filter((t) => tf.matchesTalentFilters(t, f));
-  const active = tf.hasActiveTalentFilters(f);
-  const has = sorted.length > 0;
-  const reset = () => setF(tf.DEFAULT_TALENT_FILTERS);
-  const set = (x: Partial<tf.TalentFilters>) => setF((s) => ({ ...s, ...x }));
-  const sel = (l: string, v: string, o: string[][], f: (x: string) => void) => (
-    <select
-      aria-label={l}
-      value={v}
-      onChange={(e) => f(e.target.value)}
-      className={FIELD_CLS}
-    >
-      {o.map(([k, t]) => (
-        <option key={k} value={k}>
-          {t}
-        </option>
-      ))}
-    </select>
+  const sorted = sortTalents(talents, language);
+  const visible = sorted.filter((t) => tf.matchesTalentFilters(t, filters));
+  const isFiltered = tf.isTalentFiltered(filters);
+  const set = (x: Partial<tf.TalentFilters>) =>
+    onFiltersChange({ ...filters, ...x });
+  const select = (
+    label: string,
+    value: string,
+    options: SelectOption[],
+    onChange: (v: string) => void,
+  ) => (
+    <Select
+      label={label}
+      hideLabel
+      value={value}
+      options={options}
+      onChange={onChange}
+      className={SELECT_CLS}
+    />
   );
-  const btn = (label: string) => (
-    <button type="button" onClick={reset} className={CLEAR_CLS}>
-      {label}
-    </button>
-  );
-  const count = active
+  const count = isFiltered
     ? tx.talents.countOf(visible.length, sorted.length)
     : tx.talents.count(sorted.length);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {has && (
+      <FilterBar
+        title={tx.pages.talents}
+        search={{
+          name: "talents",
+          label: tx.talents.search,
+          placeholder: tx.talents.searchPlaceholder,
+          value: filters.query,
+          onChange: (query) => set({ query }),
+        }}
+        controls={
           <>
-            <input
-              type="search"
-              aria-label={tx.talents.search}
-              placeholder={tx.talents.searchPlaceholder}
-              value={f.query}
-              onChange={(e) => set({ query: e.target.value })}
-              className={`${FIELD_CLS} w-full max-w-xs`}
-            />
-            {sel(tx.talents.tier, `${f.tier ?? ""}`, opts.tier, (v) =>
+            {select(tx.talents.tier, `${filters.tier ?? ""}`, opts.tier, (v) =>
               set({ tier: v ? Number(v) : null }),
             )}
-            {sel(
+            {select(
               tx.talents.activation,
-              f.activation ?? "",
+              filters.activation ?? "",
               opts.activation,
               (v) =>
                 set({
                   activation: talentActivationSchema.safeParse(v).data ?? null,
                 }),
             )}
-            {sel(tx.talents.ranked, f.ranked, opts.ranked, (v) =>
+            {select(tx.talents.ranked, filters.ranked, opts.ranked, (v) =>
               set({ ranked: tf.parseRankedFilter(v) }),
             )}
-            {sel(tx.talents.origin, f.origin, opts.origin, (v) =>
+            {select(tx.talents.origin, filters.origin, opts.origin, (v) =>
               set({ origin: tf.parseOriginFilter(v) }),
             )}
-            {active && btn(tx.talents.clearFilters)}
           </>
-        )}
-      </div>
-      {has && <p className="text-sm text-slate-300">{count}</p>}
+        }
+        filtered={isFiltered}
+        onClear={onClearFilters}
+        count={count}
+      />
       {sorted.length === 0 ? (
         <p className={EMPTY_CLS}>{tx.talents.empty}</p>
       ) : visible.length === 0 ? (
-        <div className={`${EMPTY_CLS} space-y-2`}>
+        <div className={`${EMPTY_CLS} flex items-center gap-3`}>
           <p>{tx.talents.noMatch}</p>
-          {btn(tx.talents.resetFilters)}
+          <Button variant="ghost" onClick={onClearFilters}>
+            <StableText text={(c) => c.filterBar.clear} />
+          </Button>
         </div>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {visible.map((t) => (
-            <TalentCard key={t.id} talent={t} ruleLookup={p.ruleLookup} />
+            <TalentCard key={t.id} talent={t} ruleLookup={ruleLookup} />
           ))}
         </div>
       )}

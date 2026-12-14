@@ -128,7 +128,7 @@ export const fr = {
   talents: {
     unavailable: (error: string) => `Talents indisponibles : ${error}`,
     search: "Rechercher des talents",
-    searchPlaceholder: "Rechercher en FR ou EN…",
+    searchPlaceholder: "Nom ou description…",
     tier: "Rang",
     allTiers: "Tous les rangs",
     tierN: (n: number) => `Rang ${n}`,
@@ -141,8 +141,6 @@ export const fr = {
     allOrigins: "Toutes origines",
     official: "Officiels",
     custom: "Maison",
-    clearFilters: "Effacer les filtres",
-    resetFilters: "Réinitialiser les filtres",
     count: (n: number) => frCount(n, "talent", "talents"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "talent", "talents")}`,
@@ -446,7 +444,7 @@ export const en: Catalog = {
   talents: {
     unavailable: (error) => `Talents unavailable: ${error}`,
     search: "Search talents",
-    searchPlaceholder: "Search in EN or FR…",
+    searchPlaceholder: "Name or description…",
     tier: "Tier",
     allTiers: "All tiers",
     tierN: (n) => `Tier ${n}`,
@@ -459,8 +457,6 @@ export const en: Catalog = {
     allOrigins: "All origins",
     official: "Official",
     custom: "Homebrew",
-    clearFilters: "Clear filters",
-    resetFilters: "Reset filters",
     count: (n) => enCount(n, "talent", "talents"),
     countOf: (shown, total) =>
       `${shown} of ${enCount(total, "talent", "talents")}`,
