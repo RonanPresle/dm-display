@@ -78,7 +78,6 @@ export function NpcCardsView({
               key={npc.id}
               npc={npc}
               showWorld={showWorld}
-              ruleLookup={ruleLookup}
               onPortraitClick={onPortraitClick}
               onAddToCombat={onAddToCombat}
             />

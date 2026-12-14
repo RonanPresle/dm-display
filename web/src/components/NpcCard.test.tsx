@@ -79,7 +79,7 @@ describe("NpcCard", () => {
     expect(screen.queryByText("eldoria")).not.toBeInTheDocument();
   });
 
-  it("renders URL-encoded portrait image outside the expand button", () => {
+  it("renders URL-encoded portrait image outside the name button", () => {
     renderCard({ world: "old world", portrait: "pnj/city guard.png" });
     const img = imgByName("Portrait de City Guard");
     const url = "/api/worlds/old%20world/images/pnj/city%20guard.png";
@@ -102,17 +102,34 @@ describe("NpcCard", () => {
     expect(imgByName("Portrait de City Guard")).toHaveAttribute("src", fixed);
   });
 
-  it("starts collapsed and toggles NpcSheet on click", () => {
+  it("never expands in place: the sheet is not in the card", () => {
     renderCard();
-    const btn = screen.getByRole("button");
-    expect(btn).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
-    fireEvent.click(btn);
-    expect(btn).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Caractéristiques")).toBeVisible();
-    fireEvent.click(btn);
-    expect(btn).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText("Characteristics")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "City Guard" }));
+    expect(screen.queryByLabelText("Caractéristiques")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "City Guard" }),
+    ).not.toHaveAttribute("aria-expanded");
+  });
+
+  it("selects on a click anywhere on the card and on the name button", () => {
+    const onSelect = vi.fn<(npc: NpcRecord) => void>();
+    render(<NpcCard npc={BASE_NPC} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole("article"));
+    fireEvent.click(screen.getByText("Encaissement 4"));
+    fireEvent.click(screen.getByRole("button", { name: "City Guard" }));
+    expect(onSelect).toHaveBeenCalledTimes(3);
+    expect(onSelect).toHaveBeenCalledWith(BASE_NPC);
+  });
+
+  it("marks the selected card with aria-pressed and the accent border", () => {
+    const { rerender } = render(<NpcCard npc={BASE_NPC} />);
+    const btn = screen.getByRole("button", { name: "City Guard" });
+    const card = screen.getByRole("article");
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    expect(card).not.toHaveClass("border-accent");
+    rerender(<NpcCard npc={BASE_NPC} selected />);
+    expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(card).toHaveClass("border-accent", "shadow-md");
   });
 
   const zoom = () =>
@@ -120,15 +137,19 @@ describe("NpcCard", () => {
       name: "Agrandir le portrait de City Guard",
     });
 
-  it("invokes onPortraitClick without expanding the card when portrait is clicked", () => {
+  it("invokes onPortraitClick without selecting the card when portrait is clicked", () => {
     const fn = vi.fn<(s: string) => void>();
+    const onSelect = vi.fn<(npc: NpcRecord) => void>();
     render(
-      <NpcCard npc={{ ...BASE_NPC, portrait: "g.png" }} onPortraitClick={fn} />,
+      <NpcCard
+        npc={{ ...BASE_NPC, portrait: "g.png" }}
+        onPortraitClick={fn}
+        onSelect={onSelect}
+      />,
     );
     fireEvent.click(zoom()!);
     expect(fn).toHaveBeenCalledWith("/api/worlds/eldoria/images/g.png");
-    const btn = screen.getByRole("button", { name: "City Guard" });
-    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("renders no zoom button when portrait is missing or fails to load", () => {
@@ -144,19 +165,20 @@ describe("NpcCard", () => {
     expect(zoom()).not.toBeInTheDocument();
   });
 
-  it("submits default quantity 1 to onAddToCombat without expanding the card", () => {
+  it("submits default quantity 1 to onAddToCombat without selecting the card", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-    render(<NpcCard npc={BASE_NPC} onAddToCombat={onAdd} />);
+    const onSelect = vi.fn<(npc: NpcRecord) => void>();
+    render(
+      <NpcCard npc={BASE_NPC} onAddToCombat={onAdd} onSelect={onSelect} />,
+    );
     const qty = screen.getByRole("spinbutton", {
       name: "Quantité pour City Guard",
     });
     expect(qty).toHaveValue(1);
     fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
     expect(onAdd).toHaveBeenCalledWith(BASE_NPC, 1);
-    expect(screen.getByRole("button", { name: "City Guard" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    fireEvent.click(screen.getByRole("spinbutton"));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("submits custom quantity N and resets quantity input to 1", () => {
