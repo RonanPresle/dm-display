@@ -48,6 +48,22 @@ const warlord = makeNpc({
 });
 
 describe("addCombatants", () => {
+  it("adds one empty NPC slot per card at the end, keeping the current slot", () => {
+    const before = {
+      ...EMPTY_COMBAT,
+      slots: [{ id: "pc-1", side: "pc" as const, combatantId: null }],
+      currentSlot: 0,
+      round: 2,
+    };
+    const state = addCombatants(before, goblin, 2);
+    expect(state.slots.map((s) => [s.side, s.combatantId])).toEqual([
+      ["pc", null],
+      ["npc", null],
+      ["npc", null],
+    ]);
+    expect([state.currentSlot, state.round]).toEqual([0, 2]);
+  });
+
   it("adds N individual combatants with unique ids, snapshot fields and Token numbers", () => {
     const state = addCombatants(EMPTY_COMBAT, warlord, 2);
     const list = state.combatants;

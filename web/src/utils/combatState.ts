@@ -35,13 +35,24 @@ const combatantSchema = z.object({
   strain: z.number().int().min(0),
   color: z.enum(COMBATANT_COLORS).nullable(),
 });
+const slotSchema = z.object({
+  id: text,
+  side: z.enum(["pc", "npc"]),
+  combatantId: text.nullable(),
+});
 const combatStateSchema = z.object({
   nextToken: z.number().int().min(1),
   combatants: z.array(combatantSchema),
   selectedCombatantId: text.nullable().default(null),
+  slots: z.array(slotSchema),
+  currentSlot: z.number().int().min(0),
+  round: z.number().int().min(1),
 });
 
 export type CombatState = z.infer<typeof combatStateSchema>;
+
+export type InitiativeSlot = z.infer<typeof slotSchema>;
+export type SlotSide = InitiativeSlot["side"];
 
 export type Combatant = z.infer<typeof combatantSchema>;
 
@@ -58,6 +69,9 @@ export const EMPTY_COMBAT: CombatState = {
   nextToken: 1,
   combatants: [],
   selectedCombatantId: null,
+  slots: [],
+  currentSlot: 0,
+  round: 1,
 };
 
 export function combatantTitle(
@@ -95,7 +109,20 @@ export function addCombatants(
       color: nextCombatantColor(combatants),
     });
   }
-  return { ...state, nextToken: state.nextToken + total, combatants };
+  const added = combatants.slice(state.combatants.length);
+  return {
+    ...state,
+    nextToken: state.nextToken + total,
+    combatants,
+    slots: [
+      ...state.slots,
+      ...added.map(() => ({
+        id: crypto.randomUUID(),
+        side: "npc" as const,
+        combatantId: null,
+      })),
+    ],
+  };
 }
 
 function updateTracker(
