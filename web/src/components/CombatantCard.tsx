@@ -77,21 +77,21 @@ function CombatantWeapons(props: { npc: NpcRecord; ruleLookup: RuleLookup }) {
 
 type ConditionsProps = {
   conditions: readonly string[];
-  states: readonly RuleEntry[];
+  states?: readonly RuleEntry[];
   ruleLookup: RuleLookup;
   onAdd: (condition: string) => void;
   onRemove: (condition: string) => void;
 };
 
-function Conditions(p: ConditionsProps) {
+function Conditions({ states = [], ...p }: ConditionsProps) {
   const { tx, language } = useCatalog();
   const nameOf = (id: string) => {
-    const entry = p.states.find((s) => s.id === id);
+    const entry = states.find((s) => s.id === id);
     return entry ? pickText(entry.name, language).text : id;
   };
   const options = [
     { value: "", label: tx.combat.addCondition },
-    ...p.states
+    ...states
       .filter((s) => !p.conditions.includes(s.id))
       .map((s) => ({ value: s.id, label: nameOf(s.id) })),
   ];
@@ -155,7 +155,7 @@ export function CombatantCard({
   onWoundsChange,
   onStrainChange,
   onColorChange,
-  states = [],
+  states,
   onConditionAdd,
   onConditionRemove,
   onRemove,
