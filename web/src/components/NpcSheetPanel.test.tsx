@@ -73,7 +73,12 @@ describe("NpcSheetPanel", () => {
   });
 
   it("shows the initials and no zoom button when the NPC has no portrait", () => {
-    render(<NpcSheetPanel npc={NPC} onPortraitClick={vi.fn()} />);
+    render(
+      <NpcSheetPanel
+        npc={NPC}
+        onPortraitClick={vi.fn<(src: string) => void>()}
+      />,
+    );
     const initials = screen.getByRole("img", { name: "Initiales de Garde" });
     expect(initials).toHaveTextContent("G");
     expect(initials).toHaveClass("font-heading");
@@ -84,7 +89,7 @@ describe("NpcSheetPanel", () => {
     render(
       <NpcSheetPanel
         npc={{ ...NPC, portrait: "pnj/missing.png" }}
-        onPortraitClick={vi.fn()}
+        onPortraitClick={vi.fn<(src: string) => void>()}
       />,
     );
     expect(screen.getByRole("button", { name: /Agrandir/ })).toBeVisible();
