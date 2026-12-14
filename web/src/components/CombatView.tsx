@@ -119,6 +119,12 @@ export function CombatView({
                     npc={npcOf(c)}
                     ruleLookup={ruleLookup}
                     selected={selectedCombatant?.id === c.id}
+                    acted={initiative.slots.some((s) => s.combatantId === c.id)}
+                    onPlay={
+                      initiative.playableIds.includes(c.id)
+                        ? () => initiative.onFill(c.id)
+                        : undefined
+                    }
                     onSelect={() =>
                       onSelect(selectedCombatantId === c.id ? null : c.id)
                     }

@@ -337,3 +337,34 @@ test("adds, opens and removes a Condition, and keeps it over a reload", async ({
     0,
   );
 });
+
+test("Tokens fill NPC slots: Joue, acted ✓ and undo", async ({ page }) => {
+  await page.goto("/");
+  await combatTab(page).click();
+  const panel = combatPanel(page);
+  await addViaPicker(page, "City Guard (eldoria)", 2);
+  await expect(panel).toContainText("Au tour de PNJ · qui joue ?");
+
+  await page.getByRole("button", { name: "Joue : City Guard (2)" }).click();
+  const first = page.getByRole("article").filter({ hasText: "City Guard (2)" });
+  await expect(first).toHaveAttribute("data-acted", "true");
+  await expect(first.getByLabel("A joué")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Joue : City Guard (2)" }),
+  ).toHaveCount(0);
+
+  await panel
+    .getByRole("button", { name: "Faire jouer City Guard (1)" })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Annuler City Guard (1) au créneau 2" }),
+  ).toBeVisible();
+
+  await panel
+    .getByRole("button", { name: "Annuler City Guard (2) au créneau 1" })
+    .click();
+  await expect(first).toHaveAttribute("data-acted", "false");
+  await expect(
+    panel.getByRole("button", { name: "Faire jouer City Guard (2)" }),
+  ).toBeVisible();
+});

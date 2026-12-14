@@ -23,6 +23,10 @@ export type CombatantCardProps = {
   npc?: NpcRecord;
   ruleLookup?: RuleLookup;
   selected?: boolean;
+  /** Has a slot this Round: dims the card and ticks the Token. */
+  acted?: boolean;
+  /** Set when the Combatant can fill the current NPC slot (shows "Joue"). */
+  onPlay?: () => void;
   onSelect?: () => void;
   onWoundsChange: (wounds: number) => void;
   onStrainChange: (strain: number) => void;
@@ -146,11 +150,61 @@ function CombatantSummary(props: {
   );
 }
 
+function cardClasses(state: {
+  incapacitated: boolean;
+  acted: boolean;
+  selected: boolean;
+}): string {
+  const tone = state.incapacitated
+    ? "border-rose-700/70 bg-rose-950/20 opacity-80"
+    : `border-slate-800 bg-slate-900/80${state.acted ? " opacity-60" : ""}`;
+  return state.selected ? `${tone} ring-2 ring-amber-400/70` : tone;
+}
+
+function TokenDisc(props: {
+  combatant: Combatant;
+  acted: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { tx } = useCatalog();
+  const { combatant } = props;
+  return (
+    <button
+      type="button"
+      aria-label={tx.combat.tokenButton(combatant.token)}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${combatant.color ? `${COLOR_SWATCHES[combatant.color]} text-slate-900` : "border border-dashed border-slate-400 text-slate-300"}`}
+    >
+      {combatant.token}
+      {props.acted && <span aria-label={tx.combat.acted}>{"✓"}</span>}
+    </button>
+  );
+}
+
+function PlayButton(props: { title: string; onPlay: () => void }) {
+  const { tx } = useCatalog();
+  return (
+    <button
+      type="button"
+      aria-label={tx.combat.playNamed(props.title)}
+      onClick={props.onPlay}
+      className="rounded border border-amber-500/70 px-2 py-0.5 text-xs text-amber-200 hover:bg-amber-500/10"
+    >
+      {"▶ "}
+      {tx.combat.play}
+    </button>
+  );
+}
+
 export function CombatantCard({
   combatant,
   npc,
   ruleLookup = EMPTY_RULE_LOOKUP,
   selected = false,
+  acted = false,
+  onPlay,
   onSelect,
   onWoundsChange,
   onStrainChange,
@@ -164,27 +218,22 @@ export function CombatantCard({
   const title = combatantTitle(combatant, language);
   const [picking, setPicking] = useState(false);
   const incapacitated = isCombatantIncapacitated(combatant);
-  const cardTone = incapacitated
-    ? "border-rose-700/70 bg-rose-950/20 opacity-80"
-    : "border-slate-800 bg-slate-900/80";
-  const ring = selected ? " ring-2 ring-amber-400/70" : "";
+  const cardClass = cardClasses({ incapacitated, acted, selected });
   return (
     <article
       data-color={combatant.color ?? undefined}
       data-incapacitated={incapacitated ? "true" : "false"}
-      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardTone}${ring}`}
+      data-acted={acted ? "true" : "false"}
+      className={`space-y-2 rounded-lg border p-3 text-slate-100 ${cardClass}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            aria-label={tx.combat.tokenButton(combatant.token)}
-            aria-expanded={picking}
-            onClick={() => setPicking((open) => !open)}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${combatant.color ? `${COLOR_SWATCHES[combatant.color]} text-slate-900` : "border border-dashed border-slate-400 text-slate-300"}`}
-          >
-            {combatant.token}
-          </button>
+          <TokenDisc
+            combatant={combatant}
+            acted={acted}
+            open={picking}
+            onToggle={() => setPicking((open) => !open)}
+          />
           <h3
             className={`truncate text-base font-semibold ${incapacitated ? "line-through text-slate-400" : ""}`}
           >
@@ -207,14 +256,17 @@ export function CombatantCard({
             </span>
           )}
         </div>
-        <button
-          type="button"
-          aria-label={tx.combat.removeNamed(title)}
-          onClick={onRemove}
-          className="shrink-0 rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
-        >
-          {tx.combat.remove}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onPlay && <PlayButton title={title} onPlay={onPlay} />}
+          <button
+            type="button"
+            aria-label={tx.combat.removeNamed(title)}
+            onClick={onRemove}
+            className="rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
+          >
+            {tx.combat.remove}
+          </button>
+        </div>
       </div>
       <CombatantSummary
         type={combatant.type}

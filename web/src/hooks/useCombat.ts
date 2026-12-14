@@ -21,6 +21,10 @@ export type CombatStore = {
   switchSlotSide: (id: string) => void;
   removeSlot: (id: string) => void;
   nextSlot: () => void;
+  /** Ids of the Combatants that can fill the current slot. */
+  playableIds: string[];
+  fillSlot: (combatantId: string) => void;
+  undoSlot: (slotId: string) => void;
   resetTurnOrder: () => void;
   addCombatants: (npc: NpcRecord, count?: number) => void;
   setWounds: (id: string, wounds: number) => void;
@@ -105,6 +109,21 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     [],
   );
   const nextSlot = useCallback(() => setRaw(turns.nextSlot), []);
+  const fillSlot = useCallback(
+    (id: string) => setRaw((prev) => turns.fillSlot(prev, id)),
+    [],
+  );
+  const undoSlot = useCallback(
+    (id: string) => setRaw((prev) => turns.undoSlot(prev, id)),
+    [],
+  );
+  const playableIds = useMemo(
+    () =>
+      combatants
+        .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
+        .map((c) => c.id),
+    [raw, combatants],
+  );
   const resetTurnOrder = useCallback(() => setRaw(turns.resetTurnOrder), []);
 
   return {
@@ -118,6 +137,9 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     switchSlotSide,
     removeSlot,
     nextSlot,
+    playableIds,
+    fillSlot,
+    undoSlot,
     resetTurnOrder,
     addCombatants,
     setWounds,

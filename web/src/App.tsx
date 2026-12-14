@@ -341,6 +341,10 @@ function Shell({
             onAddSlot: combat.addSlot,
             onSwitchSlot: combat.switchSlotSide,
             onRemoveSlot: combat.removeSlot,
+            combatants: combat.combatants,
+            playableIds: combat.playableIds,
+            onFill: combat.fillSlot,
+            onUndo: combat.undoSlot,
             onNext: combat.nextSlot,
             onReset: combat.resetTurnOrder,
           }}

@@ -398,4 +398,25 @@ describe("CombatantCard", () => {
       expect(props.onConditionRemove).toHaveBeenCalledWith("staggered");
     });
   });
+
+  it("ticks the Token and dims the card once the Combatant acted, apart from Hors de combat", () => {
+    renderCard({}, { acted: true });
+    expect(screen.getByRole("article")).toHaveAttribute("data-acted", "true");
+    expect(screen.getByLabelText("A joué")).toBeVisible();
+    expect(screen.queryByText("Hors de combat")).toBeNull();
+  });
+
+  it("shows no tick before acting", () => {
+    renderCard();
+    expect(screen.queryByLabelText("A joué")).toBeNull();
+  });
+
+  it("shows Joue only when the Combatant can fill the slot", () => {
+    const onPlay = vi.fn<() => void>();
+    const { rerender, props } = renderCard({}, { onPlay });
+    fireEvent.click(screen.getByRole("button", { name: /^Joue/ }));
+    expect(onPlay).toHaveBeenCalledTimes(1);
+    rerender(<CombatantCard {...props} onPlay={undefined} />);
+    expect(screen.queryByRole("button", { name: /^Joue/ })).toBeNull();
+  });
 });
