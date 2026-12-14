@@ -3,7 +3,9 @@ import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   criticalInjuryTableSchema,
+  bothTexts,
   extractNpcRuleRefs,
+  extractRuleRefs,
   extractTalentRuleRefs,
   ruleFileSchema,
   type ApiRulesResponse,
@@ -16,10 +18,8 @@ import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
 import {
   npcsDir,
-  openDataDir,
   RULES_DIR as RULES,
   TALENTS_DIR,
-  type ScanResult,
 } from "./layout.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
@@ -89,14 +89,6 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   return r;
 }
 
-/** `GET /api/rules`: the fixed rule files, or the DATA_DIR error. */
-export async function scanRules(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiRulesResponse>> {
-  const open = await openDataDir(dataDir);
-  return open.ok ? { ok: true, data: await scanRulesDir(open.data) } : open;
-}
-
 const idSet = (entries: readonly { id: string }[]) =>
   new Set(entries.map((e) => e.id));
 /** The markup types are a fixed set: `states`, `qualities`, `talents` (#189). */
@@ -133,6 +125,21 @@ export function validateNpcRuleRefs(
   const lu = buildRefLookup(rules, talents);
   return npcs.flatMap((n) =>
     checkRefs(extractNpcRuleRefs(n), lu, `${npcsDir(n.world)}/${n.filename}`),
+  );
+}
+
+/** References in the critical injury table's texts (#341), both Languages. */
+export function validateCriticalInjuryRuleRefs(
+  rules: Pick<ApiRulesResponse, "states" | "qualities" | "criticalInjuries">,
+  talents: TalentRecord[],
+): ValidationWarning[] {
+  const refs = rules.criticalInjuries.flatMap(({ name, description }) =>
+    [name, description].flatMap((t) => bothTexts(t).flatMap(extractRuleRefs)),
+  );
+  return checkRefs(
+    refs,
+    buildRefLookup(rules, talents),
+    `${RULES}/critical-injuries.json`,
   );
 }
 
