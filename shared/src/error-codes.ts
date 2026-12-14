@@ -44,6 +44,12 @@ export const ERROR_CODES = {
   unknownRuleType: ["ref"],
   unknownRule: ["ref"],
   unknownTalent: ["ref"],
+  // An id in an NPC file; `field` is its dotted path in the file
+  unknownSkillId: ["field", "id"],
+  unknownTalentId: ["field", "id"],
+  unknownQualityId: ["field", "id"],
+  talentRankMissing: ["field", "id"],
+  talentRankNotAllowed: ["field", "id"],
   criticalInjuryRangeGap: ["field", "expected"],
   criticalInjuryOpenRange: ["field"],
   criticalInjuryRangeOrder: ["field"],

@@ -1,9 +1,20 @@
-import type { Npc, NpcNamedDescription, NpcWeapon } from "@dm-display/shared";
+import {
+  pickText,
+  type FreeText,
+  type Npc,
+  type NpcNamedDescription,
+  type NpcTalent,
+  type NpcWeapon,
+} from "@dm-display/shared";
 import { Fragment, type ReactNode } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
+import type { Language } from "../utils/language";
+import { withNumber } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
-import { RuleMarkupText } from "./RuleMarkupText";
+import { GameText } from "./GameText";
+import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
+import { SafeMarkdown } from "./SafeMarkdown";
 
 export type NpcStatDetailsProps = { npc: Npc; ruleLookup?: RuleLookup };
 
@@ -45,21 +56,26 @@ function section<T>(
   );
 }
 
-const txt = (text: string, ruleLookup: RuleLookup) => (
-  <RuleMarkupText text={text} ruleLookup={ruleLookup} />
+const txt = (text: FreeText, rl: RuleLookup) => (
+  <GameText text={text} ruleLookup={rl} />
 );
+const nameOf = (
+  entry: { name: FreeText } | undefined,
+  fallback: string,
+  language: Language,
+) => (entry ? pickText(entry.name, language).text : fallback);
 const chip = (item: string, i: number) => (
   <li key={`${item}-${i}`} className={CHIP}>
     {item}
   </li>
 );
-const markupChip = (rl: RuleLookup) => (item: string, i: number) => (
-  <li key={`${item}-${i}`} className={CHIP}>
+const markupChip = (rl: RuleLookup) => (item: FreeText, i: number) => (
+  <li key={i} className={CHIP}>
     {txt(item, rl)}
   </li>
 );
 const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
-  <li key={`${item.name}-${i}`}>
+  <li key={i}>
     <span className="font-semibold text-slate-100">
       {txt(item.name, rl)}
       {":"}
@@ -67,35 +83,80 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
     {txt(item.description, rl)}
   </li>
 );
-const weapon = (rl: RuleLookup, tx: Catalog) => (w: NpcWeapon, i: number) => (
-  <li key={`${w.name}-${i}`} className={WPN}>
-    <span className="font-semibold text-slate-100">{w.name}</span>
-    {` · ${w.skill} · ${tx.npcSheet.damage(w.damage)}`}
-    {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
-    {` · ${w.range}`}
-    {w.qualities.length > 0 && (
-      <span className="text-slate-400">
-        {" ("}
-        {w.qualities.map((q, qi) => (
-          <Fragment key={`${q}-${qi}`}>
-            {qi > 0 && ", "}
-            {txt(q, rl)}
-          </Fragment>
-        ))}
-        {")"}
-      </span>
-    )}
-  </li>
-);
+/** Name and rank as a Reference, then the NPC's note or the talent's text. */
+const talent =
+  (rl: RuleLookup, language: Language) => (t: NpcTalent, i: number) => {
+    const known = rl.getTalent?.(t.id);
+    const display = withNumber(nameOf(known, t.id, language), t.rank);
+    const own = known && pickText(known.description, language);
+    return (
+      <li key={i}>
+        <span className="font-semibold text-slate-100">
+          <RuleReference
+            type="talents"
+            id={t.id}
+            display={display}
+            lookup={rl}
+          />
+        </span>
+        {t.note !== undefined && <> {txt(t.note, rl)}</>}
+        {t.note === undefined && own && (
+          <SafeMarkdown
+            content={own.text}
+            lang={own.lang}
+            renderText={(text) => (
+              <RuleMarkupText text={text} ruleLookup={rl} />
+            )}
+          />
+        )}
+      </li>
+    );
+  };
+const quality =
+  (rl: RuleLookup, language: Language) =>
+  (q: { id: string; rating?: number | undefined }, qi: number) => {
+    const display = withNumber(
+      nameOf(rl.get("qualities", q.id)?.entry, q.id, language),
+      q.rating,
+    );
+    return (
+      <Fragment key={qi}>
+        {qi > 0 && ", "}
+        <RuleReference
+          type="qualities"
+          id={q.id}
+          display={display}
+          lookup={rl}
+        />
+      </Fragment>
+    );
+  };
+const weapon =
+  (rl: RuleLookup, tx: Catalog, language: Language) =>
+  (w: NpcWeapon, i: number) => (
+    <li key={i} className={WPN}>
+      <span className="font-semibold text-slate-100">{txt(w.name, rl)}</span>
+      {` · ${nameOf(rl.getSkill?.(w.skill), w.skill, language)}`}
+      {` · ${tx.npcSheet.damage(w.damage)}`}
+      {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
+      {` · ${tx.ranges[w.range]}`}
+      {w.qualities.length > 0 && (
+        <span className="text-slate-400">
+          {" ("}
+          {w.qualities.map(quality(rl, language))}
+          {")"}
+        </span>
+      )}
+    </li>
+  );
 
 export function NpcStatDetails(props: NpcStatDetailsProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const t = tx.npcSheet;
   const skills = npc.skills.map((s) =>
-    s.rank !== undefined ? `${s.name} ${s.rank}` : s.name,
+    withNumber(nameOf(ruleLookup.getSkill?.(s.id), s.id, language), s.rank),
   );
-  const notes = npc.notes?.trim();
   return (
     <div className="space-y-3 text-sm text-slate-200">
       <dl aria-label={t.characteristics} className={GRID}>
@@ -107,14 +168,16 @@ export function NpcStatDetails(props: NpcStatDetailsProps) {
         ))}
       </dl>
       {section(t.skills, skills, CHIPS, chip)}
-      {section(t.talents, npc.talents, STACK, named(ruleLookup))}
+      {section(t.talents, npc.talents, STACK, talent(ruleLookup, language))}
       {section(t.abilities, npc.abilities, STACK, named(ruleLookup))}
-      {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup, tx))}
+      {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup, tx, language))}
       {section(t.equipment, npc.equipment, CHIPS, markupChip(ruleLookup))}
-      {notes && (
+      {npc.notes !== undefined && (
         <section aria-label={t.gmNotes} className={NOTES}>
           <h4 className={`${H4_BASE} text-amber-300`}>{t.gmNotes}</h4>
-          <p className="mt-1 whitespace-pre-line">{txt(notes, ruleLookup)}</p>
+          <p className="mt-1 whitespace-pre-line">
+            {txt(npc.notes, ruleLookup)}
+          </p>
         </section>
       )}
     </div>

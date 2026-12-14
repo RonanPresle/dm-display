@@ -2,6 +2,7 @@ import type {
   ApiRulesResponse,
   RuleEntry,
   SharedRules,
+  SkillEntry,
   TalentRecord,
 } from "@dm-display/shared";
 import type { Catalog } from "../i18n/catalog";
@@ -16,6 +17,8 @@ export type ResolvedRule = {
 export type RuleLookup = {
   get: (type: string, id: string) => ResolvedRule | undefined;
   getTalent?: (id: string) => TalentRecord | undefined;
+  /** The Skills of Common, by id. */
+  getSkill?: (id: string) => SkillEntry | undefined;
 };
 
 const normalize = (value: string): string => value.trim().toLowerCase();
@@ -58,8 +61,13 @@ export function withTalentLookup(
   ruleLookup: RuleLookup,
   talentLookup: TalentLookup,
 ): RuleLookup {
-  return {
-    get: ruleLookup.get,
-    getTalent: (id) => talentLookup.get(id),
-  };
+  return { ...ruleLookup, getTalent: (id) => talentLookup.get(id) };
+}
+
+export function withSkills(
+  ruleLookup: RuleLookup,
+  skills: readonly SkillEntry[],
+): RuleLookup {
+  const byId = new Map(skills.map((s) => [normalize(s.id), s]));
+  return { ...ruleLookup, getSkill: (id) => byId.get(normalize(id)) };
 }

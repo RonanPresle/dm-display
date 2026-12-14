@@ -16,12 +16,14 @@ import {
   WORLDS,
   type ScanResult,
 } from "./layout.ts";
+import { validateNpcIds } from "./npc-refs.ts";
 import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import { readSkills } from "./skills-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-async function scanWorldNpcs(worldDir: string, world: string) {
+export async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const npcsDir = join(worldDir, "npcs");
@@ -67,10 +69,22 @@ async function scanWorldNpcs(worldDir: string, world: string) {
   return { npcs, warnings };
 }
 
+/** Every World's NPCs, with the warnings of the files that failed. */
+export async function scanAllNpcs(dir: string) {
+  const worlds = await listWorlds(dir);
+  const scanned = await Promise.all(
+    worlds.names.map((name) => scanWorldNpcs(join(dir, WORLDS, name), name)),
+  );
+  return {
+    npcs: scanned.flatMap((w) => w.npcs),
+    warnings: scanned.flatMap((w) => w.warnings),
+  };
+}
+
 /**
  * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
- * to unknown Rules or talents. Rule and talent file warnings belong to their
- * own endpoints.
+ * to unknown Rules, talents, Skills or qualities. Rule, talent and Skill file
+ * warnings belong to their own endpoints.
  */
 export async function scanNpcs(
   dataDir: string | undefined,
@@ -78,18 +92,20 @@ export async function scanNpcs(
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
   const dir = open.data;
-  const [worlds, rules, talents] = await Promise.all([
-    listWorlds(dir),
+  const [{ npcs, warnings }, rules, talents, skills] = await Promise.all([
+    scanAllNpcs(dir),
     scanRulesDir(dir),
     scanTalentsDir(dir),
+    readSkills(dir),
   ]);
-  const scanned = await Promise.all(
-    worlds.names.map((name) => scanWorldNpcs(join(dir, WORLDS, name), name)),
-  );
-  const npcs = scanned.flatMap((w) => w.npcs);
   const refs = validateNpcRuleRefs(npcs, rules, talents.talents);
+  const ids = validateNpcIds(npcs, {
+    skills: skills.skills,
+    talents: talents.talents,
+    qualities: rules.qualities,
+  });
   return {
     ok: true,
-    data: { npcs, warnings: [...scanned.flatMap((w) => w.warnings), ...refs] },
+    data: { npcs, warnings: [...warnings, ...refs, ...ids] },
   };
 }

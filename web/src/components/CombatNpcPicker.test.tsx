@@ -25,7 +25,7 @@ const makeNpc = (id: string, name: string, world: string, skill: string) => ({
   name,
   world,
   filename: `${id}.json`,
-  skills: [{ name: skill, rank: 2 }],
+  skills: [{ id: skill.toLowerCase(), rank: 2 }],
 });
 
 const guard = makeNpc("guard", "City Guard", "eldoria", "Melee");

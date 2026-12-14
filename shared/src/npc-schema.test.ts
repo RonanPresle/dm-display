@@ -14,7 +14,7 @@ const base = {
   woundThreshold: 5,
   defense: { melee: 0, ranged: 0 },
 };
-const blade = { name: "Blade", skill: "Melee", damage: 7, range: "Engaged" };
+const blade = { name: "Blade", skill: "melee", damage: 7, range: "engaged" };
 const ok = (p: object) => npcSchema.safeParse({ ...base, ...p }).success;
 
 describe("npcSchema", () => {
@@ -28,12 +28,31 @@ describe("npcSchema", () => {
     const rival = {
       ...base,
       type: "rival",
-      skills: [{ name: "Melee", rank: 2 }, { name: "Vigilance" }],
-      talents: [{ name: "Adversary 1", description: "Upgrade attacks." }],
+      skills: [{ id: "melee", rank: 2 }, { id: "vigilance" }],
+      talents: [{ id: "adversary", rank: 1, note: "Upgrade attacks." }],
       abilities: [{ name: "Tactical", description: "Grant boost die." }],
       equipment: ["Chainmail"],
     };
     expect(npcSchema.parse(rival)).toEqual({ ...rival, weapons: [] });
+  });
+  it("takes optional English on free text, and nothing else", () => {
+    const en = (t: string) => ({ fr: t, en: `${t} (en)` });
+    const npc = {
+      name: en("Garde"),
+      abilities: [{ name: en("Mur"), description: en("Boucliers") }],
+      weapons: [
+        {
+          ...blade,
+          name: en("Lame"),
+          qualities: [{ id: "pierce", rating: 2 }],
+        },
+      ],
+      equipment: [en("Cor")],
+      notes: en("Fuit"),
+      talents: [{ id: "adversary", rank: 1, note: en("Oui") }],
+    };
+    expect(npcSchema.parse({ ...base, ...npc })).toMatchObject(npc);
+    expect(ok({ type: en("minion") })).toBe(false);
   });
   it("parses a valid nemesis with weapons, strain, portrait, notes", () => {
     const nemesis = {
@@ -54,6 +73,16 @@ describe("npcSchema", () => {
     expect(res.success).toBe(false);
     expect(res.error?.issues.map((i) => i.path[0])).toEqual(Object.keys(base));
   });
+  it("rejects the old shapes: skill names, markup strings, named talents", () => {
+    const old = [
+      { skills: [{ name: "Melee", rank: 2 }] },
+      { talents: [{ name: "Adversary 1", description: "Upgrade." }] },
+      { weapons: [{ ...blade, qualities: ["[[qualities:pierce|Pierce 2]]"] }] },
+      { weapons: [{ ...blade, range: "Engaged" }] },
+      { weapons: [{ ...blade, skill: "Melee (Light)" }] },
+    ];
+    for (const p of old) expect(ok(p)).toBe(false);
+  });
   it("rejects an invalid type", () => expect(ok({ type: "boss" })).toBe(false));
   it("trims names and rejects blank strings", () => {
     expect(npcSchema.parse({ ...base, name: " Guard " }).name).toBe("Guard");
@@ -67,7 +96,7 @@ describe("npcSchema", () => {
   it("rejects out-of-bounds or non-integer combat stats", () => {
     const a = [{ soak: -1 }, { soak: 1.5 }, { woundThreshold: 0 }];
     const b = [{ strainThreshold: 0 }, { defense: { melee: -1, ranged: 0 } }];
-    const c = [{ skills: [{ name: "Melee", rank: 0 }] }];
+    const c = [{ skills: [{ id: "melee", rank: 0 }] }];
     const d = [{ weapons: [{ ...blade, damage: -1 }] }];
     const e = [{ weapons: [{ ...blade, critical: 0 }] }];
     for (const p of [...a, ...b, ...c, ...d, ...e]) expect(ok(p)).toBe(false);

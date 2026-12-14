@@ -33,6 +33,7 @@ const resourceLabel = (tx: Catalog, resource: TranslatedResource) =>
     talents: tx.pages.talents,
     rules: tx.shell.rules,
     skills: tx.npcSheet.skills,
+    npcs: tx.pages.npcs,
   })[resource];
 
 function CoverageRow(p: {

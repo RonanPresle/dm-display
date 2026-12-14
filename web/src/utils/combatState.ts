@@ -1,4 +1,8 @@
-import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
+import {
+  adversaryTypeSchema,
+  freeTextSchema,
+  type NpcRecord,
+} from "@dm-display/shared";
 import { z } from "zod";
 
 export const COMBAT_STORAGE_KEY = "dm-display:combat:v1";
@@ -20,7 +24,7 @@ const text = z.string().regex(/\S/);
 const combatantSchema = z.object({
   id: text,
   npcId: text,
-  name: text,
+  name: freeTextSchema,
   type: adversaryTypeSchema,
   woundThreshold: z.number().int().min(1),
   strainThreshold: z.number().int().min(1).optional(),

@@ -45,6 +45,7 @@ import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import {
   createRuleLookup,
   ruleCategories,
+  withSkills,
   withTalentLookup,
 } from "./utils/ruleLookup";
 import * as shellPrefs from "./utils/shellPrefs";
@@ -184,7 +185,7 @@ function Shell({
   const npcLoad = useNpcs();
   const music = useMusic();
   const translations = useTranslations();
-  // Nothing shows Skills yet; NPC sheets will (#310).
+  // NPC sheets show Skill names.
   const skills = useSkills();
   const resources = [worlds, rules, talents, npcLoad, music, skills];
   // Loads and refreshes with the others; it has no warnings of its own.
@@ -210,8 +211,8 @@ function Shell({
   );
   const combat = useCombat(npcs);
   const markupLookup = useMemo(
-    () => withTalentLookup(ruleLookup, talentLookup),
-    [ruleLookup, talentLookup],
+    () => withSkills(withTalentLookup(ruleLookup, talentLookup), skills.skills),
+    [ruleLookup, talentLookup, skills.skills],
   );
   const [nav, setNav] = useState(() => ({
     page: shellPrefs.loadPage(),

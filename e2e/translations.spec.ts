@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("lists the missing Translations of talents and Skills, survives a Language change and closes with Escape", async ({
+test("lists the missing Translations of talents, Skills and NPCs, survives a Language change and closes with Escape", async ({
   page,
 }) => {
   await page.goto("/");
@@ -13,6 +13,10 @@ test("lists the missing Translations of talents and Skills, survives a Language 
   await expect(skill).toContainText("Compétences");
   await expect(skill).toContainText("common/skills.json");
   await expect(skill).toContainText("stealth.name");
+  const npc = drawer.getByRole("region", { name: "Frost Mage" });
+  await expect(npc).toContainText("PNJ");
+  await expect(npc).toContainText("worlds/frostholm/npcs/frost-mage.json");
+  await expect(npc).toContainText("abilities.0.name");
   const header = await page.getByRole("banner").boundingBox();
   const box = await drawer.boundingBox();
   expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);

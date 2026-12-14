@@ -54,7 +54,7 @@ export const useTranslations = () =>
     missing: [],
   });
 
-/** The Skills of Common; nothing displays them yet. */
+/** The Skills of Common, shown by NPC sheets. */
 export const useSkills = () =>
   useApiResource("/api/skills", apiSkillsResponseSchema, {
     skills: [],

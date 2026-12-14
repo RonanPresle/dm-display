@@ -3,8 +3,26 @@
   "type": "object",
   "properties": {
     "name": {
-      "type": "string",
-      "minLength": 1
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fr": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
     },
     "type": {
       "type": "string",
@@ -97,9 +115,9 @@
       "items": {
         "type": "object",
         "properties": {
-          "name": {
+          "id": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
           },
           "rank": {
             "type": "integer",
@@ -108,7 +126,7 @@
           }
         },
         "required": [
-          "name"
+          "id"
         ]
       }
     },
@@ -118,18 +136,40 @@
       "items": {
         "type": "object",
         "properties": {
-          "name": {
+          "id": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
           },
-          "description": {
-            "type": "string",
-            "minLength": 1
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
           }
         },
         "required": [
-          "name",
-          "description"
+          "id"
         ]
       }
     },
@@ -140,12 +180,48 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
           },
           "description": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
           }
         },
         "required": [
@@ -161,12 +237,30 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
           },
           "skill": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
           },
           "damage": {
             "type": "integer",
@@ -180,14 +274,33 @@
           },
           "range": {
             "type": "string",
-            "minLength": 1
+            "enum": [
+              "engaged",
+              "short",
+              "medium",
+              "long",
+              "extreme"
+            ]
           },
           "qualities": {
             "default": [],
             "type": "array",
             "items": {
-              "type": "string",
-              "minLength": 1
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id"
+              ]
             }
           }
         },
@@ -203,8 +316,26 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "string",
-        "minLength": 1
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        ],
+        "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
       }
     },
     "portrait": {
@@ -212,7 +343,26 @@
       "minLength": 1
     },
     "notes": {
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fr": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
     },
     "$schema": {
       "type": "string"

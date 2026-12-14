@@ -1,6 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useState, type FormEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
+import { npcName } from "../utils/npcDisplay";
 import { matchesNpcQuery } from "../utils/npcSearch";
 
 export type CombatNpcPickerProps = {
@@ -19,7 +20,7 @@ export function CombatNpcPicker({
   showWorld = false,
   onAdd,
 }: CombatNpcPickerProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("");
   const [qty, setQty] = useState("1");
@@ -66,7 +67,9 @@ export function CombatNpcPicker({
         ) : (
           filtered.map((npc) => (
             <option key={npc.id} value={npc.id}>
-              {showWorld ? `${npc.name} (${npc.world})` : npc.name}
+              {showWorld
+                ? `${npcName(npc, language).text} (${npc.world})`
+                : npcName(npc, language).text}
             </option>
           ))
         )}

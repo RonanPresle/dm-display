@@ -14,6 +14,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   createRuleLookup,
+  withSkills,
   withTalentLookup,
   type RuleLookup,
 } from "../utils/ruleLookup";
@@ -38,15 +39,32 @@ const BASE_NPC: Npc = npcSchema.parse({
 });
 const CLUB: NpcWeapon = {
   name: "Club",
-  skill: "Melee",
+  skill: "melee",
   damage: 4,
-  range: "Engaged",
+  range: "engaged",
   qualities: [],
 };
 const P = "[[qualities:pierce|Pierce 2]]";
 const S = "[[states:staggered]]";
+const ADV: TalentRecord = {
+  id: "adversary",
+  tier: 3,
+  activation: "passive",
+  ranked: true,
+  source: "CRB",
+  isCustom: false,
+  name: { fr: "Adversaire", en: "Adversary" },
+  description: {
+    fr: "Augmente la **difficulté**.",
+    en: "Upgrade **difficulty**.",
+  },
+};
 const nd = (name: string, description: string) => [{ name, description }];
-const LOOKUP = createRuleLookup({
+const SKILLS = [
+  { id: "melee", name: { fr: "Mêlée", en: "Melee" }, characteristic: "brawn" },
+  { id: "brawl", name: "Bagarre", characteristic: "brawn" },
+] as const;
+const RULES = createRuleLookup({
   qualities: {
     type: "qualities",
     label: "Qualities",
@@ -61,6 +79,7 @@ const LOOKUP = createRuleLookup({
     entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
   },
 });
+const LOOKUP = withSkills(RULES, SKILLS);
 const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
   render(<NpcStatDetails npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
 const btn = (name: string) => screen.getByRole("button", { name });
@@ -81,18 +100,36 @@ describe("NpcStatDetails", () => {
     );
   });
 
-  it("renders ranked and rankless skills without undefined or trailing noise", () => {
-    renderDetails({
-      skills: [{ name: "Melee (Light)", rank: 2 }, { name: "Brawl" }],
-    });
-    expect(regionItems("Compétences")).toEqual(["Melee (Light) 2", "Brawl"]);
+  it("renders Skill names from the Skills list, ranked or not, in file order", () => {
+    renderDetails(
+      { skills: [{ id: "melee", rank: 2 }, { id: "brawl" }, { id: "ghost" }] },
+      LOOKUP,
+    );
+    expect(regionItems("Compétences")).toEqual(["Mêlée 2", "Bagarre", "ghost"]);
   });
 
-  it("renders talents with name and description", () => {
-    renderDetails({
-      talents: [{ name: "Adversary 1", description: "Upgrade checks." }],
-    });
-    expect(regionItems("Talents")).toEqual(["Adversary 1: Upgrade checks."]);
+  it("renders a talent as a reference with its rank, then the note", () => {
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    renderDetails(
+      { talents: [{ id: "adversary", rank: 2, note: "Vs. les PJ." }] },
+      rl,
+    );
+    expect(regionItems("Talents")).toEqual(["Adversaire 2 Vs. les PJ."]);
+    fireEvent.mouseEnter(btn("Adversaire 2"));
+    expect(dlg("Adversaire")).toHaveTextContent("Augmente la difficulté.");
+  });
+
+  it("renders the talent's own description when the NPC gives no note", () => {
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    renderDetails({ talents: [{ id: "adversary", rank: 1 }] }, rl);
+    expect(regionItems("Talents")).toEqual([
+      "Adversaire 1Augmente la difficulté.",
+    ]);
+  });
+
+  it("shows an unknown talent id raw, with its rank and note", () => {
+    renderDetails({ talents: [{ id: "ghost", rank: 2, note: "N." }] }, LOOKUP);
+    expect(regionItems("Talents")).toEqual(["ghost 2 N."]);
   });
 
   it("renders abilities with name and description", () => {
@@ -102,23 +139,51 @@ describe("NpcStatDetails", () => {
     expect(regionItems("Capacités")).toEqual(["Darkvision: See in dim light."]);
   });
 
-  it("renders weapons with skill, damage, critical, range, and qualities", () => {
+  it("falls back to French with no badge when a text has no English", () => {
+    const abilities = [
+      { name: { fr: "Vision", en: "Sight" }, description: "Voit." },
+    ];
+    render(
+      <LanguageContext value="en">
+        <NpcStatDetails npc={{ ...BASE_NPC, abilities }} />
+      </LanguageContext>,
+    );
+    const item = within(screen.getByRole("region", { name: "Abilities" }));
+    expect(item.getByText("Sight")).toHaveAttribute("lang", "en");
+    expect(item.getByText("Voit.")).toHaveAttribute("lang", "fr");
+    expect(screen.queryByText(/FR/)).toBeNull();
+  });
+
+  it("renders weapons with Skill, damage, critical, translated range and qualities", () => {
     const sword = {
       ...CLUB,
       name: "Sword",
       damage: 6,
       critical: 3,
-      qualities: ["Pierce 2", "Vicious 1"],
+      range: "long" as const,
+      qualities: [{ id: "pierce", rating: 2 }, { id: "vicious" }],
     };
-    renderDetails({ weapons: [sword] });
+    renderDetails({ weapons: [sword] }, LOOKUP);
     expect(regionItems("Armes")).toEqual([
-      "Sword · Melee · Dégâts 6 · Crit. 3 · Engaged (Pierce 2, Vicious 1)",
+      "Sword · Mêlée · Dégâts 6 · Crit. 3 · Longue (Pierce 2, Vicious)",
+    ]);
+  });
+
+  it("shows an unknown Skill or quality id raw", () => {
+    const w = {
+      ...CLUB,
+      skill: "ghost",
+      qualities: [{ id: "zap", rating: 1 }],
+    };
+    renderDetails({ weapons: [w] }, LOOKUP);
+    expect(regionItems("Armes")).toEqual([
+      "Club · ghost · Dégâts 4 · Engagé (zap 1)",
     ]);
   });
 
   it("omits weapon critical and qualities when absent or empty", () => {
-    renderDetails({ weapons: [CLUB] });
-    expect(regionItems("Armes")).toEqual(["Club · Melee · Dégâts 4 · Engaged"]);
+    renderDetails({ weapons: [CLUB] }, LOOKUP);
+    expect(regionItems("Armes")).toEqual(["Club · Mêlée · Dégâts 4 · Engagé"]);
   });
 
   it("renders equipment items when present", () => {
@@ -132,18 +197,18 @@ describe("NpcStatDetails", () => {
     expect(region).toHaveTextContent("Secretly loyal.");
   });
 
-  it("omits empty optional sections and whitespace-only DM notes", () => {
-    renderDetails({ notes: "   \n\t  " });
+  it("omits empty optional sections", () => {
+    renderDetails();
     expect(screen.queryAllByRole("region")).toEqual([]);
     expect(screen.queryAllByRole("heading")).toEqual([]);
   });
 
   it("renders weapon qualities as hoverable and pinnable rule popups", () => {
-    const q = [P, "[[qualities:vicious|Vicious 1]]"];
+    const q = [
+      { id: "pierce", rating: 2 },
+      { id: "vicious", rating: 1 },
+    ];
     renderDetails({ weapons: [{ ...CLUB, qualities: q }] }, LOOKUP);
-    expect(regionItems("Armes")).toEqual([
-      "Club · Melee · Dégâts 4 · Engaged (Pierce 2, Vicious 1)",
-    ]);
     const pierce = btn("Pierce 2");
     expect(btn("Vicious 1")).toBeVisible();
     fireEvent.mouseEnter(pierce);
@@ -155,8 +220,12 @@ describe("NpcStatDetails", () => {
   });
 
   it.each<[string, Partial<Npc>, string, string]>([
-    ["talent name", { talents: nd(S, "X") }, "Staggered", "No act."],
-    ["talent desc", { talents: nd("Hit", S) }, "Staggered", "No act."],
+    [
+      "talent note",
+      { talents: [{ id: "x", note: S }] },
+      "Staggered",
+      "No act.",
+    ],
     ["ability name", { abilities: nd(S, "X") }, "Staggered", "No act."],
     ["ability desc", { abilities: nd("A", P) }, "Pierce 2", "No soak."],
     ["equipment", { equipment: [`Item ${P}`] }, "Pierce 2", "No soak."],
@@ -167,31 +236,10 @@ describe("NpcStatDetails", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(body);
   });
 
-  it("hovers, focuses, and pins talent popups with badges and degrades missing talents", async () => {
-    const adv: TalentRecord = {
-      id: "adversary",
-      tier: 3,
-      activation: "passive",
-      ranked: true,
-      source: "CRB",
-      isCustom: false,
-      name: { fr: "Adversaire", en: "Adversary" },
-      description: {
-        fr: "Augmente la **difficulté**.",
-        en: "Upgrade **difficulty**.",
-      },
-    };
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]));
-    const talents = nd(
-      "[[talents:adversary|Adversary 2]]",
-      "See [[talents:missing|Missing Talent]].",
-    );
-    renderDetails({ talents }, rl);
-    expect(regionItems("Talents")).toEqual([
-      "Adversary 2: See Missing Talent.",
-    ]);
-    expect(screen.queryByRole("button", { name: "Missing Talent" })).toBeNull();
-    const trigger = btn("Adversary 2");
+  it("hovers, focuses, and pins talent popups with badges", async () => {
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    renderDetails({ talents: [{ id: "adversary", rank: 2 }] }, rl);
+    const trigger = btn("Adversaire 2");
     fireEvent.focus(trigger);
     expect(dlg("Adversaire")).toBeVisible();
     fireEvent.blur(trigger);
@@ -216,7 +264,7 @@ describe("NpcStatDetails", () => {
     };
     render(
       <LanguageContext value="en">
-        <NpcStatDetails npc={npc} />
+        <NpcStatDetails npc={npc} ruleLookup={LOOKUP} />
       </LanguageContext>,
     );
     expect(screen.getByLabelText("Characteristics")).toHaveTextContent(

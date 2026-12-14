@@ -102,10 +102,10 @@ another language is requested (`rpg-chatgpt-image-prompt` runs Q&A in French and
 outputs English image prompts by default) and read `DATA_DIR` from `.env` (or
 the `DATA_DIR` environment variable; optional for standalone image prompts):
 
-| Skill                      | Purpose                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `rpg-new-world`            | Scaffold `<DATA_DIR>/worlds/<world>/` with `npcs/`, `images/`, and a French GFM `scenario.md`         |
-| `rpg-scenario-template`    | Generate `<DATA_DIR>/worlds/<world>/scenario.md` from the colocated GFM template                      |
-| `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (with optional rules/talents markup) and validate it     |
-| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it |
-| `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context  |
+| Skill                      | Purpose                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `rpg-new-world`            | Scaffold `<DATA_DIR>/worlds/<world>/` with `npcs/`, `images/`, and a French GFM `scenario.md`                        |
+| `rpg-scenario-template`    | Generate `<DATA_DIR>/worlds/<world>/scenario.md` from the colocated GFM template                                     |
+| `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (Skills, talents and qualities by id, optional English) and validate it |
+| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
+| `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |

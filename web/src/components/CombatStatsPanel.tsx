@@ -1,6 +1,11 @@
-import type { AdversaryType, NpcRecord } from "@dm-display/shared";
+import {
+  pickText,
+  type AdversaryType,
+  type NpcRecord,
+} from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
+import { npcName } from "../utils/npcDisplay";
 import type { Combatant } from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcStatDetails } from "./NpcStatDetails";
@@ -31,13 +36,13 @@ const ZOOM =
 
 export function CombatStatsPanel(props: CombatStatsPanelProps) {
   const { combatant, npc, ruleLookup, onClose, onPortraitClick } = props;
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = npc ? portraitUrl(npc) : null;
   const img = npc && src && failedSrc !== src && (
     <img
       src={src}
-      alt={tx.portrait.alt(npc.name)}
+      alt={tx.portrait.alt(npcName(npc, language).text)}
       onError={() => setFailedSrc(src)}
       className={PORTRAIT}
     />
@@ -50,7 +55,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
           {img && onPortraitClick && npc && src ? (
             <button
               type="button"
-              aria-label={tx.portrait.zoom(npc.name)}
+              aria-label={tx.portrait.zoom(npcName(npc, language).text)}
               onClick={() => onPortraitClick(src)}
               className={ZOOM}
             >
@@ -61,7 +66,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
           )}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="truncate text-base font-semibold">
-              {`${combatant.name} #${combatant.instanceNumber}`}
+              {`${pickText(combatant.name, language).text} #${combatant.instanceNumber}`}
             </h3>
             <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
               {tx.adversaryTypes[combatant.type]}

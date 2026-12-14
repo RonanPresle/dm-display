@@ -173,46 +173,65 @@ function TalentTrigger(p: {
   );
 }
 
-export function RuleMarkupText(props: RuleMarkupTextProps) {
+export type RuleReferenceProps = {
+  type: string;
+  id: string;
+  /** Replaces the name as the link's text, e.g. "Pierce 2". */
+  display?: string;
+  lookup: RL.RuleLookup;
+};
+
+/**
+ * A Reference to a Rule or a talent: a link with a popover, or the display
+ * text (else the raw id) when the Rule or talent is unknown.
+ */
+export function RuleReference(props: RuleReferenceProps) {
+  const { type, id, display, lookup } = props;
   const { tx, language } = useCatalog();
+  if (type === "talents") {
+    const talent = lookup.getTalent?.(id);
+    if (!talent) return display ?? id;
+    return <TalentTrigger talent={talent} display={display} lookup={lookup} />;
+  }
+  const rule = lookup.get(type, id);
+  if (!rule) return display ?? id;
+  const name = pickText(rule.entry.name, language);
+  const description = pickText(rule.entry.description, language);
+  return (
+    <PopoverTrigger
+      label={display ?? name.text}
+      title={name}
+      closeLabel={tx.rules.closeRule}
+      badge={
+        <>
+          <span className={BADGE_CLS}>{rule.typeLabel}</span>
+          <OnlyBadge picks={[name, description]} className={META_CLS} />
+        </>
+      }
+    >
+      <SafeMarkdown
+        content={description.text}
+        lang={description.lang}
+        className={BODY_CLS}
+      />
+    </PopoverTrigger>
+  );
+}
+
+export function RuleMarkupText(props: RuleMarkupTextProps) {
   const lookup = props.ruleLookup ?? RL.EMPTY_RULE_LOOKUP;
-  return parseRuleMarkup(props.text).map((seg, i) => {
-    if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
-    if (seg.type === "talents") {
-      const talent = lookup.getTalent?.(seg.id);
-      if (!talent) return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
-      return (
-        <TalentTrigger
-          key={i}
-          talent={talent}
+  return parseRuleMarkup(props.text).map((seg, i) =>
+    seg.kind === "text" ? (
+      <Fragment key={i}>{seg.text}</Fragment>
+    ) : (
+      <Fragment key={i}>
+        <RuleReference
+          type={seg.type}
+          id={seg.id}
           display={seg.display}
           lookup={lookup}
         />
-      );
-    }
-    const rule = lookup.get(seg.type, seg.id);
-    if (!rule) return <Fragment key={i}>{seg.display ?? seg.id}</Fragment>;
-    const name = pickText(rule.entry.name, language);
-    const description = pickText(rule.entry.description, language);
-    return (
-      <PopoverTrigger
-        key={i}
-        label={seg.display ?? name.text}
-        title={name}
-        closeLabel={tx.rules.closeRule}
-        badge={
-          <>
-            <span className={BADGE_CLS}>{rule.typeLabel}</span>
-            <OnlyBadge picks={[name, description]} className={META_CLS} />
-          </>
-        }
-      >
-        <SafeMarkdown
-          content={description.text}
-          lang={description.lang}
-          className={BODY_CLS}
-        />
-      </PopoverTrigger>
-    );
-  });
+      </Fragment>
+    ),
+  );
 }

@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { npcSchema, type Npc } from "@dm-display/shared";
+import { npcSchema, pickText, type Npc } from "@dm-display/shared";
 import { IMAGE_TYPES } from "./app.ts";
 import { errCode, errMsg } from "./errors.ts";
 import { resolveSafeFile } from "./paths.ts";
@@ -65,7 +65,9 @@ export async function runCli(argv: string[]): Promise<number> {
   }
   const res = await validateNpcFile(target);
   if (res.ok) {
-    console.log(`Valid NPC: ${res.npc.name} (${res.filePath})`);
+    console.log(
+      `Valid NPC: ${pickText(res.npc.name, "fr").text} (${res.filePath})`,
+    );
     return 0;
   }
   for (const err of res.errors) console.error(err);

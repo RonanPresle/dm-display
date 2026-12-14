@@ -2,12 +2,18 @@ import { z } from "zod";
 import type { ApiRulesResponse } from "./api-types.ts";
 import type { CriticalInjury } from "./critical-injury-schema.ts";
 import type { FreeText } from "./free-text.ts";
+import type { Npc } from "./npc-schema.ts";
 import type { RuleEntry } from "./rule-schema.ts";
 import type { SkillEntry } from "./skill-schema.ts";
 import type { Talent } from "./talent-schema.ts";
 
-/** Resources holding free text, in report order. NPCs come later. */
-export const translatedResourceSchema = z.enum(["talents", "rules", "skills"]);
+/** Resources holding free text, in report order. */
+export const translatedResourceSchema = z.enum([
+  "talents",
+  "rules",
+  "skills",
+  "npcs",
+]);
 
 const missingFieldSchema = z.object({ path: z.string(), fr: z.string() });
 /** An item with French text and no English: its own result kind (ADR 0003). */
@@ -96,6 +102,38 @@ export const skillTranslatables = (
     file,
     name: frOf(s.name) ?? enOf(s.name) ?? s.id,
     fields: [[`${s.id}.name`, s.name]],
+  }));
+
+type Field = Translatable["fields"][number];
+type NpcText = Pick<Npc, "name" | "abilities" | "equipment" | "notes"> & {
+  weapons: readonly Pick<Npc["weapons"][number], "name">[];
+  talents: readonly Pick<Npc["talents"][number], "note">[];
+};
+
+const npcFields = (npc: NpcText): Field[] => [
+  ["name", npc.name],
+  ...npc.abilities.flatMap((a, i): Field[] => [
+    [`abilities.${i}.name`, a.name],
+    [`abilities.${i}.description`, a.description],
+  ]),
+  ...npc.weapons.map((w, i): Field => [`weapons.${i}.name`, w.name]),
+  ...npc.equipment.map((e, i): Field => [`equipment.${i}`, e]),
+  ...(npc.notes === undefined ? [] : [["notes", npc.notes] satisfies Field]),
+  ...npc.talents.flatMap((t, i): Field[] =>
+    t.note === undefined ? [] : [[`talents.${i}.note`, t.note]],
+  ),
+];
+
+/** Every NPC's free text; `fileOf` says which file the NPC comes from. */
+export const npcTranslatables = <N extends NpcText>(
+  npcs: readonly N[],
+  fileOf: (npc: N) => string,
+): Translatable[] =>
+  npcs.map((npc) => ({
+    resource: "npcs",
+    file: fileOf(npc),
+    name: frOf(npc.name) ?? enOf(npc.name) ?? "",
+    fields: npcFields(npc),
   }));
 
 /**
