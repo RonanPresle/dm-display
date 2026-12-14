@@ -17,7 +17,12 @@ import { GameText } from "./GameText";
 import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
 
-export type NpcSheetProps = { npc: Npc; ruleLookup?: RuleLookup };
+export type NpcSheetProps = {
+  npc: Npc;
+  ruleLookup?: RuleLookup;
+  /** Rank shown for skills that have none: a Minion group's standing − 1. */
+  groupRank?: number;
+};
 
 const STATS: (keyof Npc["characteristics"])[] = [
   "brawn",
@@ -158,11 +163,14 @@ const weapon =
   );
 
 export function NpcSheet(props: NpcSheetProps) {
-  const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
+  const { npc, ruleLookup = EMPTY_RULE_LOOKUP, groupRank } = props;
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
   const skills = npc.skills.map((s) =>
-    withNumber(nameOf(ruleLookup.getSkill(s.id), s.id, language), s.rank),
+    withNumber(
+      nameOf(ruleLookup.getSkill(s.id), s.id, language),
+      s.rank ?? groupRank,
+    ),
   );
   const { notes } = npc;
   const hasNotes =

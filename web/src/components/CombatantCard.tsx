@@ -10,6 +10,8 @@ import {
   COMBATANT_COLORS,
   combatantTitle,
   isCombatantIncapacitated,
+  pooledWoundThreshold,
+  standingMembers,
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
@@ -140,6 +142,16 @@ function Conditions({ states = [], ...p }: ConditionsProps) {
   );
 }
 
+function GroupStanding({ combatant }: { combatant: Combatant }) {
+  const { tx } = useCatalog();
+  if (combatant.type !== "minion") return null;
+  return (
+    <span className="shrink-0 text-xs text-slate-300">
+      {tx.combat.groupStanding(standingMembers(combatant), combatant.members)}
+    </span>
+  );
+}
+
 function CombatantSummary(props: {
   type: Combatant["type"];
   npc?: NpcRecord;
@@ -263,6 +275,7 @@ export function CombatantCard({
               title
             )}
           </h3>
+          <GroupStanding combatant={combatant} />
           {incapacitated && (
             <span className="shrink-0 rounded bg-rose-950/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-rose-300 ring-1 ring-rose-700/60">
               {tx.combat.incapacitated}
@@ -289,7 +302,7 @@ export function CombatantCard({
       <StatTracker
         label={tx.combat.wounds}
         value={combatant.wounds}
-        threshold={combatant.woundThreshold}
+        threshold={pooledWoundThreshold(combatant)}
         onChange={onWoundsChange}
       />
       {combatant.type === "nemesis" &&

@@ -2,7 +2,11 @@ import { type AdversaryType, type NpcRecord } from "@dm-display/shared";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
-import { combatantTitle, type Combatant } from "../utils/combatState";
+import {
+  combatantTitle,
+  standingMembers,
+  type Combatant,
+} from "../utils/combatState";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { NpcSheet } from "./NpcSheet";
 import { portraitUrl } from "../utils/portraitUrl";
@@ -103,7 +107,15 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
             </span>
           </div>
           <div className="border-t border-slate-800 pt-3">
-            <NpcSheet npc={npc} ruleLookup={ruleLookup} />
+            <NpcSheet
+              npc={npc}
+              ruleLookup={ruleLookup}
+              groupRank={
+                combatant.type === "minion"
+                  ? standingMembers(combatant) - 1
+                  : undefined
+              }
+            />
           </div>
         </>
       ) : (

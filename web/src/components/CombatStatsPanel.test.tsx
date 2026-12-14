@@ -42,6 +42,39 @@ const mount = (o: Partial<Props> = {}, c?: Partial<Combatant>) => {
 };
 
 describe("CombatStatsPanel", () => {
+  it("shows a Minion group's skill ranks as standing minus one", () => {
+    const withSkills: NpcRecord = {
+      ...NPC,
+      skills: [{ id: "brawl" }, { id: "melee", rank: 4 }],
+    };
+    const group = { type: "minion" as const, members: 3, woundThreshold: 5 };
+    const ranks = (wounds: number) => {
+      const { unmount } = mount({ npc: withSkills }, { ...group, wounds });
+      const items = within(screen.getByRole("region", { name: "Compétences" }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+      unmount();
+      return items;
+    };
+    expect(ranks(0)).toEqual(["brawl 2", "melee 4"]);
+    expect(ranks(6)).toEqual(["brawl 1", "melee 4"]);
+    expect(ranks(11)).toEqual(["brawl 0", "melee 4"]);
+  });
+
+  it("leaves rank-less skills of a lone Rival unranked", () => {
+    const rival: NpcRecord = {
+      ...NPC,
+      type: "rival",
+      skills: [{ id: "brawl" }],
+    };
+    mount({ npc: rival }, { type: "rival" });
+    expect(
+      within(screen.getByRole("region", { name: "Compétences" }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["brawl"]);
+  });
+
   it("renders landmark, heading with instance number, and adversary badges", () => {
     const labels = { minion: "Sbire", rival: "Rival", nemesis: "Némésis" };
     const classes = (["minion", "rival", "nemesis"] as const).map((type) => {

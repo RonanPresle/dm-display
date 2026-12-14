@@ -295,6 +295,8 @@ export const fr = {
     acted: "A joué",
     play: "Joue",
     playNamed: (title: string) => `Joue : ${title}`,
+    groupStanding: (standing: number, total: number) =>
+      `${standing}/${total} sbires`,
     remove: "Retirer",
     removeNamed: (title: string) => `Retirer ${title}`,
     wounds: {
@@ -665,6 +667,7 @@ export const en: Catalog = {
     acted: "Acted",
     play: "Acts",
     playNamed: (title) => `Acts: ${title}`,
+    groupStanding: (standing, total) => `${standing}/${total} minions`,
     remove: "Remove",
     removeNamed: (title) => `Remove ${title}`,
     wounds: {

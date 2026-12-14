@@ -44,6 +44,38 @@ function renderCard(
 }
 
 describe("CombatantCard", () => {
+  it("shows standing/total next to a Minion group's title, dropping as wounds rise", () => {
+    const group = { type: "minion" as const, members: 3, woundThreshold: 5 };
+    const { props, rerender } = renderCard(group);
+    expect(screen.getByRole("article")).toHaveTextContent("3/3 sbires");
+    rerender(
+      <CombatantCard {...props} combatant={{ ...BASE, ...group, wounds: 6 }} />,
+    );
+    expect(screen.getByRole("article")).toHaveTextContent("2/3 sbires");
+  });
+
+  it("tracks a group's wounds against the pooled threshold", () => {
+    renderCard({ type: "minion", members: 3, woundThreshold: 5 });
+    expect(screen.getByText("/ 15")).toBeVisible();
+  });
+
+  it("flags a group as incapacitated only above the pooled threshold", () => {
+    const group = { type: "minion" as const, members: 3, woundThreshold: 5 };
+    const { unmount } = renderCard({ ...group, wounds: 15 });
+    expect(screen.getByRole("article")).toHaveAttribute(
+      "data-incapacitated",
+      "false",
+    );
+    unmount();
+    renderCard({ ...group, wounds: 16 });
+    expect(screen.getByText("Hors de combat")).toBeVisible();
+  });
+
+  it("shows no group count on a lone Combatant", () => {
+    renderCard({ type: "rival" });
+    expect(screen.getByRole("article")).not.toHaveTextContent("sbires");
+  });
+
   it("renders combatant name with instance number", () => {
     renderCard();
     expect(screen.getByRole("article")).toHaveTextContent("City Guard (2)");

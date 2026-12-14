@@ -50,7 +50,11 @@ const goblin = makeNpc({
   type: "rival",
   woundThreshold: 5,
 });
-const skeleton = makeNpc({ id: "skeleton", name: "Skeleton", woundThreshold: 5 });
+const skeleton = makeNpc({
+  id: "skeleton",
+  name: "Skeleton",
+  woundThreshold: 5,
+});
 const warlord = makeNpc({
   id: "warlord",
   name: "Warlord",
@@ -186,8 +190,7 @@ describe("minion groups", () => {
   it("pools the wound threshold and derives the standing members", () => {
     const [group] = addCombatants(EMPTY_COMBAT, skeleton, 3).combatants;
     expect(pooledWoundThreshold(group!)).toBe(15);
-    const standing = (wounds: number) =>
-      standingMembers({ ...group!, wounds });
+    const standing = (wounds: number) => standingMembers({ ...group!, wounds });
     expect([0, 1, 5, 6, 10, 11, 15, 16, 30].map(standing)).toEqual([
       3, 3, 3, 2, 2, 1, 1, 0, 0,
     ]);
