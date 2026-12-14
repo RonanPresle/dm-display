@@ -30,7 +30,7 @@ test("filters NPC cards by world and shows the selected sheet in the panel", asy
   await expect(guard).not.toContainText("eldoria");
 
   await worldFilter.selectOption("frostholm");
-  await expect(mage).toContainText("Stress 16");
+  await expect(mage).toContainText("Str. 16");
   await expect(guard).toBeHidden();
 
   await worldFilter.selectOption("eldoria");
@@ -145,7 +145,7 @@ test("reloads disk edits on Refresh without server restart", async ({
     await page.goto("/");
     const panel = await npcPanel(page);
     const guard = npcCard(panel, "City Guard");
-    await expect(guard).toContainText("Blessures 12");
+    await expect(guard).toContainText("Bl. 12");
 
     const guardPath = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
     const data = JSON.parse(await readFile(guardPath, "utf8")) as object;
@@ -158,7 +158,7 @@ test("reloads disk edits on Refresh without server restart", async ({
 
     const veteran = npcCard(panel, "Veteran Guard");
     await expect(veteran).toBeVisible();
-    await expect(veteran).toContainText("Blessures 18");
+    await expect(veteran).toContainText("Bl. 18");
     await expect(guard).toBeHidden();
   });
 });
@@ -256,4 +256,48 @@ test("the PNJ Filter bar matches the canvas in dark at 1440x900", async ({
   await page.getByLabel("Rechercher des PNJ").hover();
   const bar = panel.getByRole("heading", { name: "PNJ" }).locator("..");
   await expect(bar).toHaveScreenshot("npc-filter-bar-dark.png");
+});
+
+test("adds N copies from the card or the sheet with one shared quantity", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  const guard = npcCard(panel, "City Guard");
+  const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+  const quantity = { name: "Quantité pour City Guard" };
+  await guard.getByRole("button", { name: "City Guard", exact: true }).click();
+
+  const cardQty = guard.getByRole("spinbutton", quantity);
+  const sheetQty = sheet.getByRole("spinbutton", quantity);
+  await cardQty.fill("21");
+  await expect(sheetQty).toHaveValue("21");
+  await expect(sheet.getByRole("button", { name: "Au combat" })).toBeDisabled();
+  await sheetQty.fill("3");
+  await expect(cardQty).toHaveValue("3");
+
+  await sheet.getByRole("button", { name: "Au combat" }).click();
+  await expect(sheet.getByRole("status")).toHaveText("Ajouté au combat ×3");
+  await expect(guard.getByRole("status")).toHaveText("Ajouté au combat ×3");
+  await expect(cardQty).toHaveValue("1");
+  await expect(sheetQty).toHaveValue("1");
+  await expect(guard.getByRole("status")).toBeHidden({ timeout: 3000 });
+
+  await page.getByRole("tab", { name: "Combat" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Combat" })).toContainText(
+    "3 combattants",
+  );
+});
+
+test("the PNJ Page cards match the canvas in dark at 1440x900", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = await npcPanel(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await npcCard(panel, "City Guard")
+    .getByRole("button", { name: "City Guard", exact: true })
+    .click();
+  await expect(panel).toHaveScreenshot("npc-page-dark.png");
 });
