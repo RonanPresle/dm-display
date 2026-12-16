@@ -20,6 +20,7 @@ import {
   type PopoverTreeApi,
 } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
+import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
 import * as T from "../utils/popoverTree";
 import * as RL from "../utils/ruleLookup";
@@ -165,6 +166,7 @@ function TalentTrigger(p: {
 }) {
   const { talent, display, lookup } = p;
   const { tx, language } = useCatalog();
+  const goToTalents = useContext(GoToTalentsContext);
   const { name, description } = pickTalentText(talent, language);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
@@ -176,6 +178,14 @@ function TalentTrigger(p: {
       title={name}
       closeLabel={tx.talents.close}
       badge={<OnlyBadge picks={[name, description]} className={ONLY_CLS} />}
+      goTo={
+        goToTalents
+          ? {
+              label: tx.talents.goTo,
+              onGo: () => goToTalents({ id: talent.id, name: name.text }),
+            }
+          : undefined
+      }
     >
       <div className="flex flex-wrap gap-1">
         <Tag variant="neutral" compact>

@@ -61,6 +61,31 @@ const q = (role: string, name: string) => screen.queryByRole(role, { name });
 const change = (role: string, name: string, value: string) =>
   fireEvent.change(screen.getByRole(role, { name }), { target: { value } });
 
+describe("TalentsView highlight", () => {
+  const show = (highlightedId: string | null) =>
+    render(
+      <TalentsView
+        talents={SAMPLE}
+        filters={DEFAULT_TALENT_FILTERS}
+        onFiltersChange={() => {}}
+        onClearFilters={() => {}}
+        highlightedId={highlightedId}
+      />,
+    );
+  it("puts the highlighted talent first with the accent border", () => {
+    show("parry");
+    expect(names()).toEqual(["Parade", "Achat d'infos", "Cran"]);
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).toHaveClass("border-accent");
+    expect(second).not.toHaveClass("border-accent");
+  });
+  it("keeps the usual order without a highlight", () => {
+    show(null);
+    expect(names()).toEqual(["Achat d'infos", "Cran", "Parade"]);
+    expect(screen.getAllByRole("article")[0]).not.toHaveClass("border-accent");
+  });
+});
+
 describe("TalentsView", () => {
   it("renders empty state when no talents exist", () => {
     view([]);

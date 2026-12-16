@@ -4,6 +4,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { sortTalents } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
+import { highlightFirst } from "../utils/talentGoTo";
 import { TalentCard } from "./TalentCard";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { Select, type SelectOption } from "./ui/Select";
@@ -15,6 +16,8 @@ export type TalentsViewProps = {
   onFiltersChange: (filters: tf.TalentFilters) => void;
   /** Resets the Filter bar to its default. */
   onClearFilters: () => void;
+  /** The talent a go-to link targets: first, with the accent highlight. */
+  highlightedId?: string | null;
 };
 
 const TIERS = [1, 2, 3, 4, 5];
@@ -49,11 +52,15 @@ export function TalentsView({
   filters,
   onFiltersChange,
   onClearFilters,
+  highlightedId = null,
 }: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
   const sorted = sortTalents(talents, language);
-  const visible = sorted.filter((t) => tf.matchesTalentFilters(t, filters));
+  const visible = highlightFirst(
+    sorted.filter((t) => tf.matchesTalentFilters(t, filters)),
+    highlightedId,
+  );
   const isFiltered = tf.isTalentFiltered(filters);
   const set = (x: Partial<tf.TalentFilters>) =>
     onFiltersChange({ ...filters, ...x });
@@ -120,7 +127,12 @@ export function TalentsView({
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {visible.map((t) => (
-            <TalentCard key={t.id} talent={t} ruleLookup={ruleLookup} />
+            <TalentCard
+              key={t.id}
+              talent={t}
+              ruleLookup={ruleLookup}
+              highlighted={t.id === highlightedId}
+            />
           ))}
         </div>
       )}

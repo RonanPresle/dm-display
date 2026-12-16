@@ -15,6 +15,7 @@ import { createTalentLookup } from "../utils/talentLookup";
 import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
 import { PopoverTreeProvider } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
+import { GoToTalentsContext, type TalentFocus } from "../hooks/useGoToTalents";
 import { RuleMarkupText } from "./RuleMarkupText";
 
 /** The shell's Escape: closes the topmost Overlay of the stack. */
@@ -495,6 +496,58 @@ describe("popover meta tags", () => {
         .getAllByTestId("tag")
         .map((t) => t.textContent),
     ).toEqual(["Tier 2", "Passive", "Not ranked", "Homebrew"]);
+  });
+});
+
+describe("talent popover go-to link", () => {
+  const adv: TalentRecord = {
+    id: "adversary",
+    tier: 3,
+    activation: "passive",
+    ranked: true,
+    isCustom: false,
+    name: { fr: "Adversaire", en: "Adversary" },
+    description: { fr: "Utilise [[quality:pierce]].", en: "Upgrade." },
+  };
+  const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]));
+  const text = "[[talents:adversary|Adversary 2]] [[quality:pierce]]";
+  const mountTalent = (
+    language: "fr" | "en",
+    goTo: ((t: TalentFocus) => void) | null,
+  ) =>
+    render(
+      <LanguageContext value={language}>
+        <GoToTalentsContext value={goTo}>
+          <PopoverTreeProvider resetKey={null}>
+            <RuleMarkupText text={text} ruleLookup={rl} />
+          </PopoverTreeProvider>
+        </GoToTalentsContext>
+      </LanguageContext>,
+    );
+
+  it("goes to the talent by its name in the screen Language, closing every popover", () => {
+    const goTo = vi.fn<(t: TalentFocus) => void>();
+    mountTalent("en", goTo);
+    fireEvent.click(btn("Adversary 2"));
+    fireEvent.click(screen.getByRole("button", { name: "See in Talents" }));
+    expect(goTo).toHaveBeenCalledWith({ id: "adversary", name: "Adversary" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the link in French", () => {
+    mountTalent("fr", vi.fn<() => void>());
+    fireEvent.click(btn("Adversary 2"));
+    expect(
+      screen.getByRole("button", { name: "Voir dans Talents" }),
+    ).toBeInTheDocument();
+  });
+
+  it("has no link where there is no Talents Page", () => {
+    mountTalent("fr", null);
+    fireEvent.click(btn("Adversary 2"));
+    expect(
+      screen.queryByRole("button", { name: "Voir dans Talents" }),
+    ).toBeNull();
   });
 });
 

@@ -10,6 +10,8 @@ import { SafeMarkdown } from "./SafeMarkdown";
 export type TalentCardProps = {
   talent: TalentRecord;
   ruleLookup?: RuleLookup;
+  /** The go-to target: accent border. */
+  highlighted?: boolean;
 };
 
 const CARD =
@@ -21,7 +23,11 @@ const CUSTOM_BADGE =
 const FALLBACK_BADGE =
   "shrink-0 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
 
-export function TalentCard({ talent, ruleLookup }: TalentCardProps) {
+export function TalentCard({
+  talent,
+  ruleLookup,
+  highlighted = false,
+}: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
   const renderText = useCallback(
@@ -29,7 +35,10 @@ export function TalentCard({ talent, ruleLookup }: TalentCardProps) {
     [ruleLookup],
   );
   return (
-    <article className={CARD}>
+    <article
+      className={highlighted ? `${CARD} border-accent shadow-md` : CARD}
+      data-highlighted={highlighted}
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 lang={name.lang} className="text-base font-semibold text-slate-100">
           {name.text}

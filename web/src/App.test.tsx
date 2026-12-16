@@ -1362,6 +1362,42 @@ describe("App", () => {
     return screen.getByRole("tabpanel", { name: "Talents" });
   };
 
+  it("goes to a talent from its popover: name searched, filters cleared, highlight until a change", async () => {
+    const lure: TalentRecord = {
+      ...grit,
+      id: "lure",
+      tier: 2,
+      name: { fr: "Leurre", en: "Lure" },
+      description: {
+        fr: "Voir [[talents:grit]].",
+        en: "See [[talents:grit]].",
+      },
+    };
+    serveTalents(grit, lure);
+    mountWith(json(sample()));
+    const panel = openTalents();
+    await within(panel).findByText("Leurre");
+    fireEvent.change(within(panel).getByRole("combobox", { name: "Rang" }), {
+      target: { value: "2" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Cran" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir dans Talents" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(panel).getByRole("searchbox")).toHaveValue("Cran");
+    expect(within(panel).getByRole("combobox", { name: "Rang" })).toHaveValue(
+      "",
+    );
+    const [first] = within(panel).getAllByRole("article");
+    expect(first).toHaveTextContent("Cran");
+    expect(first).toHaveClass("border-accent");
+    fireEvent.change(within(panel).getByRole("searchbox"), {
+      target: { value: "Cra" },
+    });
+    expect(within(panel).getAllByRole("article")[0]).not.toHaveClass(
+      "border-accent",
+    );
+  });
+
   it("renders all talents in FR regardless of world and preserves world on return", async () => {
     serveTalents(grit);
     mountWith(json(sample()));

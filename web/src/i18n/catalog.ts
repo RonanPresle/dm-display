@@ -167,6 +167,7 @@ export const fr = {
       "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.",
     noMatch: "Aucun talent ne correspond aux filtres.",
     close: "Fermer le talent",
+    goTo: "Voir dans Talents",
   },
   activations: {
     passive: "Passif",
@@ -567,6 +568,7 @@ export const en: Catalog = {
       "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.",
     noMatch: "No talent matches the filters.",
     close: "Close talent",
+    goTo: "See in Talents",
   },
   activations: {
     passive: "Passive",
