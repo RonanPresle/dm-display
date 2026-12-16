@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ListedRule } from "./ruleSearch";
-import { dropHighlight, highlightFirst, rulesStartState } from "./rulesFocus";
+import { dropHighlight, rulesStartState } from "./rulesFocus";
 
 const rule = (type: string, id: string, name: string): ListedRule => ({
   type,
   id,
-  typeLabel: type,
   name: { text: name, lang: "fr", isFallback: false },
   description: { text: "", lang: "fr", isFallback: false },
   texts: [],
@@ -31,21 +30,6 @@ describe("rulesStartState", () => {
     expect(
       rulesStartState({ type: "states", id: "zz" }, RULES, "qualities"),
     ).toEqual({ chip: "qualities", query: "", highlight: null });
-  });
-});
-
-describe("highlightFirst", () => {
-  it("moves the highlighted entry first, keeping the others in order", () => {
-    const three = [...RULES, rule("states", "c", "Zapped")];
-    expect(highlightFirst(three, "states:c").map((r) => r.id)).toEqual([
-      "c",
-      "a",
-      "b",
-    ]);
-  });
-
-  it("leaves the list alone without a highlight", () => {
-    expect(highlightFirst(RULES, null)).toBe(RULES);
   });
 });
 

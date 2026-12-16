@@ -32,18 +32,6 @@ export function rulesStartState(
     : { chip: storedChip, query: "", highlight: null };
 }
 
-/** `rules` with the highlighted entry first, the others in their order. */
-export function highlightFirst(
-  rules: ListedRule[],
-  highlight: string | null,
-): ListedRule[] {
-  if (highlight === null) return rules;
-  return [
-    ...rules.filter((r) => ruleKey(r) === highlight),
-    ...rules.filter((r) => ruleKey(r) !== highlight),
-  ];
-}
-
 /** An edit of the search or a change of chip. */
 export const dropHighlight = (s: RulesSearchState): RulesSearchState => ({
   ...s,

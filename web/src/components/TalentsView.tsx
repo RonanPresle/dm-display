@@ -4,7 +4,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { sortTalents } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
-import { highlightFirst } from "../utils/talentGoTo";
+import { highlightFirst } from "../utils/highlightFirst";
 import { TalentCard } from "./TalentCard";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { Select, type SelectOption } from "./ui/Select";
@@ -59,6 +59,7 @@ export function TalentsView({
   const sorted = sortTalents(talents, language);
   const visible = highlightFirst(
     sorted.filter((t) => tf.matchesTalentFilters(t, filters)),
+    (t) => t.id,
     highlightedId,
   );
   const isFiltered = tf.isTalentFiltered(filters);

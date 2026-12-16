@@ -10,13 +10,13 @@ import {
 } from "../utils/ruleChipPrefs";
 import {
   dropHighlight,
-  highlightFirst,
   ruleKey,
   rulesStartState,
   type RulesFocus,
 } from "../utils/rulesFocus";
 import { searchCritRows } from "../utils/critTable";
 import type { RuleLookup } from "../utils/ruleLookup";
+import { highlightFirst } from "../utils/highlightFirst";
 import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";
 import { CritTable } from "./CritTable";
 import { OnlyBadge } from "./OnlyBadge";
@@ -166,6 +166,7 @@ export function RulesDrawer({
   const visible = selected
     ? highlightFirst(
         allRules.filter((rule) => matchesRule(rule, selected.type, query)),
+        ruleKey,
         highlight,
       )
     : [];
