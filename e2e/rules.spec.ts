@@ -89,7 +89,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   const cards = drawer.locator("article");
   const chip = (name: string) => drawer.getByRole("radio", { name });
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
-  await expect(drawer.getByRole("radio")).toHaveCount(2);
+  await expect(drawer.getByRole("radio")).toHaveCount(3);
   await expect(drawer.getByText("Tout", { exact: true })).toHaveCount(0);
   await expect(chip("États")).toBeChecked();
   await expect(cards).toHaveCount(4);
@@ -172,4 +172,38 @@ test("Rules drawer reopens on the last chip used, across reloads", async ({
   await btn(page, "Règles").click();
   await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
   await expect(drawer.locator("article")).toHaveCount(2);
+});
+
+test("Critical injuries block: whole table, +10 per critical, Condition popover, search", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await drawer.getByText("Blessures critiques", { exact: true }).click();
+  const table = drawer.getByRole("table", {
+    name: "Table des blessures critiques",
+  });
+  await expect(table).toContainText("Égratignure");
+  await expect(table).toContainText("126+");
+  // Roll 21 lands before "Coup au crâne" (31-35); one critical suffered shifts it there.
+  await drawer.getByRole("textbox", { name: "Jet d100" }).fill("21");
+  await expect(table.locator("tr[aria-current]")).not.toContainText(
+    "Coup au crâne",
+  );
+  await btn(drawer, "Une critique de plus").click();
+  await expect(table.locator("tr[aria-current]")).toContainText(
+    "Coup au crâne",
+  );
+  // A Condition named in a row opens its popover.
+  const trigger = btn(table, "Chancelant").first();
+  await trigger.hover();
+  await expect(page.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  // Search matches name and description, not roll ranges.
+  const search = drawer.getByLabel("Rechercher des règles");
+  await search.fill("151");
+  await expect(table).toHaveCount(0);
+  await search.fill("crâne");
+  await expect(table.locator("tbody tr")).toHaveCount(1);
 });
