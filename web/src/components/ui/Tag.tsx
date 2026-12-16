@@ -18,7 +18,6 @@ type TagProps = {
 export function Tag({ variant, compact = false, children }: TagProps) {
   return (
     <span
-      data-testid="tag"
       className={`inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] ${compact ? "px-[7px] py-px text-[10.5px]" : "px-2.5 py-0.75 text-[11px]"} tracking-[0.02em] ${VARIANTS[variant]}`}
     >
       {children}

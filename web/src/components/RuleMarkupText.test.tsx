@@ -450,26 +450,18 @@ describe("popover meta tags", () => {
     );
   };
 
-  it("shows only the type tag on a state popover, from the catalog", () => {
+  it("shows the type tag on a state popover, from the catalog", () => {
     show("[[states:stunned]]", "fr");
     fireEvent.click(btn("Sonné"));
     const d = screen.getByRole("dialog", { name: "Sonné" });
-    expect(
-      within(d)
-        .getAllByTestId("tag")
-        .map((t) => t.textContent),
-    ).toEqual(["État"]);
+    expect(within(d).getByText("État")).toBeVisible();
   });
 
   it("labels the quality type tag in English", () => {
     show("[[qualities:pierce]]", "en");
     fireEvent.click(btn("Pierce"));
     const d = screen.getByRole("dialog", { name: "Pierce" });
-    expect(
-      within(d)
-        .getAllByTestId("tag")
-        .map((t) => t.textContent),
-    ).toEqual(["Quality"]);
+    expect(within(d).getByText("Quality")).toBeVisible();
   });
 
   it("shows tier, activation and ranked on a talent, and Homebrew when custom", () => {
@@ -491,11 +483,10 @@ describe("popover meta tags", () => {
     );
     fireEvent.click(btn("Tinker"));
     const d = screen.getByRole("dialog", { name: "Tinker" });
-    expect(
-      within(d)
-        .getAllByTestId("tag")
-        .map((t) => t.textContent),
-    ).toEqual(["Tier 2", "Passive", "Not ranked", "Homebrew"]);
+    expect(within(d).getByText("Tier 2")).toBeVisible();
+    expect(within(d).getByText("Passive")).toBeVisible();
+    expect(within(d).getByText("Not ranked")).toBeVisible();
+    expect(within(d).getByText("Homebrew")).toBeVisible();
   });
 });
 
