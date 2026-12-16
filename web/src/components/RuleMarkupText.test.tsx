@@ -1,4 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
+import { useEffect, type ReactNode } from "react";
 import {
   act,
   fireEvent,
@@ -11,9 +12,21 @@ import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
+import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
 import { PopoverTreeProvider } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { RuleMarkupText } from "./RuleMarkupText";
+
+/** The shell's Escape: closes the topmost Overlay of the stack. */
+function Shell(p: { children: ReactNode }) {
+  const stack = useOverlayStack();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stack.closeTop();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [stack]);
+  return <OverlayStackContext value={stack}>{p.children}</OverlayStackContext>;
+}
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
 const ENTRY = { id: "pierce", name: "Pierce", description: DESC };
@@ -21,9 +34,11 @@ const q = { type: "quality", label: "Weapon Qualities", entries: [ENTRY] };
 const LOOKUP = createRuleLookup({ quality: q });
 const mount = (text = "[[quality:pierce]]", onClick?: () => void) =>
   render(
-    <span role="presentation" onClick={onClick}>
-      <RuleMarkupText text={text} ruleLookup={LOOKUP} />
-    </span>,
+    <Shell>
+      <span role="presentation" onClick={onClick}>
+        <RuleMarkupText text={text} ruleLookup={LOOKUP} />
+      </span>
+    </Shell>,
   );
 const btn = (name = "Pierce") => screen.getByRole("button", { name });
 const dlg = () => screen.getByRole("dialog", { name: "Pierce" });
@@ -223,7 +238,11 @@ describe("RuleMarkupText", () => {
       createRuleLookup({ states }),
       createTalentLookup([t]),
     );
-    render(<RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />);
+    render(
+      <Shell>
+        <RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />
+      </Shell>,
+    );
     fireEvent.click(btn("Adversaire"));
     const parent = screen.getByRole("dialog", { name: "Adversaire" });
     fireEvent.click(within(parent).getByRole("button", { name: "Staggered" }));

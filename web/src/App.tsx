@@ -74,6 +74,17 @@ type PagePanelProps = {
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
+/** Counts the times `open` went from true to false. */
+function useCloseCount(open: boolean) {
+  const [wasOpen, setWasOpen] = useState(false);
+  const [closes, setCloses] = useState(0);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setCloses((n) => n + 1);
+  }
+  return closes;
+}
+
 function PagePanel({
   label,
   hasHeading,
@@ -253,6 +264,7 @@ function Shell({
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
+  const rulesCloses = useCloseCount(rulesOpen);
   const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
     setDrawer("rules"),
   );
@@ -396,7 +408,7 @@ function Shell({
 
   return (
     <OverlayStackContext value={overlays}>
-      <PopoverTreeProvider resetKey={activePage}>
+      <PopoverTreeProvider resetKey={`${activePage}:${rulesCloses}`}>
         <GoToRulesContext value={goToRules}>
           <ToastContext value={toast.show}>
             <div className="flex h-screen flex-col overflow-hidden">

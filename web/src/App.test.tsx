@@ -1118,6 +1118,49 @@ describe("App", () => {
     expect(portrait()).toBeVisible();
   });
 
+  it("closes the newest popover first, then the zoom, then the drawer", async () => {
+    const sample1 = ruleSample();
+    const knight = sample1.npcs[0];
+    mountWith(json({ ...sample1, npcs: [{ ...knight, portrait: "k.png" }] }));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    const card = screen.getByRole("button", { name: "Chancelant" });
+    const popup = () => screen.queryByRole("dialog", { name: "Chancelant" });
+    const rules = () => screen.queryByRole("dialog", { name: "Règles" });
+    const portrait = () =>
+      screen.queryByRole("dialog", { name: "Aperçu du portrait" });
+    fireEvent.click(screen.getByRole("button", { name: "Règles" }));
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Agrandir le portrait de Knight",
+      })[0] as HTMLElement,
+    );
+    fireEvent.click(card);
+    expect(popup()).toBeVisible();
+    press("Escape");
+    expect(popup()).not.toBeInTheDocument();
+    expect(portrait()).toBeVisible();
+    press("Escape");
+    expect(portrait()).not.toBeInTheDocument();
+    expect(rules()).toBeVisible();
+    press("Escape");
+    expect(rules()).not.toBeInTheDocument();
+  });
+
+  it("closes a pinned popover when the Rules drawer closes", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    const trigger = screen.getByRole("button", { name: "Chancelant" });
+    fireEvent.click(trigger);
+    press("r");
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+    press("r");
+    expect(
+      screen.queryByRole("dialog", { name: "Chancelant" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("leaves Escape to the browser when no Overlay is open", async () => {
     mountWith(json(sample()));
     await screen.findByRole("tabpanel", { name: "Scénario" });

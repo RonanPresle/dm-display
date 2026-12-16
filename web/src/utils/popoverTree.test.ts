@@ -45,11 +45,9 @@ describe("popoverTree", () => {
     expect(ids(T.pruneOutside(t, null))).toEqual(["x"]);
   });
 
-  it("closeUnpinned and newest", () => {
+  it("closeUnpinned", () => {
     const t = build(["a", null], ["b", null]);
-    expect(T.newest(t)).toBe("b");
     expect(T.closeUnpinned(t)).toEqual([]);
-    expect(T.newest(T.EMPTY_TREE)).toBeNull();
   });
 
   it("pin opens the popover and pins it with every ancestor", () => {

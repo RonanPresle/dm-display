@@ -311,3 +311,26 @@ test("Ouvrir dans les règles opens the drawer on the entry, highlighted", async
   await search.fill("Pierc");
   await expect(card).not.toHaveAttribute("data-highlighted", "true");
 });
+
+test("closing the Rules drawer or switching Page closes pinned popovers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  const popup = page.getByRole("dialog", { name: "Chancelant" });
+  const rules = rulesDialog(page);
+
+  // Closing the drawer closes a pinned popover.
+  await btn(guard, "Chancelant").click();
+  await btn(page, "Règles").click();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rules).toBeHidden();
+  await expect(popup).toBeHidden();
+
+  // A Page switch closes a pinned popover.
+  await btn(guard, "Chancelant").click();
+  await expect(popup).toBeVisible();
+  await page.getByRole("tab", { name: /^Combat/ }).click();
+  await expect(popup).toBeHidden();
+});

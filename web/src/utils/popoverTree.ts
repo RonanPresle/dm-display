@@ -117,8 +117,3 @@ export function pruneOutside(
 export function closeUnpinned(tree: PopoverTree): PopoverTree {
   return pruneOutside(tree, null);
 }
-
-/** The most recently opened popover, or null. */
-export function newest(tree: PopoverTree): string | null {
-  return tree.at(-1)?.id ?? null;
-}

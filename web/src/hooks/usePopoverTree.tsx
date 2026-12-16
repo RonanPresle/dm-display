@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import * as T from "../utils/popoverTree";
+import { useOverlay } from "./useOverlay";
 
 /** How long an unpinned popover outlives the pointer leaving its chain. */
 export const CLOSE_DELAY_MS = 200;
@@ -86,23 +87,14 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
   const anyOpen = tree.length > 0;
   useEffect(() => {
     if (!anyOpen) return;
-    // Escape and the outside click both come from the document.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setTree((t) => {
-        const top = T.newest(t);
-        return top === null ? t : T.close(t, top);
-      });
-    };
+    // The outside click comes from the document; Escape from the Overlay stack.
     const onPointerDown = (e: PointerEvent) => {
       const inside =
         e.target instanceof Element && e.target.closest(`[${POPOVER_ATTR}]`);
       if (!inside) setTree(T.closeUnpinned);
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [anyOpen]);
@@ -125,5 +117,18 @@ export function PopoverTreeProvider(p: {
   children: ReactNode;
 }) {
   const api = usePopoverTree(p.resetKey);
-  return <PopoverTreeContext value={api}>{p.children}</PopoverTreeContext>;
+  return (
+    <PopoverTreeContext value={api}>
+      {api.tree.map((node) => (
+        <PopoverOverlay key={node.id} id={node.id} close={api.close} />
+      ))}
+      {p.children}
+    </PopoverTreeContext>
+  );
+}
+
+/** Puts one open popover on the Overlay stack, in opening order. */
+function PopoverOverlay(p: { id: string; close: PopoverTreeApi["close"] }) {
+  useOverlay(true, () => p.close(p.id));
+  return null;
 }
