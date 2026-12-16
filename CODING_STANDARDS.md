@@ -98,3 +98,4 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Label text shown through `StableText` holds both Languages in the DOM, the other one `aria-hidden`. Query it by accessible name (`getByRole(..., { name })`), not by `textContent`.
 - Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
 - Tests never read the GM's real `DATA_DIR`. Server tests write to a temp directory. E2E tests run against `e2e/fixtures/data/`, and fixtures stay synthetic.
+- A rule with a threshold or a range is tested at its edges: below, on, just past, and at twice the threshold (for example 0, t, t+1, 2t). The off-by-one hides exactly there, and a mid-range case passes whether or not the edge is right.
