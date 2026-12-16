@@ -1,5 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
+import { PopoverTreeProvider } from "../hooks/usePopoverTree";
 import { RuleMarkupText } from "./RuleMarkupText";
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
@@ -93,12 +95,34 @@ describe("RuleMarkupText", () => {
     ).toHaveAttribute("lang", "fr");
   });
 
-  it("closes unpinned popover on mouseleave", () => {
-    mount();
-    fireEvent.mouseEnter(btn());
-    expect(dlg()).toBeInTheDocument();
-    fireEvent.mouseLeave(btn());
-    expect(screen.queryByRole("dialog")).toBeNull();
+  it("closes unpinned popover 200 ms after the pointer leaves", () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      fireEvent.mouseEnter(btn());
+      expect(dlg()).toBeInTheDocument();
+      fireEvent.mouseLeave(btn());
+      act(() => void vi.advanceTimersByTime(150));
+      expect(dlg()).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(60));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the popover when the pointer moves from trigger into it", () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      fireEvent.mouseEnter(btn());
+      fireEvent.mouseLeave(btn());
+      fireEvent.mouseEnter(dlg());
+      act(() => void vi.advanceTimersByTime(500));
+      expect(dlg()).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("opens popover on focus and closes on blur when unpinned", async () => {
@@ -120,7 +144,6 @@ describe("RuleMarkupText", () => {
   it.each([
     ["second trigger click", () => fireEvent.click(btn())],
     ["Escape key", () => fireEvent.keyDown(document, { key: "Escape" })],
-    ["outside press", () => fireEvent.pointerDown(document.body)],
     ["close button", () => fireEvent.click(btn("Fermer la règle"))],
   ])("dismisses and unpins popover on %s without bubbling", (_via, dismiss) => {
     const onParentClick = pin();
@@ -247,5 +270,103 @@ describe("RuleMarkupText", () => {
     expect(d).toHaveTextContent("Passive");
     expect(d).toHaveTextContent("Ranked");
     expect(btn("Close talent")).toBeVisible();
+  });
+});
+
+describe("nested reference popovers", () => {
+  const entries = [
+    { id: "a", name: "Alpha", description: "See [[q:b]] and [[q:a]]." },
+    { id: "b", name: "Beta", description: "See [[q:c]] and [[q:a]]." },
+    { id: "c", name: "Gamma", description: "End." },
+    { id: "d", name: "Delta", description: "Alone." },
+  ];
+  const lookup = createRuleLookup({ q: { type: "q", label: "Q", entries } });
+  const popup = (name: string) => screen.getByRole("dialog", { name });
+  const gone = (name: string) =>
+    expect(screen.queryByRole("dialog", { name })).toBeNull();
+  const mountTop = () =>
+    render(
+      <PopoverTreeProvider resetKey={null}>
+        <RuleMarkupText text="[[q:a]] [[q:d]]" ruleLookup={lookup} />
+      </PopoverTreeProvider>,
+    );
+  const open = (root: HTMLElement | Document, name: string) =>
+    fireEvent.mouseEnter(
+      within(root as HTMLElement).getByRole("button", { name }),
+    );
+
+  it("opens a child from a reference inside a popover, down a chain", () => {
+    mountTop();
+    open(document.body, "Alpha");
+    open(popup("Alpha"), "Beta");
+    open(popup("Beta"), "Gamma");
+    expect(popup("Gamma")).toHaveTextContent("End.");
+    expect(popup("Alpha")).toBeVisible();
+    expect(popup("Beta")).toBeVisible();
+  });
+
+  it("lets the same entry reappear deeper", () => {
+    mountTop();
+    open(document.body, "Alpha");
+    open(popup("Alpha"), "Alpha");
+    expect(screen.getAllByRole("dialog", { name: "Alpha" })).toHaveLength(2);
+  });
+
+  it("replaces the unpinned sibling and its children", () => {
+    mountTop();
+    open(document.body, "Alpha");
+    open(popup("Alpha"), "Beta");
+    open(popup("Alpha"), "Alpha");
+    gone("Beta");
+    expect(screen.getAllByRole("dialog", { name: "Alpha" })).toHaveLength(2);
+    open(document.body, "Delta");
+    gone("Alpha");
+    expect(popup("Delta")).toBeVisible();
+  });
+
+  it("keeps a pinned sibling when another opens", () => {
+    mountTop();
+    fireEvent.click(btn("Alpha"));
+    open(document.body, "Delta");
+    expect(popup("Alpha")).toBeVisible();
+    expect(popup("Delta")).toBeVisible();
+  });
+
+  it("closes a popover and its children with ✕", () => {
+    mountTop();
+    fireEvent.click(btn("Alpha"));
+    open(popup("Alpha"), "Beta");
+    fireEvent.click(
+      within(popup("Alpha")).getByRole("button", { name: "Fermer la règle" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    gone("Alpha");
+    gone("Beta");
+  });
+
+  it("closes the child when the pointer leaves, keeping a pinned parent", () => {
+    vi.useFakeTimers();
+    try {
+      mountTop();
+      fireEvent.click(btn("Alpha"));
+      open(popup("Alpha"), "Beta");
+      fireEvent.mouseLeave(
+        within(popup("Alpha")).getByRole("button", { name: "Beta" }),
+      );
+      act(() => void vi.advanceTimersByTime(250));
+      gone("Beta");
+      expect(popup("Alpha")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("closes unpinned popovers on an outside press, not pinned ones", () => {
+    mountTop();
+    fireEvent.click(btn("Alpha"));
+    open(document.body, "Delta");
+    fireEvent.pointerDown(document.body);
+    gone("Delta");
+    expect(popup("Alpha")).toBeVisible();
   });
 });

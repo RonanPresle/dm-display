@@ -39,6 +39,8 @@ The Rules drawer and the rule popovers show each text in the screen Language. A 
 
 The drawer's **Blessures critiques** / **Critical injuries** chip shows the d100 table of `critical-injuries.json` (last row as `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover. Without a valid table, the block and its chip are hidden.
 
+Popovers nest: a Reference inside a popover (rule or talent) opens a child, with no depth limit, and the same entry may appear again deeper. Opening a sibling replaces the unpinned sibling and its children. Unpinned popovers close about 200 ms after the pointer leaves the chain; `×` closes a popover and its children.
+
 ### Example: `common/rules/qualities.json`
 
 ```json

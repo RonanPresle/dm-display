@@ -61,9 +61,10 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await expect(equip).not.toContainText("[[");
   await expect(equip.getByRole("button")).toHaveCount(0);
   const esc = () => page.keyboard.press("Escape");
-  const out = () => page.getByRole("heading", { name: "Écran du MJ" }).click();
+  const close = () =>
+    page.getByRole("button", { name: "Fermer la règle" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
-  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, out);
+  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, close);
 });
 
 test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
@@ -206,4 +207,51 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
   await expect(table).toHaveCount(0);
   await search.fill("crâne");
   await expect(table.locator("tbody tr")).toHaveCount(1);
+});
+
+test("nests popovers, replaces siblings and closes children with the cross", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-popovers-e2e-", async (tempDir) => {
+    const path = join(tempDir, "common/rules/states.json");
+    const raw = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      raw
+        .replace(
+          "Ne peut pas effectuer d'**actions** au prochain tour.",
+          "Voir [[states:prone|À terre]] et [[states:staggered|Chancelant]].",
+        )
+        .replace("Est au sol.", "Voir [[states:disoriented|Disoriented]]."),
+    );
+    await page.goto("/");
+    await btn(page, "Actualiser").click();
+    const guard = await expandCityGuard(page);
+    await btn(guard, "Chancelant").hover();
+    const top = page.getByRole("dialog", { name: "Chancelant" }).first();
+    await btn(top, "À terre").hover();
+    const prone = page.getByRole("dialog", { name: "À terre" });
+    await btn(prone, "Disoriented").hover();
+    await expect(
+      page.getByRole("dialog", { name: "Disoriented" }),
+    ).toBeVisible();
+
+    // The same entry reappears deeper, and a sibling replaces its sibling.
+    await btn(top, "Chancelant").hover();
+    await expect(page.getByRole("dialog", { name: "Chancelant" })).toHaveCount(
+      2,
+    );
+    await expect(prone).toBeHidden();
+
+    // The cross closes a popover with its children.
+    await btn(top, "À terre").hover();
+    await expect(prone).toBeVisible();
+    await prone.getByRole("button", { name: "Fermer la règle" }).click();
+    await expect(prone).toBeHidden();
+    await expect(top).toBeVisible();
+
+    // Leaving the whole chain closes everything after a short delay.
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 });

@@ -8,19 +8,25 @@ import {
   Fragment,
   useCallback,
   useContext,
-  useState,
+  useId,
   type MouseEvent,
   type ReactNode,
 } from "react";
+import {
+  POPOVER_ATTR,
+  PopoverParentContext,
+  PopoverTreeContext,
+  PopoverTreeProvider,
+  type PopoverTreeApi,
+} from "../hooks/usePopoverTree";
 import { useCatalog } from "../i18n/useCatalog";
+import * as T from "../utils/popoverTree";
 import * as RL from "../utils/ruleLookup";
 import { pickTalentText } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
-import { PageVisitContext } from "./pageActive";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
-type Mode = "closed" | "hover" | "pinned";
 type PopoverProps = {
   label: string;
   /** The popover's name: game text, with its own language. */
@@ -45,51 +51,45 @@ const CLOSE_CLS =
   "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
 
-function PopoverNode(p: PopoverProps) {
-  // The popup is portaled out of its Page, so it only lives for the visit it
-  // was opened in: hiding the Page closes it for good.
-  const visit = useContext(PageVisitContext);
-  const [opened, setOpened] = useState<{ mode: Mode; visit: number | null }>({
-    mode: "closed",
-    visit,
-  });
-  const mode = opened.visit === visit ? opened.mode : "closed";
-  const setMode = (next: Mode) => setOpened({ mode: next, visit });
-  const isOpen = mode !== "closed";
-  const pinned = mode === "pinned";
-  const nodeId = F.useFloatingNodeId();
-  const { refs, floatingStyles, context } = F.useFloating({
-    nodeId,
+function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
+  const { tree: api } = p;
+  const id = useId();
+  const parent = useContext(PopoverParentContext);
+  const isOpen = T.isOpen(api.tree, id);
+  const pinned = T.isPinned(api.tree, id);
+  const { refs, floatingStyles } = F.useFloating({
     open: isOpen,
-    onOpenChange: (next) => setMode(next ? "hover" : "closed"),
     placement: "top",
     whileElementsMounted: F.autoUpdate,
     middleware: MW,
   });
-  const ui = F.useInteractions([
-    F.useHover(context, { enabled: !pinned, handleClose: F.safePolygon() }),
-    F.useFocus(context, { enabled: !pinned }),
-    F.useDismiss(context, { enabled: isOpen, bubbles: false }),
-  ]);
-  const stop = (next?: Mode) => (e: MouseEvent) => {
-    e.stopPropagation();
-    if (next) setMode(next);
-  };
-  const onToggle = stop(pinned ? "closed" : "pinned");
+  const enter = () => api.enter(id, parent, true);
+  const leave = () => api.leave(id);
+  const stop = (e: MouseEvent) => e.stopPropagation();
   return (
-    <F.FloatingNode id={nodeId}>
+    <>
       <button
         ref={refs.setReference}
         type="button"
         aria-expanded={isOpen}
         aria-pressed={pinned}
         className={TRIGGER_CLS}
-        {...ui.getReferenceProps({ onClick: onToggle })}
+        {...{ [POPOVER_ATTR]: id }}
+        onMouseEnter={enter}
+        onMouseLeave={leave}
+        onFocus={enter}
+        onBlur={leave}
+        onClick={(e) => {
+          e.stopPropagation();
+          api.togglePin(id, parent);
+        }}
       >
         {p.label}
       </button>
       {isOpen && (
         <F.FloatingPortal>
+          {/* Escape is handled for the whole tree by usePopoverTree. */}
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
           <dialog
             ref={refs.setFloating}
             open
@@ -97,7 +97,12 @@ function PopoverNode(p: PopoverProps) {
             aria-label={p.title.text}
             data-pinned={String(pinned)}
             className={POPOVER_CLS}
-            {...ui.getFloatingProps({ onClick: stop() })}
+            {...{ [POPOVER_ATTR]: `${id}:popup` }}
+            onMouseEnter={() => api.enter(id, parent, false)}
+            onMouseLeave={leave}
+            onFocus={() => api.enter(id, parent, false)}
+            onBlur={leave}
+            onClick={stop}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -110,26 +115,30 @@ function PopoverNode(p: PopoverProps) {
                 type="button"
                 aria-label={p.closeLabel}
                 className={CLOSE_CLS}
-                onClick={stop("closed")}
+                onClick={(e) => {
+                  stop(e);
+                  api.close(id);
+                }}
               >
                 {"×"}
               </button>
             </div>
-            {p.children}
+            <PopoverParentContext value={id}>{p.children}</PopoverParentContext>
           </dialog>
         </F.FloatingPortal>
       )}
-    </F.FloatingNode>
+    </>
   );
 }
 
 function PopoverTrigger(p: PopoverProps) {
-  return F.useFloatingParentNodeId() === null ? (
-    <F.FloatingTree>
-      <PopoverNode {...p} />
-    </F.FloatingTree>
+  const tree = useContext(PopoverTreeContext);
+  return tree === null ? (
+    <PopoverTreeProvider resetKey={null}>
+      <PopoverTrigger {...p} />
+    </PopoverTreeProvider>
   ) : (
-    <PopoverNode {...p} />
+    <PopoverNode {...p} tree={tree} />
   );
 }
 
@@ -188,6 +197,10 @@ export type RuleReferenceProps = {
 export function RuleReference(props: RuleReferenceProps) {
   const { type, id, display, lookup } = props;
   const { tx, language } = useCatalog();
+  const renderText = useCallback(
+    (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
+    [lookup],
+  );
   if (type === "talents") {
     const talent = lookup.getTalent(id);
     if (!talent) return display ?? id;
@@ -213,6 +226,7 @@ export function RuleReference(props: RuleReferenceProps) {
         content={description.text}
         lang={description.lang}
         className={BODY_CLS}
+        renderText={renderText}
       />
     </PopoverTrigger>
   );
