@@ -1,11 +1,22 @@
 import type { SharedRules } from "@dm-display/shared";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import {
+  RULE_CHIPS,
+  loadRuleChip,
+  saveRuleChip,
+  type RuleChip,
+} from "../utils/ruleChipPrefs";
 import { listRules, matchesRule } from "../utils/ruleSearch";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { Button } from "./ui/Button";
+import { FilterBar, ListEmpty } from "./ui/FilterBar";
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { Tag } from "./ui/Tag";
 
 export type RulesDrawerProps = {
   rules: SharedRules;
@@ -14,22 +25,13 @@ export type RulesDrawerProps = {
   onClose: () => void;
 };
 
+// Below the header: it fills the shell's content area, not the viewport.
 const BACKDROP =
-  "fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-slate-950/70 p-0 backdrop-blur-xs";
+  "absolute inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0";
 const PANEL =
-  "flex h-full w-full max-w-lg flex-col border-l border-slate-800 bg-slate-900 text-slate-100 shadow-2xl";
-const CARD = "rounded-lg border border-slate-800 bg-slate-950/60";
-const HEADER =
-  "flex items-center justify-between border-b border-slate-800 px-4 py-3";
-const BADGE = "rounded bg-slate-800 px-1.5 py-0.5 text-xs text-amber-300";
+  "flex h-full w-[520px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)";
 const FALLBACK =
-  "rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
-const BTN = "rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs";
-const PILL = "rounded-full border px-2.5 py-0.5 text-xs font-medium";
-const PILL_ON = `${PILL} border-amber-400 bg-amber-400/20 text-amber-200`;
-const PILL_OFF = `${PILL} border-slate-700 bg-slate-800 text-slate-300`;
-const INPUT =
-  "flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500";
+  "inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] bg-neutral-100 px-[7px] py-px text-[11px] tracking-[0.02em] text-neutral-800";
 
 /** A rules load failure, inside the Pages and drawer that show rules. */
 export function RulesError({ error }: { error: string }) {
@@ -37,9 +39,13 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
+const isRuleChip = (type: string): type is RuleChip =>
+  RULE_CHIPS.some((chip) => chip === type);
+
+/** The Rules, one block at a time, opened on the last chip used (canvas Rules drawer). */
 export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   const { tx, language } = useCatalog();
-  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [chip, setChip] = useState(() => loadRuleChip());
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -55,12 +61,17 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
   useOverlay(true, onClose);
 
   const { categories, rules: allRules } = listRules(rules, language);
-  const activeType = categories.some((c) => c.type === selectedType)
-    ? selectedType
-    : null;
-  const visible = allRules.filter((rule) =>
-    matchesRule(rule, activeType, query),
-  );
+  // A block with no entries has no chip: fall back to the first one shown.
+  const selected = categories.find((c) => c.type === chip) ?? categories[0];
+  const visible = selected
+    ? allRules.filter((rule) => matchesRule(rule, selected.type, query))
+    : [];
+  const selectChip = (type: string) => {
+    if (!isRuleChip(type)) return;
+    setChip(type);
+    saveRuleChip(type);
+  };
+  const chipType = selected && isRuleChip(selected.type) && selected.type;
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -74,113 +85,77 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
       className={BACKDROP}
     >
       <div className={PANEL}>
-        <div className={HEADER}>
-          <h2 className="text-base font-semibold">{tx.shell.rules}</h2>
-          <button
-            type="button"
+        <div className="flex flex-none items-start gap-2.5 border-b border-divider px-5 py-3.5">
+          <div className="min-w-0 flex-1">
+            <FilterBar
+              title={tx.shell.rules}
+              search={{
+                name: "rules",
+                label: tx.rules.search,
+                placeholder: tx.rules.searchPlaceholder,
+                value: query,
+                onChange: setQuery,
+              }}
+              controls={
+                <SegmentedControl
+                  label={tx.rules.filterByType}
+                  value={selected?.type ?? ""}
+                  options={categories.map((c) => ({
+                    value: c.type,
+                    label: c.label,
+                  }))}
+                  onChange={selectChip}
+                />
+              }
+              filtered={query !== ""}
+              onClear={() => setQuery("")}
+              count={chipType ? tx.rules.count[chipType](visible.length) : ""}
+            />
+          </div>
+          <Button
+            variant="icon"
+            icon={X}
             aria-label={tx.rules.close}
             onClick={onClose}
-            className={BTN}
-          >
-            {"×"}
-          </button>
+            className="size-8 flex-none"
+          />
         </div>
-        {error && (
-          <div className="px-4 pt-3">
-            <RulesError error={error} />
-          </div>
-        )}
-        {allRules.length > 0 && (
-          <div className="space-y-2 border-b border-slate-800 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <input
-                type="search"
-                data-search="rules"
-                aria-label={tx.rules.search}
-                placeholder={tx.rules.searchPlaceholder}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className={INPUT}
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label={tx.rules.clearSearch}
-                  onClick={() => setQuery("")}
-                  className={BTN}
-                >
-                  {tx.rules.clear}
-                </button>
-              )}
-            </div>
-            <fieldset
-              aria-label={tx.rules.filterByType}
-              className="flex flex-wrap gap-1.5"
-            >
-              <button
-                type="button"
-                key="__all__"
-                aria-pressed={activeType === null}
-                onClick={() => setSelectedType(null)}
-                className={activeType === null ? PILL_ON : PILL_OFF}
-              >
-                {tx.rules.all}
-              </button>
-              {categories.map((cat) => (
-                <button
-                  type="button"
-                  key={`cat:${cat.type}`}
-                  aria-pressed={activeType === cat.type}
-                  onClick={() => setSelectedType(cat.type)}
-                  className={activeType === cat.type ? PILL_ON : PILL_OFF}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </fieldset>
-          </div>
-        )}
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {allRules.length === 0 ? (
-            <p className={`${CARD} p-4 text-sm text-slate-400`}>
-              {tx.rules.empty}
-            </p>
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7">
+          {error && <RulesError error={error} />}
+          {!selected ? (
+            <ListEmpty message={tx.rules.empty} />
           ) : visible.length === 0 ? (
-            <div className={`${CARD} space-y-2 p-4 text-sm text-slate-400`}>
-              <p>{tx.rules.noMatch}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedType(null);
-                  setQuery("");
-                }}
-                className={BTN}
-              >
-                {tx.rules.clearFilters}
-              </button>
-            </div>
+            <ListEmpty
+              message={tx.rules.noMatch}
+              onClear={() => setQuery("")}
+            />
           ) : (
             visible.map((rule) => (
               <article
                 key={`${rule.type}:${rule.id}`}
-                className={`${CARD} p-3`}
+                className="flex flex-col gap-1 rounded-md border border-divider px-3 py-2.5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 lang={rule.name.lang} className="text-sm font-semibold">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3
+                    lang={rule.name.lang}
+                    className="font-heading text-[18px] font-(--font-heading-weight)"
+                  >
                     {rule.name.text}
                   </h3>
-                  <div className="flex shrink-0 gap-1.5">
+                  <span className="flex shrink-0 items-center gap-1.5">
                     <OnlyBadge
                       picks={[rule.name, rule.description]}
                       className={FALLBACK}
                     />
-                    <span className={BADGE}>{rule.typeLabel}</span>
-                  </div>
+                    {chipType && (
+                      <Tag variant="accent">{tx.rules.tag[chipType]}</Tag>
+                    )}
+                  </span>
                 </div>
                 <SafeMarkdown
                   content={rule.description.text}
                   lang={rule.description.lang}
-                  className="mt-2 text-xs"
+                  className="text-[13px] leading-normal"
                 />
               </article>
             ))

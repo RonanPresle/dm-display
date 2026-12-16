@@ -113,12 +113,14 @@ export const fr = {
     close: "Fermer les règles",
     search: "Rechercher des règles",
     searchPlaceholder: "Rechercher par nom ou description…",
-    clear: "Effacer",
-    clearSearch: "Effacer la recherche",
     filterByType: "Type de règle",
-    all: "Tout",
+    /** The singular tag on each entry. */
+    tag: { states: "État", qualities: "Qualité" },
+    count: {
+      states: (n: number) => frCount(n, "état", "états"),
+      qualities: (n: number) => frCount(n, "qualité", "qualités"),
+    },
     noMatch: "Aucune règle ne correspond au filtre.",
-    clearFilters: "Effacer les filtres",
     closeRule: "Fermer la règle",
   },
   freeText: {
@@ -496,12 +498,13 @@ export const en: Catalog = {
     close: "Close rules",
     search: "Search rules",
     searchPlaceholder: "Search by name or description…",
-    clear: "Clear",
-    clearSearch: "Clear search",
     filterByType: "Rule type",
-    all: "All",
+    tag: { states: "Condition", qualities: "Quality" },
+    count: {
+      states: (n) => enCount(n, "condition", "conditions"),
+      qualities: (n) => enCount(n, "quality", "qualities"),
+    },
     noMatch: "No rule matches the filter.",
-    clearFilters: "Clear filters",
     closeRule: "Close rule",
   },
   freeText: {
