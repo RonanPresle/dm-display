@@ -187,3 +187,39 @@ test("the Talents Filter bar matches the canvas in dark at 1440x900", async ({
   const bar = panel.getByRole("heading", { name: "Talents" }).locator("..");
   await expect(bar).toHaveScreenshot("talents-filter-bar-dark.png");
 });
+
+test("Voir dans Talents opens the talent first, highlighted until a filter changes", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-talents-e2e-", async (tempDir) => {
+    const hub = {
+      id: "hub",
+      tier: 4,
+      activation: "passive",
+      ranked: false,
+      name: "Carrefour",
+      description: "Voir [[talents:iron-stance]].",
+    };
+    await writeFile(
+      join(tempDir, "common/talents/custom/hub.json"),
+      JSON.stringify({ entries: [hub] }),
+    );
+    await page.goto("/");
+    const panel = await openTab(page, "Talents");
+    await panel.getByLabel("Origine").selectOption("custom");
+    await btn(panel, "Posture de fer").click();
+    await btn(page, "Voir dans Talents").click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(panel.getByLabel("Rechercher des talents")).toHaveValue(
+      "Posture de fer",
+    );
+    await expect(panel.getByLabel("Origine")).toHaveValue("all");
+    const first = panel.locator("article").first();
+    await expect(first).toContainText("Posture de fer");
+    await expect(first).toHaveClass(/border-accent/);
+
+    await panel.getByLabel("Rang").selectOption("1");
+    await expect(first).not.toHaveClass(/border-accent/);
+  });
+});
