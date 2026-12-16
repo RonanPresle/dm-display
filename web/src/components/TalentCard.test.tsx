@@ -19,14 +19,14 @@ const BASE: TalentRecord = {
 };
 const inEnglish = (talent: TalentRecord) => (
   <LanguageContext value="en">
-    <TalentCard talent={talent} />
+    <TalentCard talent={talent} highlighted={false} />
   </LanguageContext>
 );
 const title = () => screen.getByRole("heading", { level: 3 });
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
-    render(<TalentCard talent={BASE} />);
+    render(<TalentCard talent={BASE} highlighted={false} />);
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
       "Cran",
@@ -41,6 +41,7 @@ describe("TalentCard", () => {
     render(
       <TalentCard
         talent={{ ...BASE, activation: "active-action", ranked: false }}
+        highlighted={false}
       />,
     );
     expect(screen.getByText("Actif (action)")).toBeVisible();
@@ -49,24 +50,29 @@ describe("TalentCard", () => {
 
   it("renders optional source badge only when defined", () => {
     const { rerender } = render(
-      <TalentCard talent={{ ...BASE, source: "Genesys Core" }} />,
+      <TalentCard
+        talent={{ ...BASE, source: "Genesys Core" }}
+        highlighted={false}
+      />,
     );
     expect(screen.getByText("Genesys Core")).toBeVisible();
-    rerender(<TalentCard talent={BASE} />);
+    rerender(<TalentCard talent={BASE} highlighted={false} />);
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
 
   it("renders Maison badge only when talent is custom", () => {
     const { rerender } = render(
-      <TalentCard talent={{ ...BASE, isCustom: true }} />,
+      <TalentCard talent={{ ...BASE, isCustom: true }} highlighted={false} />,
     );
     expect(screen.getByText("Maison")).toBeVisible();
-    rerender(<TalentCard talent={BASE} />);
+    rerender(<TalentCard talent={BASE} highlighted={false} />);
     expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
   it("shows the screen Language with no per-card switch", () => {
-    const { rerender } = render(<TalentCard talent={BASE} />);
+    const { rerender } = render(
+      <TalentCard talent={BASE} highlighted={false} />,
+    );
     expect(title()).toHaveTextContent("Cran");
     rerender(inEnglish(BASE));
     expect(title()).toHaveTextContent("Grit");
@@ -77,7 +83,9 @@ describe("TalentCard", () => {
 
   it("falls back to the other language with a badge and its lang", () => {
     const enOnly = { ...BASE, name: { en: "Grit" }, description: { en: "E" } };
-    const { rerender } = render(<TalentCard talent={enOnly} />);
+    const { rerender } = render(
+      <TalentCard talent={enOnly} highlighted={false} />,
+    );
     expect(title()).toHaveTextContent("Grit");
     expect(title()).toHaveAttribute("lang", "en");
     expect(screen.getByText("E").closest("[lang]")).toHaveAttribute(
@@ -99,7 +107,7 @@ describe("TalentCard", () => {
     const description =
       "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
     const { container: c } = render(
-      <TalentCard talent={{ ...BASE, description }} />,
+      <TalentCard talent={{ ...BASE, description }} highlighted={false} />,
     );
     expect(c.querySelector("strong")).toHaveTextContent("bold");
     expect(c.querySelector("li")).toHaveTextContent("First");
@@ -110,7 +118,9 @@ describe("TalentCard", () => {
 
   it("degrades unresolved rule tokens to plain text without brackets", () => {
     const description = "Applique [[states:missing|Missing]].";
-    render(<TalentCard talent={{ ...BASE, description }} />);
+    render(
+      <TalentCard talent={{ ...BASE, description }} highlighted={false} />,
+    );
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
     expect(card.textContent).not.toContain("[[");
@@ -133,7 +143,7 @@ describe("TalentCard", () => {
     const btn = (name: string) => screen.getByRole("button", { name });
     const dlg = (name: string) => screen.getByRole("dialog", { name });
     const { rerender } = render(
-      <TalentCard talent={talent} ruleLookup={lookup} />,
+      <TalentCard talent={talent} ruleLookup={lookup} highlighted={false} />,
     );
     const frBtn = btn("Désorienté");
     fireEvent.mouseEnter(frBtn);
@@ -143,7 +153,7 @@ describe("TalentCard", () => {
     expect(dlg("Désorienté")).toHaveAttribute("data-pinned", "true");
     rerender(
       <LanguageContext value="en">
-        <TalentCard talent={talent} ruleLookup={lookup} />
+        <TalentCard talent={talent} ruleLookup={lookup} highlighted={false} />
       </LanguageContext>,
     );
     fireEvent.mouseEnter(btn("Pierce 2"));

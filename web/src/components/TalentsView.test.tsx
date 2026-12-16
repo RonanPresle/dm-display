@@ -34,6 +34,7 @@ function Harness({ talents }: { talents: TalentRecord[] }) {
       talents={talents}
       filters={filters}
       onFiltersChange={setFilters}
+      highlightedId={null}
       onClearFilters={() => setFilters(DEFAULT_TALENT_FILTERS)}
     />
   );

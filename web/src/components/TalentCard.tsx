@@ -11,7 +11,7 @@ export type TalentCardProps = {
   talent: TalentRecord;
   ruleLookup?: RuleLookup;
   /** The go-to target: accent border. */
-  highlighted?: boolean;
+  highlighted: boolean;
 };
 
 const CARD =
@@ -26,7 +26,7 @@ const FALLBACK_BADGE =
 export function TalentCard({
   talent,
   ruleLookup,
-  highlighted = false,
+  highlighted,
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);

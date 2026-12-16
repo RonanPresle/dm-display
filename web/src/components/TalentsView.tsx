@@ -17,7 +17,7 @@ export type TalentsViewProps = {
   /** Resets the Filter bar to its default. */
   onClearFilters: () => void;
   /** The talent a go-to link targets: first, with the accent highlight. */
-  highlightedId?: string | null;
+  highlightedId: string | null;
 };
 
 const TIERS = [1, 2, 3, 4, 5];
@@ -52,7 +52,7 @@ export function TalentsView({
   filters,
   onFiltersChange,
   onClearFilters,
-  highlightedId = null,
+  highlightedId,
 }: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
