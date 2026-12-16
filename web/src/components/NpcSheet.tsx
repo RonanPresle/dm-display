@@ -17,7 +17,12 @@ import { GameText } from "./GameText";
 import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
 
-export type NpcSheetProps = { npc: Npc; ruleLookup?: RuleLookup };
+export type NpcSheetProps = {
+  npc: Npc;
+  ruleLookup?: RuleLookup;
+  /** Rank shown for skills that have none: a Minion group's standing − 1. */
+  groupRank?: number;
+};
 
 const STATS: (keyof Npc["characteristics"])[] = [
   "brawn",
@@ -113,24 +118,31 @@ const talent =
       </li>
     );
   };
-const quality =
-  (rl: RuleLookup, language: Language) => (q: NpcWeaponQuality, qi: number) => {
-    const display = withNumber(
-      nameOf(rl.get("qualities", q.id)?.entry, q.id, language),
-      q.rating,
-    );
-    return (
-      <Fragment key={qi}>
-        {qi > 0 && ", "}
-        <RuleReference
-          type="qualities"
-          id={q.id}
-          display={display}
-          lookup={rl}
-        />
-      </Fragment>
-    );
-  };
+/** A weapon's qualities as comma-separated rule References. */
+export function WeaponQualities(props: {
+  qualities: NpcWeaponQuality[];
+  ruleLookup: RuleLookup;
+}) {
+  const { language } = useCatalog();
+  return props.qualities.map((q, qi) => (
+    <Fragment key={qi}>
+      {qi > 0 && ", "}
+      <RuleReference
+        type="qualities"
+        id={q.id}
+        display={withNumber(
+          nameOf(
+            props.ruleLookup.get("qualities", q.id)?.entry,
+            q.id,
+            language,
+          ),
+          q.rating,
+        )}
+        lookup={props.ruleLookup}
+      />
+    </Fragment>
+  ));
+}
 const weapon =
   (rl: RuleLookup, tx: Catalog, language: Language) =>
   (w: NpcWeapon, i: number) => (
@@ -143,7 +155,7 @@ const weapon =
       {w.qualities.length > 0 && (
         <span className="text-slate-400">
           {" ("}
-          {w.qualities.map(quality(rl, language))}
+          <WeaponQualities qualities={w.qualities} ruleLookup={rl} />
           {")"}
         </span>
       )}
@@ -151,11 +163,14 @@ const weapon =
   );
 
 export function NpcSheet(props: NpcSheetProps) {
-  const { npc, ruleLookup = EMPTY_RULE_LOOKUP } = props;
+  const { npc, ruleLookup = EMPTY_RULE_LOOKUP, groupRank } = props;
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
   const skills = npc.skills.map((s) =>
-    withNumber(nameOf(ruleLookup.getSkill(s.id), s.id, language), s.rank),
+    withNumber(
+      nameOf(ruleLookup.getSkill(s.id), s.id, language),
+      s.rank ?? groupRank,
+    ),
   );
   const { notes } = npc;
   const hasNotes =

@@ -14,10 +14,14 @@ const apiError = (code: string, status = 503) =>
   json({ error: { code, params: {} } }, status);
 const MISSING = "Le dossier DATA_DIR n'existe pas";
 
-const npc = (id: string, world: string): NpcRecord => ({
+const npc = (
+  id: string,
+  world: string,
+  type: NpcRecord["type"] = "minion",
+): NpcRecord => ({
   ...npcSchema.parse({
     name: id,
-    type: "minion",
+    type,
     characteristics: {
       brawn: 3,
       agility: 2,
@@ -41,6 +45,16 @@ const sample = (overrides: Partial<ApiNpcsResponse> = {}): ApiNpcsResponse => ({
   warnings: [],
   ...overrides,
 });
+
+/** Rivals: a Minion added with a quantity makes one group, not N cards. */
+const rivals = () =>
+  sample({
+    npcs: [
+      npc("a", "faerun", "rival"),
+      npc("b", "faerun", "rival"),
+      npc("c", "eberron", "rival"),
+    ],
+  });
 
 const worldSelect = () => screen.getByRole("combobox", { name: "Monde" });
 const openNpcs = async () => {
@@ -672,7 +686,7 @@ describe("App", () => {
   });
 
   it("shows empty combat state and adds multiple independent combatants", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
@@ -698,7 +712,7 @@ describe("App", () => {
       within(list)
         .getAllByRole("heading")
         .map((h) => h.textContent),
-    ).toEqual(["b #1", "b #2", "b #3"]);
+    ).toEqual(["b (1)", "b (2)", "b (3)"]);
   });
 
   it("scopes combat picker by world without wiping active combatants", async () => {
@@ -707,18 +721,20 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
     const opts = () =>
-      within(panel)
+      within(
+        within(panel).getByRole("form", { name: "Ajouter des adversaires" }),
+      )
         .getAllByRole("option")
         .map((o) => o.textContent);
     expect(opts()).toEqual(["a (faerun)", "b (faerun)", "c (eberron)"]);
     fireEvent.click(within(panel).getByRole("button", { name: "Ajouter" }));
     pickWorld("eberron");
     expect(opts()).toEqual(["c"]);
-    expect(within(panel).getByText("a #1")).toBeVisible();
+    expect(within(panel).getByText("a (1)")).toBeVisible();
   });
 
   it("updates wounds and color, removes a combatant, and clears the fight", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
@@ -729,10 +745,13 @@ describe("App", () => {
     click(panel, "Ajouter");
     const first = within(panel).getAllByRole("article")[0]!;
     click(first, "Augmenter les blessures");
-    click(first, "Ciel");
-    expect(within(first).getByLabelText("Blessures")).toHaveValue(1);
-    expect(first).toHaveAttribute("data-color", "sky");
-    click(panel, "Retirer a #2");
+    click(first, "Jeton 1 : choisir la couleur");
+    click(first, "Bleu");
+    expect(
+      within(first).getByRole("button", { name: "Blessures" }),
+    ).toHaveTextContent("1");
+    expect(first).toHaveAttribute("data-color", "blue");
+    click(panel, "Retirer a (2)");
     expect(within(panel).getByText("1 combattant")).toBeVisible();
     click(panel, "Vider le combat");
     click(panel, "Confirmer");
@@ -746,7 +765,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     pickWorld("eberron");
-    fireEvent.click(screen.getByRole("button", { name: "Spy #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Spy (1)" }));
     const stats = screen.getByRole("complementary");
     expect(within(stats).getByText("Secret")).toBeVisible();
     fireEvent.click(within(stats).getByRole("button", { name: /Agrandir/ }));
@@ -759,7 +778,7 @@ describe("App", () => {
   });
 
   it("adds 1 and N combatants from NPC cards, updates Combat tab badge, and lists them", async () => {
-    mountWith(json(sample()));
+    mountWith(json(rivals()));
     const npcsPanel = await openNpcs();
     const [cardA, cardB] = within(npcsPanel).getAllByRole("article");
     fireEvent.click(within(cardA!).getByRole("button", { name: "Au combat" }));
@@ -789,7 +808,7 @@ describe("App", () => {
       within(list)
         .getAllByRole("heading")
         .map((h) => h.textContent),
-    ).toEqual(["a #1", "b #1", "b #2"]);
+    ).toEqual(["a (1)", "b (2)", "b (3)"]);
   });
 
   const ruleSample = () => {
@@ -899,7 +918,7 @@ describe("App", () => {
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight (1)" }));
     expect(openRule(screen.getByRole("complementary"))).toHaveTextContent("X");
   });
 
@@ -935,7 +954,7 @@ describe("App", () => {
     expect(rulesBtn).toHaveAttribute("aria-expanded", "false");
     expect(worldSelect()).toHaveValue("eberron");
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
-    expect(within(panel).getByText("Knight #1")).toBeVisible();
+    expect(within(panel).getByText("Knight (1)")).toBeVisible();
   });
 
   const press = (key: string, init: KeyboardEventInit = {}) =>
@@ -1338,7 +1357,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     press("l");
-    fireEvent.click(screen.getByRole("button", { name: "Knight #1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knight (1)" }));
     fireEvent.mouseEnter(
       within(screen.getByRole("complementary")).getByRole("button", {
         name: "Grit 2",

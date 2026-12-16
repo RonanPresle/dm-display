@@ -130,6 +130,36 @@ describe("createAppServer", () => {
     expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
   });
 
+  it("GET /api/rules warns about unknown References in critical injury texts", async () => {
+    const root = await mkDir();
+    const rules = join(root, "common", "rules");
+    const states = { entries: [{ id: "prone", name: "P", description: "D" }] };
+    const row = (min: number, text: string) => ({
+      min,
+      max: min,
+      name: "N",
+      description: text,
+      severity: "easy",
+    });
+    const table = {
+      entries: [
+        row(1, "Is [[states:prone|Prone]]."),
+        row(2, "Is [[states:nope|Nope]] and [[states:nope|Nope]]."),
+        row(3, "Is [[spells:fire|Fire]]."),
+        { min: 4, name: "Dead", description: "Dead." },
+      ],
+    };
+    await write(join(rules, "states.json"), JSON.stringify(states));
+    await write(join(rules, "critical-injuries.json"), JSON.stringify(table));
+    const path = "common/rules/critical-injuries.json";
+    expect(asJson(await (await serve(root))("/api/rules"))[1].warnings).toEqual(
+      [
+        { path, code: "unknownRule", params: { ref: "states:nope" } },
+        { path, code: "unknownRuleType", params: { ref: "spells:fire" } },
+      ],
+    );
+  });
+
   it("GET /api/talents returns every talent and reflects disk edits", async () => {
     const root = await mkDir();
     const file = join(root, "common", "talents", "core.json");

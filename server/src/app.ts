@@ -7,10 +7,9 @@ import { apiError } from "./errors.ts";
 import { WORLDS, type ScanResult } from "./layout.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
-import { scanRules } from "./rules-scanner.ts";
 import { scanNpcs } from "./scanner.ts";
 import { scanSkills } from "./skills-scanner.ts";
-import { scanTalents } from "./talents-scanner.ts";
+import { scanRules, scanTalents } from "./talents-scanner.ts";
 import { scanTranslationReport } from "./translations-scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 

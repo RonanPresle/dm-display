@@ -16,9 +16,11 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(rules.states.map((r: { id: string }) => r.id)).toEqual([
     "staggered",
     "disoriented",
+    "prone",
+    "immobilized",
   ]);
   expect(rules.qualities).toHaveLength(2);
-  expect(rules.criticalInjuries).toHaveLength(3);
+  expect(rules.criticalInjuries).toHaveLength(13);
   expect(rules.warnings).toEqual([]);
   const talents = await (await request.get("/api/talents")).json();
   expect(talents.talents.map((t: { id: string }) => t.id).sort()).toEqual([

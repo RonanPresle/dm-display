@@ -4,6 +4,11 @@ import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { matchesNpcQuery } from "../utils/npcSearch";
+import {
+  MAX_QUANTITY,
+  MIN_QUANTITY,
+  parseQuantity,
+} from "../utils/npcQuantity";
 
 export type CombatNpcPickerProps = {
   npcs: NpcRecord[];
@@ -32,14 +37,12 @@ export function CombatNpcPicker({
     matchesNpcQuery(npc, query, ruleLookup),
   );
   const selectedNpc = filtered.find((n) => n.id === selectedId) ?? filtered[0];
-  const parsedQty = /^\d+$/.test(qty.trim()) ? Number(qty) : Number.NaN;
-  const canAdd = Boolean(
-    selectedNpc && Number.isSafeInteger(parsedQty) && parsedQty >= 1,
-  );
+  const parsedQty = parseQuantity(qty);
+  const canAdd = selectedNpc !== undefined && parsedQty !== null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!canAdd || !selectedNpc) return;
+    if (!selectedNpc || parsedQty === null) return;
     onAdd(selectedNpc, parsedQty);
     setQty("1");
   };
@@ -48,7 +51,7 @@ export function CombatNpcPicker({
     <form
       aria-label={tx.combat.addForm}
       onSubmit={handleSubmit}
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3"
+      className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3"
     >
       <input
         type="search"
@@ -56,14 +59,14 @@ export function CombatNpcPicker({
         placeholder={tx.combat.filterPlaceholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className={`${CTRL_CLS} min-w-40 flex-1`}
+        className={`${CTRL_CLS} w-full`}
       />
       <select
         aria-label={tx.combat.selectNpc}
         value={selectedNpc?.id ?? ""}
         disabled={filtered.length === 0}
         onChange={(e) => setSelectedId(e.target.value)}
-        className={`${CTRL_CLS} min-w-48 flex-1`}
+        className={`${CTRL_CLS} w-full`}
       >
         {filtered.length === 0 ? (
           <option value="" disabled>
@@ -83,11 +86,12 @@ export function CombatNpcPicker({
       <input
         type="number"
         aria-label={tx.combat.quantity}
-        min={1}
+        min={MIN_QUANTITY}
+        max={MAX_QUANTITY}
         step={1}
         value={qty}
         onChange={(e) => setQty(e.target.value)}
-        className={`${CTRL_CLS} w-20`}
+        className={`${CTRL_CLS} w-24`}
       />
       <button type="submit" disabled={!canAdd} className={ADD_CLS}>
         {tx.combat.add}

@@ -95,6 +95,8 @@ The Rules drawer and the rule popovers show each text in the screen Language. A 
 
 Any gap, overlap, misplaced open row, missing severity or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
 
+A row's `name` and `description` may carry References, e.g. `[[states:staggered|Chancelant]]`: the Combatant card's crit list shows them as rule popovers. An unknown id is a warning on `common/rules/critical-injuries.json` in `GET /api/rules`, like in NPC and talent texts.
+
 ```json
 {
   "entries": [

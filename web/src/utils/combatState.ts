@@ -1,72 +1,162 @@
 import {
   adversaryTypeSchema,
   freeTextSchema,
+  pickText,
   type NpcRecord,
 } from "@dm-display/shared";
 import { z } from "zod";
+import type { Language } from "./language";
 
-export const COMBAT_STORAGE_KEY = "dm-display:combat:v1";
+export const COMBAT_STORAGE_KEY = "dm-display:combat:v2";
 
 export const COMBATANT_COLORS = [
-  "red",
   "orange",
-  "amber",
-  "emerald",
-  "sky",
-  "indigo",
   "purple",
+  "green",
+  "yellow",
   "pink",
+  "white",
+  "blue",
+  "brown",
 ] as const;
 
 export type CombatantColor = (typeof COMBATANT_COLORS)[number];
 
 const text = z.string().regex(/\S/);
+const critSchema = z.object({ id: text, total: z.number().int().min(1) });
 const combatantSchema = z.object({
   id: text,
   npcId: text,
   name: freeTextSchema,
   type: adversaryTypeSchema,
+  /** Per minion for a Minion group; pooled thresholds come from `members`. */
   woundThreshold: z.number().int().min(1),
+  /** Minions in a Minion group; 1 for any other Combatant. */
+  members: z.number().int().min(1).default(1),
   strainThreshold: z.number().int().min(1).optional(),
-  instanceNumber: z.number().int().min(1),
+  token: z.number().int().min(1),
   wounds: z.number().int().min(0),
   strain: z.number().int().min(0),
   color: z.enum(COMBATANT_COLORS).nullable(),
+  /** Ids of the states Rules; presence only, at most once each. */
+  conditions: z.array(text).default([]),
+  /** Unhealed Critical injuries; name and text are read from the rule data. */
+  crits: z.array(critSchema).default([]),
 });
-const combatStateSchema = z.array(combatantSchema);
+const slotSchema = z.object({
+  id: text,
+  side: z.enum(["pc", "npc"]),
+  combatantId: text.nullable(),
+});
+const combatStateSchema = z.object({
+  nextToken: z.number().int().min(1),
+  combatants: z.array(combatantSchema),
+  selectedCombatantId: text.nullable().default(null),
+  slots: z.array(slotSchema),
+  currentSlot: z.number().int().min(0),
+  round: z.number().int().min(1),
+});
+
+export type CombatState = z.infer<typeof combatStateSchema>;
+
+export type InitiativeSlot = z.infer<typeof slotSchema>;
+export type SlotSide = InitiativeSlot["side"];
 
 export type Combatant = z.infer<typeof combatantSchema>;
+export type CombatantCrit = z.infer<typeof critSchema>;
 
 const npcSnapshot = (npc: NpcRecord) => ({
   name: npc.name,
   type: npc.type,
   woundThreshold: npc.woundThreshold,
-  ...(npc.strainThreshold !== undefined
+  ...(npc.type === "nemesis" && npc.strainThreshold !== undefined
     ? { strainThreshold: npc.strainThreshold }
     : {}),
 });
 
+export const EMPTY_COMBAT: CombatState = {
+  nextToken: 1,
+  combatants: [],
+  selectedCombatantId: null,
+  slots: [],
+  currentSlot: 0,
+  round: 1,
+};
+
+export function combatantTitle(
+  c: Pick<Combatant, "name" | "token">,
+  language: Language,
+): string {
+  return `${pickText(c.name, language).text} (${c.token})`;
+}
+
+/** First palette colour with the fewest users: unused ones first, then cycling. */
+export function nextCombatantColor(combatants: Combatant[]): CombatantColor {
+  const uses = (color: CombatantColor) =>
+    combatants.filter((c) => c.color === color).length;
+  return COMBATANT_COLORS.reduce((best, color) =>
+    uses(color) < uses(best) ? color : best,
+  );
+}
+
+/** The wound threshold of the whole Combatant: pooled across a Minion group. */
+export const pooledWoundThreshold = (
+  c: Pick<Combatant, "woundThreshold" | "members">,
+): number => c.woundThreshold * c.members;
+
+/** Minions of a group still up: each full threshold of wounds takes one out. */
+export function standingMembers(
+  c: Pick<Combatant, "woundThreshold" | "members" | "wounds">,
+): number {
+  const down = Math.max(0, Math.ceil(c.wounds / c.woundThreshold) - 1);
+  return Math.max(0, c.members - down);
+}
+
 export function addCombatants(
-  combatants: Combatant[],
+  state: CombatState,
   npc: NpcRecord,
   count: number,
-): Combatant[] {
-  if (!Number.isFinite(count) || count < 1) return combatants;
-  const maxInstance = combatants.reduce(
-    (max, c) => (c.npcId === npc.id ? Math.max(max, c.instanceNumber) : max),
-    0,
-  );
-  const added = Array.from({ length: Math.floor(count) }, (_, i) => ({
-    id: crypto.randomUUID(),
-    npcId: npc.id,
-    ...npcSnapshot(npc),
-    instanceNumber: maxInstance + i + 1,
-    wounds: 0,
-    strain: 0,
-    color: null,
-  }));
-  return [...combatants, ...added];
+): CombatState {
+  if (!Number.isFinite(count) || count < 1) return state;
+  const combatants = [...state.combatants];
+  const requested = Math.floor(count);
+  const isGroup = npc.type === "minion";
+  const total = isGroup ? 1 : requested;
+  for (let i = 0; i < total; i++) {
+    combatants.push({
+      id: crypto.randomUUID(),
+      npcId: npc.id,
+      ...npcSnapshot(npc),
+      members: isGroup ? requested : 1,
+      token: state.nextToken + i,
+      wounds: 0,
+      strain: 0,
+      crits: [],
+      color: nextCombatantColor(combatants),
+      conditions: [],
+    });
+  }
+  const added = combatants.slice(state.combatants.length);
+  return {
+    ...state,
+    nextToken: state.nextToken + total,
+    combatants,
+    slots: [
+      ...state.slots,
+      ...added.map(() => ({
+        id: crypto.randomUUID(),
+        side: "npc" as const,
+        combatantId: null,
+      })),
+    ],
+  };
 }
+
+/** Counters run from 0 to this multiple of their threshold. */
+const TRACKER_CEILING_FACTOR = 2;
+
+export const trackerMax = (threshold: number): number =>
+  threshold * TRACKER_CEILING_FACTOR;
 
 function updateTracker(
   combatants: Combatant[],
@@ -75,8 +165,17 @@ function updateTracker(
   value: number,
 ): Combatant[] {
   if (!Number.isFinite(value)) return combatants;
-  const next = Math.max(0, Math.trunc(value));
-  return combatants.map((c) => (c.id === id ? { ...c, [field]: next } : c));
+  return combatants.map((c) => {
+    if (c.id !== id) return c;
+    const threshold =
+      field === "wounds" ? pooledWoundThreshold(c) : c.strainThreshold;
+    if (threshold === undefined) return c;
+    const next = Math.min(
+      trackerMax(threshold),
+      Math.max(0, Math.trunc(value)),
+    );
+    return { ...c, [field]: next };
+  });
 }
 
 export function updateCombatantWounds(
@@ -85,6 +184,52 @@ export function updateCombatantWounds(
   wounds: number,
 ): Combatant[] {
   return updateTracker(combatants, id, "wounds", wounds);
+}
+
+/** A Critique on a Minion group: one minion's threshold + 1 wounds, so one member drops. */
+export function dropMinion(combatants: Combatant[], id: string): Combatant[] {
+  const group = combatants.find((c) => c.id === id);
+  if (!group || group.type !== "minion") return combatants;
+  const down = Math.max(0, Math.ceil(group.wounds / group.woundThreshold) - 1);
+  return updateTracker(
+    combatants,
+    id,
+    "wounds",
+    (down + 1) * group.woundThreshold + 1,
+  );
+}
+
+/**
+ * Runs a tracker update against the live-NPC-resolved thresholds the UI shows,
+ * and stores only the changed tracker (the snapshot stays untouched).
+ */
+export function updateTrackerResolved(
+  combatants: Combatant[],
+  npcs: ReadonlyMap<string, NpcRecord>,
+  id: string,
+  field: "wounds" | "strain",
+  update: (resolved: Combatant[]) => Combatant[],
+): Combatant[] {
+  const resolved = combatants.map((c) =>
+    resolveCombatant(c, npcs.get(c.npcId)),
+  );
+  const next = update(resolved).find((c) => c.id === id)?.[field];
+  if (next === undefined) return combatants;
+  return combatants.map((c) => (c.id === id ? { ...c, [field]: next } : c));
+}
+
+/** A nemesis over its wound threshold owes a Critique until one is added. Derived, never stored. */
+export function isCritDue(
+  c: Pick<
+    Combatant,
+    "type" | "wounds" | "woundThreshold" | "members" | "crits"
+  >,
+): boolean {
+  return (
+    c.type === "nemesis" &&
+    c.wounds > pooledWoundThreshold(c) &&
+    c.crits.length === 0
+  );
 }
 
 export function updateCombatantStrain(
@@ -103,48 +248,124 @@ export function setCombatantColor(
   return combatants.map((c) => (c.id === id ? { ...c, color } : c));
 }
 
+export function addCondition(
+  combatants: Combatant[],
+  id: string,
+  condition: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id && !c.conditions.includes(condition)
+      ? { ...c, conditions: [...c.conditions, condition] }
+      : c,
+  );
+}
+
+export function removeCondition(
+  combatants: Combatant[],
+  id: string,
+  condition: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id
+      ? { ...c, conditions: c.conditions.filter((x) => x !== condition) }
+      : c,
+  );
+}
+
+export function addCombatantCrit(
+  combatants: Combatant[],
+  id: string,
+  total: number,
+): Combatant[] {
+  const crit = { id: crypto.randomUUID(), total };
+  return combatants.map((c) =>
+    c.id === id ? { ...c, crits: [...c.crits, crit] } : c,
+  );
+}
+
+/** Heals one Critical injury at once: no confirmation (#254). */
+export function healCombatantCrit(
+  combatants: Combatant[],
+  id: string,
+  critId: string,
+): Combatant[] {
+  return combatants.map((c) =>
+    c.id === id ? { ...c, crits: c.crits.filter((x) => x.id !== critId) } : c,
+  );
+}
+
 export function removeCombatant(list: Combatant[], id: string): Combatant[] {
   return list.filter((c) => c.id !== id);
+}
+
+/** Removes a Combatant, emptying the slots it filled; clears the selection if it was selected. */
+export function removeFromState(state: CombatState, id: string): CombatState {
+  return {
+    ...state,
+    combatants: removeCombatant(state.combatants, id),
+    slots: state.slots.map((slot) =>
+      slot.combatantId === id ? { ...slot, combatantId: null } : slot,
+    ),
+    selectedCombatantId:
+      state.selectedCombatantId === id ? null : state.selectedCombatantId,
+  };
 }
 
 export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {
   if (!liveNpc) return c;
   const next: Combatant = { ...c, ...npcSnapshot(liveNpc) };
-  if (liveNpc.strainThreshold === undefined) delete next.strainThreshold;
+  if (!("strainThreshold" in npcSnapshot(liveNpc))) delete next.strainThreshold;
   return next;
 }
 
 export function isCombatantIncapacitated(
   c: Pick<
     Combatant,
-    "wounds" | "strain" | "woundThreshold" | "strainThreshold"
+    | "type"
+    | "wounds"
+    | "strain"
+    | "woundThreshold"
+    | "members"
+    | "strainThreshold"
   >,
 ): boolean {
   return (
-    c.wounds > c.woundThreshold ||
-    (c.strainThreshold !== undefined && c.strain > c.strainThreshold)
+    c.wounds > pooledWoundThreshold(c) ||
+    (c.type === "nemesis" &&
+      c.strainThreshold !== undefined &&
+      c.strain > c.strainThreshold)
+  );
+}
+
+function hasConsistentSlots(state: CombatState): boolean {
+  if (state.slots.length === 0) return true;
+  const ids = new Set(state.combatants.map((c) => c.id));
+  return (
+    state.currentSlot < state.slots.length &&
+    state.slots.every((s) => s.combatantId === null || ids.has(s.combatantId))
   );
 }
 
 export function loadCombatState(
   storage?: Pick<Storage, "getItem">,
-): Combatant[] {
+): CombatState {
   try {
     const raw = (storage ?? localStorage).getItem(COMBAT_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return combatStateSchema.safeParse(parsed).data ?? [];
+    const state = combatStateSchema.safeParse(parsed).data;
+    return state && hasConsistentSlots(state) ? state : EMPTY_COMBAT;
   } catch {
-    return [];
+    return EMPTY_COMBAT;
   }
 }
 
 export function saveCombatState(
-  combatants: Combatant[],
+  state: CombatState,
   storage?: Pick<Storage, "setItem">,
 ): void {
   try {
     const target = storage ?? localStorage;
-    target.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatants));
+    target.setItem(COMBAT_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota or security errors
   }

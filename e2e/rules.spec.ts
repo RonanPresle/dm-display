@@ -72,7 +72,7 @@ test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
   const combat = page.getByRole("tabpanel", { name: "Combat" });
   await combat.getByLabel("PNJ à ajouter").selectOption("City Guard (eldoria)");
   await btn(combat, "Ajouter").click();
-  await btn(page, "City Guard #1").click();
+  await btn(page, "City Guard (1)").click();
   const stats = page.getByRole("complementary", {
     name: "Fiche du combattant",
   });
@@ -87,12 +87,12 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await rulesBtn.click();
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(6);
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
   for (const [pill, count, has, lacks] of [
     ["Qualités", 2, "Pierce", "Chancelant"],
-    ["États", 2, "Chancelant", "Pierce"],
-    ["Tout", 4, "Pierce", ""],
+    ["États", 4, "Chancelant", "Pierce"],
+    ["Tout", 6, "Pierce", ""],
   ] as const) {
     await btn(drawer, pill).click();
     await expect(cards).toHaveCount(count);
@@ -110,7 +110,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   }
   await btn(drawer, "Effacer la recherche").click();
   await expect(search).toHaveValue("");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");

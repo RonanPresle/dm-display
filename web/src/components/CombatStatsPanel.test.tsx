@@ -1,7 +1,11 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { addCombatants, type Combatant } from "../utils/combatState";
+import {
+  EMPTY_COMBAT,
+  addCombatants,
+  type Combatant,
+} from "../utils/combatState";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 
 type Props = Parameters<typeof CombatStatsPanel>[0];
@@ -13,7 +17,7 @@ const characteristics = Object.fromEntries(
 const NPC: NpcRecord = {
   ...npcSchema.parse({
     name: "City Guard",
-    type: "minion",
+    type: "rival",
     characteristics,
     soak: 4,
     woundThreshold: 5,
@@ -23,7 +27,7 @@ const NPC: NpcRecord = {
   world: "eldoria",
   filename: "city-guard.json",
 };
-const BASE = addCombatants([], NPC, 2)[1]!;
+const BASE = addCombatants(EMPTY_COMBAT, NPC, 2).combatants[1]!;
 const IMAGES = "/api/worlds/eldoria/images";
 const byRole = (r: string, name: string) => screen.getByRole(r, { name });
 const img = () => byRole("img", "Portrait de City Guard");
@@ -38,13 +42,47 @@ const mount = (o: Partial<Props> = {}, c?: Partial<Combatant>) => {
 };
 
 describe("CombatStatsPanel", () => {
+  it("shows a Minion group's skill ranks as standing minus one", () => {
+    const withSkills: NpcRecord = {
+      ...NPC,
+      skills: [{ id: "brawl" }, { id: "melee", rank: 4 }],
+    };
+    const group = { type: "minion" as const, members: 3, woundThreshold: 5 };
+    const ranks = (wounds: number) => {
+      const { unmount } = mount({ npc: withSkills }, { ...group, wounds });
+      const items = within(screen.getByRole("region", { name: "Compétences" }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+      unmount();
+      return items;
+    };
+    expect(ranks(0)).toEqual(["brawl 2", "melee 4"]);
+    expect(ranks(6)).toEqual(["brawl 1", "melee 4"]);
+    expect(ranks(11)).toEqual(["brawl", "melee 4"]);
+    expect(ranks(15)).toEqual(["brawl", "melee 4"]);
+  });
+
+  it("leaves rank-less skills of a lone Rival unranked", () => {
+    const rival: NpcRecord = {
+      ...NPC,
+      type: "rival",
+      skills: [{ id: "brawl" }],
+    };
+    mount({ npc: rival }, { type: "rival" });
+    expect(
+      within(screen.getByRole("region", { name: "Compétences" }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["brawl"]);
+  });
+
   it("renders landmark, heading with instance number, and adversary badges", () => {
     const labels = { minion: "Sbire", rival: "Rival", nemesis: "Némésis" };
     const classes = (["minion", "rival", "nemesis"] as const).map((type) => {
       const { unmount } = mount({}, { type });
       const el = within(byRole("complementary", "Fiche du combattant"));
       const h3 = el.getByRole("heading", { level: 3 });
-      expect(h3).toHaveTextContent("City Guard #2");
+      expect(h3).toHaveTextContent("City Guard (2)");
       const cls = el.getByText(labels[type]).className;
       unmount();
       return cls;
@@ -105,5 +143,19 @@ describe("CombatStatsPanel", () => {
     expect(zoom()).toBeNull();
     setNpc({ ...NPC, portrait: "fixed.png" });
     expect(img()).toHaveAttribute("src", `${IMAGES}/fixed.png`);
+  });
+
+  it("opens the NPC on the PNJ Page from the Ouvrir dans PNJ button", () => {
+    const onOpenInNpc = vi.fn<(npcId: string) => void>();
+    mount({ onOpenInNpc });
+    fireEvent.click(byRole("button", "Ouvrir dans PNJ"));
+    expect(onOpenInNpc).toHaveBeenCalledWith("eldoria/city-guard");
+  });
+
+  it("hides Ouvrir dans PNJ when the NPC no longer exists", () => {
+    mount({ npc: undefined, onOpenInNpc: vi.fn<() => void>() });
+    expect(
+      screen.queryByRole("button", { name: "Ouvrir dans PNJ" }),
+    ).toBeNull();
   });
 });

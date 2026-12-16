@@ -243,6 +243,10 @@ function Shell({
   }, []);
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const openInNpc = (npcId: string) => {
+    setSelectedNpcId(npcId);
+    goToPage("npcs");
+  };
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
     setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
@@ -326,11 +330,35 @@ function Shell({
           allNpcs={npcs}
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
+          criticalInjuries={rules.criticalInjuries}
           combatants={combat.combatants}
+          selectedCombatantId={combat.selectedCombatantId}
+          onSelect={combat.selectCombatant}
+          onOpenInNpc={openInNpc}
+          initiative={{
+            slots: combat.slots,
+            currentSlot: combat.currentSlot,
+            round: combat.round,
+            onAddSlot: combat.addSlot,
+            onSwitchSlot: combat.switchSlotSide,
+            onRemoveSlot: combat.removeSlot,
+            combatants: combat.combatants,
+            playableIds: combat.playableIds,
+            onFill: combat.fillSlot,
+            onUndo: combat.undoSlot,
+            onNext: combat.nextSlot,
+            onReset: combat.resetTurnOrder,
+          }}
           onAdd={combat.addCombatants}
           onWoundsChange={combat.setWounds}
           onStrainChange={combat.setStrain}
           onColorChange={combat.setColor}
+          states={rules.states}
+          onConditionAdd={combat.addCondition}
+          onConditionRemove={combat.removeCondition}
+          onCritAdd={combat.addCrit}
+          onMinionCrit={combat.dropMinion}
+          onCritHeal={combat.healCrit}
           onRemove={combat.removeCombatant}
           onClear={combat.clearCombat}
           onPortraitClick={setZoomedPortrait}

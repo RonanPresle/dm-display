@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   talentFileShellSchema,
   talentSchema,
+  type ApiRulesResponse,
   type ApiTalentsResponse,
   type TalentRecord,
   type ValidationWarning,
@@ -15,7 +16,11 @@ import {
   TALENTS_DIR as TALENTS,
   type ScanResult,
 } from "./layout.ts";
-import { scanRulesDir, validateTalentRuleRefs } from "./rules-scanner.ts";
+import {
+  scanRulesDir,
+  validateCriticalInjuryRuleRefs,
+  validateTalentRuleRefs,
+} from "./rules-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
@@ -112,4 +117,23 @@ export async function scanTalents(
     ok: true,
     data: { talents: scan.talents, warnings: [...scan.warnings, ...refs] },
   };
+}
+
+/**
+ * `GET /api/rules`: the fixed rule files, or the DATA_DIR error. Unknown
+ * References in the critical injury texts are warnings too (#341).
+ */
+export async function scanRules(
+  dataDir: string | undefined,
+): Promise<ScanResult<ApiRulesResponse>> {
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return open;
+  const [rules, talents] = await Promise.all([
+    scanRulesDir(open.data),
+    scanTalentsDir(open.data),
+  ]);
+  rules.warnings.push(
+    ...validateCriticalInjuryRuleRefs(rules, talents.talents),
+  );
+  return { ok: true, data: rules };
 }
