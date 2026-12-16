@@ -5,10 +5,16 @@ import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   RULE_CHIPS,
-  loadRuleChip,
   saveRuleChip,
   type RuleChip,
 } from "../utils/ruleChipPrefs";
+import {
+  dropHighlight,
+  highlightFirst,
+  ruleKey,
+  rulesStartState,
+  type RulesFocus,
+} from "../utils/rulesFocus";
 import { searchCritRows } from "../utils/critTable";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";
@@ -22,6 +28,8 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
 
 export type RulesDrawerProps = {
+  /** The entry a go-to link opened the drawer on; null for the ordinary open. */
+  focus: RulesFocus | null;
   rules: SharedRules;
   /** The Critical injury table; empty when missing or invalid, which hides its block. */
   criticalInjuries: readonly CriticalInjury[];
@@ -46,9 +54,17 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
-function RuleCard({ rule, tag }: { rule: ListedRule; tag: string | null }) {
+function RuleCard(p: {
+  rule: ListedRule;
+  tag: string | null;
+  highlighted: boolean;
+}) {
+  const { rule, tag, highlighted } = p;
   return (
-    <article className="flex flex-col gap-1 rounded-md border border-divider px-3 py-2.5">
+    <article
+      data-highlighted={highlighted ? "true" : undefined}
+      className={`flex flex-col gap-1 rounded-md border px-3 py-2.5 ${highlighted ? "border-accent" : "border-divider"}`}
+    >
       <div className="flex items-baseline justify-between gap-2">
         <h3
           lang={rule.name.lang}
@@ -82,6 +98,7 @@ type RulesBodyProps = {
   table: readonly CriticalInjury[];
   ruleLookup: RuleLookup;
   tag: string | null;
+  highlight: string | null;
   onClear: () => void;
 };
 
@@ -96,7 +113,12 @@ function RulesBody(p: RulesBodyProps) {
       <CritTable table={p.table} rows={p.critRows} ruleLookup={p.ruleLookup} />
     );
   return p.visible.map((rule) => (
-    <RuleCard key={`${rule.type}:${rule.id}`} rule={rule} tag={p.tag} />
+    <RuleCard
+      key={ruleKey(rule)}
+      rule={rule}
+      tag={p.tag}
+      highlighted={ruleKey(rule) === p.highlight}
+    />
   ));
 }
 
@@ -105,6 +127,7 @@ const isRuleChip = (type: string): type is RuleChip =>
 
 /** The Rules, one block at a time, opened on the last chip used (canvas Rules drawer). */
 export function RulesDrawer({
+  focus,
   rules,
   criticalInjuries,
   ruleLookup,
@@ -112,8 +135,14 @@ export function RulesDrawer({
   onClose,
 }: RulesDrawerProps) {
   const { tx, language } = useCatalog();
-  const [chip, setChip] = useState(() => loadRuleChip());
-  const [query, setQuery] = useState("");
+  const { categories, rules: allRules } = listRules(rules, language);
+  // The go-to highlight is an ordinary search state: any edit or chip change drops it.
+  const [search, setSearch] = useState(() =>
+    rulesStartState(focus, allRules),
+  );
+  const { chip, query, highlight } = search;
+  const setQuery = (next: string) =>
+    setSearch((s) => ({ ...dropHighlight(s), query: next }));
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -127,7 +156,6 @@ export function RulesDrawer({
 
   useOverlay(true, onClose);
 
-  const { categories, rules: allRules } = listRules(rules, language);
   // A block with no entries has no chip: fall back to the first one shown.
   const chips = [
     ...categories.map(({ type, label }) => ({ type, label })),
@@ -138,13 +166,16 @@ export function RulesDrawer({
   const selected = chips.find((c) => c.type === chip) ?? chips[0];
   const isCrit = selected?.type === "criticalInjuries";
   const visible = selected
-    ? allRules.filter((rule) => matchesRule(rule, selected.type, query))
+    ? highlightFirst(
+        allRules.filter((rule) => matchesRule(rule, selected.type, query)),
+        highlight,
+      )
     : [];
   const critRows = isCrit ? searchCritRows(criticalInjuries, query) : [];
   const shown = isCrit ? critRows.length : visible.length;
   const selectChip = (type: string) => {
     if (!isRuleChip(type)) return;
-    setChip(type);
+    setSearch((s) => ({ ...dropHighlight(s), chip: type }));
     saveRuleChip(type);
   };
   const chipType = selected && isRuleChip(selected.type) && selected.type;
@@ -209,6 +240,7 @@ export function RulesDrawer({
             table={criticalInjuries}
             ruleLookup={ruleLookup}
             tag={tag}
+            highlight={highlight}
             onClear={() => setQuery("")}
           />
         </div>

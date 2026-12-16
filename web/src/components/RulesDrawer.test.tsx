@@ -31,6 +31,7 @@ const drawer = (
   ruleLookup = EMPTY_RULE_LOOKUP,
 ) => (
   <RulesDrawer
+    focus={null}
     rules={rules}
     criticalInjuries={criticalInjuries}
     ruleLookup={ruleLookup}
@@ -46,6 +47,7 @@ const renderDrawer = (
 ) =>
   render(
     <RulesDrawer
+      focus={null}
       rules={rules}
       criticalInjuries={criticalInjuries}
       ruleLookup={ruleLookup}
@@ -306,5 +308,64 @@ describe("RulesDrawer", () => {
       expect(screen.getByText("Minor Nick")).toBeVisible();
       expect(screen.getByText("Severity")).toBeVisible();
     });
+  });
+});
+
+describe("RulesDrawer go-to", () => {
+  const renderFocused = (language: "fr" | "en" = "fr") =>
+    render(
+      <LanguageContext value={language}>
+        <RulesDrawer
+          focus={{ type: "qualities", id: "r1" }}
+          rules={{
+            states: STATES,
+            qualities: {
+              ...QUALITIES,
+              entries: [
+                { id: "r0", name: "Pierce", description: "Ignores soak" },
+                {
+                  id: "r1",
+                  name: { fr: "Brûlure", en: "Burn" },
+                  description: "Fire damage",
+                },
+              ],
+            },
+          }}
+          criticalInjuries={[]}
+          ruleLookup={EMPTY_RULE_LOOKUP}
+          error={null}
+          onClose={vi.fn<() => void>()}
+        />
+      </LanguageContext>,
+    );
+  const card = (name: string) =>
+    screen.getByRole("heading", { level: 3, name }).closest("article");
+
+  it("opens on the entry's chip with its name searched and accent-bordered", () => {
+    localStorage.setItem(RULE_CHIP_STORAGE_KEY, "states");
+    renderFocused();
+    expect(chip("Qualités")).toBeChecked();
+    expect(searchBox()).toHaveValue("Brûlure");
+    expect(card("Brûlure")).toHaveAttribute("data-highlighted", "true");
+  });
+
+  it("searches the name in the current Language", () => {
+    renderFocused("en");
+    expect(screen.getByRole("searchbox", { name: "Search rules" })).toHaveValue(
+      "Burn",
+    );
+  });
+
+  it("drops the highlight on a search edit", () => {
+    renderFocused();
+    fireEvent.change(searchBox(), { target: { value: "r" } });
+    expect(card("Brûlure")).not.toHaveAttribute("data-highlighted");
+  });
+
+  it("drops the highlight when the chip changes", () => {
+    renderFocused();
+    fireEvent.click(chip("États"));
+    fireEvent.click(chip("Qualités"));
+    expect(card("Brûlure")).not.toHaveAttribute("data-highlighted");
   });
 });
