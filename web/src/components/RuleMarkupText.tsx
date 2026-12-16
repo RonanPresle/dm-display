@@ -237,6 +237,7 @@ export type RuleReferenceProps = {
 export function RuleReference(props: RuleReferenceProps) {
   const { type, id, display, lookup } = props;
   const { tx, language } = useCatalog();
+  const goToRules = useContext(GoToRulesContext);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
@@ -246,7 +247,6 @@ export function RuleReference(props: RuleReferenceProps) {
     if (!talent) return display ?? id;
     return <TalentTrigger talent={talent} display={display} lookup={lookup} />;
   }
-  const goToRules = useContext(GoToRulesContext);
   const rule = lookup.get(type, id);
   if (!rule) return display ?? id;
   const name = pickText(rule.entry.name, language);
