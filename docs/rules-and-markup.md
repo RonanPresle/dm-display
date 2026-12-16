@@ -37,6 +37,8 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 
 The Rules drawer and the rule popovers show each text in the screen Language. A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge. The drawer search matches both languages.
 
+The drawer's **Blessures critiques** / **Critical injuries** chip shows the d100 table of `critical-injuries.json` (last row as `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover. Without a valid table, the block and its chip are hidden.
+
 ### Example: `common/rules/qualities.json`
 
 ```json

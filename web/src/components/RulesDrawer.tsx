@@ -1,4 +1,4 @@
-import type { SharedRules } from "@dm-display/shared";
+import type { CriticalInjury, SharedRules } from "@dm-display/shared";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
@@ -9,7 +9,10 @@ import {
   saveRuleChip,
   type RuleChip,
 } from "../utils/ruleChipPrefs";
-import { listRules, matchesRule } from "../utils/ruleSearch";
+import { searchCritRows } from "../utils/critTable";
+import type { RuleLookup } from "../utils/ruleLookup";
+import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";
+import { CritTable } from "./CritTable";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -20,6 +23,10 @@ import { Tag } from "./ui/Tag";
 
 export type RulesDrawerProps = {
   rules: SharedRules;
+  /** The Critical injury table; empty when missing or invalid, which hides its block. */
+  criticalInjuries: readonly CriticalInjury[];
+  /** Resolves the Conditions the table's texts name. */
+  ruleLookup: RuleLookup;
   /** The `/api/rules` load error, shown above the rules. */
   error: string | null;
   onClose: () => void;
@@ -39,11 +46,71 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
+function RuleCard({ rule, tag }: { rule: ListedRule; tag: string | null }) {
+  return (
+    <article className="flex flex-col gap-1 rounded-md border border-divider px-3 py-2.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3
+          lang={rule.name.lang}
+          className="font-heading text-[18px] font-(--font-heading-weight)"
+        >
+          {rule.name.text}
+        </h3>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <OnlyBadge
+            picks={[rule.name, rule.description]}
+            className={FALLBACK}
+          />
+          {tag && <Tag variant="accent">{tag}</Tag>}
+        </span>
+      </div>
+      <SafeMarkdown
+        content={rule.description.text}
+        lang={rule.description.lang}
+        className="text-[13px] leading-normal"
+      />
+    </article>
+  );
+}
+
+type RulesBodyProps = {
+  hasBlock: boolean;
+  isCrit: boolean;
+  shown: number;
+  visible: ListedRule[];
+  critRows: CriticalInjury[];
+  table: readonly CriticalInjury[];
+  ruleLookup: RuleLookup;
+  tag: string | null;
+  onClear: () => void;
+};
+
+/** The selected block: its entries or table, or the matching empty state. */
+function RulesBody(p: RulesBodyProps) {
+  const { tx } = useCatalog();
+  if (!p.hasBlock) return <ListEmpty message={tx.rules.empty} />;
+  if (p.shown === 0)
+    return <ListEmpty message={tx.rules.noMatch} onClear={p.onClear} />;
+  if (p.isCrit)
+    return (
+      <CritTable table={p.table} rows={p.critRows} ruleLookup={p.ruleLookup} />
+    );
+  return p.visible.map((rule) => (
+    <RuleCard key={`${rule.type}:${rule.id}`} rule={rule} tag={p.tag} />
+  ));
+}
+
 const isRuleChip = (type: string): type is RuleChip =>
   RULE_CHIPS.some((chip) => chip === type);
 
 /** The Rules, one block at a time, opened on the last chip used (canvas Rules drawer). */
-export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
+export function RulesDrawer({
+  rules,
+  criticalInjuries,
+  ruleLookup,
+  error,
+  onClose,
+}: RulesDrawerProps) {
   const { tx, language } = useCatalog();
   const [chip, setChip] = useState(() => loadRuleChip());
   const [query, setQuery] = useState("");
@@ -62,16 +129,27 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
 
   const { categories, rules: allRules } = listRules(rules, language);
   // A block with no entries has no chip: fall back to the first one shown.
-  const selected = categories.find((c) => c.type === chip) ?? categories[0];
+  const chips = [
+    ...categories.map(({ type, label }) => ({ type, label })),
+    ...(criticalInjuries.length > 0
+      ? [{ type: "criticalInjuries", label: tx.rules.criticalInjuries }]
+      : []),
+  ];
+  const selected = chips.find((c) => c.type === chip) ?? chips[0];
+  const isCrit = selected?.type === "criticalInjuries";
   const visible = selected
     ? allRules.filter((rule) => matchesRule(rule, selected.type, query))
     : [];
+  const critRows = isCrit ? searchCritRows(criticalInjuries, query) : [];
+  const shown = isCrit ? critRows.length : visible.length;
   const selectChip = (type: string) => {
     if (!isRuleChip(type)) return;
     setChip(type);
     saveRuleChip(type);
   };
   const chipType = selected && isRuleChip(selected.type) && selected.type;
+  const tag =
+    chipType && chipType !== "criticalInjuries" ? tx.rules.tag[chipType] : null;
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -100,7 +178,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
                 <SegmentedControl
                   label={tx.rules.filterByType}
                   value={selected?.type ?? ""}
-                  options={categories.map((c) => ({
+                  options={chips.map((c) => ({
                     value: c.type,
                     label: c.label,
                   }))}
@@ -109,7 +187,7 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
               }
               filtered={query !== ""}
               onClear={() => setQuery("")}
-              count={chipType ? tx.rules.count[chipType](visible.length) : ""}
+              count={chipType ? tx.rules.count[chipType](shown) : ""}
             />
           </div>
           <Button
@@ -122,44 +200,17 @@ export function RulesDrawer({ rules, error, onClose }: RulesDrawerProps) {
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7">
           {error && <RulesError error={error} />}
-          {!selected ? (
-            <ListEmpty message={tx.rules.empty} />
-          ) : visible.length === 0 ? (
-            <ListEmpty
-              message={tx.rules.noMatch}
-              onClear={() => setQuery("")}
-            />
-          ) : (
-            visible.map((rule) => (
-              <article
-                key={`${rule.type}:${rule.id}`}
-                className="flex flex-col gap-1 rounded-md border border-divider px-3 py-2.5"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3
-                    lang={rule.name.lang}
-                    className="font-heading text-[18px] font-(--font-heading-weight)"
-                  >
-                    {rule.name.text}
-                  </h3>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <OnlyBadge
-                      picks={[rule.name, rule.description]}
-                      className={FALLBACK}
-                    />
-                    {chipType && (
-                      <Tag variant="accent">{tx.rules.tag[chipType]}</Tag>
-                    )}
-                  </span>
-                </div>
-                <SafeMarkdown
-                  content={rule.description.text}
-                  lang={rule.description.lang}
-                  className="text-[13px] leading-normal"
-                />
-              </article>
-            ))
-          )}
+          <RulesBody
+            hasBlock={selected !== undefined}
+            isCrit={isCrit}
+            shown={shown}
+            visible={visible}
+            critRows={critRows}
+            table={criticalInjuries}
+            ruleLookup={ruleLookup}
+            tag={tag}
+            onClear={() => setQuery("")}
+          />
         </div>
       </div>
     </dialog>

@@ -107,6 +107,7 @@ export const fr = {
   rules: {
     states: "États",
     qualities: "Qualités",
+    criticalInjuries: "Blessures critiques",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
       "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
@@ -119,6 +120,21 @@ export const fr = {
     count: {
       states: (n: number) => frCount(n, "état", "états"),
       qualities: (n: number) => frCount(n, "qualité", "qualités"),
+      criticalInjuries: (n: number) =>
+        frCount(n, "blessure critique", "blessures critiques"),
+    },
+    crit: {
+      hint: "d100 + 10 par critique déjà subie",
+      roll: "Jet",
+      result: "Résultat",
+      severity: "Gravité",
+      table: "Table des blessures critiques",
+      rollInput: "Jet d100",
+      suffered: "Critiques déjà subies",
+      sufferedMore: "Une critique de plus",
+      sufferedLess: "Une critique de moins",
+      lookup: (total: number) => `Total ${total}`,
+      none: "—",
     },
     noMatch: "Aucune règle ne correspond au filtre.",
     closeRule: "Fermer la règle",
@@ -492,6 +508,7 @@ export const en: Catalog = {
   rules: {
     states: "Conditions",
     qualities: "Qualities",
+    criticalInjuries: "Critical injuries",
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
       "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
@@ -503,6 +520,21 @@ export const en: Catalog = {
     count: {
       states: (n) => enCount(n, "condition", "conditions"),
       qualities: (n) => enCount(n, "quality", "qualities"),
+      criticalInjuries: (n) =>
+        enCount(n, "critical injury", "critical injuries"),
+    },
+    crit: {
+      hint: "d100 + 10 per Critical injury already suffered",
+      roll: "Roll",
+      result: "Result",
+      severity: "Severity",
+      table: "Critical injury table",
+      rollInput: "d100 roll",
+      suffered: "Criticals already suffered",
+      sufferedMore: "One more Critical",
+      sufferedLess: "One fewer Critical",
+      lookup: (total) => `Total ${total}`,
+      none: "—",
     },
     noMatch: "No rule matches the filter.",
     closeRule: "Close rule",

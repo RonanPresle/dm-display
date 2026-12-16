@@ -3,8 +3,8 @@ import { readPref, writePref, type PrefStorage } from "./prefStorage";
 
 export const RULE_CHIP_STORAGE_KEY = "dm-display:rules-chip:v1";
 
-/** The citable blocks of the Rules drawer, in chip order. */
-export const RULE_CHIPS = ["states", "qualities"] as const;
+/** The blocks of the Rules drawer, in chip order. */
+export const RULE_CHIPS = ["states", "qualities", "criticalInjuries"] as const;
 export type RuleChip = (typeof RULE_CHIPS)[number];
 
 const DEFAULT_CHIP: RuleChip = "states";

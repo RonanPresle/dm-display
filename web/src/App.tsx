@@ -471,6 +471,8 @@ function Shell({
           {rulesOpen && (
             <RulesDrawer
               rules={ruleCats}
+              criticalInjuries={rules.criticalInjuries}
+              ruleLookup={markupLookup}
               error={rulesError}
               onClose={() => setDrawer(null)}
             />

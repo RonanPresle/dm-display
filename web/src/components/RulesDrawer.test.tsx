@@ -1,8 +1,9 @@
-import type { SharedRules } from "@dm-display/shared";
+import type { CriticalInjury, SharedRules } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
+import { EMPTY_RULE_LOOKUP, createRuleLookup } from "../utils/ruleLookup";
 import { RulesDrawer } from "./RulesDrawer";
 
 const category = (type: string, label: string, items: [string, string][]) => ({
@@ -24,8 +25,34 @@ const STATES = category("states", "États", [
 ]);
 const RULES: SharedRules = { states: STATES, qualities: QUALITIES };
 
-const renderDrawer = (rules = RULES, onClose = vi.fn<() => void>()) =>
-  render(<RulesDrawer rules={rules} error={null} onClose={onClose} />);
+const drawer = (
+  rules = RULES,
+  criticalInjuries: CriticalInjury[] = [],
+  ruleLookup = EMPTY_RULE_LOOKUP,
+) => (
+  <RulesDrawer
+    rules={rules}
+    criticalInjuries={criticalInjuries}
+    ruleLookup={ruleLookup}
+    error={null}
+    onClose={vi.fn<() => void>()}
+  />
+);
+const renderDrawer = (
+  rules = RULES,
+  onClose = vi.fn<() => void>(),
+  criticalInjuries: CriticalInjury[] = [],
+  ruleLookup = EMPTY_RULE_LOOKUP,
+) =>
+  render(
+    <RulesDrawer
+      rules={rules}
+      criticalInjuries={criticalInjuries}
+      ruleLookup={ruleLookup}
+      error={null}
+      onClose={onClose}
+    />,
+  );
 const dialog = () => screen.getByRole("dialog", { name: "Règles" });
 const button = (name: string) => screen.getByRole("button", { name });
 const chip = (name: string) => screen.getByRole("radio", { name });
@@ -142,11 +169,7 @@ describe("RulesDrawer", () => {
   });
 
   it("reads its controls in the screen Language", () => {
-    render(
-      <LanguageContext value="en">
-        <RulesDrawer rules={RULES} error={null} onClose={vi.fn<() => void>()} />
-      </LanguageContext>,
-    );
+    render(<LanguageContext value="en">{drawer()}</LanguageContext>);
     expect(screen.getByRole("dialog", { name: "Rules" })).toBeVisible();
     expect(chip("Qualités")).toBeVisible();
     expect(screen.getAllByText("Condition")).toHaveLength(2);
@@ -178,11 +201,7 @@ describe("RulesDrawer", () => {
     const { rerender } = renderDrawer(rules);
     expect(ruleTitles()).toEqual(["À terre", "Sonné"]);
     expect(dialog()).not.toHaveTextContent("FR seul");
-    rerender(
-      <LanguageContext value="en">
-        <RulesDrawer rules={rules} error={null} onClose={vi.fn<() => void>()} />
-      </LanguageContext>,
-    );
+    rerender(<LanguageContext value="en">{drawer(rules)}</LanguageContext>);
     expect(ruleTitles()).toEqual(["À terre", "Stunned"]);
     expect(screen.getByText("No action.")).toBeVisible();
     const prone = screen.getByRole("heading", { name: "À terre" });
@@ -199,5 +218,93 @@ describe("RulesDrawer", () => {
       target: { value: "sonné" },
     });
     expect(ruleTitles()).toEqual(["Stunned"]);
+  });
+
+  describe("critical injuries block", () => {
+    const TABLE: CriticalInjury[] = [
+      {
+        min: 1,
+        max: 30,
+        name: { fr: "Égratignure", en: "Minor Nick" },
+        description: "1 strain",
+        severity: "easy",
+      },
+      {
+        min: 31,
+        max: 150,
+        name: "Dazed head",
+        description: "[[states:r0|Stunned]] until healed",
+        severity: "hard",
+      },
+      { min: 151, name: "Dead", description: "Dies" },
+    ];
+    const lookup = createRuleLookup(RULES);
+    const open = () => {
+      fireEvent.click(chip("Blessures critiques"));
+    };
+
+    it("hides the chip without a table", () => {
+      renderDrawer();
+      expect(
+        screen.queryByRole("radio", { name: "Blessures critiques" }),
+      ).toBeNull();
+    });
+
+    it("shows the whole table, the last row as 151+", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      const table = screen.getByRole("table", {
+        name: "Table des blessures critiques",
+      });
+      expect(table).toHaveTextContent("01–30");
+      expect(table).toHaveTextContent("151+");
+      expect(dialog()).toHaveTextContent("3 blessures critiques");
+    });
+
+    it("shifts the highlighted row by 10 per critical already suffered", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.change(screen.getByRole("textbox", { name: "Jet d100" }), {
+        target: { value: "25" },
+      });
+      const current = () =>
+        screen
+          .getAllByRole("row")
+          .filter((r) => r.getAttribute("aria-current") === "true");
+      expect(current()[0]).toHaveTextContent("Égratignure");
+      fireEvent.click(button("Une critique de plus"));
+      fireEvent.click(button("Une critique de plus"));
+      expect(current()[0]).toHaveTextContent("Dazed head");
+      expect(dialog()).toHaveTextContent("Total 45");
+    });
+
+    it("searches name and description only, not roll ranges", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.change(searchBox(), { target: { value: "151" } });
+      expect(
+        screen.getByText("Aucune règle ne correspond au filtre."),
+      ).toBeVisible();
+      fireEvent.change(searchBox(), { target: { value: "minor nick" } });
+      expect(dialog()).toHaveTextContent("1 blessure critique");
+    });
+
+    it("opens a Condition popover from a row text", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Stunned" }));
+      expect(screen.getByRole("dialog", { name: "Stunned" })).toBeVisible();
+    });
+
+    it("reads in English", () => {
+      render(
+        <LanguageContext value="en">
+          {drawer(RULES, TABLE, lookup)}
+        </LanguageContext>,
+      );
+      fireEvent.click(screen.getByRole("radio", { name: "Critical injuries" }));
+      expect(screen.getByText("Minor Nick")).toBeVisible();
+      expect(screen.getByText("Severity")).toBeVisible();
+    });
   });
 });
