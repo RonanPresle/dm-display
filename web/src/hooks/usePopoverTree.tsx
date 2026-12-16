@@ -24,6 +24,8 @@ export type PopoverTreeApi = {
   togglePin: (id: string, parent: string | null) => void;
   /** ✕ */
   close: (id: string) => void;
+  /** Closes every popover, pinned ones too (a go-to link). */
+  closeAll: () => void;
 };
 
 /** Holds the popover tree; every decision is in `utils/popoverTree`. */
@@ -75,6 +77,12 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
     [schedulePrune],
   );
 
+  const closeAll = useCallback(() => {
+    active.current = null;
+    clearTimeout(timer.current);
+    setTree(T.EMPTY_TREE);
+  }, []);
+
   const anyOpen = tree.length > 0;
   useEffect(() => {
     if (!anyOpen) return;
@@ -101,8 +109,8 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
   useEffect(() => cancel, []);
 
   return useMemo(
-    () => ({ tree, enter, leave, togglePin, close }),
-    [tree, enter, leave, togglePin, close],
+    () => ({ tree, enter, leave, togglePin, close, closeAll }),
+    [tree, enter, leave, togglePin, close, closeAll],
   );
 }
 

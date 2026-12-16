@@ -19,6 +19,7 @@ import {
   PopoverTreeProvider,
   type PopoverTreeApi,
 } from "../hooks/usePopoverTree";
+import { GoToRulesContext } from "../hooks/useGoToRules";
 import { useCatalog } from "../i18n/useCatalog";
 import * as T from "../utils/popoverTree";
 import * as RL from "../utils/ruleLookup";
@@ -35,6 +36,8 @@ type PopoverProps = {
   closeLabel: string;
   badge?: ReactNode;
   children: ReactNode;
+  /** The go-to link under the body, when the popover has somewhere to go. */
+  goTo?: { label: string; onGo: () => void };
 };
 
 const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
@@ -46,6 +49,8 @@ const ONLY_CLS =
   "inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] bg-neutral-100 px-[7px] py-px text-[10.5px] tracking-[0.02em] text-neutral-800";
 const CLOSE_CLS =
   "shrink-0 cursor-pointer rounded p-0.5 text-sm leading-none text-neutral-600 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const GOTO_CLS =
+  "cursor-pointer self-start rounded text-[12px] text-accent underline underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BODY_CLS = "max-h-64 overflow-y-auto leading-normal text-[13px]";
 
 function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
@@ -122,6 +127,19 @@ function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
               </button>
             </div>
             <PopoverParentContext value={id}>{p.children}</PopoverParentContext>
+            {p.goTo && (
+              <button
+                type="button"
+                className={GOTO_CLS}
+                onClick={(e) => {
+                  stop(e);
+                  api.closeAll();
+                  p.goTo?.onGo();
+                }}
+              >
+                {p.goTo.label}
+              </button>
+            )}
           </dialog>
         </F.FloatingPortal>
       )}
@@ -218,6 +236,7 @@ export function RuleReference(props: RuleReferenceProps) {
     if (!talent) return display ?? id;
     return <TalentTrigger talent={talent} display={display} lookup={lookup} />;
   }
+  const goToRules = useContext(GoToRulesContext);
   const rule = lookup.get(type, id);
   if (!rule) return display ?? id;
   const name = pickText(rule.entry.name, language);
@@ -227,6 +246,11 @@ export function RuleReference(props: RuleReferenceProps) {
       label={display ?? name.text}
       title={name}
       closeLabel={tx.rules.closeRule}
+      goTo={
+        goToRules
+          ? { label: tx.rules.goTo, onGo: () => goToRules({ type, id }) }
+          : undefined
+      }
       badge={
         <>
           <Tag variant="accent" compact>

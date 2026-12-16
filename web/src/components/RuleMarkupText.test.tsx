@@ -12,6 +12,7 @@ import { LanguageContext } from "../i18n/useCatalog";
 import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
 import { PopoverTreeProvider } from "../hooks/usePopoverTree";
+import { GoToRulesContext } from "../hooks/useGoToRules";
 import { RuleMarkupText } from "./RuleMarkupText";
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
@@ -475,5 +476,50 @@ describe("popover meta tags", () => {
         .getAllByTestId("tag")
         .map((t) => t.textContent),
     ).toEqual(["Tier 2", "Passive", "Not ranked", "Homebrew"]);
+  });
+});
+
+describe("RuleMarkupText go-to link", () => {
+  const withGoTo = (goTo: (f: { type: string; id: string }) => void) =>
+    render(
+      <GoToRulesContext value={goTo}>
+        <PopoverTreeProvider resetKey={null}>
+          <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
+        </PopoverTreeProvider>
+      </GoToRulesContext>,
+    );
+
+  it("closes every popover, pinned too, and goes to the entry", () => {
+    const goTo = vi.fn<(f: { type: string; id: string }) => void>();
+    withGoTo(goTo);
+    fireEvent.mouseEnter(btn());
+    fireEvent.click(btn());
+    fireEvent.click(
+      within(dlg()).getByRole("button", { name: "Ouvrir dans les règles" }),
+    );
+    expect(goTo).toHaveBeenCalledWith({ type: "quality", id: "pierce" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows the link in English", () => {
+    render(
+      <LanguageContext value="en">
+        <GoToRulesContext value={vi.fn<() => void>()}>
+          <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
+        </GoToRulesContext>
+      </LanguageContext>,
+    );
+    fireEvent.mouseEnter(btn());
+    expect(
+      within(dlg()).getByRole("button", { name: "Open in Rules" }),
+    ).toBeInTheDocument();
+  });
+
+  it("has no link where there is no drawer to open", () => {
+    mount();
+    fireEvent.mouseEnter(btn());
+    expect(
+      within(dlg()).queryByRole("button", { name: "Ouvrir dans les règles" }),
+    ).toBeNull();
   });
 });

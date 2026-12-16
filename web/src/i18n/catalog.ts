@@ -138,6 +138,7 @@ export const fr = {
     },
     noMatch: "Aucune règle ne correspond au filtre.",
     closeRule: "Fermer la règle",
+    goTo: "Ouvrir dans les règles",
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -538,6 +539,7 @@ export const en: Catalog = {
     },
     noMatch: "No rule matches the filter.",
     closeRule: "Close rule",
+    goTo: "Open in Rules",
   },
   freeText: {
     only: (lang) => `${lang} only`,

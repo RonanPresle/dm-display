@@ -293,3 +293,21 @@ test("a click pins the chain, an outside click keeps it, a second click closes i
     await expect(prone).toBeHidden();
   });
 });
+
+test("Ouvrir dans les règles opens the drawer on the entry, highlighted", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  await btn(guard, "Pierce 2").hover();
+  await page.getByRole("button", { name: "Ouvrir dans les règles" }).click();
+  await expect(page.getByRole("dialog", { name: "Pierce" })).toHaveCount(0);
+  const drawer = rulesDialog(page);
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  const search = drawer.getByLabel("Rechercher des règles");
+  await expect(search).toHaveValue("Pierce");
+  const card = drawer.locator("article", { hasText: "Pierce" });
+  await expect(card).toHaveAttribute("data-highlighted", "true");
+  await search.fill("Pierc");
+  await expect(card).not.toHaveAttribute("data-highlighted", "true");
+});

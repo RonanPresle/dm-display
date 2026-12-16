@@ -137,9 +137,7 @@ export function RulesDrawer({
   const { tx, language } = useCatalog();
   const { categories, rules: allRules } = listRules(rules, language);
   // The go-to highlight is an ordinary search state: any edit or chip change drops it.
-  const [search, setSearch] = useState(() =>
-    rulesStartState(focus, allRules),
-  );
+  const [search, setSearch] = useState(() => rulesStartState(focus, allRules));
   const { chip, query, highlight } = search;
   const setQuery = (next: string) =>
     setSearch((s) => ({ ...dropHighlight(s), query: next }));

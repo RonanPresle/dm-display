@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ListedRule } from "./ruleSearch";
-import {
-  dropHighlight,
-  highlightFirst,
-  rulesStartState,
-} from "./rulesFocus";
+import { dropHighlight, highlightFirst, rulesStartState } from "./rulesFocus";
 
 const rule = (type: string, id: string, name: string): ListedRule => ({
   type,
   id,
   typeLabel: type,
-  name: { text: name, lang: "fr" },
-  description: { text: "", lang: "fr" },
+  name: { text: name, lang: "fr", isFallback: false },
+  description: { text: "", lang: "fr", isFallback: false },
   texts: [],
 });
 const RULES = [rule("states", "a", "Dazed"), rule("states", "b", "Stunned")];

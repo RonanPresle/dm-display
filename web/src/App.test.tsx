@@ -823,6 +823,26 @@ describe("App", () => {
     return screen.getByRole("dialog", { name: "Chancelant" });
   };
 
+  it("goes from a popover to its entry in the Rules drawer, closing the popovers", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    openRule();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ouvrir dans les règles" }),
+    );
+    const drawer = screen.getByRole("dialog", { name: "Règles" });
+    expect(screen.queryByRole("dialog", { name: "Chancelant" })).toBeNull();
+    expect(
+      within(drawer).getByRole("searchbox", { name: "Rechercher des règles" }),
+    ).toHaveValue("Chancelant");
+    expect(
+      within(drawer)
+        .getByRole("heading", { name: "Chancelant" })
+        .closest("article"),
+    ).toHaveAttribute("data-highlighted", "true");
+  });
+
   it("renders interactive rule popups in expanded NPC cards", async () => {
     mountWith(json(ruleSample()));
     await openNpcs();
