@@ -1,7 +1,7 @@
 /**
  * The tree of open reference popovers. A popover opened from a reference in
  * the page has no parent; one opened from a reference inside a popover is its
- * child. Every transition is pure: the hook owning the state calls these.
+ * child. Every state change is pure: the hook owning the state calls these.
  */
 export type PopoverNodeState = {
   id: string;
