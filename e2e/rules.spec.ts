@@ -87,30 +87,32 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await rulesBtn.click();
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
-  await expect(cards).toHaveCount(6);
+  const chip = (name: string) => drawer.getByRole("radio", { name });
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
-  for (const [pill, count, has, lacks] of [
-    ["Qualités", 2, "Pierce", "Chancelant"],
-    ["États", 4, "Chancelant", "Pierce"],
-    ["Tout", 6, "Pierce", ""],
-  ] as const) {
-    await btn(drawer, pill).click();
-    await expect(cards).toHaveCount(count);
-    await expect(drawer).toContainText(has);
-    if (lacks) await expect(drawer).not.toContainText(lacks);
-  }
+  await expect(drawer.getByRole("radio")).toHaveCount(2);
+  await expect(drawer.getByText("Tout", { exact: true })).toHaveCount(0);
+  await expect(chip("États")).toBeChecked();
+  await expect(cards).toHaveCount(4);
+  await expect(drawer).toContainText("Chancelant");
+  await expect(drawer).not.toContainText("Pierce");
+  await drawer.getByText("Qualités", { exact: true }).click();
+  await expect(chip("Qualités")).toBeChecked();
+  await expect(cards).toHaveCount(2);
+  await expect(drawer).toContainText("Pierce");
+  await expect(drawer).not.toContainText("Chancelant");
   const search = drawer.getByLabel("Rechercher des règles");
-  for (const [query, expected] of [
-    ["Vicious", "Vicious"],
-    ["setback", "Disoriented"],
-  ]) {
-    await search.fill(query);
-    await expect(cards).toHaveCount(1);
-    await expect(drawer).toContainText(expected);
-  }
-  await btn(drawer, "Effacer la recherche").click();
+  await search.fill("Vicious");
+  await expect(cards).toHaveCount(1);
+  await expect(drawer).toContainText("Vicious");
+  // The search stays in the selected block.
+  await search.fill("setback");
+  await expect(cards).toHaveCount(0);
+  await drawer.getByText("États", { exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(drawer).toContainText("Disoriented");
+  await btn(drawer, "Effacer").first().click();
   await expect(search).toHaveValue("");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");
@@ -148,8 +150,26 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");
     await btn(page, "Règles").click();
+    await rulesDialog(page).getByText("Qualités", { exact: true }).click();
     const card = rulesDialog(page).locator("article", { hasText: "Pierce" });
     await expect(card).toContainText("Ignores armor equal to rating.");
     await expect(card.locator("strong")).toHaveText("armor");
   });
+});
+
+test("Rules drawer reopens on the last chip used, across reloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await expect(drawer.getByRole("radio", { name: "États" })).toBeChecked();
+  await drawer.getByText("Qualités", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("r");
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  await page.reload();
+  await btn(page, "Règles").click();
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  await expect(drawer.locator("article")).toHaveCount(2);
 });
