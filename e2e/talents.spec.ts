@@ -80,7 +80,7 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   const disBtn = btn(card(panel, "Posture de fer"), "Disoriented");
   const disDlg = dlg(page, "Disoriented");
   await disBtn.hover();
-  await expect(disDlg).toContainText("États");
+  await expect(disDlg).toContainText("État");
   await expect(disDlg).toContainText("Adds 1 setback die.");
   await disBtn.click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
@@ -97,7 +97,7 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   const tBtn = btn(guard, "Posture de fer 2");
   await tBtn.hover();
   const frDlg = dlg(page, "Posture de fer");
-  for (const t of ["Rang 1", "Passif", "Cumulable", "Synthetic Core"]) {
+  for (const t of ["Rang 1", "Passif", "Cumulable"]) {
     await expect(frDlg).toContainText(t);
   }
   await expect(frDlg.locator("strong")).toHaveText("+1 Encaissement");

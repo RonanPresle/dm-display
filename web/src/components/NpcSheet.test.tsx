@@ -291,7 +291,7 @@ describe("NpcSheet", () => {
     const d = dlg("Adversaire");
     expect(d).toHaveAttribute("data-pinned", "true");
     expect(d.querySelector("strong")).toHaveTextContent("difficulté");
-    for (const badge of ["Adversaire", "Rang 3", "Passif", "Cumulable", "CRB"])
+    for (const badge of ["Adversaire", "Rang 3", "Passif", "Cumulable"])
       expect(d).toHaveTextContent(badge);
     fireEvent.click(btn("Fermer le talent"));
     expect(screen.queryByRole("dialog")).toBeNull();

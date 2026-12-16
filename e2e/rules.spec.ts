@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
-const PIERCE = ["Pierce", "Qualités", "soak"] as const;
-const STAGGERED = ["Chancelant", "États", "actions"] as const;
+const PIERCE = ["Pierce", "Qualité", "soak"] as const;
+const STAGGERED = ["Chancelant", "État", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -146,7 +146,7 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();
-    const armor = ["Pierce", "Qualités", "armor"] as const;
+    const armor = ["Pierce", "Qualité", "armor"] as const;
     const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");

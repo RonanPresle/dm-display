@@ -25,6 +25,7 @@ import * as RL from "../utils/ruleLookup";
 import { pickTalentText } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { Tag } from "./ui/Tag";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
 type PopoverProps = {
@@ -40,16 +41,12 @@ const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
 const TRIGGER_CLS =
   "cursor-pointer rounded-xs text-amber-200 underline decoration-dotted decoration-amber-400/80 underline-offset-2 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const POPOVER_CLS =
-  "z-50 m-0 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-slate-100 shadow-2xl";
-const BADGE_CLS =
-  "shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300";
-const META_CLS =
-  "rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-200";
-const CUSTOM_CLS =
-  "rounded border border-violet-500/40 bg-violet-950/60 px-1.5 py-0.5 text-[10px] font-medium text-violet-200";
+  "z-50 m-0 flex w-[310px] max-w-[calc(100vw-1rem)] flex-col gap-1.5 rounded-md border border-divider bg-bg px-3 pt-2.5 pb-2 text-left font-body text-[13px] text-text shadow-(--shadow-lg) data-[pinned=true]:border-accent";
+const ONLY_CLS =
+  "inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] bg-neutral-100 px-[7px] py-px text-[10.5px] tracking-[0.02em] text-neutral-800";
 const CLOSE_CLS =
-  "shrink-0 cursor-pointer rounded px-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
-const BODY_CLS = "mt-2 max-h-64 overflow-y-auto text-xs";
+  "shrink-0 cursor-pointer rounded p-0.5 text-sm leading-none text-neutral-600 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const BODY_CLS = "max-h-64 overflow-y-auto leading-normal text-[13px]";
 
 function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
   const { tree: api } = p;
@@ -104,13 +101,14 @@ function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
             onBlur={leave}
             onClick={stop}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span lang={p.title.lang} className="text-sm font-semibold">
-                  {p.title.text}
-                </span>
-                {p.badge}
-              </div>
+            <div className="flex items-center gap-1.5">
+              <span
+                lang={p.title.lang}
+                className="mr-auto font-heading text-[18px] leading-tight font-(--font-heading-weight)"
+              >
+                {p.title.text}
+              </span>
+              {p.badge}
               <button
                 type="button"
                 aria-label={p.closeLabel}
@@ -159,17 +157,22 @@ function TalentTrigger(p: {
       label={display ?? name.text}
       title={name}
       closeLabel={tx.talents.close}
-      badge={<OnlyBadge picks={[name, description]} className={META_CLS} />}
+      badge={<OnlyBadge picks={[name, description]} className={ONLY_CLS} />}
     >
-      <div className="mt-1.5 flex flex-wrap gap-1">
-        <span className={META_CLS}>{tx.talents.tierN(talent.tier)}</span>
-        <span className={META_CLS}>{tx.activations[talent.activation]}</span>
-        <span className={META_CLS}>
+      <div className="flex flex-wrap gap-1">
+        <Tag variant="neutral" compact>
+          {tx.talents.tierN(talent.tier)}
+        </Tag>
+        <Tag variant="neutral" compact>
+          {tx.activations[talent.activation]}
+        </Tag>
+        <Tag variant="neutral" compact>
           {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
-        </span>
-        {talent.source && <span className={META_CLS}>{talent.source}</span>}
+        </Tag>
         {talent.isCustom && (
-          <span className={CUSTOM_CLS}>{tx.talents.custom}</span>
+          <Tag variant="outline" compact>
+            {tx.talents.custom}
+          </Tag>
         )}
       </div>
       <SafeMarkdown
@@ -180,6 +183,15 @@ function TalentTrigger(p: {
       />
     </PopoverTrigger>
   );
+}
+
+/** The catalog's tag for a rule type, else the rule file's own label. */
+function typeTag(
+  tags: Record<string, string>,
+  type: string,
+  fallback: string,
+): string {
+  return tags[type] ?? fallback;
 }
 
 export type RuleReferenceProps = {
@@ -217,8 +229,10 @@ export function RuleReference(props: RuleReferenceProps) {
       closeLabel={tx.rules.closeRule}
       badge={
         <>
-          <span className={BADGE_CLS}>{rule.typeLabel}</span>
-          <OnlyBadge picks={[name, description]} className={META_CLS} />
+          <Tag variant="accent" compact>
+            {typeTag(tx.rules.tag, rule.type, rule.typeLabel)}
+          </Tag>
+          <OnlyBadge picks={[name, description]} className={ONLY_CLS} />
         </>
       }
     >

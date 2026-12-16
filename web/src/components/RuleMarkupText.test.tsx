@@ -401,3 +401,79 @@ describe("nested reference popovers", () => {
     gone("Alpha");
   });
 });
+
+describe("popover meta tags", () => {
+  const states = createRuleLookup({
+    states: {
+      type: "states",
+      label: "Conditions",
+      entries: [
+        {
+          id: "stunned",
+          name: { fr: "Sonné", en: "Stunned" },
+          description: "Aucune action.",
+        },
+      ],
+    },
+    qualities: {
+      type: "qualities",
+      label: "Qualities",
+      entries: [{ id: "pierce", name: "Pierce", description: "Ignores soak." }],
+    },
+  });
+  const show = (text: string, lang: "fr" | "en") => {
+    render(
+      <LanguageContext value={lang}>
+        <RuleMarkupText text={text} ruleLookup={states} />
+      </LanguageContext>,
+    );
+  };
+
+  it("shows only the type tag on a state popover, from the catalog", () => {
+    show("[[states:stunned]]", "fr");
+    fireEvent.click(btn("Sonné"));
+    const d = screen.getByRole("dialog", { name: "Sonné" });
+    expect(
+      within(d)
+        .getAllByTestId("tag")
+        .map((t) => t.textContent),
+    ).toEqual(["État"]);
+  });
+
+  it("labels the quality type tag in English", () => {
+    show("[[qualities:pierce]]", "en");
+    fireEvent.click(btn("Pierce"));
+    const d = screen.getByRole("dialog", { name: "Pierce" });
+    expect(
+      within(d)
+        .getAllByTestId("tag")
+        .map((t) => t.textContent),
+    ).toEqual(["Quality"]);
+  });
+
+  it("shows tier, activation and ranked on a talent, and Homebrew when custom", () => {
+    const talent: TalentRecord = {
+      id: "brew",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      isCustom: true,
+      source: "CRB p.1",
+      name: { fr: "Bricole", en: "Tinker" },
+      description: { fr: "Effet.", en: "Effect." },
+    };
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([talent]));
+    render(
+      <LanguageContext value="en">
+        <RuleMarkupText text="[[talents:brew]]" ruleLookup={rl} />
+      </LanguageContext>,
+    );
+    fireEvent.click(btn("Tinker"));
+    const d = screen.getByRole("dialog", { name: "Tinker" });
+    expect(
+      within(d)
+        .getAllByTestId("tag")
+        .map((t) => t.textContent),
+    ).toEqual(["Tier 2", "Passive", "Not ranked", "Homebrew"]);
+  });
+});
