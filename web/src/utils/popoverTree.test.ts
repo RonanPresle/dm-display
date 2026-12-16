@@ -51,4 +51,25 @@ describe("popoverTree", () => {
     expect(T.closeUnpinned(t)).toEqual([]);
     expect(T.newest(T.EMPTY_TREE)).toBeNull();
   });
+
+  it("pin opens the popover and pins it with every ancestor", () => {
+    const t = T.setPinned(build(["a", null], ["b", "a"]), "a", true);
+    const withD = T.pin(T.setPinned(T.open(t, "d", "a"), "d", false), "d", "a");
+    expect(T.isPinned(withD, "b")).toBe(false);
+    const pinned = T.pin(build(["a", null], ["b", "a"], ["c", "b"]), "c", "b");
+    expect(pinned.filter((n) => n.pinned).map((n) => n.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    const fresh = T.pin(T.EMPTY_TREE, "x", null);
+    expect(fresh).toEqual([{ id: "x", parent: null, pinned: true }]);
+  });
+
+  it("togglePin closes a pinned popover with its children, keeping ancestors", () => {
+    const t = T.pin(build(["a", null], ["b", "a"], ["c", "b"]), "c", "b");
+    const next = T.togglePin(t, "b", "a");
+    expect(next.map((n) => n.id)).toEqual(["a"]);
+    expect(T.isPinned(next, "a")).toBe(true);
+  });
 });

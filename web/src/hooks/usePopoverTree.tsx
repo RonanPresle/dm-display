@@ -62,11 +62,7 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
     [schedulePrune],
   );
   const togglePin = useCallback((id: string, parent: string | null) => {
-    setTree((t) =>
-      T.isPinned(t, id)
-        ? T.close(t, id)
-        : T.setPinned(T.open(t, id, parent), id, true),
-    );
+    setTree((t) => T.togglePin(t, id, parent));
   }, []);
   const close = useCallback(
     (id: string) => {

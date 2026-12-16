@@ -74,6 +74,26 @@ export function setPinned(
   return tree.map((n) => (n.id === id ? { ...n, pinned } : n));
 }
 
+/** Opens `id` if needed and pins it together with all its ancestors. */
+export function pin(
+  tree: PopoverTree,
+  id: string,
+  parent: string | null,
+): PopoverTree {
+  const opened = open(tree, id, parent);
+  const chain = ancestry(opened, id);
+  return opened.map((n) => (chain.has(n.id) ? { ...n, pinned: true } : n));
+}
+
+/** A click on a trigger: pins its chain, or closes it when already pinned. */
+export function togglePin(
+  tree: PopoverTree,
+  id: string,
+  parent: string | null,
+): PopoverTree {
+  return isPinned(tree, id) ? close(tree, id) : pin(tree, id, parent);
+}
+
 /**
  * Closes every unpinned popover outside the chain of `active` (the popover
  * the pointer or focus is on): its ancestors, itself and its descendants.

@@ -369,4 +369,35 @@ describe("nested reference popovers", () => {
     gone("Delta");
     expect(popup("Alpha")).toBeVisible();
   });
+
+  it("pins every ancestor when a nested popover is clicked", () => {
+    mountTop();
+    open(document.body, "Alpha");
+    open(popup("Alpha"), "Beta");
+    fireEvent.click(
+      within(popup("Alpha")).getByRole("button", { name: "Beta" }),
+    );
+    expect(popup("Alpha")).toHaveAttribute("data-pinned", "true");
+    expect(popup("Beta")).toHaveAttribute("data-pinned", "true");
+    fireEvent.pointerDown(document.body);
+    expect(popup("Alpha")).toBeVisible();
+    expect(popup("Beta")).toBeVisible();
+  });
+
+  it("closes a pinned reference and its children on a second click", () => {
+    mountTop();
+    open(document.body, "Alpha");
+    open(popup("Alpha"), "Beta");
+    const beta = () =>
+      within(popup("Alpha")).getByRole("button", { name: "Beta" });
+    fireEvent.click(beta());
+    expect(popup("Beta")).toHaveAttribute("data-pinned", "true");
+    fireEvent.click(beta());
+    gone("Beta");
+    expect(popup("Alpha")).toHaveAttribute("data-pinned", "true");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Alpha" })[0] ?? document.body,
+    );
+    gone("Alpha");
+  });
 });

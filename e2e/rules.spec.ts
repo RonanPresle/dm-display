@@ -255,3 +255,41 @@ test("nests popovers, replaces siblings and closes children with the cross", asy
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
+
+test("a click pins the chain, an outside click keeps it, a second click closes it", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-pin-e2e-", async (tempDir) => {
+    const path = join(tempDir, "common/rules/states.json");
+    const raw = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      raw.replace(
+        "Ne peut pas effectuer d'**actions** au prochain tour.",
+        "Voir [[states:prone|À terre]].",
+      ),
+    );
+    await page.goto("/");
+    await btn(page, "Actualiser").click();
+    const guard = await expandCityGuard(page);
+    const staggered = btn(guard, "Chancelant");
+    await staggered.hover();
+    const top = page.getByRole("dialog", { name: "Chancelant" });
+    const child = btn(top, "À terre");
+    await child.hover();
+    const prone = page.getByRole("dialog", { name: "À terre" });
+    await child.click();
+    await expect(prone).toHaveAttribute("data-pinned", "true");
+    await expect(top).toHaveAttribute("data-pinned", "true");
+
+    // An outside click keeps pinned popovers.
+    await page.mouse.click(0, 0);
+    await expect(prone).toBeVisible();
+    await expect(top).toBeVisible();
+
+    // Clicking a pinned reference closes it and its children.
+    await staggered.click();
+    await expect(top).toBeHidden();
+    await expect(prone).toBeHidden();
+  });
+});
