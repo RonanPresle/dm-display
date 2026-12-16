@@ -213,15 +213,6 @@ function TalentTrigger(p: {
   );
 }
 
-/** The catalog's tag for a rule type, else the rule file's own label. */
-function typeTag(
-  tags: Record<string, string>,
-  type: string,
-  fallback: string,
-): string {
-  return tags[type] ?? fallback;
-}
-
 export type RuleReferenceProps = {
   type: string;
   id: string;
@@ -249,6 +240,8 @@ export function RuleReference(props: RuleReferenceProps) {
   }
   const rule = lookup.get(type, id);
   if (!rule) return display ?? id;
+  const tags: Record<string, string | undefined> = tx.rules.tag;
+  const typeTag = tags[rule.type];
   const name = pickText(rule.entry.name, language);
   const description = pickText(rule.entry.description, language);
   return (
@@ -263,9 +256,11 @@ export function RuleReference(props: RuleReferenceProps) {
       }
       badge={
         <>
-          <Tag variant="accent" compact>
-            {typeTag(tx.rules.tag, rule.type, rule.typeLabel)}
-          </Tag>
+          {typeTag && (
+            <Tag variant="accent" compact>
+              {typeTag}
+            </Tag>
+          )}
           <OnlyBadge picks={[name, description]} className={ONLY_CLS} />
         </>
       }

@@ -12,7 +12,6 @@ import { collatorFor, matchesSearch } from "./textSearch";
 export type ListedRule = {
   id: string;
   type: string;
-  typeLabel: string;
   name: PickedText;
   description: PickedText;
   /** Searched in both languages: the GM may know either name. */
@@ -31,7 +30,6 @@ export function listRules(
       .map(({ id, name, description }) => ({
         id,
         type: cat.type,
-        typeLabel: cat.label,
         name: pickText(name, language),
         description: pickText(description, language),
         texts: [name, description],

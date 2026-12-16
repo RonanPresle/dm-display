@@ -51,7 +51,6 @@ describe("listRules", () => {
     expect(first).toMatchObject({
       id: "staggered",
       type: "states",
-      typeLabel: "États",
     });
   });
 });

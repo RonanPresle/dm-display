@@ -10,7 +10,6 @@ import type { TalentLookup } from "./talentLookup";
 
 export type ResolvedRule = {
   type: string;
-  typeLabel: string;
   entry: RuleEntry;
 };
 
@@ -30,7 +29,6 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
     for (const entry of category.entries) {
       entries.set(normalize(entry.id), {
         type: category.type,
-        typeLabel: category.label,
         entry,
       });
     }

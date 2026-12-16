@@ -78,7 +78,7 @@ describe("RuleMarkupText", () => {
     expect(btn("Pierce 2")).toBeInTheDocument();
   });
 
-  it("opens popover on hover with title, type badge, and safe markdown", () => {
+  it("opens popover on hover with title and safe markdown", () => {
     mount("Applies [[quality:pierce|Pierce 2]].");
     fireEvent.mouseEnter(btn("Pierce 2"));
     const dialog = dlg();
@@ -86,7 +86,7 @@ describe("RuleMarkupText", () => {
     expect(dialog).toHaveAttribute("data-pinned", "false");
     expect(dialog.querySelector("strong")).toHaveTextContent("soak");
     expect(dialog.querySelector("script")).toBeNull();
-    for (const s of ["Pierce", "Weapon Qualities", "<script>alert(1)</script>"])
+    for (const s of ["Pierce", "<script>alert(1)</script>"])
       expect(dialog).toHaveTextContent(s);
   });
 
