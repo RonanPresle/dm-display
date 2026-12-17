@@ -13,15 +13,15 @@ export type SafeMarkdownProps = {
 };
 
 const REMARK_PLUGINS = [remarkGfm];
-const ROOT_CLS = "space-y-2 text-sm text-slate-200";
+const ROOT_CLS = "space-y-2 text-sm text-text";
 const CODE_CLS =
-  "rounded bg-slate-800/80 px-1 py-0.5 font-mono text-xs text-amber-200";
+  "rounded bg-neutral-200 px-1 py-0.5 font-mono text-xs text-accent-700";
 const PRE_CLS =
-  "overflow-x-auto rounded-md border border-slate-800 bg-slate-950/80 p-2.5 text-xs [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-slate-200";
+  "overflow-x-auto rounded-md border border-divider bg-neutral-100 p-2.5 text-xs [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-text";
 const TH_CLS =
-  "border-b border-slate-700 bg-slate-900/70 px-2 py-1.5 text-left font-semibold text-slate-100";
+  "border-b border-divider bg-neutral-100 px-2 py-1.5 text-left font-semibold text-text";
 const LINK_CLS =
-  "text-amber-300 underline underline-offset-2 hover:text-amber-200";
+  "text-accent-700 underline underline-offset-2 hover:text-accent-800";
 
 const styled =
   (tag: keyof HTMLElementTagNameMap, className: string) =>
@@ -29,17 +29,17 @@ const styled =
     createElement(tag, { className }, children);
 
 const TEXT_CLS = {
-  h1: "text-base font-semibold text-slate-100",
-  h2: "text-sm font-semibold text-slate-100",
-  h3: "text-xs font-semibold uppercase tracking-wide text-slate-100",
-  h4: "text-xs font-semibold text-slate-200",
+  h1: "text-base font-semibold text-text",
+  h2: "text-sm font-semibold text-text",
+  h3: "text-xs font-semibold uppercase tracking-wide text-text",
+  h4: "text-xs font-semibold text-text",
   p: "leading-relaxed",
-  strong: "font-semibold text-slate-100",
-  em: "italic text-slate-200",
+  strong: "font-semibold text-text",
+  em: "italic text-text",
   li: "leading-relaxed",
-  blockquote: "border-l-2 border-amber-500/50 pl-3 text-slate-300 italic",
+  blockquote: "border-l-2 border-accent/50 pl-3 text-neutral-800 italic",
   th: TH_CLS,
-  td: "border-t border-slate-800 px-2 py-1.5 text-slate-200",
+  td: "border-t border-divider px-2 py-1.5 text-text",
 } as const;
 type TextTag = keyof typeof TEXT_CLS;
 const TEXT_TAGS: readonly TextTag[] = [

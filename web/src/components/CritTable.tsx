@@ -40,7 +40,7 @@ export function CritTable({ rows, ruleLookup }: CritTableProps) {
             />
             <output
               aria-label={tx.rules.crit.suffered}
-              className="min-w-8 text-center font-heading text-[14px] tabular-nums"
+              className="min-w-8 text-center font-body text-[14px] tabular-nums"
             >
               {suffered}
             </output>
