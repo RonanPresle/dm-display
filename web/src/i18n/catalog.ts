@@ -66,7 +66,29 @@ export const fr = {
   },
   emptyPages: {
     scenario: "Aucun scénario pour l’instant.",
-    images: "Aucune illustration pour l’instant.",
+  },
+  illustrations: {
+    unavailable: (error: string) => `Illustrations indisponibles : ${error}`,
+    categoryFilter: "Catégorie",
+    all: "Tout",
+    categories: {
+      map: "Cartes",
+      place: "Lieux",
+      npc: "PNJ",
+      lore: "Univers",
+      handout: "Aides de jeu",
+    },
+    category: {
+      map: "Carte",
+      place: "Lieu",
+      npc: "PNJ",
+      lore: "Univers",
+      handout: "Aide de jeu",
+    },
+    commonScope: "Commun",
+    count: (n: number) => frCount(n, "illustration", "illustrations"),
+    emptyWorld: "Aucune illustration dans ce monde.",
+    emptyCategory: "Aucune illustration dans cette catégorie.",
   },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
@@ -475,7 +497,29 @@ export const en: Catalog = {
   },
   emptyPages: {
     scenario: "No scenario yet.",
-    images: "No illustrations yet.",
+  },
+  illustrations: {
+    unavailable: (error) => `Illustrations unavailable: ${error}`,
+    categoryFilter: "Category",
+    all: "All",
+    categories: {
+      map: "Maps",
+      place: "Places",
+      npc: "NPCs",
+      lore: "Lore",
+      handout: "Handouts",
+    },
+    category: {
+      map: "Map",
+      place: "Place",
+      npc: "NPC",
+      lore: "Lore",
+      handout: "Handout",
+    },
+    commonScope: "Common",
+    count: (n) => enCount(n, "illustration", "illustrations"),
+    emptyWorld: "No illustrations in this world.",
+    emptyCategory: "No illustrations in this category.",
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
