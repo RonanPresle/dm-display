@@ -823,6 +823,26 @@ describe("App", () => {
     return screen.getByRole("dialog", { name: "Chancelant" });
   };
 
+  it("goes from a popover to its entry in the Rules drawer, closing the popovers", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    openRule();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ouvrir dans les règles" }),
+    );
+    const drawer = screen.getByRole("dialog", { name: "Règles" });
+    expect(screen.queryByRole("dialog", { name: "Chancelant" })).toBeNull();
+    expect(
+      within(drawer).getByRole("searchbox", { name: "Rechercher des règles" }),
+    ).toHaveValue("Chancelant");
+    expect(
+      within(drawer)
+        .getByRole("heading", { name: "Chancelant" })
+        .closest("article"),
+    ).toHaveAttribute("data-highlighted", "true");
+  });
+
   it("renders interactive rule popups in expanded NPC cards", async () => {
     mountWith(json(ruleSample()));
     await openNpcs();
@@ -1098,6 +1118,49 @@ describe("App", () => {
     expect(portrait()).toBeVisible();
   });
 
+  it("closes the newest popover first, then the zoom, then the drawer", async () => {
+    const sample1 = ruleSample();
+    const knight = sample1.npcs[0];
+    mountWith(json({ ...sample1, npcs: [{ ...knight, portrait: "k.png" }] }));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    const card = screen.getByRole("button", { name: "Chancelant" });
+    const popup = () => screen.queryByRole("dialog", { name: "Chancelant" });
+    const rules = () => screen.queryByRole("dialog", { name: "Règles" });
+    const portrait = () =>
+      screen.queryByRole("dialog", { name: "Aperçu du portrait" });
+    fireEvent.click(screen.getByRole("button", { name: "Règles" }));
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Agrandir le portrait de Knight",
+      })[0] as HTMLElement,
+    );
+    fireEvent.click(card);
+    expect(popup()).toBeVisible();
+    press("Escape");
+    expect(popup()).not.toBeInTheDocument();
+    expect(portrait()).toBeVisible();
+    press("Escape");
+    expect(portrait()).not.toBeInTheDocument();
+    expect(rules()).toBeVisible();
+    press("Escape");
+    expect(rules()).not.toBeInTheDocument();
+  });
+
+  it("closes a pinned popover when the Rules drawer closes", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    const trigger = screen.getByRole("button", { name: "Chancelant" });
+    fireEvent.click(trigger);
+    press("r");
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+    press("r");
+    expect(
+      screen.queryByRole("dialog", { name: "Chancelant" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("leaves Escape to the browser when no Overlay is open", async () => {
     mountWith(json(sample()));
     await screen.findByRole("tabpanel", { name: "Scénario" });
@@ -1298,6 +1361,42 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
     return screen.getByRole("tabpanel", { name: "Talents" });
   };
+
+  it("goes to a talent from its popover: name searched, filters cleared, highlight until a change", async () => {
+    const lure: TalentRecord = {
+      ...grit,
+      id: "lure",
+      tier: 2,
+      name: { fr: "Leurre", en: "Lure" },
+      description: {
+        fr: "Voir [[talents:grit]].",
+        en: "See [[talents:grit]].",
+      },
+    };
+    serveTalents(grit, lure);
+    mountWith(json(sample()));
+    const panel = openTalents();
+    await within(panel).findByText("Leurre");
+    fireEvent.change(within(panel).getByRole("combobox", { name: "Rang" }), {
+      target: { value: "2" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Cran" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir dans Talents" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(panel).getByRole("searchbox")).toHaveValue("Cran");
+    expect(within(panel).getByRole("combobox", { name: "Rang" })).toHaveValue(
+      "",
+    );
+    const [first] = within(panel).getAllByRole("article");
+    expect(first).toHaveTextContent("Cran");
+    expect(first).toHaveClass("border-accent");
+    fireEvent.change(within(panel).getByRole("searchbox"), {
+      target: { value: "Cra" },
+    });
+    expect(within(panel).getAllByRole("article")[0]).not.toHaveClass(
+      "border-accent",
+    );
+  });
 
   it("renders all talents in FR regardless of world and preserves world on return", async () => {
     serveTalents(grit);

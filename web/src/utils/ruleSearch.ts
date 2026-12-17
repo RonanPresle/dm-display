@@ -12,28 +12,24 @@ import { collatorFor, matchesSearch } from "./textSearch";
 export type ListedRule = {
   id: string;
   type: string;
-  typeLabel: string;
   name: PickedText;
   description: PickedText;
   /** Searched in both languages: the GM may know either name. */
   texts: readonly FreeText[];
 };
 
-/** Categories by label, each one's rules by name, in `language` order. */
+/** Categories as given (the chip order), each one's rules by name in `language` order. */
 export function listRules(
   rules: SharedRules,
   language: Language,
 ): { categories: RuleCategory[]; rules: ListedRule[] } {
   const { compare } = collatorFor(language);
-  const categories = Object.values(rules).toSorted(
-    (a, b) => compare(a.label, b.label) || compare(a.type, b.type),
-  );
+  const categories = Object.values(rules);
   const listed = categories.flatMap((cat) =>
     cat.entries
       .map(({ id, name, description }) => ({
         id,
         type: cat.type,
-        typeLabel: cat.label,
         name: pickText(name, language),
         description: pickText(description, language),
         texts: [name, description],
@@ -43,10 +39,9 @@ export function listRules(
   return { categories, rules: listed };
 }
 
-/** Whether `rule` is of `type` (any when null) and matches `query`. */
+/** Whether `rule` is of the selected `type` and matches `query`. */
 export const matchesRule = (
   rule: ListedRule,
-  type: string | null,
+  type: string,
   query: string,
-): boolean =>
-  (type === null || rule.type === type) && matchesSearch(query, rule.texts);
+): boolean => rule.type === type && matchesSearch(query, rule.texts);

@@ -15,6 +15,7 @@
     ],
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
+    "react/rules-of-hooks": "error",
     "react/jsx-no-literals": "error",
     "dm-display/no-literal-props": "error"
   },

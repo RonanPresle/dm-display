@@ -37,7 +37,7 @@ const names = (language: "fr" | "en") =>
   listRules(RULES, language).rules.map((r) => r.name.text);
 
 describe("listRules", () => {
-  it("orders categories by label, then rules by name in the screen Language", () => {
+  it("keeps categories in chip order, then orders rules by name in the screen Language", () => {
     expect(listRules(RULES, "fr").categories.map((c) => c.type)).toEqual([
       "states",
       "qualities",
@@ -51,7 +51,6 @@ describe("listRules", () => {
     expect(first).toMatchObject({
       id: "staggered",
       type: "states",
-      typeLabel: "États",
     });
   });
 });
@@ -64,14 +63,22 @@ describe("matchesRule", () => {
   };
 
   it("finds a rule by its name in the other Language", () => {
-    expect(matchesRule(rule("staggered", "fr"), null, "staggered")).toBe(true);
-    expect(matchesRule(rule("staggered", "en"), null, "chancelant")).toBe(true);
-    expect(matchesRule(rule("staggered", "fr"), null, "crush")).toBe(false);
+    expect(matchesRule(rule("staggered", "fr"), "states", "staggered")).toBe(
+      true,
+    );
+    expect(matchesRule(rule("staggered", "en"), "states", "chancelant")).toBe(
+      true,
+    );
+    expect(matchesRule(rule("staggered", "fr"), "states", "crush")).toBe(false);
   });
 
   it("matches descriptions as shown, without accents", () => {
-    expect(matchesRule(rule("dagger", "en"), null, "perforant")).toBe(true);
-    expect(matchesRule(rule("crush", "fr"), null, "ecrasement")).toBe(true);
+    expect(matchesRule(rule("dagger", "en"), "qualities", "perforant")).toBe(
+      true,
+    );
+    expect(matchesRule(rule("crush", "fr"), "qualities", "ecrasement")).toBe(
+      true,
+    );
   });
 
   it("keeps only the selected type", () => {

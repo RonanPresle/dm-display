@@ -8,12 +8,17 @@ const VARIANTS: Record<TagVariant, string> = {
   accent: "bg-accent-100 text-accent-800",
 };
 
-type TagProps = { variant: TagVariant; children: ReactNode };
+type TagProps = {
+  variant: TagVariant;
+  /** Smaller, for tags inside a popover. */
+  compact?: boolean;
+  children: ReactNode;
+};
 
-export function Tag({ variant, children }: TagProps) {
+export function Tag({ variant, compact = false, children }: TagProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] px-2.5 py-0.75 text-[11px] tracking-[0.02em] ${VARIANTS[variant]}`}
+      className={`inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] ${compact ? "px-[7px] py-px text-[10.5px]" : "px-2.5 py-0.75 text-[11px]"} tracking-[0.02em] ${VARIANTS[variant]}`}
     >
       {children}
     </span>

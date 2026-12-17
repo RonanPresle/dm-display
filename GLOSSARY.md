@@ -107,3 +107,14 @@ _Avoid_: Crit, wound
 **Reference**:
 A citation inside game text of a **Rule**, a talent, an NPC or an **Illustration**, shown as a link; on a **Rule** or a talent it opens a popover, which can itself hold **References**.
 _Avoid_: Mention, link, markup
+
+**Popover**:
+The card a **Reference** to a **Rule** or a talent opens. It is _pinned_ by a click, which keeps it open until it is closed by `×`, by Escape, or when the Page or drawer changes; an unpinned one closes when the pointer leaves it.
+_Avoid_: Tooltip
+
+**Go-to link**:
+The link at the foot of a **Popover** that closes every popover and opens the Rule in the Rules drawer, or the talent on the Talents Page, with its name searched and its card **highlighted**.
+_Avoid_: Deep link
+
+**Highlight**:
+The accent border and first place a **Go-to link** gives its target. It is part of the search state: editing the search or changing a chip or filter drops it.

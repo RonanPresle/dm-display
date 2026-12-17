@@ -26,7 +26,6 @@ describe("createRuleLookup", () => {
     const lookup = createRuleLookup(sampleRules);
     expect(lookup.get("qualities", "pierce")).toEqual({
       type: "qualities",
-      typeLabel: "Weapon Qualities",
       entry: pierce,
     });
   });
@@ -35,12 +34,10 @@ describe("createRuleLookup", () => {
     const lookup = createRuleLookup(sampleRules);
     expect(lookup.get("QUALITIES", "PIERCE")).toEqual({
       type: "qualities",
-      typeLabel: "Weapon Qualities",
       entry: pierce,
     });
     expect(lookup.get("  Qualities ", " pierce ")).toEqual({
       type: "qualities",
-      typeLabel: "Weapon Qualities",
       entry: pierce,
     });
   });

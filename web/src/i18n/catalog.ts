@@ -107,19 +107,38 @@ export const fr = {
   rules: {
     states: "États",
     qualities: "Qualités",
+    criticalInjuries: "Blessures critiques",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
       "Aucune règle trouvée dans DATA_DIR/common/rules. Ajoutez states.json ou qualities.json puis cliquez sur Actualiser.",
     close: "Fermer les règles",
     search: "Rechercher des règles",
     searchPlaceholder: "Rechercher par nom ou description…",
-    clear: "Effacer",
-    clearSearch: "Effacer la recherche",
     filterByType: "Type de règle",
-    all: "Tout",
+    /** The singular tag on each entry. */
+    tag: { states: "État", qualities: "Qualité" },
+    count: {
+      states: (n: number) => frCount(n, "état", "états"),
+      qualities: (n: number) => frCount(n, "qualité", "qualités"),
+      criticalInjuries: (n: number) =>
+        frCount(n, "blessure critique", "blessures critiques"),
+    },
+    crit: {
+      hint: "d100 + 10 par critique déjà subie",
+      roll: "Jet",
+      result: "Résultat",
+      severity: "Gravité",
+      table: "Table des blessures critiques",
+      rollInput: "Jet d100",
+      suffered: "Critiques déjà subies",
+      sufferedMore: "Une critique de plus",
+      sufferedLess: "Une critique de moins",
+      lookup: (total: number) => `Total ${total}`,
+      none: "—",
+    },
     noMatch: "Aucune règle ne correspond au filtre.",
-    clearFilters: "Effacer les filtres",
     closeRule: "Fermer la règle",
+    goTo: "Ouvrir dans les règles",
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -148,6 +167,7 @@ export const fr = {
       "Aucun talent trouvé dans DATA_DIR/talents. Ajoutez un fichier .json puis cliquez sur Actualiser.",
     noMatch: "Aucun talent ne correspond aux filtres.",
     close: "Fermer le talent",
+    goTo: "Voir dans Talents",
   },
   activations: {
     passive: "Passif",
@@ -490,19 +510,37 @@ export const en: Catalog = {
   rules: {
     states: "Conditions",
     qualities: "Qualities",
+    criticalInjuries: "Critical injuries",
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
       "No rules found in DATA_DIR/common/rules. Add states.json or qualities.json and click Refresh.",
     close: "Close rules",
     search: "Search rules",
     searchPlaceholder: "Search by name or description…",
-    clear: "Clear",
-    clearSearch: "Clear search",
     filterByType: "Rule type",
-    all: "All",
+    tag: { states: "Condition", qualities: "Quality" },
+    count: {
+      states: (n) => enCount(n, "condition", "conditions"),
+      qualities: (n) => enCount(n, "quality", "qualities"),
+      criticalInjuries: (n) =>
+        enCount(n, "critical injury", "critical injuries"),
+    },
+    crit: {
+      hint: "d100 + 10 per Critical injury already suffered",
+      roll: "Roll",
+      result: "Result",
+      severity: "Severity",
+      table: "Critical injury table",
+      rollInput: "d100 roll",
+      suffered: "Criticals already suffered",
+      sufferedMore: "One more Critical",
+      sufferedLess: "One fewer Critical",
+      lookup: (total) => `Total ${total}`,
+      none: "—",
+    },
     noMatch: "No rule matches the filter.",
-    clearFilters: "Clear filters",
     closeRule: "Close rule",
+    goTo: "Open in Rules",
   },
   freeText: {
     only: (lang) => `${lang} only`,
@@ -530,6 +568,7 @@ export const en: Catalog = {
       "No talents found in DATA_DIR/talents. Add a .json file and click Refresh.",
     noMatch: "No talent matches the filters.",
     close: "Close talent",
+    goTo: "See in Talents",
   },
   activations: {
     passive: "Passive",

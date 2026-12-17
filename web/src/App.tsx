@@ -6,8 +6,11 @@ import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
 import { selectionAfterWorldChange } from "./utils/npcSelection";
-import { DEFAULT_TALENT_FILTERS } from "./utils/talentFilter";
-import { PageVisitContext } from "./components/pageActive";
+import {
+  DEFAULT_TALENT_FILTERS,
+  type TalentFilters,
+} from "./utils/talentFilter";
+import { filtersForTalent } from "./utils/talentGoTo";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
@@ -16,6 +19,9 @@ import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
 import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
+import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
+import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
+import { PopoverTreeProvider } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import {
   useMusic,
@@ -69,17 +75,26 @@ type PagePanelProps = {
   hasHeading: boolean;
   scope: string;
   active: boolean;
-  visit: number;
   children: ReactNode;
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
+/** Counts the times `open` went from true to false. */
+function useCloseCount(open: boolean) {
+  const [wasOpen, setWasOpen] = useState(false);
+  const [closes, setCloses] = useState(0);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setCloses((n) => n + 1);
+  }
+  return closes;
+}
+
 function PagePanel({
   label,
   hasHeading,
   scope,
   active,
-  visit,
   children,
 }: PagePanelProps) {
   return (
@@ -93,9 +108,7 @@ function PagePanel({
       <div className="mx-auto max-w-6xl space-y-2 p-6">
         {hasHeading && <h2 className="text-xl font-semibold">{label}</h2>}
         <p className="text-sm text-slate-400">{scope}</p>
-        <PageVisitContext value={active ? visit : null}>
-          {children}
-        </PageVisitContext>
+        {children}
       </div>
     </section>
   );
@@ -231,14 +244,10 @@ function Shell({
     () => withSkills(withTalentLookup(ruleLookup, talentLookup), skills.skills),
     [ruleLookup, talentLookup, skills.skills],
   );
-  const [nav, setNav] = useState(() => ({
-    page: shellPrefs.loadPage(),
-    visit: 0,
-  }));
-  const activePage = nav.page;
+  const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
   const goToPage = useCallback((page: Page) => {
-    setNav((n) => (n.page === page ? n : { page, visit: n.visit + 1 }));
+    setActivePage(page);
     shellPrefs.savePage(page);
   }, []);
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
@@ -256,10 +265,30 @@ function Shell({
   // Above the Pages, so the Filter bar survives Page switches and World changes.
   const [npcFilters, setNpcFilters] = useState(DEFAULT_NPC_FILTERS);
   const [talentFilters, setTalentFilters] = useState(DEFAULT_TALENT_FILTERS);
+  // An ordinary search state: any Filter bar change drops it.
+  const [highlightedTalent, setHighlightedTalent] = useState<string | null>(
+    null,
+  );
+  const changeTalentFilters = (next: TalentFilters) => {
+    setHighlightedTalent(null);
+    setTalentFilters(next);
+  };
+  const goToTalents = useCallback(
+    (talent: TalentFocus) => {
+      setTalentFilters(filtersForTalent(talent.name));
+      setHighlightedTalent(talent.id);
+      goToPage("talents");
+    },
+    [goToPage],
+  );
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   // One drawer at a time: opening one closes the other (Noms comes in #190).
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
+  const rulesCloses = useCloseCount(rulesOpen);
+  const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
+    setDrawer("rules"),
+  );
   const warnings = resources.flatMap((r) => r.warnings);
   // A refresh that clears every warning also closes their drawer.
   if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
@@ -390,8 +419,9 @@ function Shell({
           talents={talents.talents}
           ruleLookup={markupLookup}
           filters={talentFilters}
-          onFiltersChange={setTalentFilters}
-          onClearFilters={() => setTalentFilters(DEFAULT_TALENT_FILTERS)}
+          onFiltersChange={changeTalentFilters}
+          onClearFilters={() => changeTalentFilters(DEFAULT_TALENT_FILTERS)}
+          highlightedId={highlightedTalent}
         />
       </>
     ),
@@ -400,89 +430,100 @@ function Shell({
 
   return (
     <OverlayStackContext value={overlays}>
-      <ToastContext value={toast.show}>
-        <div className="flex h-screen flex-col overflow-hidden">
-          <NavBar
-            activePage={activePage}
-            onPageChange={goToPage}
-            worlds={worlds.worlds}
-            selectedWorld={activeWorld}
-            onWorldChange={pickWorld}
-            onRefresh={() => void refreshAll()}
-            isLoading={loads.some((r) => r.isLoading)}
-            combatCount={combat.combatants.length}
-            onOpenRules={() => setDrawer("rules")}
-            rulesOpen={rulesOpen}
-            translationsOpen={drawer === "translations"}
-            onToggleTranslations={() => toggleDrawer("translations")}
-            warningCount={warnings.length}
-            warningsOpen={drawer === "warnings"}
-            onToggleWarnings={() => toggleDrawer("warnings")}
-            themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
-            onLanguageChange={language.setLanguage}
-          />
-          {/* Drawers below the header fill this area (canvas). */}
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <StatusBanner
-              error={worlds.error}
-              isLoading={worlds.isLoading}
-              worlds={worlds.worlds}
-            />
-            <main className="relative min-h-0 flex-1">
-              {PAGES.map((page) => (
-                <PagePanel
-                  key={page}
-                  label={tx.pages[page]}
-                  hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
-                  scope={
-                    page === "talents" ? tx.shell.allWorldsGlobal : scopeLabel
-                  }
-                  active={page === activePage}
-                  visit={nav.visit}
-                >
-                  {pages[page]}
-                </PagePanel>
-              ))}
-              <Toast message={toast.message} />
-            </main>
-            {showMusicBar && (
-              <MusicPlayer
-                tracks={music.tracks}
-                activeWorld={activeWorld}
-                currentTrack={currentTrack}
-                onSelectTrack={setSelectedTrack}
-                loadError={music.error && loadErrorText(tx, music.error)}
-              />
-            )}
-            {drawer === "translations" && (
-              <TranslationsDrawer
-                report={translations}
-                error={loadError(translations)}
-                onClose={() => setDrawer(null)}
-              />
-            )}
-            {drawer === "warnings" && (
-              <WarningsDrawer
-                warnings={warnings}
-                onClose={() => setDrawer(null)}
-              />
-            )}
-          </div>
-          {rulesOpen && (
-            <RulesDrawer
-              rules={ruleCats}
-              error={rulesError}
-              onClose={() => setDrawer(null)}
-            />
-          )}
-          {zoomedPortrait && (
-            <PortraitModal
-              src={zoomedPortrait}
-              onClose={() => setZoomedPortrait(null)}
-            />
-          )}
-        </div>
-      </ToastContext>
+      <PopoverTreeProvider resetKey={`${activePage}:${rulesCloses}`}>
+        <GoToRulesContext value={goToRules}>
+          <GoToTalentsContext value={goToTalents}>
+            <ToastContext value={toast.show}>
+              <div className="flex h-screen flex-col overflow-hidden">
+                <NavBar
+                  activePage={activePage}
+                  onPageChange={goToPage}
+                  worlds={worlds.worlds}
+                  selectedWorld={activeWorld}
+                  onWorldChange={pickWorld}
+                  onRefresh={() => void refreshAll()}
+                  isLoading={loads.some((r) => r.isLoading)}
+                  combatCount={combat.combatants.length}
+                  onOpenRules={() => setDrawer("rules")}
+                  rulesOpen={rulesOpen}
+                  translationsOpen={drawer === "translations"}
+                  onToggleTranslations={() => toggleDrawer("translations")}
+                  warningCount={warnings.length}
+                  warningsOpen={drawer === "warnings"}
+                  onToggleWarnings={() => toggleDrawer("warnings")}
+                  themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
+                  onLanguageChange={language.setLanguage}
+                />
+                {/* Drawers below the header fill this area (canvas). */}
+                <div className="relative flex min-h-0 flex-1 flex-col">
+                  <StatusBanner
+                    error={worlds.error}
+                    isLoading={worlds.isLoading}
+                    worlds={worlds.worlds}
+                  />
+                  <main className="relative min-h-0 flex-1">
+                    {PAGES.map((page) => (
+                      <PagePanel
+                        key={page}
+                        label={tx.pages[page]}
+                        hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
+                        scope={
+                          page === "talents"
+                            ? tx.shell.allWorldsGlobal
+                            : scopeLabel
+                        }
+                        active={page === activePage}
+                      >
+                        {pages[page]}
+                      </PagePanel>
+                    ))}
+                    <Toast message={toast.message} />
+                  </main>
+                  {showMusicBar && (
+                    <MusicPlayer
+                      tracks={music.tracks}
+                      activeWorld={activeWorld}
+                      currentTrack={currentTrack}
+                      onSelectTrack={setSelectedTrack}
+                      loadError={music.error && loadErrorText(tx, music.error)}
+                    />
+                  )}
+                  {drawer === "translations" && (
+                    <TranslationsDrawer
+                      report={translations}
+                      error={loadError(translations)}
+                      onClose={() => setDrawer(null)}
+                    />
+                  )}
+                  {drawer === "warnings" && (
+                    <WarningsDrawer
+                      warnings={warnings}
+                      onClose={() => setDrawer(null)}
+                    />
+                  )}
+                </div>
+                {rulesOpen && (
+                  <RulesDrawer
+                    key={drawerKey}
+                    focus={drawerFocus}
+                    rules={ruleCats}
+                    criticalInjuries={rules.criticalInjuries}
+                    ruleLookup={markupLookup}
+                    error={rulesError}
+                    onClose={() => setDrawer(null)}
+                  />
+                )}
+                {zoomedPortrait && (
+                  <PortraitModal
+                    src={zoomedPortrait}
+                    onClose={() => setZoomedPortrait(null)}
+                  />
+                )}
+              </div>
+            </ToastContext>
+          </GoToTalentsContext>
+        </GoToRulesContext>
+      </PopoverTreeProvider>
     </OverlayStackContext>
   );
 }

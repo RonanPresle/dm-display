@@ -1,7 +1,9 @@
-import type { SharedRules } from "@dm-display/shared";
+import type { CriticalInjury, SharedRules } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
+import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
+import { EMPTY_RULE_LOOKUP, createRuleLookup } from "../utils/ruleLookup";
 import { RulesDrawer } from "./RulesDrawer";
 
 const category = (type: string, label: string, items: [string, string][]) => ({
@@ -13,26 +15,58 @@ const category = (type: string, label: string, items: [string, string][]) => ({
     description,
   })),
 });
-const QUALITIES = category("quality", "Qualities", [
+const QUALITIES = category("qualities", "Qualités", [
   ["Pierce", "Ignores soak"],
   ["Burn", "Fire damage"],
 ]);
-const STATES = category("state", "States", [
+const STATES = category("states", "États", [
   ["Stunned", "No **hit** <script>x</script>"],
+  ["Dazed", "Loses a maneuver"],
 ]);
-const RULES: SharedRules = { state: STATES, quality: QUALITIES };
+const RULES: SharedRules = { states: STATES, qualities: QUALITIES };
 
-const renderDrawer = (rules = RULES, onClose = vi.fn<() => void>()) =>
-  render(<RulesDrawer rules={rules} error={null} onClose={onClose} />);
+const drawer = (
+  rules = RULES,
+  criticalInjuries: CriticalInjury[] = [],
+  ruleLookup = EMPTY_RULE_LOOKUP,
+) => (
+  <RulesDrawer
+    focus={null}
+    rules={rules}
+    criticalInjuries={criticalInjuries}
+    ruleLookup={ruleLookup}
+    error={null}
+    onClose={vi.fn<() => void>()}
+  />
+);
+const renderDrawer = (
+  rules = RULES,
+  onClose = vi.fn<() => void>(),
+  criticalInjuries: CriticalInjury[] = [],
+  ruleLookup = EMPTY_RULE_LOOKUP,
+) =>
+  render(
+    <RulesDrawer
+      focus={null}
+      rules={rules}
+      criticalInjuries={criticalInjuries}
+      ruleLookup={ruleLookup}
+      error={null}
+      onClose={onClose}
+    />,
+  );
 const dialog = () => screen.getByRole("dialog", { name: "Règles" });
 const button = (name: string) => screen.getByRole("button", { name });
+const chip = (name: string) => screen.getByRole("radio", { name });
 const searchBox = () =>
   screen.getByRole("searchbox", { name: "Rechercher des règles" });
 const ruleTitles = () =>
   screen.queryAllByRole("heading", { level: 3 }).map((el) => el.textContent);
 
+beforeEach(() => localStorage.clear());
+
 describe("RulesDrawer", () => {
-  it("renders sorted rules, safe markdown, and focuses the drawer on mount", () => {
+  it("renders one block, safe markdown, and focuses the drawer on mount", () => {
     render(<button type="button">Open</button>);
     button("Open").focus();
     const { unmount } = renderDrawer();
@@ -42,12 +76,11 @@ describe("RulesDrawer", () => {
       "Rechercher par nom ou description…",
     );
     expect(dialog()).toHaveAttribute("aria-modal", "true");
-    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+    expect(ruleTitles()).toEqual(["Dazed", "Stunned"]);
     expect(dialog().querySelector("strong")).toHaveTextContent("hit");
     expect(dialog().querySelector("script")).toBeNull();
     expect(dialog()).toHaveTextContent("<script>x</script>");
-    expect(dialog()).toHaveTextContent("Qualities");
-    expect(dialog()).toHaveTextContent("States");
+    expect(screen.getAllByText("État")).toHaveLength(2);
     unmount();
     expect(button("Open")).toHaveFocus();
   });
@@ -73,109 +106,90 @@ describe("RulesDrawer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("filters rules live by name and description case-insensitively", () => {
-    renderDrawer();
-    fireEvent.change(searchBox(), { target: { value: "  PIER " } });
-    expect(ruleTitles()).toEqual(["Pierce"]);
-    fireEvent.change(searchBox(), { target: { value: "FIRE" } });
-    expect(ruleTitles()).toEqual(["Burn"]);
-    fireEvent.change(searchBox(), { target: { value: "" } });
-    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
-  });
-
-  it("shows Clear search button while query is non-empty and resets search", () => {
+  it("offers États and Qualités chips, with no Toutes chip", () => {
     renderDrawer();
     expect(
-      screen.queryByRole("button", { name: "Effacer la recherche" }),
-    ).not.toBeInTheDocument();
-    fireEvent.change(searchBox(), { target: { value: "fire" } });
-    expect(button("Effacer la recherche")).toHaveTextContent("Effacer");
-    fireEvent.click(button("Effacer la recherche"));
-    expect(searchBox()).toHaveValue("");
-    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
-    expect(
-      screen.queryByRole("button", { name: "Effacer la recherche" }),
-    ).not.toBeInTheDocument();
+      screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
+    ).toEqual(["États", "Qualités"]);
+    expect(screen.queryByRole("radio", { name: /tout/i })).toBeNull();
+    expect(chip("États")).toBeChecked();
   });
 
-  it("filters rules by type pill and tracks aria-pressed state", () => {
+  it("shows one block at a time and counts its entries", () => {
     renderDrawer();
-    const filterGroup = screen.getByRole("group", {
-      name: "Type de règle",
-    });
-    expect(filterGroup).toBeInTheDocument();
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(button("Qualities"));
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "false");
-    expect(button("Qualities")).toHaveAttribute("aria-pressed", "true");
+    expect(dialog()).toHaveTextContent("2 états");
+    fireEvent.click(chip("Qualités"));
     expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
-    fireEvent.click(button("States"));
-    expect(ruleTitles()).toEqual(["Stunned"]);
-    fireEvent.click(button("Tout"));
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
-    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
+    expect(dialog()).toHaveTextContent("2 qualités");
+    expect(screen.getAllByText("Qualité")).toHaveLength(2);
+    fireEvent.click(chip("États"));
+    expect(ruleTitles()).toEqual(["Dazed", "Stunned"]);
   });
 
-  it("shows no-match state when filters exclude all rules and resets via Clear filters", () => {
+  it("opens on États the first time, then on the last chip used", () => {
+    const first = renderDrawer();
+    expect(chip("États")).toBeChecked();
+    fireEvent.click(chip("Qualités"));
+    expect(localStorage.getItem(RULE_CHIP_STORAGE_KEY)).toBe("qualities");
+    first.unmount();
     renderDrawer();
-    fireEvent.click(button("States"));
+    expect(chip("Qualités")).toBeChecked();
+    expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
+  });
+
+  it("falls back to the first block when the stored one is empty", () => {
+    localStorage.setItem(RULE_CHIP_STORAGE_KEY, "qualities");
+    renderDrawer({ states: STATES });
+    expect(chip("États")).toBeChecked();
+    expect(ruleTitles()).toEqual(["Dazed", "Stunned"]);
+    expect(localStorage.getItem(RULE_CHIP_STORAGE_KEY)).toBe("qualities");
+  });
+
+  it("searches only the selected block, by name and description", () => {
+    renderDrawer();
+    fireEvent.change(searchBox(), { target: { value: "  STUN " } });
+    expect(ruleTitles()).toEqual(["Stunned"]);
+    fireEvent.change(searchBox(), { target: { value: "maneuver" } });
+    expect(ruleTitles()).toEqual(["Dazed"]);
     fireEvent.change(searchBox(), { target: { value: "fire" } });
     expect(ruleTitles()).toEqual([]);
+    fireEvent.click(chip("Qualités"));
+    expect(ruleTitles()).toEqual(["Burn"]);
+  });
+
+  it("clears the search from the filter bar and from the no-match state", () => {
+    renderDrawer();
+    expect(screen.queryByRole("button", { name: "Effacer" })).toBeNull();
+    fireEvent.change(searchBox(), { target: { value: "zzz" } });
     expect(dialog()).toHaveTextContent("Aucune règle ne correspond au filtre.");
-    fireEvent.click(button("Effacer les filtres"));
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getAllByRole("button", { name: "Effacer" })[0]!);
     expect(searchBox()).toHaveValue("");
-    expect(ruleTitles()).toEqual(["Burn", "Pierce", "Stunned"]);
-  });
-
-  it("falls back to All when selected category disappears on refresh", () => {
-    const onClose = vi.fn<() => void>();
-    const { rerender } = renderDrawer(RULES, onClose);
-    fireEvent.click(button("Qualities"));
-    expect(ruleTitles()).toEqual(["Burn", "Pierce"]);
-    rerender(
-      <RulesDrawer rules={{ state: STATES }} error={null} onClose={onClose} />,
-    );
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
-    expect(ruleTitles()).toEqual(["Stunned"]);
-  });
-
-  it("supports a category with type slug 'all' without colliding with All pill", () => {
-    const allCat = category("all", "Commun", [["Shared", "Common rule"]]);
-    renderDrawer({ all: allCat, state: STATES });
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
-    expect(button("Commun")).toHaveAttribute("aria-pressed", "false");
-    expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
-    fireEvent.click(button("Commun"));
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "false");
-    expect(button("Commun")).toHaveAttribute("aria-pressed", "true");
-    expect(ruleTitles()).toEqual(["Shared"]);
-    fireEvent.click(button("Tout"));
-    expect(button("Tout")).toHaveAttribute("aria-pressed", "true");
-    expect(button("Commun")).toHaveAttribute("aria-pressed", "false");
-    expect(ruleTitles()).toEqual(["Shared", "Stunned"]);
+    expect(ruleTitles()).toEqual(["Dazed", "Stunned"]);
+    fireEvent.change(searchBox(), { target: { value: "fire" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Effacer" })[1]!);
+    expect(ruleTitles()).toEqual(["Dazed", "Stunned"]);
   });
 
   it("reads its controls in the screen Language", () => {
-    render(
-      <LanguageContext value="en">
-        <RulesDrawer rules={RULES} error={null} onClose={vi.fn<() => void>()} />
-      </LanguageContext>,
-    );
+    render(<LanguageContext value="en">{drawer()}</LanguageContext>);
     expect(screen.getByRole("dialog", { name: "Rules" })).toBeVisible();
+    expect(chip("Qualités")).toBeVisible();
+    expect(screen.getAllByText("Condition")).toHaveLength(2);
+    expect(screen.getByRole("dialog", { name: "Rules" })).toHaveTextContent(
+      "2 conditions",
+    );
     fireEvent.change(screen.getByRole("searchbox", { name: "Search rules" }), {
       target: { value: "nothing" },
     });
     expect(screen.getByText("No rule matches the filter.")).toBeVisible();
     expect(button("Close rules")).toBeVisible();
-    expect(button("All")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("shows rules in the screen Language, marking French-only ones", () => {
     const rules: SharedRules = {
-      state: {
-        type: "state",
-        label: "States",
+      states: {
+        type: "states",
+        label: "États",
         entries: [
           {
             id: "stunned",
@@ -189,11 +203,7 @@ describe("RulesDrawer", () => {
     const { rerender } = renderDrawer(rules);
     expect(ruleTitles()).toEqual(["À terre", "Sonné"]);
     expect(dialog()).not.toHaveTextContent("FR seul");
-    rerender(
-      <LanguageContext value="en">
-        <RulesDrawer rules={rules} error={null} onClose={vi.fn<() => void>()} />
-      </LanguageContext>,
-    );
+    rerender(<LanguageContext value="en">{drawer(rules)}</LanguageContext>);
     expect(ruleTitles()).toEqual(["À terre", "Stunned"]);
     expect(screen.getByText("No action.")).toBeVisible();
     const prone = screen.getByRole("heading", { name: "À terre" });
@@ -201,10 +211,7 @@ describe("RulesDrawer", () => {
     expect(
       screen.getByRole("heading", { name: "Stunned" }).closest("article"),
     ).not.toHaveTextContent("only");
-    expect(screen.getByRole("heading", { name: "À terre" })).toHaveAttribute(
-      "lang",
-      "fr",
-    );
+    expect(prone).toHaveAttribute("lang", "fr");
     expect(screen.getByText("Au sol.").closest("[lang]")).toHaveAttribute(
       "lang",
       "fr",
@@ -213,5 +220,152 @@ describe("RulesDrawer", () => {
       target: { value: "sonné" },
     });
     expect(ruleTitles()).toEqual(["Stunned"]);
+  });
+
+  describe("critical injuries block", () => {
+    const TABLE: CriticalInjury[] = [
+      {
+        min: 1,
+        max: 30,
+        name: { fr: "Égratignure", en: "Minor Nick" },
+        description: "1 strain",
+        severity: "easy",
+      },
+      {
+        min: 31,
+        max: 150,
+        name: "Dazed head",
+        description: "[[states:r0|Stunned]] until healed",
+        severity: "hard",
+      },
+      { min: 151, name: "Dead", description: "Dies" },
+    ];
+    const lookup = createRuleLookup(RULES);
+    const open = () => {
+      fireEvent.click(chip("Blessures critiques"));
+    };
+
+    it("hides the chip without a table", () => {
+      renderDrawer();
+      expect(
+        screen.queryByRole("radio", { name: "Blessures critiques" }),
+      ).toBeNull();
+    });
+
+    it("shows the whole table, the last row as 151+", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      const table = screen.getByRole("table", {
+        name: "Table des blessures critiques",
+      });
+      expect(table).toHaveTextContent("01–30");
+      expect(table).toHaveTextContent("151+");
+      expect(dialog()).toHaveTextContent("3 blessures critiques");
+    });
+
+    it("shifts the highlighted row by 10 per critical already suffered", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.change(screen.getByRole("textbox", { name: "Jet d100" }), {
+        target: { value: "25" },
+      });
+      const current = () =>
+        screen
+          .getAllByRole("row")
+          .filter((r) => r.getAttribute("aria-current") === "true");
+      expect(current()[0]).toHaveTextContent("Égratignure");
+      fireEvent.click(button("Une critique de plus"));
+      fireEvent.click(button("Une critique de plus"));
+      expect(current()[0]).toHaveTextContent("Dazed head");
+      expect(dialog()).toHaveTextContent("Total 45");
+    });
+
+    it("searches name and description only, not roll ranges", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.change(searchBox(), { target: { value: "151" } });
+      expect(
+        screen.getByText("Aucune règle ne correspond au filtre."),
+      ).toBeVisible();
+      fireEvent.change(searchBox(), { target: { value: "minor nick" } });
+      expect(dialog()).toHaveTextContent("1 blessure critique");
+    });
+
+    it("opens a Condition popover from a row text", () => {
+      renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "Stunned" }));
+      expect(screen.getByRole("dialog", { name: "Stunned" })).toBeVisible();
+    });
+
+    it("reads in English", () => {
+      render(
+        <LanguageContext value="en">
+          {drawer(RULES, TABLE, lookup)}
+        </LanguageContext>,
+      );
+      fireEvent.click(screen.getByRole("radio", { name: "Critical injuries" }));
+      expect(screen.getByText("Minor Nick")).toBeVisible();
+      expect(screen.getByText("Severity")).toBeVisible();
+    });
+  });
+});
+
+describe("RulesDrawer go-to", () => {
+  const renderFocused = (language: "fr" | "en" = "fr") =>
+    render(
+      <LanguageContext value={language}>
+        <RulesDrawer
+          focus={{ type: "qualities", id: "r1" }}
+          rules={{
+            states: STATES,
+            qualities: {
+              ...QUALITIES,
+              entries: [
+                { id: "r0", name: "Pierce", description: "Ignores soak" },
+                {
+                  id: "r1",
+                  name: { fr: "Brûlure", en: "Burn" },
+                  description: "Fire damage",
+                },
+              ],
+            },
+          }}
+          criticalInjuries={[]}
+          ruleLookup={EMPTY_RULE_LOOKUP}
+          error={null}
+          onClose={vi.fn<() => void>()}
+        />
+      </LanguageContext>,
+    );
+  const card = (name: string) =>
+    screen.getByRole("heading", { level: 3, name }).closest("article");
+
+  it("opens on the entry's chip with its name searched and accent-bordered", () => {
+    localStorage.setItem(RULE_CHIP_STORAGE_KEY, "states");
+    renderFocused();
+    expect(chip("Qualités")).toBeChecked();
+    expect(searchBox()).toHaveValue("Brûlure");
+    expect(card("Brûlure")).toHaveAttribute("data-highlighted", "true");
+  });
+
+  it("searches the name in the current Language", () => {
+    renderFocused("en");
+    expect(screen.getByRole("searchbox", { name: "Search rules" })).toHaveValue(
+      "Burn",
+    );
+  });
+
+  it("drops the highlight on a search edit", () => {
+    renderFocused();
+    fireEvent.change(searchBox(), { target: { value: "r" } });
+    expect(card("Brûlure")).not.toHaveAttribute("data-highlighted");
+  });
+
+  it("drops the highlight when the chip changes", () => {
+    renderFocused();
+    fireEvent.click(chip("États"));
+    fireEvent.click(chip("Qualités"));
+    expect(card("Brûlure")).not.toHaveAttribute("data-highlighted");
   });
 });

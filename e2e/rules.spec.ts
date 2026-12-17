@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
-const PIERCE = ["Pierce", "Qualités", "soak"] as const;
-const STAGGERED = ["Chancelant", "États", "actions"] as const;
+const PIERCE = ["Pierce", "Qualité", "soak"] as const;
+const STAGGERED = ["Chancelant", "État", "actions"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -61,9 +61,10 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await expect(equip).not.toContainText("[[");
   await expect(equip.getByRole("button")).toHaveCount(0);
   const esc = () => page.keyboard.press("Escape");
-  const out = () => page.getByRole("heading", { name: "Écran du MJ" }).click();
+  const close = () =>
+    page.getByRole("button", { name: "Fermer la règle" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
-  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, out);
+  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, close);
 });
 
 test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
@@ -87,30 +88,32 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await rulesBtn.click();
   const drawer = rulesDialog(page);
   const cards = drawer.locator("article");
-  await expect(cards).toHaveCount(6);
+  const chip = (name: string) => drawer.getByRole("radio", { name });
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
-  for (const [pill, count, has, lacks] of [
-    ["Qualités", 2, "Pierce", "Chancelant"],
-    ["États", 4, "Chancelant", "Pierce"],
-    ["Tout", 6, "Pierce", ""],
-  ] as const) {
-    await btn(drawer, pill).click();
-    await expect(cards).toHaveCount(count);
-    await expect(drawer).toContainText(has);
-    if (lacks) await expect(drawer).not.toContainText(lacks);
-  }
+  await expect(drawer.getByRole("radio")).toHaveCount(3);
+  await expect(drawer.getByText("Tout", { exact: true })).toHaveCount(0);
+  await expect(chip("États")).toBeChecked();
+  await expect(cards).toHaveCount(4);
+  await expect(drawer).toContainText("Chancelant");
+  await expect(drawer).not.toContainText("Pierce");
+  await drawer.getByText("Qualités", { exact: true }).click();
+  await expect(chip("Qualités")).toBeChecked();
+  await expect(cards).toHaveCount(2);
+  await expect(drawer).toContainText("Pierce");
+  await expect(drawer).not.toContainText("Chancelant");
   const search = drawer.getByLabel("Rechercher des règles");
-  for (const [query, expected] of [
-    ["Vicious", "Vicious"],
-    ["setback", "Disoriented"],
-  ]) {
-    await search.fill(query);
-    await expect(cards).toHaveCount(1);
-    await expect(drawer).toContainText(expected);
-  }
-  await btn(drawer, "Effacer la recherche").click();
+  await search.fill("Vicious");
+  await expect(cards).toHaveCount(1);
+  await expect(drawer).toContainText("Vicious");
+  // The search stays in the selected block.
+  await search.fill("setback");
+  await expect(cards).toHaveCount(0);
+  await drawer.getByText("États", { exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(drawer).toContainText("Disoriented");
+  await btn(drawer, "Effacer").first().click();
   await expect(search).toHaveValue("");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(scenarioTab).toHaveAttribute("aria-selected", "true");
@@ -143,13 +146,191 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();
-    const armor = ["Pierce", "Qualités", "armor"] as const;
+    const armor = ["Pierce", "Qualité", "armor"] as const;
     const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");
     await btn(page, "Règles").click();
+    await rulesDialog(page).getByText("Qualités", { exact: true }).click();
     const card = rulesDialog(page).locator("article", { hasText: "Pierce" });
     await expect(card).toContainText("Ignores armor equal to rating.");
     await expect(card.locator("strong")).toHaveText("armor");
   });
+});
+
+test("Rules drawer reopens on the last chip used, across reloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await expect(drawer.getByRole("radio", { name: "États" })).toBeChecked();
+  await drawer.getByText("Qualités", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("r");
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  await page.reload();
+  await btn(page, "Règles").click();
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  await expect(drawer.locator("article")).toHaveCount(2);
+});
+
+test("Critical injuries block: whole table, +10 per critical, Condition popover, search", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await drawer.getByText("Blessures critiques", { exact: true }).click();
+  const table = drawer.getByRole("table", {
+    name: "Table des blessures critiques",
+  });
+  await expect(table).toContainText("Égratignure");
+  await expect(table).toContainText("126+");
+  // Roll 21 lands before "Coup au crâne" (31-35); one critical suffered shifts it there.
+  await drawer.getByRole("textbox", { name: "Jet d100" }).fill("21");
+  await expect(table.locator("tr[aria-current]")).not.toContainText(
+    "Coup au crâne",
+  );
+  await btn(drawer, "Une critique de plus").click();
+  await expect(table.locator("tr[aria-current]")).toContainText(
+    "Coup au crâne",
+  );
+  // A Condition named in a row opens its popover.
+  const trigger = btn(table, "Chancelant").first();
+  await trigger.hover();
+  await expect(page.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  // Search matches name and description, not roll ranges.
+  const search = drawer.getByLabel("Rechercher des règles");
+  await search.fill("151");
+  await expect(table).toHaveCount(0);
+  await search.fill("crâne");
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+});
+
+test("nests popovers, replaces siblings and closes children with the cross", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-popovers-e2e-", async (tempDir) => {
+    const path = join(tempDir, "common/rules/states.json");
+    const raw = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      raw
+        .replace(
+          "Ne peut pas effectuer d'**actions** au prochain tour.",
+          "Voir [[states:prone|À terre]] et [[states:staggered|Chancelant]].",
+        )
+        .replace("Est au sol.", "Voir [[states:disoriented|Disoriented]]."),
+    );
+    await page.goto("/");
+    await btn(page, "Actualiser").click();
+    const guard = await expandCityGuard(page);
+    await btn(guard, "Chancelant").hover();
+    const top = page.getByRole("dialog", { name: "Chancelant" }).first();
+    await btn(top, "À terre").hover();
+    const prone = page.getByRole("dialog", { name: "À terre" });
+    await btn(prone, "Disoriented").hover();
+    await expect(
+      page.getByRole("dialog", { name: "Disoriented" }),
+    ).toBeVisible();
+
+    // The same entry reappears deeper, and a sibling replaces its sibling.
+    await btn(top, "Chancelant").hover();
+    await expect(page.getByRole("dialog", { name: "Chancelant" })).toHaveCount(
+      2,
+    );
+    await expect(prone).toBeHidden();
+
+    // The cross closes a popover with its children.
+    await btn(top, "À terre").hover();
+    await expect(prone).toBeVisible();
+    await prone.getByRole("button", { name: "Fermer la règle" }).click();
+    await expect(prone).toBeHidden();
+    await expect(top).toBeVisible();
+
+    // Leaving the whole chain closes everything after a short delay.
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+test("a click pins the chain, an outside click keeps it, a second click closes it", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-pin-e2e-", async (tempDir) => {
+    const path = join(tempDir, "common/rules/states.json");
+    const raw = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      raw.replace(
+        "Ne peut pas effectuer d'**actions** au prochain tour.",
+        "Voir [[states:prone|À terre]].",
+      ),
+    );
+    await page.goto("/");
+    await btn(page, "Actualiser").click();
+    const guard = await expandCityGuard(page);
+    const staggered = btn(guard, "Chancelant");
+    await staggered.hover();
+    const top = page.getByRole("dialog", { name: "Chancelant" });
+    const child = btn(top, "À terre");
+    await child.hover();
+    const prone = page.getByRole("dialog", { name: "À terre" });
+    await child.click();
+    await expect(prone).toHaveAttribute("data-pinned", "true");
+    await expect(top).toHaveAttribute("data-pinned", "true");
+
+    // An outside click keeps pinned popovers.
+    await page.mouse.click(0, 0);
+    await expect(prone).toBeVisible();
+    await expect(top).toBeVisible();
+
+    // Clicking a pinned reference closes it and its children.
+    await staggered.click();
+    await expect(top).toBeHidden();
+    await expect(prone).toBeHidden();
+  });
+});
+
+test("Ouvrir dans les règles opens the drawer on the entry, highlighted", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  await btn(guard, "Pierce 2").hover();
+  await page.getByRole("button", { name: "Ouvrir dans les règles" }).click();
+  await expect(page.getByRole("dialog", { name: "Pierce" })).toHaveCount(0);
+  const drawer = rulesDialog(page);
+  await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
+  const search = drawer.getByLabel("Rechercher des règles");
+  await expect(search).toHaveValue("Pierce");
+  const card = drawer.locator("article", { hasText: "Pierce" });
+  await expect(card).toHaveAttribute("data-highlighted", "true");
+  await search.fill("Pierc");
+  await expect(card).not.toHaveAttribute("data-highlighted", "true");
+});
+
+test("closing the Rules drawer or switching Page closes pinned popovers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  const popup = page.getByRole("dialog", { name: "Chancelant" });
+  const rules = rulesDialog(page);
+
+  // Closing the drawer closes a pinned popover.
+  await btn(guard, "Chancelant").click();
+  await btn(page, "Règles").click();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rules).toBeHidden();
+  await expect(popup).toBeHidden();
+
+  // A Page switch closes a pinned popover.
+  await btn(guard, "Chancelant").click();
+  await expect(popup).toBeVisible();
+  await page.getByRole("tab", { name: /^Combat/ }).click();
+  await expect(popup).toBeHidden();
 });
