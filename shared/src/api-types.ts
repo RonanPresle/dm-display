@@ -9,7 +9,7 @@ import { talentRecordSchema } from "./talent-schema.ts";
 const str = z.string();
 // `code` stays a plain string: the server may be newer than the web app.
 const coded = { code: str, params: z.record(str, z.union([str, z.number()])) };
-const validationWarningSchema = z.object({ path: str, ...coded });
+export const validationWarningSchema = z.object({ path: str, ...coded });
 const apiErrorSchema = z.object(coded);
 const worldSummarySchema = z.object({ name: str, hasScenario: z.boolean() });
 const npcRecordSchema = npcSchema.extend({
