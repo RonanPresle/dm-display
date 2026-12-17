@@ -43,7 +43,7 @@ type PopoverProps = {
 
 const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
 const TRIGGER_CLS =
-  "cursor-pointer rounded-xs text-amber-200 underline decoration-dotted decoration-amber-400/80 underline-offset-2 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+  "cursor-pointer rounded-xs text-accent-700 underline decoration-dotted decoration-accent-500 underline-offset-2 hover:text-accent-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const POPOVER_CLS =
   "z-50 m-0 flex w-[310px] max-w-[calc(100vw-1rem)] flex-col gap-1.5 rounded-md border border-divider bg-bg px-3 pt-2.5 pb-2 text-left font-body text-[13px] text-text shadow-(--shadow-lg) data-[pinned=true]:border-accent";
 const ONLY_CLS =

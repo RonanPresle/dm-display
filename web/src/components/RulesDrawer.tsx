@@ -95,7 +95,6 @@ type RulesBodyProps = {
   shown: number;
   visible: ListedRule[];
   critRows: CriticalInjury[];
-  table: readonly CriticalInjury[];
   ruleLookup: RuleLookup;
   tag: string | null;
   highlight: string | null;
@@ -109,9 +108,7 @@ function RulesBody(p: RulesBodyProps) {
   if (p.shown === 0)
     return <ListEmpty message={tx.rules.noMatch} onClear={p.onClear} />;
   if (p.isCrit)
-    return (
-      <CritTable table={p.table} rows={p.critRows} ruleLookup={p.ruleLookup} />
-    );
+    return <CritTable rows={p.critRows} ruleLookup={p.ruleLookup} />;
   return p.visible.map((rule) => (
     <RuleCard
       key={ruleKey(rule)}
@@ -236,7 +233,6 @@ export function RulesDrawer({
             shown={shown}
             visible={visible}
             critRows={critRows}
-            table={criticalInjuries}
             ruleLookup={ruleLookup}
             tag={tag}
             highlight={highlight}

@@ -1,6 +1,6 @@
 import type { CriticalInjury } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
-import { highlightedCrit, rangeLabel, searchCritRows } from "./critTable";
+import { rangeLabel, searchCritRows } from "./critTable";
 
 const TABLE: CriticalInjury[] = [
   {
@@ -22,22 +22,19 @@ const TABLE: CriticalInjury[] = [
 
 describe("rangeLabel", () => {
   it("pads closed ranges, shows the open last row as N+", () => {
-    expect(rangeLabel(TABLE[0]!)).toBe("01–05");
-    expect(rangeLabel(TABLE[1]!)).toBe("06–150");
-    expect(rangeLabel(TABLE[2]!)).toBe("151+");
+    expect(rangeLabel(TABLE[0]!, 0)).toBe("01–05");
+    expect(rangeLabel(TABLE[1]!, 0)).toBe("06–150");
+    expect(rangeLabel(TABLE[2]!, 0)).toBe("151+");
   });
 });
 
-describe("highlightedCrit", () => {
-  it("adds 10 per critical already suffered to the roll", () => {
-    expect(highlightedCrit(TABLE, 3, 0)).toBe(TABLE[0]);
-    expect(highlightedCrit(TABLE, 3, 1)).toBe(TABLE[1]);
+describe("rangeLabel with criticals suffered", () => {
+  it("shows the d100 roll that lands on the row once 10 per critical is added", () => {
+    expect(rangeLabel(TABLE[1]!, 1)).toBe("01–140");
+    expect(rangeLabel(TABLE[2]!, 2)).toBe("131+");
   });
-  it("highlights nothing without a roll", () => {
-    expect(highlightedCrit(TABLE, null, 2)).toBeUndefined();
-  });
-  it("clamps past the last range to the last row", () => {
-    expect(highlightedCrit(TABLE, 200, 3)).toBe(TABLE[2]);
+  it("shows a dash for a row no roll can reach any more", () => {
+    expect(rangeLabel(TABLE[0]!, 1)).toBe("—");
   });
 });
 

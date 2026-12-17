@@ -187,15 +187,11 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
   });
   await expect(table).toContainText("Égratignure");
   await expect(table).toContainText("126+");
-  // Roll 21 lands before "Coup au crâne" (31-35); one critical suffered shifts it there.
-  await drawer.getByRole("textbox", { name: "Jet d100" }).fill("21");
-  await expect(table.locator("tr[aria-current]")).not.toContainText(
-    "Coup au crâne",
-  );
+  // "Coup au crâne" is 31-35; with one critical suffered it takes a 21-25.
+  const skull = table.getByRole("row", { name: /Coup au crâne/ });
+  await expect(skull).toContainText("31–35");
   await btn(drawer, "Une critique de plus").click();
-  await expect(table.locator("tr[aria-current]")).toContainText(
-    "Coup au crâne",
-  );
+  await expect(skull).toContainText("21–25");
   // A Condition named in a row opens its popover.
   const trigger = btn(table, "Chancelant").first();
   await trigger.hover();

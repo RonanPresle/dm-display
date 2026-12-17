@@ -1,5 +1,5 @@
 import type { CriticalInjury, SharedRules } from "@dm-display/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
@@ -263,21 +263,24 @@ describe("RulesDrawer", () => {
       expect(dialog()).toHaveTextContent("3 blessures critiques");
     });
 
-    it("shifts the highlighted row by 10 per critical already suffered", () => {
+    it("shows the roll to make with 10 added per critical already suffered", () => {
       renderDrawer(RULES, vi.fn<() => void>(), TABLE, lookup);
       open();
-      fireEvent.change(screen.getByRole("textbox", { name: "Jet d100" }), {
-        target: { value: "25" },
-      });
-      const current = () =>
-        screen
-          .getAllByRole("row")
-          .filter((r) => r.getAttribute("aria-current") === "true");
-      expect(current()[0]).toHaveTextContent("Égratignure");
+      const roll = (name: string) =>
+        within(
+          screen.getByRole("row", { name: new RegExp(name) }),
+        ).getAllByRole("cell")[0];
+      expect(roll("Dazed head")).toHaveTextContent("31–150");
       fireEvent.click(button("Une critique de plus"));
       fireEvent.click(button("Une critique de plus"));
-      expect(current()[0]).toHaveTextContent("Dazed head");
-      expect(dialog()).toHaveTextContent("Total 45");
+      expect(roll("Dazed head")).toHaveTextContent("11–130");
+      expect(roll("Égratignure")).toHaveTextContent("01–10");
+      fireEvent.click(button("Une critique de plus"));
+      expect(roll("Égratignure")).toHaveTextContent("—");
+      expect(roll("Dead")).toHaveTextContent("121+");
+      expect(
+        screen.getByRole("status", { name: "Critiques déjà subies" }),
+      ).toHaveTextContent("3");
     });
 
     it("searches name and description only, not roll ranges", () => {
