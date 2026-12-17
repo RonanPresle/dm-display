@@ -2,6 +2,7 @@ import { lstat, realpath, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import {
   illustrationEntrySchema,
+  type ApiIllustrationsResponse,
   illustrationFileShellSchema,
   type IllustrationEntry,
   type ValidationWarning,
@@ -142,11 +143,35 @@ export async function readIllustrations(
   };
 }
 
-/** The same, with DATA_DIR checked first like every endpoint. */
+/** The URL of an Illustration's image: the World route, or Common's. */
+export function illustrationUrl(world: string | null, file: string): string {
+  const path = file.split("/").map(encodeURIComponent).join("/");
+  const base =
+    world === null ? "/api/common" : `/api/worlds/${encodeURIComponent(world)}`;
+  return `${base}/images/${path}`;
+}
+
+/**
+ * `GET /api/illustrations`: every Illustration, flat across scopes, with a
+ * server-built `url` instead of `file` and no `unresolvable` flag.
+ */
 export async function scanIllustrations(
   dataDir: string | undefined,
-): Promise<ScanResult<IllustrationsResult>> {
+): Promise<ScanResult<ApiIllustrationsResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  return { ok: true, data: await readIllustrations(open.data) };
+  const { illustrations, warnings } = await readIllustrations(open.data);
+  return {
+    ok: true,
+    data: {
+      illustrations: illustrations.map((i) => ({
+        id: i.id,
+        world: i.world,
+        url: illustrationUrl(i.world, i.file),
+        title: i.title,
+        category: i.category,
+      })),
+      warnings,
+    },
+  };
 }
