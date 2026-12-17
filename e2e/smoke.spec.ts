@@ -70,7 +70,9 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "duplicateIllustrationId",
     "illustrationFileMissing",
   ]);
-  const illustrationImage = await request.get(illustrations.illustrations[0].url);
+  const illustrationImage = await request.get(
+    illustrations.illustrations[0].url,
+  );
   expect(illustrationImage.status()).toBe(200);
 
   await page.goto("/");
