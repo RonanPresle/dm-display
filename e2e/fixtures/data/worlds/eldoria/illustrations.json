@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../../schemas/illustrations.schema.json",
+  "entries": [
+    {
+      "id": "market-square",
+      "file": "market.png",
+      "title": { "fr": "Place du marché", "en": "Market square" },
+      "category": "place"
+    },
+    {
+      "id": "city-guard-portrait",
+      "file": "pnj/city-guard.png",
+      "title": { "fr": "Garde de la ville", "en": "City guard" },
+      "category": "npc"
+    },
+    {
+      "id": "lost-handout",
+      "file": "handouts/missing.png",
+      "title": "Lettre perdue",
+      "category": "handout"
+    }
+  ]
+}

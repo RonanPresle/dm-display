@@ -41,6 +41,12 @@ Warnings carry a code and params (ADR 0003); `path` is the catalog.
 - An id used by two entries, in the same catalog or in two scopes, keeps both entries and warns on each with `duplicateIllustrationId`. Both are flagged unresolvable: a Scenario reference cannot name either until one id is renamed.
 - Titles without English appear in `pnpm validate:translations` and the Translations drawer.
 
+## API
+
+`GET /api/illustrations` returns `{ illustrations: [{ id, world, url, title, category }], warnings }`: every valid Illustration, flat across scopes, Common first (`world: null`), then each World alphabetically, in catalog order. `url` is built by the server (`/api/common/images/<path>` or `/api/worlds/<world>/images/<path>`, each segment URL-encoded); the file path itself is not sent. A duplicate id stays in the list. `warnings` are the catalog warnings above, as `{ path, code, params }`.
+
+Both image routes serve only the allowed image extensions, reject `..`, hidden or backslash segments with 400 and symlinks leaving `images/` with 403.
+
 ## Checking a catalog
 
 `pnpm validate:illustrations` prints one line per warning (`<catalog>: <code> (<params>)`) and a total; it exits 1 when there is a warning. `--json` prints `{ valid, illustrations: [{ id, world, unresolvable }], warnings, translations }`, `translations` being the title coverage report of `validate:translations --json`.
