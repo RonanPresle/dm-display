@@ -47,6 +47,10 @@ Warnings carry a code and params (ADR 0003); `path` is the catalog.
 
 Both image routes serve only the allowed image extensions, reject `..`, hidden or backslash segments with 400 and symlinks leaving `images/` with 403.
 
+## The Illustrations Page
+
+The Page shows the selected World's Illustrations, then Common's. Under "Tous les mondes" it shows the Worlds alphabetically, then Common, each in catalog order, and tags each card with its World or "Commun" / "Common" (the tag is absent under a single World). The category control (Tout, Cartes, Lieux, PNJ, Univers, Aides de jeu) filters the grid and the count. Cards are 3:2 frames, cover-cropped from the centre and lazy-loaded; they show the title and category, never the file name or path. A file that fails to load shows a placeholder with the title.
+
 ## Checking a catalog
 
 `pnpm validate:illustrations` prints one line per warning (`<catalog>: <code> (<params>)`) and a total; it exits 1 when there is a warning. `--json` prints `{ valid, illustrations: [{ id, world, unresolvable }], warnings, translations }`, `translations` being the title coverage report of `validate:translations --json`.
