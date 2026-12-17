@@ -1,4 +1,5 @@
 import { ILLUSTRATION_CATEGORIES, pickText } from "@dm-display/shared";
+import { Maximize2 } from "lucide-react";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -8,6 +9,7 @@ import {
   type Illustration,
 } from "../utils/illustrationScope";
 import { ALL_WORLDS } from "../utils/pages";
+import { IllustrationZoom } from "./IllustrationZoom";
 import { ResourceError } from "./ResourceError";
 import { Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
@@ -28,9 +30,11 @@ const FRAME =
 function IllustrationCard({
   illustration,
   showWorld,
+  onZoom,
 }: {
   illustration: Illustration;
   showWorld: boolean;
+  onZoom: (illustration: Illustration) => void;
 }) {
   const { tx, language } = useCatalog();
   const [broken, setBroken] = useState(false);
@@ -54,6 +58,15 @@ function IllustrationCard({
             className="size-full object-cover object-center"
           />
         )}
+        <button
+          type="button"
+          aria-label={tx.illustrations.showLarge}
+          title={tx.illustrations.showLarge}
+          onClick={() => onZoom(illustration)}
+          className="absolute top-3 right-3 grid size-[30px] cursor-pointer place-items-center rounded-sm border border-divider bg-bg p-0 text-text"
+        >
+          <Maximize2 size={15} strokeWidth={1.5} aria-hidden="true" />
+        </button>
       </div>
       <figcaption className="flex items-baseline gap-2 text-[13px]">
         <h3 className="mr-auto font-heading text-[18px] font-(--font-heading-weight)">
@@ -81,6 +94,7 @@ export function IllustrationsView({
   const { tx } = useCatalog();
   const t = tx.illustrations;
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [zoomed, setZoomed] = useState<Illustration | null>(null);
   const inScope = scopeIllustrations(illustrations, world);
   const visible = filterByCategory(inScope, category);
   const options = [
@@ -127,9 +141,16 @@ export function IllustrationsView({
               key={i.id + i.world}
               illustration={i}
               showWorld={world === ALL_WORLDS}
+              onZoom={setZoomed}
             />
           ))}
         </div>
+      )}
+      {zoomed && (
+        <IllustrationZoom
+          illustration={zoomed}
+          onClose={() => setZoomed(null)}
+        />
       )}
     </div>
   );

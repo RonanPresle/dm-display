@@ -89,6 +89,8 @@ export const fr = {
     count: (n: number) => frCount(n, "illustration", "illustrations"),
     emptyWorld: "Aucune illustration dans ce monde.",
     emptyCategory: "Aucune illustration dans cette catégorie.",
+    showLarge: "Montrer en grand",
+    zoomView: "Vue agrandie",
   },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
@@ -520,6 +522,8 @@ export const en: Catalog = {
     count: (n) => enCount(n, "illustration", "illustrations"),
     emptyWorld: "No illustrations in this world.",
     emptyCategory: "No illustrations in this category.",
+    showLarge: "Show full screen",
+    zoomView: "Enlarged view",
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,

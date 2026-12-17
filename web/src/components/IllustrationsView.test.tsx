@@ -119,4 +119,55 @@ describe("IllustrationsView", () => {
     expect(text).not.toMatch(/\.png|secret|folder|\/api\//);
     expect(screen.queryByTitle(/png|secret/)).not.toBeInTheDocument();
   });
+  describe("zoom", () => {
+    const zoom = () => screen.getByRole("dialog", { name: "Vue agrandie" });
+    const open = (index = 0) =>
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Montrer en grand" })[index]!,
+      );
+
+    it("opens the image with its title only, no arrows, counter or hint", () => {
+      renderView("eldoria");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      open();
+      const img = within(zoom()).getByRole("img", { name: "Le marché" });
+      expect(img).toHaveAttribute("src", LIST[1]!.url);
+      expect(zoom()).toHaveAttribute("aria-modal", "true");
+      expect(zoom()).toHaveClass("backdrop-blur-xl");
+      expect(zoom()).toHaveTextContent(/^Le marché$/);
+      expect(within(zoom()).queryAllByRole("button")).toHaveLength(0);
+    });
+
+    it("shows the English title in the English Language", () => {
+      renderView("", LIST, "en");
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Show full screen" })[2]!,
+      );
+      expect(
+        within(screen.getByRole("dialog", { name: "Enlarged view" })).getByRole(
+          "img",
+          { name: "Realm map" },
+        ),
+      ).toBeVisible();
+    });
+
+    it("closes on a click outside the image but not on the image", () => {
+      renderView("eldoria");
+      open();
+      fireEvent.click(within(zoom()).getByRole("img"));
+      expect(zoom()).toBeVisible();
+      fireEvent.click(zoom());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("shows the placeholder with the title when the zoomed file is broken", () => {
+      renderView("eldoria");
+      open();
+      fireEvent.error(within(zoom()).getByRole("img"));
+      expect(within(zoom()).queryByRole("img")).not.toBeInTheDocument();
+      expect(
+        within(zoom()).getByTestId("illustration-broken"),
+      ).toHaveTextContent("Le marché");
+    });
+  });
 });
