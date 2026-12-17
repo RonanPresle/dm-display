@@ -81,7 +81,7 @@ test("says so when a World has no Illustration", async ({ page }) => {
   });
 });
 
-test("shows a placeholder with the title for a broken file, in the grid and the zoom", async ({
+test("shows a placeholder without a second title for a broken file, in the grid and the zoom", async ({
   page,
 }) => {
   await withTempServer(page, "dm-display-illus-e2e-", async (dir) => {
@@ -89,16 +89,15 @@ test("shows a placeholder with the title for a broken file, in the grid and the 
     const panel = await openPage(page);
     const broken = panel.getByTestId("illustration-broken");
     await expect(broken).toHaveCount(2);
-    await expect(broken.first()).toHaveText("Carte du royaume");
+    await expect(broken.first()).toHaveText("");
     await panel
       .getByRole("figure")
       .nth(2)
       .getByRole("button", { name: "Montrer en grand" })
       .click();
     const zoom = page.getByRole("dialog", { name: "Vue agrandie" });
-    await expect(zoom.getByTestId("illustration-broken")).toHaveText(
-      "Carte du royaume",
-    );
+    await expect(zoom.getByTestId("illustration-broken")).toHaveText("");
+    await expect(zoom.getByText("Carte du royaume")).toHaveCount(1);
   });
 });
 

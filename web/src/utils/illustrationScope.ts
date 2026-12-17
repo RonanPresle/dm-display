@@ -6,9 +6,11 @@ export type IllustrationCategory = Illustration["category"];
 export type CategoryFilter = IllustrationCategory | "all";
 
 /** Common (`world: null`) sorts after every World. */
+const commonLast = (a: Illustration, b: Illustration) =>
+  Number(a.world === null) - Number(b.world === null);
+
 const byWorld = (a: Illustration, b: Illustration) =>
-  Number(a.world === null) - Number(b.world === null) ||
-  (a.world ?? "").localeCompare(b.world ?? "");
+  commonLast(a, b) || (a.world ?? "").localeCompare(b.world ?? "");
 
 /**
  * The Illustrations a Page scope shows. A World shows its own, then Common's;
@@ -21,9 +23,7 @@ export function scopeIllustrations(
 ): Illustration[] {
   if (world === ALL_WORLDS) return all.toSorted(byWorld);
   const visible = all.filter((i) => i.world === null || i.world === world);
-  return visible.toSorted(
-    (a, b) => Number(a.world === null) - Number(b.world === null),
-  );
+  return visible.toSorted(commonLast);
 }
 
 export const filterByCategory = (

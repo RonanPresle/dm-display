@@ -9,6 +9,7 @@ import {
   type Illustration,
 } from "../utils/illustrationScope";
 import { ALL_WORLDS } from "../utils/pages";
+import { BrokenIllustration } from "./BrokenIllustration";
 import { IllustrationZoom } from "./IllustrationZoom";
 import { ResourceError } from "./ResourceError";
 import { Button } from "./ui/Button";
@@ -43,12 +44,7 @@ function IllustrationCard({
     <figure className="m-0 flex flex-col gap-2">
       <div className={FRAME}>
         {broken ? (
-          <div
-            data-testid="illustration-broken"
-            className="grid size-full place-items-center p-3 text-center text-sm text-text/60"
-          >
-            {title}
-          </div>
+          <BrokenIllustration className="size-full" />
         ) : (
           <img
             src={illustration.url}
@@ -83,6 +79,17 @@ function IllustrationCard({
       </figcaption>
     </figure>
   );
+}
+
+type EmptyTexts = Pick<
+  ReturnType<typeof useCatalog>["tx"]["illustrations"],
+  "emptyAll" | "emptyWorld" | "emptyCategory"
+>;
+
+/** Nothing in the scope says so; something in the scope but not the category blames the category. */
+function emptyText(inScope: number, allWorlds: boolean, t: EmptyTexts) {
+  if (inScope > 0) return t.emptyCategory;
+  return allWorlds ? t.emptyAll : t.emptyWorld;
 }
 
 /** The Illustrations Page: the scope's grid under a category control. */
@@ -132,13 +139,13 @@ export function IllustrationsView({
       </div>
       {visible.length === 0 ? (
         <p className="text-sm text-text/70 italic">
-          {inScope.length === 0 ? t.emptyWorld : t.emptyCategory}
+          {emptyText(inScope.length, world === ALL_WORLDS, t)}
         </p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-[18px]">
-          {visible.map((i) => (
+          {visible.map((i, index) => (
             <IllustrationCard
-              key={i.id + i.world}
+              key={`${index}-${i.id}`}
               illustration={i}
               showWorld={world === ALL_WORLDS}
               onZoom={setZoomed}

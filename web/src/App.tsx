@@ -70,7 +70,11 @@ import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
 /** Pages whose Filter bar carries the Page title, so the panel adds no heading. */
-const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set(["npcs", "talents"]);
+const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set([
+  "npcs",
+  "talents",
+  "images",
+]);
 
 type PagePanelProps = {
   label: string;

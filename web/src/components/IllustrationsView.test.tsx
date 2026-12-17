@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
+import { ALL_WORLDS } from "../utils/pages";
 import type { Illustration } from "../utils/illustrationScope";
 import { IllustrationsView } from "./IllustrationsView";
 
@@ -94,6 +95,22 @@ describe("IllustrationsView", () => {
     expect(titles()).toHaveLength(3);
   });
 
+  it("says there is none at all under all Worlds, and in a category filter keeps the category text", () => {
+    renderView(ALL_WORLDS, []);
+    expect(screen.getByText("Aucune illustration.")).toBeVisible();
+    expect(
+      screen.queryByText("Aucune illustration dans ce monde."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps both cards when two Illustrations of a scope share an id", () => {
+    renderView("eldoria", [
+      make("dup", "eldoria", "map", "Première"),
+      make("dup", "eldoria", "map", "Seconde"),
+    ]);
+    expect(titles()).toEqual(["Première", "Seconde"]);
+  });
+
   it("shows the English empty states", () => {
     renderView("frostholm", [], "en");
     expect(screen.getByText("No illustrations in this world.")).toBeVisible();
@@ -108,6 +125,7 @@ describe("IllustrationsView", () => {
       within(figure).getByRole("heading", { name: "Le marché" }),
     ).toBeVisible();
     expect(within(figure).getByTestId("illustration-broken")).toBeVisible();
+    expect(within(figure).getAllByText("Le marché")).toHaveLength(1);
   });
 
   it("lazy-loads cover-cropped images and never prints a filename or path", () => {
@@ -164,7 +182,8 @@ describe("IllustrationsView", () => {
       expect(within(zoom()).queryByRole("img")).not.toBeInTheDocument();
       expect(
         within(zoom()).getByTestId("illustration-broken"),
-      ).toHaveTextContent("Le marché");
+      ).toHaveTextContent(/^$/);
+      expect(within(zoom()).getAllByText("Le marché")).toHaveLength(1);
     });
   });
 });

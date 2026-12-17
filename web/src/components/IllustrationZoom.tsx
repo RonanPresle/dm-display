@@ -2,6 +2,7 @@ import { pickText } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import { BrokenIllustration } from "./BrokenIllustration";
 import type { Illustration } from "../utils/illustrationScope";
 
 export type IllustrationZoomProps = {
@@ -46,12 +47,7 @@ export function IllustrationZoom({
       className={BACKDROP}
     >
       {broken ? (
-        <div
-          data-testid="illustration-broken"
-          className="grid h-[94vh] w-[96vw] place-items-center bg-surface p-3 text-center text-text/60"
-        >
-          {title}
-        </div>
+        <BrokenIllustration className="h-[94vh] w-[96vw]" />
       ) : (
         <img
           src={illustration.url}

@@ -221,6 +221,9 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Illustrations" }));
     const images = screen.getByRole("tabpanel", { name: "Illustrations" });
     expect(await within(images).findByText("2 illustrations")).toBeVisible();
+    expect(
+      within(images).getAllByRole("heading", { name: "Illustrations" }),
+    ).toHaveLength(1);
     pickWorld("eberron");
     expect(within(images).getByText("1 illustration")).toBeVisible();
     expect(within(images).queryByText("faerun-map")).not.toBeInTheDocument();
