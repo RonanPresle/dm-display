@@ -9,11 +9,13 @@ export type IllustrationZoomProps = {
   onClose: () => void;
 };
 
+/** Like the canvas, a click anywhere closes: the image box is the whole screen. */
 const BACKDROP =
-  "fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none cursor-zoom-out flex-col items-center justify-center gap-4 border-0 bg-slate-950/75 p-6 text-[#f3eee6] backdrop-blur-xl focus:outline-none";
-const IMG = "max-h-[84vh] max-w-[92vw] object-contain shadow-2xl";
+  "fixed inset-0 z-50 m-0 grid size-full max-h-none max-w-none cursor-zoom-out place-items-center border-0 bg-[rgb(10_9_8/0.55)] p-0 text-[#f3eee6] backdrop-blur-[30px] backdrop-saturate-60 focus:outline-none";
+const IMG =
+  "h-[94vh] w-[96vw] object-contain drop-shadow-[0_24px_60px_rgba(0,0,0,.55)]";
 const CAPTION =
-  "max-w-[90vw] truncate rounded-md bg-black/60 px-3.5 py-1.5 font-heading text-[18px]";
+  "absolute bottom-[18px] left-1/2 max-w-[90vw] -translate-x-1/2 truncate rounded-md bg-black/60 px-3.5 py-1.5 font-heading text-[18px]";
 
 /** One Illustration with its title over a blurred backdrop (GM Screen v2). */
 export function IllustrationZoom({
@@ -40,13 +42,13 @@ export function IllustrationZoom({
       aria-modal="true"
       aria-label={tx.illustrations.zoomView}
       tabIndex={-1}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={onClose}
       className={BACKDROP}
     >
       {broken ? (
         <div
           data-testid="illustration-broken"
-          className="grid h-[60vh] w-[60vw] place-items-center bg-surface p-3 text-center text-text/60"
+          className="grid h-[94vh] w-[96vw] place-items-center bg-surface p-3 text-center text-text/60"
         >
           {title}
         </div>

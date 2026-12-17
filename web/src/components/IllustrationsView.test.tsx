@@ -133,7 +133,6 @@ describe("IllustrationsView", () => {
       const img = within(zoom()).getByRole("img", { name: "Le marché" });
       expect(img).toHaveAttribute("src", LIST[1]!.url);
       expect(zoom()).toHaveAttribute("aria-modal", "true");
-      expect(zoom()).toHaveClass("backdrop-blur-xl");
       expect(zoom()).toHaveTextContent(/^Le marché$/);
       expect(within(zoom()).queryAllByRole("button")).toHaveLength(0);
     });
@@ -151,11 +150,9 @@ describe("IllustrationsView", () => {
       ).toBeVisible();
     });
 
-    it("closes on a click outside the image but not on the image", () => {
+    it("closes on a click on the backdrop", () => {
       renderView("eldoria");
       open();
-      fireEvent.click(within(zoom()).getByRole("img"));
-      expect(zoom()).toBeVisible();
       fireEvent.click(zoom());
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
