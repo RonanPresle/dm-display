@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  illustrationTranslatables,
   npcTranslatables,
   ruleTranslatables,
   skillTranslatables,
@@ -100,6 +101,7 @@ describe("translationReport", () => {
       { resource: "rules", translated: 2, total: 3 },
       { resource: "skills", translated: 0, total: 0 },
       { resource: "npcs", translated: 0, total: 0 },
+      { resource: "illustrations", translated: 0, total: 0 },
     ]);
   });
 
@@ -144,6 +146,7 @@ describe("translationReport", () => {
         { resource: "rules", translated: 2, total: 2 },
         { resource: "skills", translated: 0, total: 0 },
         { resource: "npcs", translated: 0, total: 0 },
+        { resource: "illustrations", translated: 0, total: 0 },
       ],
       missing: [],
     });
@@ -181,6 +184,36 @@ describe("translationReport", () => {
       resource: "npcs",
       translated: 3,
       total: 9,
+    });
+  });
+
+  it("counts Illustration titles, in the catalog each is written in", () => {
+    const report = translationReport(
+      illustrationTranslatables([
+        {
+          id: "tavern",
+          title: "La taverne",
+          catalog: "common/illustrations.json",
+        },
+        {
+          id: "tale",
+          title: { fr: "Un conte", en: "A tale" },
+          catalog: "worlds/w/illustrations.json",
+        },
+      ]),
+    );
+    expect(report.missing).toEqual([
+      {
+        resource: "illustrations",
+        file: "common/illustrations.json",
+        name: "La taverne",
+        fields: [{ path: "tavern.title", fr: "La taverne" }],
+      },
+    ]);
+    expect(report.coverage).toContainEqual({
+      resource: "illustrations",
+      translated: 1,
+      total: 2,
     });
   });
 });

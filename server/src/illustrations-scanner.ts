@@ -10,7 +10,7 @@ import { errCode } from "./errors.ts";
 import { readJsonFile } from "./json-file.ts";
 import {
   COMMON,
-  ILLUSTRATIONS_FILE,
+  illustrationsCatalog,
   listWorlds,
   openDataDir,
   worldScope,
@@ -58,7 +58,7 @@ async function readCatalog(
   scope: string,
   world: string | null,
 ): Promise<{ entries: Candidate[]; warnings: ValidationWarning[] }> {
-  const catalog = `${scope}/${ILLUSTRATIONS_FILE}`;
+  const catalog = illustrationsCatalog(world);
   const none = (...warnings: ValidationWarning[]) => ({
     entries: [],
     warnings,

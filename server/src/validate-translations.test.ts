@@ -78,6 +78,13 @@ async function seed() {
       },
     ],
   });
+  await put("data/worlds/w/illustrations.json", {
+    entries: [
+      { id: "tavern", file: "t.png", title: "La taverne", category: "map" },
+    ],
+  });
+  await mkdir(join(root, "data/worlds/w/images"), { recursive: true });
+  await writeFile(join(root, "data/worlds/w/images/t.png"), "x");
 }
 
 describe("validate:translations", () => {
@@ -101,11 +108,15 @@ describe("validate:translations", () => {
         "  Garde",
         "    name: Garde",
         "    notes: Veille.",
+        "worlds/w/illustrations.json",
+        "  La taverne",
+        "    tavern.title: La taverne",
         "",
         "talents: 3 / 4 translated",
         "rules: 2 / 4 translated",
         "skills: 1 / 2 translated",
         "npcs: 2 / 4 translated",
+        "illustrations: 0 / 1 translated",
         "",
       ].join("\n"),
     );
@@ -123,12 +134,14 @@ describe("validate:translations", () => {
       { resource: "rules", translated: 2, total: 4 },
       { resource: "skills", translated: 1, total: 2 },
       { resource: "npcs", translated: 2, total: 4 },
+      { resource: "illustrations", translated: 0, total: 1 },
     ]);
     expect(report.missing.map((m) => [m.file, m.name])).toEqual([
       ["common/talents/core.json", "Cran"],
       ["common/rules/states.json", "Hébété"],
       ["common/skills.json", "Discrétion"],
       ["worlds/w/npcs/guard.json", "Garde"],
+      ["worlds/w/illustrations.json", "La taverne"],
     ]);
   });
 

@@ -15,6 +15,9 @@ export const SKILLS_FILE = `${COMMON}/skills.json`;
 /** A scope is Common or a World: `common` or `worlds/<world>`. */
 export const worldScope = (world: string) => `${WORLDS}/${world}`;
 export const ILLUSTRATIONS_FILE = "illustrations.json";
+/** A catalog's path relative to DATA_DIR; `world` is null for Common. */
+export const illustrationsCatalog = (world: string | null) =>
+  `${world === null ? COMMON : worldScope(world)}/${ILLUSTRATIONS_FILE}`;
 export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
 
 /** A resource read from DATA_DIR, or the error that stopped it (a 503). */

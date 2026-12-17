@@ -226,6 +226,7 @@ describe("createAppServer", () => {
           { resource: "rules", translated: 0, total: 0 },
           { resource: "skills", translated: 0, total: 0 },
           { resource: "npcs", translated: 0, total: 0 },
+          { resource: "illustrations", translated: 0, total: 0 },
         ],
         missing: [
           {
