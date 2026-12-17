@@ -158,7 +158,11 @@ for (const theme of ["dark", "light"] as const) {
       document.documentElement.dataset.theme = t;
     }, theme);
     await expect(panel).toContainText("4 illustrations");
-    await expect(page).toHaveScreenshot(`illustrations-page-${theme}.png`);
+    // Under CPU load Chromium rasterizes the NavBar world select's text
+    // slightly differently (~228 px, see full-fight.spec.ts).
+    await expect(page).toHaveScreenshot(`illustrations-page-${theme}.png`, {
+      maxDiffPixels: 400,
+    });
     await panel
       .getByRole("figure")
       .nth(2)
