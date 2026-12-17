@@ -1,0 +1,46 @@
+# Illustrations (`illustrations.json`)
+
+An **Illustration** is an image the GM shows or reads at the table (map, place, NPC, lore, handout), listed in a catalog. Common and every World can hold one `illustrations.json`, next to its `images/` folder (ADR 0004). Common's is `<DATA_DIR>/common/illustrations.json`; a World's is `<DATA_DIR>/worlds/<world>/illustrations.json`.
+
+- A scope with no catalog has no Illustrations and no warning.
+- An unreadable catalog (invalid JSON, a folder, a top-level array) gets one warning and the scope has none.
+- Only a regular file is read.
+
+## JSON schema
+
+The file is an object with an optional `$schema` and an `entries` array, described by the generated `schemas/illustrations.schema.json` (see the [README](../README.md#json-schemas-of-data-files)); the app ignores `$schema`.
+
+| Field      | Required | Rules                                                                                |
+| ---------- | -------- | ------------------------------------------------------------------------------------ |
+| `id`       | Yes      | Lowercase slug (`^[a-z0-9][a-z0-9_-]*$`), unique across Common and every World       |
+| `file`     | Yes      | Path under the scope's `images/` folder; `.png .jpg .jpeg .webp .gif .avif`; no `..` |
+| `title`    | Yes      | Free text: a French string, or `{ "fr": ..., "en": ... }` with at least one          |
+| `category` | Yes      | `map`, `place`, `npc`, `lore` or `handout`                                           |
+
+```json
+{
+  "$schema": "../../dm-display/schemas/illustrations.schema.json",
+  "entries": [
+    {
+      "id": "tavern-map",
+      "file": "maps/tavern.png",
+      "title": { "fr": "La taverne", "en": "The tavern" },
+      "category": "map"
+    }
+  ]
+}
+```
+
+## Warnings
+
+Warnings carry a code and params (ADR 0003); `path` is the catalog.
+
+- An entry with a missing or invalid field, an unknown category or a bad id is dropped, with a warning on its field (`entries.<i>.<field>`).
+- A `file` with `..`, an absolute path or a disallowed extension is dropped with `unsafeIllustrationFile`; so is a file that is a link leaving `images/`.
+- A `file` missing from the scope's `images/` folder is dropped with `illustrationFileMissing`.
+- An id used by two entries, in the same catalog or in two scopes, keeps both entries and warns on each with `duplicateIllustrationId`. Both are flagged unresolvable: a Scenario reference cannot name either until one id is renamed.
+- Titles without English appear in `pnpm validate:translations` and the Translations drawer.
+
+## Checking a catalog
+
+`pnpm validate:illustrations` prints one line per warning (`<catalog>: <code> (<params>)`) and a total; it exits 1 when there is a warning. `--json` prints `{ valid, illustrations: [{ id, world, unresolvable }], warnings, translations }`, `translations` being the title coverage report of `validate:translations --json`.
