@@ -111,3 +111,4 @@ the `DATA_DIR` environment variable; optional for standalone image prompts):
 | `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (Skills, talents and qualities by id, optional English) and validate it |
 | `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |
+| `rpg-add-illustration`     | Copy an image into a World's or Common's `images/` and add it to `illustrations.json`, then validate it              |
