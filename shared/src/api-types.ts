@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { freeTextSchema } from "./free-text.ts";
+import {
+  ILLUSTRATION_CATEGORIES,
+  illustrationIdSchema,
+} from "./illustration-schema.ts";
 import { criticalInjurySchema } from "./critical-injury-schema.ts";
 import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
@@ -42,6 +47,22 @@ export const apiSkillsResponseSchema = z.object({
   skills: z.array(skillEntrySchema),
   warnings: z.array(validationWarningSchema),
 });
+/**
+ * Every Illustration, flat across scopes (`world` is null for Common). The
+ * server builds `url`; the file name never crosses the API (#397).
+ */
+export const apiIllustrationsResponseSchema = z.object({
+  illustrations: z.array(
+    z.object({
+      id: illustrationIdSchema,
+      world: str.nullable(),
+      url: str,
+      title: freeTextSchema,
+      category: z.enum(ILLUSTRATION_CATEGORIES),
+    }),
+  ),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every World's NPCs, each carrying its `world`, with their warnings. */
 export const apiNpcsResponseSchema = z.object({
   npcs: z.array(npcRecordSchema),
@@ -58,6 +79,9 @@ export type ApiWorldsResponse = z.infer<typeof apiWorldsResponseSchema>;
 export type ApiRulesResponse = z.infer<typeof apiRulesResponseSchema>;
 export type ApiTalentsResponse = z.infer<typeof apiTalentsResponseSchema>;
 export type ApiSkillsResponse = z.infer<typeof apiSkillsResponseSchema>;
+export type ApiIllustrationsResponse = z.infer<
+  typeof apiIllustrationsResponseSchema
+>;
 export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
