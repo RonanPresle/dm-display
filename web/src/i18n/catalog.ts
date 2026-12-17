@@ -413,6 +413,12 @@ export const fr = {
       `Identifiant de compétence en double dans « ${field} » : ${id}`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
     unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
+    unsafeIllustrationFile: ({ field }) =>
+      `Fichier d'illustration non sûr dans « ${field} »`,
+    illustrationFileMissing: ({ field, file }) =>
+      `Fichier d'illustration introuvable dans « ${field} » : ${file}`,
+    duplicateIllustrationId: ({ field, id }) =>
+      `Identifiant d'illustration en double dans « ${field} » : ${id}`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
@@ -805,6 +811,12 @@ export const en: Catalog = {
       `Duplicate skill id in “${field}”: ${id}`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
     unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
+    unsafeIllustrationFile: ({ field }) =>
+      `Unsafe illustration file in “${field}”`,
+    illustrationFileMissing: ({ field, file }) =>
+      `Illustration file not found in “${field}”: ${file}`,
+    duplicateIllustrationId: ({ field, id }) =>
+      `Duplicate illustration id in “${field}”: ${id}`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
@@ -843,6 +855,7 @@ const fillParams = (
     errno: value("errno"),
     line: value("line"),
     column: value("column"),
+    file: value("file"),
   };
 };
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { criticalInjuryTableSchema } from "./critical-injury-schema.ts";
+import { illustrationFileSchema } from "./illustration-schema.ts";
 import { musicFileSchema } from "./music-schema.ts";
 import { npcFileSchema } from "./npc-schema.ts";
 import { ruleFileSchema } from "./rule-schema.ts";
@@ -16,6 +17,7 @@ const DATA_FILES: Record<string, z.ZodType> = {
   "talents.schema.json": talentFileSchema,
   "music.schema.json": musicFileSchema,
   "skills.schema.json": skillFileSchema,
+  "illustrations.schema.json": illustrationFileSchema,
 };
 
 /**
