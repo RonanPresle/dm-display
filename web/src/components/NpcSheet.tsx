@@ -7,7 +7,7 @@ import {
   type NpcWeaponQuality,
   type NpcWeapon,
 } from "@dm-display/shared";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useCallback, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import { withNumber } from "../utils/npcDisplay";
@@ -96,6 +96,25 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
     {txt(item.description, rl)}
   </li>
 );
+/** A talent's own text; `renderText` is stable so the Markdown keeps its DOM. */
+function TalentDescription(props: {
+  text: string;
+  lang: string;
+  ruleLookup: RuleLookup;
+}) {
+  const { ruleLookup } = props;
+  const renderText = useCallback(
+    (text: string) => <RuleMarkupText text={text} ruleLookup={ruleLookup} />,
+    [ruleLookup],
+  );
+  return (
+    <SafeMarkdown
+      content={props.text}
+      lang={props.lang}
+      renderText={renderText}
+    />
+  );
+}
 /** Name and rank as a Reference, then the NPC's note or the talent's text. */
 const talent =
   (rl: RuleLookup, language: Language) => (t: NpcTalent, i: number) => {
@@ -114,13 +133,7 @@ const talent =
         </span>
         {t.note !== undefined && <> {txt(t.note, rl)}</>}
         {t.note === undefined && own && (
-          <SafeMarkdown
-            content={own.text}
-            lang={own.lang}
-            renderText={(text) => (
-              <RuleMarkupText text={text} ruleLookup={rl} />
-            )}
-          />
+          <TalentDescription text={own.text} lang={own.lang} ruleLookup={rl} />
         )}
       </li>
     );

@@ -159,6 +159,22 @@ describe("NpcSheet", () => {
     ]);
   });
 
+  it("keeps the talent's description nodes across a re-render", () => {
+    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    const tree = () => (
+      <LanguageContext value="fr">
+        <NpcSheet
+          npc={{ ...BASE_NPC, talents: [{ id: "adversary", rank: 1 }] }}
+          ruleLookup={rl}
+        />
+      </LanguageContext>
+    );
+    const { rerender } = render(tree());
+    const strong = screen.getByText("difficulté");
+    rerender(tree());
+    expect(screen.getByText("difficulté")).toBe(strong);
+  });
+
   it("shows an unknown talent id raw, with its rank and note", () => {
     renderDetails({ talents: [{ id: "ghost", rank: 2, note: "N." }] }, LOOKUP);
     expect(regionItems("Talents")).toEqual(["ghost 2 N."]);

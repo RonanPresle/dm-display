@@ -1,11 +1,13 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type RefObject,
 } from "react";
 import { currentAnchor, type TocEntry } from "../utils/scenarioToc";
+import type { Timers } from "../utils/timers";
 
 /** A heading counts as reached once its top is this far from the scroll top. */
 const READ_LINE_PX = 60;
@@ -36,6 +38,7 @@ export function useScenarioScroll(
   world: string,
   ready: boolean,
   entries: readonly TocEntry[],
+  timers: Timers,
 ) {
   const positions = useRef(new Map<string, number>());
   const [active, setActive] = useState<string | null>(null);
@@ -52,15 +55,27 @@ export function useScenarioScroll(
     const scroller = scrollerOf(body.current);
     if (!scroller || !ready) return;
     scroller.scrollTop = positions.current.get(world) ?? 0;
+    // The section is read at most once per frame; the position is kept at once.
+    let frame: number | null = null;
     const onScroll = () => {
       positions.current.set(world, scroller.scrollTop);
-      sync();
+      if (frame !== null) return;
+      frame = timers.requestFrame(() => {
+        frame = null;
+        sync();
+      });
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    // Reads the section at the restored position (a no-op move fires nothing).
-    scroller.dispatchEvent(new Event("scroll"));
-    return () => scroller.removeEventListener("scroll", onScroll);
-  }, [body, world, ready, sync]);
+    // Reads the section at the restored position at once (a no-op move fires
+    // no scroll event).
+    // oxlint-disable-next-line react/set-state-in-effect -- the position was restored from outside React; the section is read before paint
+    sync();
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      if (frame !== null) timers.cancelFrame(frame);
+    };
+  }, [body, world, ready, sync, timers]);
 
-  return { active: active ?? entries[0]?.anchor ?? null, setActive };
+  const current = active ?? entries[0]?.anchor ?? null;
+  return useMemo(() => ({ active: current, setActive }), [current]);
 }

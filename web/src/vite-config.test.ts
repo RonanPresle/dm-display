@@ -44,4 +44,19 @@ describe("vite.config", () => {
       target: "http://127.0.0.1:4321",
     });
   });
+
+  it("gives vite preview the same /api proxy as the dev server", () => {
+    vi.stubEnv("PORT", " 4321 ");
+    const config = viteConfig({ command: "serve", mode: "production" });
+    expect(config.preview?.proxy?.["/api"]).toEqual({
+      target: "http://127.0.0.1:4321",
+    });
+    expect(config.preview?.proxy).toEqual(config.server?.proxy);
+  });
+
+  it("serves vite preview on the dev port, so localStorage carries over", () => {
+    const config = viteConfig({ command: "serve", mode: "production" });
+    expect(config.preview).toMatchObject({ port: 5173, strictPort: true });
+    expect(config.server?.port ?? 5173).toBe(config.preview?.port);
+  });
 });

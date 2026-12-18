@@ -46,6 +46,31 @@ const renderView = (
   );
 
 describe("ScenarioView", () => {
+  it("keeps its DOM nodes across a re-render with identical props", () => {
+    const state = ok("## Act\n\nSome text with [[states:staggered]].");
+    const props = {
+      world: "eldoria",
+      state,
+      ruleLookup: EMPTY_RULE_LOOKUP,
+      npcs: [],
+      illustrations: [],
+      onPortraitClick: () => {},
+      onAddToCombat: () => {},
+      timers: createFakeTimers(),
+    };
+    const tree = () => (
+      <LanguageContext value="fr">
+        <ScenarioView {...props} />
+      </LanguageContext>
+    );
+    const { rerender } = render(tree());
+    const paragraph = screen.getByText(/Some text with/);
+    const heading = screen.getByRole("heading", { name: "Act" });
+    rerender(tree());
+    expect(screen.getByText(/Some text with/)).toBe(paragraph);
+    expect(screen.getByRole("heading", { name: "Act" })).toBe(heading);
+  });
+
   it("asks to pick a World on All worlds, beside an empty table of contents", () => {
     renderView("", { kind: "pickWorld" });
     expect(
@@ -203,6 +228,34 @@ describe("ScenarioView References column", () => {
       timers,
     );
 
+  it("keeps a pinned popover open while the user clicks elsewhere", () => {
+    const lookup = createRuleLookup({
+      state: {
+        type: "state",
+        label: "States",
+        entries: [
+          {
+            id: "stunned",
+            name: { fr: "Étourdi", en: "Stunned" },
+            description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
+          },
+        ],
+      },
+    });
+    renderView(
+      "eldoria",
+      ok("Le garde [[state:stunned]] et [[npcs:city-guard|le mage]]."),
+      "en",
+      lookup,
+      [GUARD, MAGE],
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Stunned" }));
+    const toggle = screen.getByRole("button", { name: "References" });
+    fireEvent.pointerDown(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("dialog", { name: "Stunned" })).toBeVisible();
+  });
+
   it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
     view();
     const names = screen
@@ -338,7 +391,11 @@ describe("ScenarioView table of contents", () => {
       return { top } as DOMRect;
     };
   });
-  const mount = (world: string, state: ScenarioState) => (
+  const mount = (
+    world: string,
+    state: ScenarioState,
+    timers = createFakeTimers(),
+  ) => (
     <LanguageContext value="fr">
       <div role="tabpanel">
         <ScenarioView
@@ -349,7 +406,7 @@ describe("ScenarioView table of contents", () => {
           illustrations={[]}
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
-          timers={createFakeTimers()}
+          timers={timers}
         />
       </div>
     </LanguageContext>
@@ -373,13 +430,36 @@ describe("ScenarioView table of contents", () => {
 
   it("highlights the first section, then the one the reader reached", () => {
     tops = { a3: 100, a7: 400, a9: 900 };
-    render(mount("eldoria", ok(MD)));
+    const timers = createFakeTimers();
+    render(mount("eldoria", ok(MD), timers));
     const current = () =>
       within(toc()).getByRole("button", { current: "location" }).textContent;
     expect(current()).toBe("Act one");
     tops = { a3: -500, a7: 60, a9: 61 };
     fireEvent.scroll(panel());
+    timers.flushFrames();
     expect(current()).toBe("Scene");
+  });
+
+  it("reads the reached section at most once per frame", async () => {
+    tops = { a3: 100, a7: 400, a9: 900 };
+    const timers = createFakeTimers();
+    const frames = vi.spyOn(timers, "requestFrame");
+    render(mount("eldoria", ok(MD), timers));
+    expect(frames).not.toHaveBeenCalled();
+    tops = { a3: -500, a7: -400, a9: 50 };
+    for (let i = 0; i < 5; i++) fireEvent.scroll(panel());
+    expect(frames).toHaveBeenCalledTimes(1);
+    // Moved again before the frame: the frame reads the latest position.
+    tops = { a3: -500, a7: -400, a9: 10 };
+    fireEvent.scroll(panel());
+    timers.flushFrames();
+    expect(
+      within(toc()).getByRole("button", { current: "location" }),
+    ).toHaveTextContent("Act two");
+    tops = { a3: -500, a7: 60, a9: 61 };
+    fireEvent.scroll(panel());
+    expect(frames).toHaveBeenCalledTimes(2);
   });
 
   it("scrolls smoothly to the section on click and highlights it", () => {
@@ -390,6 +470,15 @@ describe("ScenarioView table of contents", () => {
     expect(
       within(toc()).getByRole("button", { current: "location" }),
     ).toHaveTextContent("Act two");
+  });
+
+  it("reads the section at the restored position without waiting for a frame", () => {
+    const timers = createFakeTimers();
+    tops = { a3: -500, a7: 60, a9: 61 };
+    render(mount("eldoria", ok(MD), timers));
+    expect(
+      within(toc()).getByRole("button", { current: "location" }),
+    ).toHaveTextContent("Scene");
   });
 
   it("restores the scroll position of each World when switching back", () => {

@@ -24,9 +24,13 @@ async function serve(dataDir?: string) {
   servers.push(s);
   await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
   const { port } = s.address() as AddressInfo;
-  return async (path: string, method = "GET") => {
+  return async (
+    path: string,
+    method = "GET",
+    headers: Record<string, string> = {},
+  ) => {
     const r = await new Promise<IncomingMessage>((res, rej) =>
-      request({ hostname: "127.0.0.1", port, path, method }, res)
+      request({ hostname: "127.0.0.1", port, path, method, headers }, res)
         .on("error", rej)
         .end(),
     );
@@ -515,10 +519,38 @@ describe("createAppServer", () => {
       expect(r.headers).toMatchObject({
         "content-type": `image/${sub}`,
         "x-content-type-options": "nosniff",
-        "cache-control": "no-store",
+        "cache-control": "no-cache",
       });
+      expect(r.headers.etag).toBeTruthy();
+      expect(r.headers["last-modified"]).toBeTruthy();
       expect(r.buf.equals(bytes)).toBe(true);
     }
+  });
+
+  it("answers a conditional image request with 304 and a changed file with a new ETag", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "images", "a.png");
+    await write(file, "one");
+    const get = await serve(root);
+    const url = "/api/common/images/a.png";
+    const first = await get(url);
+    const etag = String(first.headers.etag);
+    const lastModified = String(first.headers["last-modified"]);
+
+    const byEtag = await get(url, "GET", { "If-None-Match": etag });
+    expect([byEtag.status, byEtag.buf.length]).toEqual([304, 0]);
+    expect(byEtag.headers.etag).toBe(etag);
+    expect(byEtag.headers["x-content-type-options"]).toBe("nosniff");
+    const bySince = await get(url, "GET", {
+      "If-Modified-Since": lastModified,
+    });
+    expect([bySince.status, bySince.buf.length]).toEqual([304, 0]);
+
+    await write(file, "longer content");
+    const changed = await get(url, "GET", { "If-None-Match": etag });
+    expect(changed.status).toBe(200);
+    expect(changed.headers.etag).not.toBe(etag);
+    expect(changed.body).toBe("longer content");
   });
 
   it("no longer serves the old assets/ route", async () => {

@@ -1,5 +1,5 @@
 import { adversaryTypeSchema, type NpcRecord } from "@dm-display/shared";
-import { useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useNpcAddToCombat } from "../hooks/useNpcAddToCombat";
 import { useOverlay } from "../hooks/useOverlay";
@@ -38,7 +38,7 @@ const DRAWER =
 
 const TYPE_VALUES = ["all", ...adversaryTypeSchema.options] as const;
 
-export function NpcCardsView({
+export const NpcCardsView = memo(function NpcCardsView({
   npcs,
   showWorld,
   ruleLookup = EMPTY_RULE_LOOKUP,
@@ -56,10 +56,13 @@ export function NpcCardsView({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerShown = !wide && drawerOpen;
   useOverlay(drawerShown, () => setDrawerOpen(false));
-  const select = (npc: NpcRecord) => {
-    setDrawerOpen(true);
-    onSelect(npc);
-  };
+  const select = useCallback(
+    (npc: NpcRecord) => {
+      setDrawerOpen(true);
+      onSelect(npc);
+    },
+    [onSelect],
+  );
   const filtered = filterNpcs(npcs, filters, ruleLookup);
   const isFiltered = isNpcFiltered(filters);
   const count = isFiltered
@@ -144,4 +147,4 @@ export function NpcCardsView({
       </div>
     </div>
   );
-}
+});

@@ -1,4 +1,5 @@
 import { talentActivationSchema, type TalentRecord } from "@dm-display/shared";
+import { memo, useMemo } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
@@ -46,7 +47,7 @@ const filterOptions = ({ talents: t, activations }: Catalog) => {
 };
 const SELECT_CLS = "min-h-[34px]! py-[5px]! text-[13px]!";
 
-export function TalentsView({
+export const TalentsView = memo(function TalentsView({
   talents,
   ruleLookup,
   filters,
@@ -56,7 +57,10 @@ export function TalentsView({
 }: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
-  const sorted = sortTalents(talents, language);
+  const sorted = useMemo(
+    () => sortTalents(talents, language),
+    [talents, language],
+  );
   const visible = highlightFirst(
     sorted.filter((t) => tf.matchesTalentFilters(t, filters)),
     (t) => t.id,
@@ -139,4 +143,4 @@ export function TalentsView({
       )}
     </div>
   );
-}
+});

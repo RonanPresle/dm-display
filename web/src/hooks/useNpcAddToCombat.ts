@@ -61,13 +61,37 @@ export function useNpcAddToCombat(
     [timers],
   );
 
+  // One control object per NPC while its inputs hold, so memoized cards skip.
+  const [controls] = useState(
+    () =>
+      new WeakMap<
+        NpcRecord,
+        {
+          value: string;
+          added: number | null;
+          add: unknown;
+          timers: Timers;
+          control: NpcAddControl;
+        }
+      >(),
+  );
   if (!onAddToCombat) return undefined;
   return (npc) => {
     const value = quantities[npc.id] ?? DEFAULT_QUANTITY;
+    const addedCount = added[npc.id] ?? null;
+    const hit = controls.get(npc);
+    if (
+      hit &&
+      hit.value === value &&
+      hit.added === addedCount &&
+      hit.add === onAddToCombat &&
+      hit.timers === timers
+    )
+      return hit.control;
     const count = parseQuantity(value);
-    return {
+    const control: NpcAddControl = {
       value,
-      added: added[npc.id] ?? null,
+      added: addedCount,
       valid: count !== null,
       onChange: (next) =>
         setQuantities((prev) => ({ ...prev, [npc.id]: next })),
@@ -78,5 +102,13 @@ export function useNpcAddToCombat(
         flash(npc.id, count);
       },
     };
+    controls.set(npc, {
+      value,
+      added: addedCount,
+      add: onAddToCombat,
+      timers,
+      control,
+    });
+    return control;
   };
 }

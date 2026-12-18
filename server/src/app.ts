@@ -1,5 +1,11 @@
 import { createReadStream } from "node:fs";
-import { createServer, type Server, type ServerResponse } from "node:http";
+import { stat } from "node:fs/promises";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
 import { extname } from "node:path";
 import type { ApiError, ErrorCode } from "@dm-display/shared";
 import { apiError } from "./errors.ts";
@@ -62,11 +68,29 @@ const SCANS = new Map<string, Scan>([
   ["/api/illustrations", scanIllustrations],
 ]);
 
+/** Whether the request's validators match: `If-None-Match` wins over `If-Modified-Since`. */
+function isFresh(
+  req: IncomingMessage,
+  validators: { ETag: string; "Last-Modified": string },
+): boolean {
+  const none = req.headers["if-none-match"];
+  if (none !== undefined)
+    return none
+      .split(",")
+      .some(
+        (t) =>
+          t.trim() === "*" || t.trim().replace(/^W\//, "") === validators.ETag,
+      );
+  const since = Date.parse(req.headers["if-modified-since"] ?? "");
+  return since >= Date.parse(validators["Last-Modified"]);
+}
+
 /**
  * Streams `<scope>/images/<rawPath…>`; every segment is checked. `scope` is
  * the folders above `images/`: `["common"]` or `["worlds", <raw World>]`.
  */
 async function serveImage(
+  req: IncomingMessage,
   res: ServerResponse,
   dataDir: string | undefined,
   scope: string[],
@@ -83,6 +107,20 @@ async function serveImage(
     ...rawPath.split("/"),
   ]);
   if (!r.ok) return sendError(res, r.status, r.error);
+  const info = await stat(r.filePath).catch(() => null);
+  if (!info) return fail(res, 404, "notFound");
+  const validators = {
+    ETag: `"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`,
+    "Last-Modified": new Date(info.mtimeMs).toUTCString(),
+  };
+  if (isFresh(req, validators)) {
+    res.writeHead(304, {
+      ...validators,
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.end();
+  }
   const s = createReadStream(r.filePath);
   s.on("error", () =>
     res.headersSent ? res.destroy() : fail(res, 500, "internalError"),
@@ -91,7 +129,8 @@ async function serveImage(
     res.writeHead(200, {
       "Content-Type": mime,
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-cache",
+      ...validators,
     });
     s.pipe(res);
   });
@@ -129,9 +168,16 @@ export function createAppServer(dataDir: string | undefined): Server {
       if (m) return serveScenario(res, dataDir, m[1] ?? "");
       const img = IMAGE_RE.exec(path);
       if (img)
-        return serveImage(res, dataDir, [WORLDS, img[1] ?? ""], img[2] ?? "");
+        return serveImage(
+          req,
+          res,
+          dataDir,
+          [WORLDS, img[1] ?? ""],
+          img[2] ?? "",
+        );
       const common = COMMON_IMAGE_RE.exec(path);
-      if (common) return serveImage(res, dataDir, [COMMON], common[1] ?? "");
+      if (common)
+        return serveImage(req, res, dataDir, [COMMON], common[1] ?? "");
       fail(res, 404, "notFound");
     })().catch(() => {
       if (!res.headersSent) fail(res, 500, "internalError");

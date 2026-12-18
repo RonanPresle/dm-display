@@ -39,6 +39,25 @@ export type CombatStore = {
   clearCombat: () => void;
 };
 
+/** Joins ids into one comparable key; no id contains it. */
+const ID_SEPARATOR = "\u0000";
+
+/**
+ * A Combatant keeps its identity while neither it nor its NPC changed, so a
+ * wound on one card leaves the others' props equal.
+ */
+const resolvedCache = new WeakMap<
+  Combatant,
+  { npc: NpcRecord | undefined; out: Combatant }
+>();
+function resolveCached(c: Combatant, npc: NpcRecord | undefined): Combatant {
+  const hit = resolvedCache.get(c);
+  if (hit && hit.npc === npc) return hit.out;
+  const out = combat.resolveCombatant(c, npc);
+  resolvedCache.set(c, { npc, out });
+  return out;
+}
+
 const EMPTY_NPCS: NpcRecord[] = [];
 
 export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
@@ -51,11 +70,10 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     [npcs],
   );
 
-  const combatants = useMemo(() => {
-    return raw.combatants.map((c) =>
-      combat.resolveCombatant(c, npcMap.get(c.npcId)),
-    );
-  }, [raw, npcMap]);
+  const combatants = useMemo(
+    () => raw.combatants.map((c) => resolveCached(c, npcMap.get(c.npcId))),
+    [raw, npcMap],
+  );
 
   const mapCombatants = useCallback(
     (fn: (list: Combatant[]) => Combatant[]) =>
@@ -151,12 +169,15 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     (id: string) => setRaw((prev) => turns.undoSlot(prev, id)),
     [],
   );
+  // Keyed by the ids themselves: a wound does not change who can play, so the
+  // array keeps its identity and memoized cards skip.
+  const playableKey = combatants
+    .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
+    .map((c) => c.id)
+    .join(ID_SEPARATOR);
   const playableIds = useMemo(
-    () =>
-      combatants
-        .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
-        .map((c) => c.id),
-    [raw, combatants],
+    () => (playableKey === "" ? [] : playableKey.split(ID_SEPARATOR)),
+    [playableKey],
   );
   const resetTurnOrder = useCallback(() => setRaw(turns.resetTurnOrder), []);
 

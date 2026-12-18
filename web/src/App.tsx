@@ -277,7 +277,12 @@ function Shell({
   const tx = CATALOGS[language.language];
   const loadError = (r: { error: LoadError | null }) =>
     worlds.error || !r.error ? null : loadErrorText(tx, r.error);
-  const ruleCats = useMemo(() => ruleCategories(rules, tx), [rules, tx]);
+  // `rules` is a new object each render; its lists only change on a load.
+  const { states: ruleStates, qualities: ruleQualities } = rules;
+  const ruleCats = useMemo(
+    () => ruleCategories({ states: ruleStates, qualities: ruleQualities }, tx),
+    [ruleStates, ruleQualities, tx],
+  );
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);
   const talentLookup = useMemo(
@@ -300,10 +305,9 @@ function Shell({
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
-  const { activeWorld, scopedNpcs } = scopeToWorld(
-    selectedWorld,
-    worlds.worlds,
-    npcs,
+  const { activeWorld, scopedNpcs } = useMemo(
+    () => scopeToWorld(selectedWorld, worlds.worlds, npcs),
+    [selectedWorld, worlds.worlds, npcs],
   );
   const scenario = useScenario(activeWorld);
   const goToPage = useCallback((page: Page) => {
@@ -312,10 +316,21 @@ function Shell({
   }, []);
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
-  const openInNpc = (npcId: string) => {
-    setSelectedNpcId(npcId);
-    goToPage("npcs");
-  };
+  const openInNpc = useCallback(
+    (npcId: string) => {
+      setSelectedNpcId(npcId);
+      goToPage("npcs");
+    },
+    [goToPage],
+  );
+  const selectedNpc = useMemo(
+    () => npcs.find((n) => n.id === selectedNpcId),
+    [npcs, selectedNpcId],
+  );
+  const selectNpc = useCallback(
+    (npc: NpcRecord) => setSelectedNpcId(npc.id),
+    [],
+  );
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
     setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
@@ -329,10 +344,18 @@ function Shell({
   const [highlightedTalent, setHighlightedTalent] = useState<string | null>(
     null,
   );
-  const changeTalentFilters = (next: TalentFilters) => {
+  const changeTalentFilters = useCallback((next: TalentFilters) => {
     setHighlightedTalent(null);
     setTalentFilters(next);
-  };
+  }, []);
+  const clearNpcFilters = useCallback(
+    () => setNpcFilters(DEFAULT_NPC_FILTERS),
+    [],
+  );
+  const clearTalentFilters = useCallback(
+    () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
+    [changeTalentFilters],
+  );
   const goToTalents = useCallback(
     (talent: TalentFocus) => {
       setTalentFilters(filtersForTalent(talent.name));
@@ -403,6 +426,51 @@ function Shell({
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
+  const {
+    slots,
+    currentSlot,
+    round,
+    addSlot,
+    switchSlotSide,
+    removeSlot,
+    combatants,
+    playableIds,
+    fillSlot,
+    undoSlot,
+    nextSlot,
+    resetTurnOrder,
+  } = combat;
+  const initiative = useMemo(
+    () => ({
+      slots,
+      currentSlot,
+      round,
+      onAddSlot: addSlot,
+      onSwitchSlot: switchSlotSide,
+      onRemoveSlot: removeSlot,
+      combatants,
+      playableIds,
+      onFill: fillSlot,
+      onUndo: undoSlot,
+      onNext: nextSlot,
+      onReset: resetTurnOrder,
+    }),
+    [
+      slots,
+      currentSlot,
+      round,
+      addSlot,
+      switchSlotSide,
+      removeSlot,
+      combatants,
+      playableIds,
+      fillSlot,
+      undoSlot,
+      nextSlot,
+      resetTurnOrder,
+    ],
+  );
+
   const pages: Record<Page, ReactNode> = {
     scenario: (
       <ScenarioView
@@ -432,20 +500,7 @@ function Shell({
           selectedCombatantId={combat.selectedCombatantId}
           onSelect={combat.selectCombatant}
           onOpenInNpc={openInNpc}
-          initiative={{
-            slots: combat.slots,
-            currentSlot: combat.currentSlot,
-            round: combat.round,
-            onAddSlot: combat.addSlot,
-            onSwitchSlot: combat.switchSlotSide,
-            onRemoveSlot: combat.removeSlot,
-            combatants: combat.combatants,
-            playableIds: combat.playableIds,
-            onFill: combat.fillSlot,
-            onUndo: combat.undoSlot,
-            onNext: combat.nextSlot,
-            onReset: combat.resetTurnOrder,
-          }}
+          initiative={initiative}
           onAdd={combat.addCombatants}
           onWoundsChange={combat.setWounds}
           onStrainChange={combat.setStrain}
@@ -472,9 +527,9 @@ function Shell({
           ruleLookup={markupLookup}
           filters={npcFilters}
           onFiltersChange={setNpcFilters}
-          onClearFilters={() => setNpcFilters(DEFAULT_NPC_FILTERS)}
-          onSelect={(npc) => setSelectedNpcId(npc.id)}
-          selectedNpc={npcs.find((n) => n.id === selectedNpcId)}
+          onClearFilters={clearNpcFilters}
+          onSelect={selectNpc}
+          selectedNpc={selectedNpc}
           onPortraitClick={setZoomedPortrait}
           onAddToCombat={combat.addCombatants}
         />
@@ -488,7 +543,7 @@ function Shell({
           ruleLookup={markupLookup}
           filters={talentFilters}
           onFiltersChange={changeTalentFilters}
-          onClearFilters={() => changeTalentFilters(DEFAULT_TALENT_FILTERS)}
+          onClearFilters={clearTalentFilters}
           highlightedId={highlightedTalent}
         />
       </>

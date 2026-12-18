@@ -10,6 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeTimers } from "./test/fakeTimers";
 import { App } from "./App";
 
+// Counts the renders of each talent description: one per talent card render.
+const markdownRenders = vi.hoisted(() => new Map<string, number>());
+vi.mock("./components/SafeMarkdown", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("./components/SafeMarkdown")>();
+  return {
+    ...actual,
+    SafeMarkdown: (props: Parameters<typeof actual.SafeMarkdown>[0]) => {
+      const n = markdownRenders.get(props.content) ?? 0;
+      markdownRenders.set(props.content, n + 1);
+      return actual.SafeMarkdown(props);
+    },
+  };
+});
+
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const apiError = (code: string, status = 503) =>
   json({ error: { code, params: {} } }, status);
@@ -241,6 +256,44 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
     expect(within(panel).getByRole("searchbox")).toHaveValue("blow");
+  });
+
+  it("adds a wound without re-rendering any talent card or rebuilding the Scenario text", async () => {
+    serveTalents(grit);
+    q.worlds.push(worldsJson(["faerun", "eberron"]));
+    q.scenario.push(
+      json({
+        scenario: { markdown: "The vault is [[talents:grit]] guarded." },
+        warnings: [],
+      }),
+    );
+    mountWith(json(rivals()));
+    await within(worldSelect()).findByRole("option", { name: "faerun" });
+    pickWorld("faerun");
+    const scenarioPanel = screen.getByRole("tabpanel", { name: "Scénario" });
+    const paragraph = (
+      await within(scenarioPanel).findByText(/The vault is/)
+    ).closest("p")!;
+    const nodes = [...paragraph.childNodes];
+    expect(nodes.length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    const talents = await screen.findByRole("tabpanel", { name: "Talents" });
+    await within(talents).findByRole("article");
+    fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    const combat = screen.getByRole("tabpanel", { name: "Combat" });
+    fireEvent.click(within(combat).getByRole("button", { name: "Ajouter" }));
+    const card = within(combat).getAllByRole("article")[0]!;
+    markdownRenders.clear();
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Augmenter les blessures" }),
+    );
+    expect(
+      within(card).getByRole("button", { name: "Blessures" }),
+    ).toHaveTextContent("1");
+    expect([...markdownRenders]).toEqual([]);
+    expect(scenarioPanel.contains(paragraph)).toBe(true);
+    expect([...paragraph.childNodes]).toEqual(nodes);
   });
 
   it("shows a loading banner during the initial fetch while Pages stay mounted", () => {

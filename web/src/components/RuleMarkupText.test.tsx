@@ -1,5 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { useEffect, type ReactNode } from "react";
+import { Profiler, useContext, useEffect, type ReactNode } from "react";
 import {
   act,
   fireEvent,
@@ -13,10 +13,14 @@ import { LanguageContext } from "../i18n/useCatalog";
 import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
 import { createTalentLookup } from "../utils/talentLookup";
 import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
-import { PopoverTreeProvider } from "../hooks/usePopoverTree";
+import {
+  PopoverActionsContext,
+  PopoverTreeProvider,
+  type PopoverActions,
+} from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "../hooks/useGoToTalents";
-import { RuleMarkupText } from "./RuleMarkupText";
+import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
 
 /** The shell's Escape: closes the topmost Overlay of the stack. */
 function Shell(p: { children: ReactNode }) {
@@ -584,5 +588,56 @@ describe("RuleMarkupText go-to link", () => {
     expect(
       within(dlg()).queryByRole("button", { name: "Ouvrir dans les règles" }),
     ).toBeNull();
+  });
+});
+
+describe("popover store", () => {
+  const entries = ["a", "b", "c"].map((id) => ({
+    id,
+    name: id.toUpperCase(),
+    description: "Body.",
+  }));
+  const lookup = createRuleLookup({ q: { type: "q", label: "Q", entries } });
+
+  it("re-renders only the popover that opens", () => {
+    const renders: Record<string, number> = { a: 0, b: 0, c: 0 };
+    render(
+      <PopoverTreeProvider resetKey={null}>
+        {entries.map((e) => (
+          <Profiler
+            key={e.id}
+            id={e.id}
+            onRender={() => {
+              renders[e.id] = (renders[e.id] ?? 0) + 1;
+            }}
+          >
+            <RuleReference type="q" id={e.id} lookup={lookup} />
+          </Profiler>
+        ))}
+      </PopoverTreeProvider>,
+    );
+    const before = { ...renders };
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "B" }));
+    expect(screen.getByRole("dialog", { name: "B" })).toBeInTheDocument();
+    expect(renders["b"]).toBeGreaterThan(before["b"] ?? 0);
+    expect(renders["a"]).toBe(before["a"]);
+    expect(renders["c"]).toBe(before["c"]);
+  });
+
+  it("keeps the same actions when the reset key changes", () => {
+    const seen: PopoverActions[] = [];
+    function Probe() {
+      const actions = useContext(PopoverActionsContext);
+      if (actions) seen.push(actions);
+      return null;
+    }
+    const tree = (key: string) => (
+      <PopoverTreeProvider resetKey={key}>
+        <Probe />
+      </PopoverTreeProvider>
+    );
+    const { rerender } = render(tree("combat"));
+    rerender(tree("talents"));
+    expect(new Set(seen).size).toBe(1);
   });
 });
