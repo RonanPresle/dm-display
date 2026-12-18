@@ -12,15 +12,21 @@ export type NpcPortraitProps = {
   onPortraitClick?: (src: string) => void;
 };
 
+/* Canvas frame: a 4px surface mat with a divider outline. */
 const FRAME =
-  "relative aspect-[4/5] shrink-0 overflow-hidden rounded-md border border-divider bg-surface dark:border-slate-700 dark:bg-slate-800";
+  "relative aspect-[4/5] shrink-0 overflow-hidden bg-surface outline-1 outline-divider";
 const FRAME_SIZE = {
   card: "w-full",
-  sheet: "w-28",
+  sheet: "w-24",
   reference: "w-[84px]",
 } as const;
+const INITIALS_SIZE = {
+  card: "text-5xl",
+  sheet: "text-[32px]",
+  reference: "text-[28px]",
+} as const;
 const ZOOM_BTN =
-  "absolute right-2 top-2 grid h-7 w-7 cursor-zoom-in place-items-center rounded border border-slate-600 bg-slate-950/80 text-slate-100 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+  "absolute right-2 top-2 grid h-6 w-6 cursor-zoom-in place-items-center rounded-sm border border-divider bg-bg text-text";
 
 const initials = (name: string) =>
   name
@@ -46,7 +52,7 @@ export function NpcPortrait({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- text initials, there is no image to point an img at
         role="img"
         aria-label={tx.npcs.initials(name)}
-        className={`${frame} grid place-items-center font-heading text-4xl font-semibold tracking-wider text-neutral-700 dark:text-slate-300`}
+        className={`${frame} grid place-items-center font-heading ${INITIALS_SIZE[size]} font-semibold tracking-[0.04em] text-neutral-700`}
       >
         {initials(name)}
       </div>
@@ -57,7 +63,7 @@ export function NpcPortrait({
         src={src}
         alt={tx.portrait.alt(name)}
         onError={() => setFailedSrc(src)}
-        className="h-full w-full object-cover"
+        className="h-full w-full border-4 border-surface object-cover [filter:sepia(.22)_saturate(.82)_contrast(1.05)]"
       />
       {onPortraitClick && (
         <button
@@ -71,8 +77,8 @@ export function NpcPortrait({
         >
           <svg
             viewBox="0 0 24 24"
-            width="14"
-            height="14"
+            width="12"
+            height="12"
             aria-hidden="true"
             className="fill-none stroke-current stroke-[1.5]"
             strokeLinecap="round"

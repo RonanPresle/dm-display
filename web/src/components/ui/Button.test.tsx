@@ -27,6 +27,18 @@ describe("Button", () => {
     );
   });
 
+  // border-transparent sorts after border-accent / border-divider in the
+  // stylesheet, so carrying both would hide the border.
+  it.each(["primary", "secondary", "icon"] as const)(
+    "keeps the %s border visible",
+    (variant) => {
+      render(<Button variant={variant}>Go</Button>);
+      expect(screen.getByRole("button", { name: "Go" })).not.toHaveClass(
+        "border-transparent",
+      );
+    },
+  );
+
   it("defaults to type=button and forwards native props", () => {
     const onClick = vi.fn<() => void>();
     const { rerender } = render(

@@ -1,13 +1,14 @@
+import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { trackerMax } from "../utils/combatState";
 
 const STEP_BTN =
-  "h-7 w-7 rounded border border-slate-700 bg-slate-950 text-sm font-medium text-slate-100 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40";
-const NUM_CLS =
-  "h-7 w-12 rounded border border-transparent text-center text-xs tabular-nums text-slate-100 hover:border-slate-600";
+  "grid size-[26px] cursor-pointer place-items-center rounded-sm border border-divider bg-transparent p-0 text-text disabled:cursor-not-allowed disabled:opacity-45";
+const NUM_BTN =
+  "min-w-[52px] cursor-text border-0 bg-transparent p-0 text-center font-heading text-xl leading-none tabular-nums";
 const NUM_INPUT =
-  "h-7 w-14 rounded border border-amber-400 bg-slate-950 px-1.5 text-center text-xs text-slate-100 focus:outline-none";
+  "w-[52px] rounded-sm border border-accent bg-bg p-0.5 text-center font-heading text-lg leading-none text-text tabular-nums";
 
 type TrackerProps = {
   label: Catalog["combat"]["wounds"];
@@ -16,28 +17,30 @@ type TrackerProps = {
   onChange: (value: number) => void;
 };
 
+/** A thin bar to the threshold; past it, the bar turns to the text colour. */
 function TrackerBar({
   value,
   threshold,
 }: Pick<TrackerProps, "value" | "threshold">) {
-  const max = trackerMax(threshold);
-  const over = value > threshold;
-  const fill = over
-    ? "[&::-webkit-progress-value]:bg-rose-500 [&::-moz-progress-bar]:bg-rose-500"
-    : "[&::-webkit-progress-value]:bg-amber-400 [&::-moz-progress-bar]:bg-amber-400";
+  const pct = threshold > 0 ? Math.min(100, (value / threshold) * 100) : 100;
   return (
-    <progress
+    <div
       aria-hidden="true"
-      value={value}
-      max={max}
-      className={`h-1.5 min-w-10 flex-1 appearance-none overflow-hidden rounded-full bg-slate-800 [&::-webkit-progress-bar]:bg-slate-800 ${fill}`}
-    />
+      className="h-[3px] min-w-6 flex-1 overflow-hidden rounded-sm bg-neutral-200"
+    >
+      <div
+        data-over={value > threshold ? "true" : "false"}
+        style={{ width: `${pct}%` }}
+        className={`h-full ${value > threshold ? "bg-text" : "bg-accent"}`}
+      />
+    </div>
   );
 }
 
 function EditableNumber(props: {
   name: string;
   value: number;
+  threshold: number;
   onCommit: (raw: string) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -47,9 +50,10 @@ function EditableNumber(props: {
         type="button"
         aria-label={props.name}
         onClick={() => setDraft(String(props.value))}
-        className={NUM_CLS}
+        className={NUM_BTN}
       >
         {props.value}
+        <span className="text-[13px] text-neutral-600">{` / ${props.threshold}`}</span>
       </button>
     );
   }
@@ -75,7 +79,7 @@ function EditableNumber(props: {
   );
 }
 
-/** Wounds / strain counter: bar, − / +, and a number that turns into a field on click. */
+/** Wounds / strain counter: − / +, a number that turns into a field on click, and a bar. */
 export function StatTracker({
   label,
   value,
@@ -89,8 +93,8 @@ export function StatTracker({
     if (raw.trim() !== "" && Number.isFinite(typed)) set(Math.trunc(typed));
   };
   return (
-    <div className="flex items-center gap-2 text-xs text-slate-300">
-      <span className="w-14 font-medium">{label.name}</span>
+    <div className="flex items-center gap-1.5">
+      <span className="w-16 text-xs text-neutral-700">{label.name}</span>
       <button
         type="button"
         aria-label={label.decrease}
@@ -98,10 +102,14 @@ export function StatTracker({
         onClick={() => set(value - 1)}
         className={STEP_BTN}
       >
-        {"−"}
+        <Minus aria-hidden="true" size={12} strokeWidth={1.5} />
       </button>
-      <EditableNumber name={label.name} value={value} onCommit={commitRaw} />
-      <span className="text-slate-400">{`/ ${threshold}`}</span>
+      <EditableNumber
+        name={label.name}
+        value={value}
+        threshold={threshold}
+        onCommit={commitRaw}
+      />
       <button
         type="button"
         aria-label={label.increase}
@@ -109,7 +117,7 @@ export function StatTracker({
         onClick={() => set(value + 1)}
         className={STEP_BTN}
       >
-        {"+"}
+        <Plus aria-hidden="true" size={12} strokeWidth={1.5} />
       </button>
       <TrackerBar value={value} threshold={threshold} />
     </div>

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { NpcRecord } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
 
@@ -5,14 +6,22 @@ import { useCatalog } from "../i18n/useCatalog";
 export function NpcStatsLine({ npc }: { npc: NpcRecord }) {
   const { tx } = useCatalog();
   const { melee, ranged } = npc.defense;
+  const stats = [
+    tx.npcStats.soak(npc.soak),
+    tx.npcStats.wounds(npc.woundThreshold),
+    npc.strainThreshold === undefined
+      ? null
+      : tx.npcStats.strain(npc.strainThreshold),
+    tx.npcStats.defense(melee, ranged),
+  ].filter((s) => s !== null);
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-neutral-800 dark:text-slate-300">
-      <span>{tx.npcStats.soak(npc.soak)}</span>
-      <span>{tx.npcStats.wounds(npc.woundThreshold)}</span>
-      {npc.strainThreshold !== undefined && (
-        <span>{tx.npcStats.strain(npc.strainThreshold)}</span>
-      )}
-      <span>{tx.npcStats.defense(melee, ranged)}</span>
+    <span className="flex flex-wrap gap-x-1 text-xs text-neutral-700 tabular-nums">
+      {stats.map((stat, i) => (
+        <Fragment key={stat}>
+          {i > 0 && <span aria-hidden="true">{"·"}</span>}
+          <span>{stat}</span>
+        </Fragment>
+      ))}
     </span>
   );
 }
@@ -22,7 +31,7 @@ export function NpcShortStats({ npc }: { npc: NpcRecord }) {
   const { tx } = useCatalog();
   const { melee, ranged } = npc.defense;
   return (
-    <span className="text-xs text-neutral-800 dark:text-slate-300 tabular-nums">
+    <span className="text-xs text-neutral-700 tabular-nums">
       {tx.npcStats.short(
         npc.soak,
         npc.woundThreshold,

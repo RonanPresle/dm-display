@@ -135,16 +135,27 @@ describe("CombatantCard", () => {
     expect(props.onWoundsChange).not.toHaveBeenCalled();
   });
 
-  it("disables + at twice the threshold and shows the bar fill", () => {
+  it("disables + at twice the threshold", () => {
     renderCard({ wounds: 10, woundThreshold: 5 });
     expect(
       screen.getByRole("button", { name: "Augmenter les blessures" }),
     ).toBeDisabled();
-    expect(screen.getByRole("progressbar", { hidden: true })).toHaveAttribute(
-      "max",
-      "10",
-    );
   });
+
+  it.each([
+    [0, "0%", "false"],
+    [5, "100%", "false"],
+    [6, "100%", "true"],
+    [10, "100%", "true"],
+  ])(
+    "fills the bar to the threshold and flags it past: %i wounds of 5",
+    (wounds, width, over) => {
+      const { container } = renderCard({ wounds, woundThreshold: 5 });
+      const fill = container.querySelector<HTMLElement>("[data-over]");
+      expect(fill?.style.width).toBe(width);
+      expect(fill).toHaveAttribute("data-over", over);
+    },
+  );
 
   it("renders the strain tracker for nemeses only, even if a rival carries a threshold", () => {
     const { props, rerender } = renderCard({
@@ -192,9 +203,8 @@ describe("CombatantCard", () => {
     expect(
       within(group)
         .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label")),
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent),
     ).toEqual([
-      "Aucune couleur",
       "Orange",
       "Violet",
       "Vert",
@@ -203,6 +213,7 @@ describe("CombatantCard", () => {
       "Blanc",
       "Bleu",
       "Marron",
+      "Aucune couleur",
     ]);
     expect(
       within(group).getByRole("button", { name: "Aucune couleur" }),
@@ -234,21 +245,23 @@ describe("CombatantCard", () => {
       name: "Jeton 2 : choisir la couleur",
     });
     expect(article).not.toHaveAttribute("data-color");
-    expect(token).toHaveClass("border-dashed");
+    expect(token.style.border).toContain("dashed");
+    expect(article).toHaveStyle({ boxShadow: "none" });
 
     rerender(
       <CombatantCard {...props} combatant={{ ...BASE, color: "green" }} />,
     );
     expect(article).toHaveAttribute("data-color", "green");
-    expect(token).toHaveClass("bg-green-500");
-    expect(token).not.toHaveClass("border-dashed");
+    expect(token).toHaveStyle({ backgroundColor: "rgb(42, 157, 63)" });
+    expect(token.style.border).not.toContain("dashed");
+    expect(article.style.boxShadow).toMatch(/rgb\(42, 157, 63\).*inset/);
   });
 
-  it("marks card incapacitated with rose styling while keeping controls enabled", () => {
+  it("dims an incapacitated card while keeping controls enabled", () => {
     const { props, rerender } = renderCard({ wounds: 5, woundThreshold: 5 });
     const article = screen.getByRole("article");
     expect(article).toHaveAttribute("data-incapacitated", "false");
-    expect(article).toHaveClass("border-slate-800", "bg-slate-900/80");
+    expect(article).toHaveStyle({ opacity: "1" });
 
     rerender(
       <CombatantCard
@@ -257,11 +270,7 @@ describe("CombatantCard", () => {
       />,
     );
     expect(article).toHaveAttribute("data-incapacitated", "true");
-    expect(article).toHaveClass(
-      "border-rose-700/70",
-      "bg-rose-950/20",
-      "opacity-80",
-    );
+    expect(article).toHaveStyle({ opacity: "0.7" });
     const dec = screen.getByRole("button", { name: "Diminuer les blessures" });
     expect(dec).toBeEnabled();
     fireEvent.click(dec);
@@ -289,10 +298,7 @@ describe("CombatantCard", () => {
       />,
     );
     expect(screen.getByText("Hors de combat")).toBeVisible();
-    expect(screen.getByRole("heading")).toHaveClass(
-      "line-through",
-      "text-slate-400",
-    );
+    expect(screen.getByRole("heading")).toHaveClass("line-through");
   });
 
   it("calls onRemove when clicking the remove button", () => {
@@ -312,13 +318,25 @@ describe("CombatantCard", () => {
       name: "City Guard (2)",
     });
     expect(titleBtn).toHaveAttribute("aria-pressed", "false");
-    expect(article).not.toHaveClass("ring-2");
+    expect(article).not.toHaveClass("border-accent");
     fireEvent.click(titleBtn);
     expect(onSelect).toHaveBeenCalledTimes(1);
 
     rerender(<CombatantCard {...props} selected />);
     expect(titleBtn).toHaveAttribute("aria-pressed", "true");
-    expect(article).toHaveClass("ring-2", "ring-amber-400/70");
+    expect(article).toHaveClass("border-accent");
+  });
+
+  it("selects from a click anywhere on the card, but not from its controls", () => {
+    const onSelect = vi.fn<() => void>();
+    renderCard({}, { onSelect });
+    fireEvent.click(screen.getByText("Blessures"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Augmenter les blessures" }),
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "+ État" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   describe("compact summary", () => {
@@ -363,14 +381,15 @@ describe("CombatantCard", () => {
       renderCard({}, { npc });
       const card = screen.getByRole("article");
       expect(card).toHaveTextContent("Sbire");
-      expect(card).toHaveTextContent("Enc. 4 · Bl. 5 · Déf. 1/0");
+      for (const stat of ["Enc. 4", "Déf. 1/0", "Vig. 3", "Agi. 2", "Vol. 2"])
+        expect(card).toHaveTextContent(stat);
     });
 
     it("lists weapons whose qualities open rule popovers", () => {
       renderCard({}, { npc, ruleLookup: rules });
       const card = within(screen.getByRole("article"));
       expect(card.getByRole("listitem")).toHaveTextContent(
-        "Spear · Dégâts 6 (Pierce 2)",
+        /^Spear · melee · Dégâts 6 · .+ \(Pierce 2\)$/,
       );
       fireEvent.click(card.getByRole("button", { name: "Pierce 2" }));
       expect(screen.getByRole("dialog", { name: "Pierce" })).toHaveTextContent(

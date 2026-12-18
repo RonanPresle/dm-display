@@ -50,7 +50,7 @@ test("runs a full fight from the Combat Page, in French then English", async ({
     await add(page, "City Guard (eldoria)");
     await add(page, "Frost Mage (frostholm)");
     await add(page, "Skeleton Horde (eldoria)", 3);
-    await expect(panel).toContainText("3 combattants");
+    await expect(panel).toContainText("3 en jeu");
     const guardCard = cardOf(page, "City Guard (1)");
     const mage = cardOf(page, "Frost Mage (2)");
     const horde = cardOf(page, "Skeleton Horde (3)");

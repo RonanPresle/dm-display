@@ -53,17 +53,19 @@ const mount = (over: Partial<InitiativeProps> = {}, language = "fr") => {
   return handlers;
 };
 const btn = (name: string) => screen.getByRole("button", { name });
+/** The "Au tour de" block: its label over the side that plays. */
+const turn = (label: string) => screen.getByText(label).parentElement;
 
 describe("InitiativePanel", () => {
   it("shows the Round and the side of the current slot", () => {
     mount();
     expect(screen.getByRole("heading", { name: "Round 2" })).toBeVisible();
-    expect(screen.getByText(/Au tour de/)).toHaveTextContent("Au tour de PNJ");
+    expect(turn("Au tour de")).toHaveTextContent("Au tour de PNJ · qui joue ?");
   });
 
   it("shows a dash when there are no slots", () => {
     mount({ slots: [], currentSlot: 0 });
-    expect(screen.getByText(/Au tour de/)).toHaveTextContent("Au tour de —");
+    expect(turn("Au tour de")).toHaveTextContent("Au tour de —");
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 
@@ -100,8 +102,8 @@ describe("InitiativePanel", () => {
 
   it("speaks English when the Language is English", () => {
     mount({}, "en");
-    expect(screen.getByText(/Now playing/)).toHaveTextContent(
-      "Now playing NPC",
+    expect(turn("Now playing")).toHaveTextContent(
+      "Now playing NPC · who plays?",
     );
     expect(btn("Slot 1: switch to NPC")).toBeVisible();
     expect(btn("+ NPC slot")).toBeVisible();

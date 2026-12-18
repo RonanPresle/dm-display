@@ -34,11 +34,10 @@ const img = () => byRole("img", "Portrait de City Guard");
 const zoom = () =>
   screen.queryByRole("button", { name: "Agrandir le portrait de City Guard" });
 const mount = (o: Partial<Props> = {}, c?: Partial<Combatant>) => {
-  const onClose = vi.fn<() => void>();
-  const p: Props = { combatant: { ...BASE, ...c }, npc: NPC, onClose, ...o };
+  const p: Props = { combatant: { ...BASE, ...c }, npc: NPC, ...o };
   const ui = (npc?: NpcRecord) => <CombatStatsPanel {...p} npc={npc} />;
   const v = render(ui(p.npc));
-  return { ...v, onClose, setNpc: (n?: NpcRecord) => v.rerender(ui(n)) };
+  return { ...v, setNpc: (n?: NpcRecord) => v.rerender(ui(n)) };
 };
 
 describe("CombatStatsPanel", () => {
@@ -82,18 +81,13 @@ describe("CombatStatsPanel", () => {
       const { unmount } = mount({}, { type });
       const el = within(byRole("complementary", "Fiche du combattant"));
       const h3 = el.getByRole("heading", { level: 3 });
-      expect(h3).toHaveTextContent("City Guard (2)");
+      expect(h3).toHaveTextContent(/^City Guard$/);
+      expect(el.getByText("Fiche · (2)")).toBeVisible();
       const cls = el.getByText(labels[type]).className;
       unmount();
       return cls;
     });
     expect(new Set(classes).size).toBe(3);
-  });
-
-  it("calls onClose when clicking the close button", () => {
-    const { onClose } = mount();
-    fireEvent.click(byRole("button", "Fermer la fiche"));
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("renders summary stats with optional strain and NpcSheet", () => {
@@ -120,7 +114,7 @@ describe("CombatStatsPanel", () => {
 
   it("renders URL-encoded portrait without zoom button by default", () => {
     const { setNpc } = mount();
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(byRole("img", "Initiales de City Guard")).toHaveTextContent("CG");
     setNpc({ ...NPC, world: "old world", portrait: "a b/city guard.png" });
     const url = "/api/worlds/old%20world/images/a%20b/city%20guard.png";
     expect(img()).toHaveAttribute("src", url);
@@ -139,7 +133,7 @@ describe("CombatStatsPanel", () => {
     const npc = { ...NPC, portrait: "missing.png" };
     const { setNpc } = mount({ npc, onPortraitClick });
     fireEvent.error(img());
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("img", { name: /^Portrait/ })).toBeNull();
     expect(zoom()).toBeNull();
     setNpc({ ...NPC, portrait: "fixed.png" });
     expect(img()).toHaveAttribute("src", `${IMAGES}/fixed.png`);

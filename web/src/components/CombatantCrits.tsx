@@ -3,13 +3,15 @@ import {
   type CriticalInjury,
   type CriticalInjurySeverity,
 } from "@dm-display/shared";
-import { useState } from "react";
+import { Dices, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { useToast } from "../hooks/useToast";
 import type { CombatantCrit } from "../utils/combatState";
 import { critForTotal, parseCritTotal } from "../utils/criticalInjuries";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
+import { Button } from "./ui/Button";
 
 export type CombatantCritsProps = {
   /** Display title of the Combatant, named by the Toast. */
@@ -25,71 +27,81 @@ export type CombatantCritsProps = {
   onAdd: (total: number) => void;
   onMinion?: () => void;
   onHeal: (critId: string) => void;
+  /** Drawn before the Critique button, on its row (the Conditions). */
+  leading?: ReactNode;
 };
 
 const NO_TABLE: readonly CriticalInjury[] = [];
-const DUE =
-  "rounded border border-accent bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/25";
-const BTN =
-  "rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
+const ROW =
+  "grid grid-cols-[36px_1fr_auto_18px] items-baseline gap-2 py-[3px] text-[12.5px]";
+const HEAL =
+  "flex cursor-pointer border-0 bg-transparent p-0 text-neutral-600 hover:text-text";
 
-function UnknownCritRow(props: { total: number; onHeal: () => void }) {
+/** One Critical injury: total, name — effect, severity, and Soigner (×). */
+function CritRow(props: {
+  total: number;
+  name: string;
+  effect?: ReactNode;
+  severity?: string;
+  onHeal: () => void;
+}) {
   const { tx } = useCatalog();
-  const name = tx.combat.crit.unknown(props.total);
   return (
-    <li className="flex items-start justify-between gap-2 rounded border border-rose-900/60 bg-rose-950/20 p-2 text-xs">
-      <p className="min-w-0 font-semibold text-rose-200">{name}</p>
+    <li className={ROW}>
+      <span className="font-heading text-base text-accent-700 tabular-nums">
+        {props.total}
+      </span>
+      <span className="min-w-0">
+        <strong className="font-semibold">{props.name}</strong>
+        {props.effect && (
+          <span className="text-neutral-700">
+            {" — "}
+            {props.effect}
+          </span>
+        )}
+      </span>
+      <span className="text-[11px] whitespace-nowrap text-neutral-700">
+        {props.severity ?? "—"}
+      </span>
       <button
         type="button"
-        aria-label={tx.combat.crit.healNamed(name)}
+        aria-label={tx.combat.crit.healNamed(props.name)}
+        title={tx.combat.crit.heal}
         onClick={props.onHeal}
-        className={`${BTN} shrink-0`}
+        className={HEAL}
       >
-        {`${tx.combat.crit.heal} ✕`}
+        <X aria-hidden="true" size={12} strokeWidth={1.5} />
       </button>
     </li>
   );
 }
 
-function CritRow(props: {
+function KnownCrit(props: {
+  total: number;
   entry: CriticalInjury;
   ruleLookup: RuleLookup;
   onHeal: () => void;
 }) {
   const { tx, language } = useCatalog();
   const { entry } = props;
-  const name = pickText(entry.name, language).text;
   const severity: CriticalInjurySeverity | undefined = entry.severity;
   return (
-    <li className="flex items-start justify-between gap-2 rounded border border-rose-900/60 bg-rose-950/20 p-2 text-xs">
-      <div className="min-w-0 space-y-0.5">
-        <p className="font-semibold text-rose-200">
-          <GameText text={entry.name} ruleLookup={props.ruleLookup} />
-          {severity && (
-            <span className="ml-2 font-normal text-slate-400">
-              {tx.combat.crit.severity[severity]}
-            </span>
-          )}
-        </p>
-        <p className="text-slate-300">
-          <GameText text={entry.description} ruleLookup={props.ruleLookup} />
-        </p>
-      </div>
-      <button
-        type="button"
-        aria-label={tx.combat.crit.healNamed(name)}
-        onClick={props.onHeal}
-        className={`${BTN} shrink-0`}
-      >
-        {`${tx.combat.crit.heal} ✕`}
-      </button>
-    </li>
+    <CritRow
+      total={props.total}
+      name={pickText(entry.name, language).text}
+      effect={
+        <GameText text={entry.description} ruleLookup={props.ruleLookup} />
+      }
+      severity={severity && tx.combat.crit.severity[severity]}
+      onHeal={props.onHeal}
+    />
   );
 }
 
 function CritForm(props: {
   unhealed: number;
   onSubmit: (total: number) => void;
+  onCancel: () => void;
 }) {
   const { tx } = useCatalog();
   const [value, setValue] = useState("");
@@ -105,24 +117,33 @@ function CritForm(props: {
         e.preventDefault();
         submit();
       }}
-      className="space-y-1"
+      className="m-0 flex flex-wrap items-center gap-1.5"
     >
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          inputMode="numeric"
-          aria-label={tx.combat.crit.total}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="w-20 rounded border border-slate-700 bg-transparent px-2 py-0.5 text-sm"
-        />
-        <button type="submit" disabled={total === null} className={BTN}>
-          {tx.combat.crit.add}
-        </button>
-      </div>
-      <p className="text-[11px] text-slate-400">
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label={tx.combat.crit.total}
+        placeholder={tx.combat.crit.placeholder}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened by an explicit click
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") props.onCancel();
+        }}
+        className="w-[84px] rounded-sm border border-divider bg-bg px-1.5 py-[3px] text-[13px] text-text tabular-nums"
+      />
+      <Button
+        type="submit"
+        variant="secondary"
+        disabled={total === null}
+        className="px-[9px]! py-[3px]! text-[12.5px]!"
+      >
+        {tx.combat.crit.add}
+      </Button>
+      <span className="text-[11.5px] text-neutral-700">
         {tx.combat.crit.hint(props.unhealed)}
-      </p>
+      </span>
     </form>
   );
 }
@@ -137,6 +158,7 @@ export function CombatantCrits({
   onAdd,
   onMinion,
   onHeal,
+  leading,
 }: CombatantCritsProps) {
   const { tx, language } = useCatalog();
   const toast = useToast();
@@ -154,39 +176,62 @@ export function CombatantCrits({
     toast(tx.combat.crit.minionDropped(title));
   };
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={disabled}
-        title={disabled ? tx.combat.crit.noTable : undefined}
-        aria-expanded={minion ? undefined : open}
-        onClick={minion ? dropMinion : () => setOpen((o) => !o)}
-        className={due ? DUE : BTN}
-      >
-        {due ? tx.combat.crit.due : tx.combat.crit.button}
-      </button>
-      {open && !disabled && <CritForm unhealed={crits.length} onSubmit={add} />}
+    <>
+      <div className="flex flex-wrap items-center gap-[5px]">
+        {leading}
+        <span className="flex-1" />
+        {due && (
+          <span aria-hidden="true" className="text-[11.5px] text-accent-800">
+            {tx.combat.crit.due}
+          </span>
+        )}
+        <Button
+          variant={due ? "primary" : "ghost"}
+          disabled={disabled}
+          title={disabled ? tx.combat.crit.noTable : undefined}
+          aria-label={due ? tx.combat.crit.due : undefined}
+          aria-expanded={minion ? undefined : open}
+          onClick={minion ? dropMinion : () => setOpen((o) => !o)}
+          className="px-1.5! py-0.5! text-[12.5px]!"
+        >
+          <Dices aria-hidden="true" size={14} strokeWidth={1.5} />
+          {tx.combat.crit.button}
+        </Button>
+      </div>
+      {open && !disabled && (
+        <CritForm
+          unhealed={crits.length}
+          onSubmit={add}
+          onCancel={() => setOpen(false)}
+        />
+      )}
       {crits.length > 0 && (
-        <ul aria-label={tx.combat.crit.list} className="space-y-1">
+        <ul
+          aria-label={tx.combat.crit.list}
+          className="m-0 flex flex-col border-t border-divider p-0 pt-1"
+        >
           {crits.map((crit) => {
             const entry = critForTotal(table, crit.total);
+            const heal = () => onHeal(crit.id);
             return entry ? (
-              <CritRow
-                key={crit.id}
-                entry={entry}
-                ruleLookup={ruleLookup}
-                onHeal={() => onHeal(crit.id)}
-              />
-            ) : (
-              <UnknownCritRow
+              <KnownCrit
                 key={crit.id}
                 total={crit.total}
-                onHeal={() => onHeal(crit.id)}
+                entry={entry}
+                ruleLookup={ruleLookup}
+                onHeal={heal}
+              />
+            ) : (
+              <CritRow
+                key={crit.id}
+                total={crit.total}
+                name={tx.combat.crit.unknown(crit.total)}
+                onHeal={heal}
               />
             );
           })}
         </ul>
       )}
-    </div>
+    </>
   );
 }
