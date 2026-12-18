@@ -29,13 +29,44 @@
   },
   "overrides": [
     {
+      "files": ["web/src/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "setTimeout",
+            "message": "Take a Timers (web/src/utils/timers.ts), not the global (CODING_STANDARDS 5.2)."
+          },
+          {
+            "name": "clearTimeout",
+            "message": "Take a Timers (web/src/utils/timers.ts), not the global (CODING_STANDARDS 5.2)."
+          },
+          {
+            "name": "setInterval",
+            "message": "Take a Timers (web/src/utils/timers.ts), not the global (CODING_STANDARDS 5.2)."
+          },
+          {
+            "name": "clearInterval",
+            "message": "Take a Timers (web/src/utils/timers.ts), not the global (CODING_STANDARDS 5.2)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["web/src/utils/timers.ts"],
+      "rules": {
+        "eslint/no-restricted-globals": "off"
+      }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "e2e/**"],
       "rules": {
         "typescript/consistent-type-assertions": "off",
         "typescript/no-non-null-assertion": "off",
         "react/jsx-no-literals": "off",
         "dm-display/no-literal-props": "off",
-        "dm-display/theme-colors": "off"
+        "dm-display/theme-colors": "off",
+        "eslint/no-restricted-globals": "off"
       }
     },
     {
