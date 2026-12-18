@@ -62,7 +62,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   const picker = combat.getByRole("form", { name: "Add adversaries" });
   await picker.getByLabel("NPC to add").selectOption("City Guard (eldoria)");
   await picker.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(combat).toContainText("1 combatant");
+  await expect(combat).toContainText("1 in play");
   await expect(
     combat.getByRole("button", { name: "Increase Wounds" }),
   ).toBeVisible();

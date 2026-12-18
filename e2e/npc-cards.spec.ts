@@ -316,7 +316,7 @@ test("adds N copies from the card or the sheet with one shared quantity", async 
 
   await page.getByRole("tab", { name: "Combat" }).click();
   await expect(page.getByRole("tabpanel", { name: "Combat" })).toContainText(
-    "3 combattants",
+    "3 en jeu",
   );
 });
 

@@ -28,7 +28,7 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
 
   await addViaPicker(page, "City Guard (eldoria)", 3);
   await expect(combatTab(page)).toHaveAccessibleName("Combat 3");
-  await expect(panel).toContainText("3 combattants");
+  await expect(panel).toContainText("3 en jeu");
   for (const title of ["City Guard (1)", "City Guard (2)", "City Guard (3)"]) {
     await expect(combatantCard(page, title)).toBeVisible();
   }
@@ -42,7 +42,7 @@ test("adds combatants from Combat picker and NPC cards", async ({ page }) => {
   await expect(combatTab(page)).toHaveAccessibleName("Combat 4");
 
   await combatTab(page).click();
-  await expect(panel).toContainText("4 combattants");
+  await expect(panel).toContainText("4 en jeu");
   await expect(
     panel.getByRole("list", { name: "Combattants" }).getByRole("article"),
   ).toHaveCount(4);
@@ -80,9 +80,9 @@ test("tracks wounds, strain, incapacitation, and token colors", async ({
   });
   await guard.getByRole("button", { name: "Augmenter les blessures" }).click();
   await guard.getByRole("button", { name: "Augmenter les blessures" }).click();
-  await expect(guardWounds).toHaveText("2");
+  await expect(guardWounds).toHaveText("2 / 12");
   await guard.getByRole("button", { name: "Diminuer les blessures" }).click();
-  await expect(guardWounds).toHaveText("1");
+  await expect(guardWounds).toHaveText("1 / 12");
 
   await setCounter(guard, "Blessures", 12);
   await expect(guard).toHaveAttribute("data-incapacitated", "false");
@@ -96,7 +96,7 @@ test("tracks wounds, strain, incapacitation, and token colors", async ({
   const mageStrain = mage.getByRole("button", { name: "Stress", exact: true });
   await setCounter(mage, "Stress", 16);
   await mage.getByRole("button", { name: "Augmenter le stress" }).click();
-  await expect(mageStrain).toHaveText("17");
+  await expect(mageStrain).toHaveText("17 / 16");
   await expect(mage).toHaveAttribute("data-incapacitated", "true");
   await mage.getByRole("button", { name: "Diminuer le stress" }).click();
   await expect(mage).toHaveAttribute("data-incapacitated", "false");
@@ -144,7 +144,10 @@ test("views combatant stats panel and zooms portrait modal", async ({
   await combatantCard(page, "Frost Mage (2)")
     .getByRole("button", { name: "Frost Mage (2)", exact: true })
     .click();
-  await expect(stats).toContainText("Frost Mage (2)");
+  await expect(stats).toContainText("Fiche · (2)");
+  await expect(stats.getByRole("heading", { level: 3 })).toHaveText(
+    "Frost Mage",
+  );
   await expect(stats.getByRole("region", { name: "Capacités" })).toContainText(
     "Frostbite Aura",
   );
@@ -164,8 +167,6 @@ test("views combatant stats panel and zooms portrait modal", async ({
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await stats.getByRole("button", { name: "Fermer la fiche" }).click();
-  await expect(stats).toBeHidden();
 });
 
 test("persists combat state across browser reload", async ({ page }) => {
@@ -194,15 +195,15 @@ test("persists combat state across browser reload", async ({ page }) => {
 
   await expect(
     guard.getByRole("button", { name: "Blessures", exact: true }),
-  ).toHaveText("13");
+  ).toHaveText("13 / 12");
   await expect(guard).toHaveAttribute("data-incapacitated", "true");
   await expect(guard).toHaveAttribute("data-color", "orange");
   await expect(
     mage.getByRole("button", { name: "Blessures", exact: true }),
-  ).toHaveText("4");
+  ).toHaveText("4 / 14");
   await expect(
     mage.getByRole("button", { name: "Stress", exact: true }),
-  ).toHaveText("7");
+  ).toHaveText("7 / 16");
   await expect(mage).toHaveAttribute("data-incapacitated", "false");
   await expect(mage).toHaveAttribute("data-color", "blue");
 });
@@ -227,7 +228,7 @@ test("removes combatants individually and clears the fight", async ({
 
   await panel.getByRole("button", { name: "Vider le combat" }).click();
   await panel.getByRole("button", { name: "Confirmer" }).click();
-  await expect(panel).toContainText("Aucun combattant pour l’instant.");
+  await expect(panel).toContainText("Aucun combattant.");
   await expect(combatTab(page)).toHaveAccessibleName("Combat");
 });
 
@@ -243,11 +244,11 @@ test("keeps the selected sheet over a reload and opens it in PNJ", async ({
     .click();
   const sheet = () =>
     page.getByRole("complementary", { name: "Fiche du combattant" });
-  await expect(sheet()).toContainText("Frost Mage (2)");
+  await expect(sheet()).toContainText("Fiche · (2)Frost Mage");
 
   await page.reload();
   await combatTab(page).click();
-  await expect(sheet()).toContainText("Frost Mage (2)");
+  await expect(sheet()).toContainText("Fiche · (2)Frost Mage");
 
   await sheet().getByRole("button", { name: "Ouvrir dans PNJ" }).click();
   await expect(page.getByRole("tab", { name: "PNJ" })).toHaveAttribute(

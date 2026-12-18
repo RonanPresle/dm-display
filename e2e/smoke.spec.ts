@@ -112,9 +112,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 
   await page.getByRole("tab", { name: "Combat" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
-  await expect(page.getByRole("tabpanel", { name: "Combat" })).toContainText(
-    "eldoria",
-  );
+  // Combat has no scope line (canvas): its picker lists eldoria's NPCs only.
+  await expect(
+    page
+      .getByRole("tabpanel", { name: "Combat" })
+      .getByRole("combobox", { name: "PNJ à ajouter" })
+      .getByRole("option"),
+  ).toHaveText(["City Guard"]);
 
   await page.getByRole("tab", { name: "Scénario" }).click();
   await expect(worldFilter).toHaveValue("eldoria");
