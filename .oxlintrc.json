@@ -1,23 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["oxc", "unicorn", "typescript", "react", "jsx-a11y", "vitest"],
-  "jsPlugins": ["./web/lint/no-literal-props.ts"],
+  "jsPlugins": ["./web/lint/plugin.ts"],
   "ignorePatterns": ["dist", "coverage"],
   "rules": {
-    "eslint/complexity": ["error", { "max": 15 }],
+    "eslint/complexity": [
+      "error",
+      {
+        "max": 15
+      }
+    ],
     "eslint/no-throw-literal": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/consistent-type-assertions": [
       "error",
-      { "assertionStyle": "never" }
+      {
+        "assertionStyle": "never"
+      }
     ],
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "react/rules-of-hooks": "error",
     "react/jsx-no-literals": "error",
-    "dm-display/no-literal-props": "error"
+    "dm-display/no-literal-props": "error",
+    "dm-display/theme-colors": "error"
   },
   "overrides": [
     {
@@ -26,7 +34,27 @@
         "typescript/consistent-type-assertions": "off",
         "typescript/no-non-null-assertion": "off",
         "react/jsx-no-literals": "off",
-        "dm-display/no-literal-props": "off"
+        "dm-display/no-literal-props": "off",
+        "dm-display/theme-colors": "off"
+      }
+    },
+    {
+      "files": [
+        "web/src/App.tsx",
+        "web/src/components/NamesDrawer.tsx",
+        "web/src/components/NpcAddForm.tsx",
+        "web/src/components/NpcCard.tsx",
+        "web/src/components/NpcCardsView.tsx",
+        "web/src/components/NpcSheetPanel.tsx",
+        "web/src/components/PortraitModal.tsx",
+        "web/src/components/ResourceError.tsx",
+        "web/src/components/RuleMarkupText.tsx",
+        "web/src/components/SafeMarkdown.tsx",
+        "web/src/components/TalentCard.tsx",
+        "web/src/components/ui/FilterBar.tsx"
+      ],
+      "rules": {
+        "dm-display/theme-colors": "off"
       }
     }
   ]

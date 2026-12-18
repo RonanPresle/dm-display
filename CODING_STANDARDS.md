@@ -6,6 +6,8 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 
 `.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal, or a template string with words around its values, in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`.
 
+The same plugin enforces rule 9.1 outside tests: `dm-display/theme-colors` (`web/lint/theme-colors.ts`) rejects a Tailwind palette colour (`slate-800`, `red-300`…) or a `dark:` variant in any string. Files not yet restyled to GM Screen v2 are listed in the last override of `.oxlintrc.json`; take a file off that list when its page moves to the design.
+
 ## 1. Types
 
 ### 1.1 Every `any` is a leak
@@ -99,3 +101,13 @@ If a rule can be checked mechanically, it belongs in oxlint or CI as well as her
 - Every test must be able to fail for a plausible bug a user would see. If you can't name that bug, don't write the test.
 - Tests never read the GM's real `DATA_DIR`. Server tests write to a temp directory. E2E tests run against `e2e/fixtures/data/`, and fixtures stay synthetic.
 - A rule with a threshold or a range is tested at its edges: below, on, just past, and at twice the threshold (for example 0, t, t+1, 2t). The off-by-one hides exactly there, and a mid-range case passes whether or not the edge is right.
+
+## 9. Styling
+
+### 9.1 Colours are theme tokens
+
+Colour with the tokens of `web/src/index.css` (`text`, `bg`, `surface`, `divider`, `neutral-*`, `accent-*`, `accent-2-*`). `[data-theme="dark"]` redefines them, so one class serves both themes: a `dark:` override or a panel pinned to `data-theme="dark"` forks the look of a shared component. A colour the design needs and no token holds goes into `index.css` as a token first.
+
+### 9.2 A primitive merges its caller's classes
+
+A `ui/` primitive that takes `className` combines it with `twMerge`, as `Button` does, so the caller's utility replaces the primitive's. Tailwind orders conflicting utilities by its stylesheet, not by the class string, so a plain join lets either win; an `!` override in a caller is the sign of a missing merge.

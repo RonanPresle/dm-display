@@ -68,6 +68,9 @@ export async function withTempServer(
     });
     await run(dataDir);
   } finally {
+    // The page may still be fetching (translations after a refresh): stop
+    // proxying first, or closing the server resets the in-flight request.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await server?.close();
     await rm(dataDir, { recursive: true, force: true });
   }

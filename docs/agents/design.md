@@ -7,7 +7,7 @@ The **Genesys GM Screen Design** canvas is the source of truth for the app's UI.
 
 ## Reading it
 
-Read it with the Artifact tool, not a web fetch: `action: "read"` on the canvas link with `path` = `project/compat.json` for the page list, then `path` = `project/GM Screen v2.dc.html` and the design system files under `project/_ds/`. Read it again at the start of each story: it changes.
+Read it with the `claude-artifacts` tools, not a web fetch: `list_files` on the canvas link lists its files (`project/compat.json` holds the page list), then `read_file` reads `project/GM Screen v2.dc.html` and the design system files under `project/_ds/`. Read it again at the start of each story: it changes.
 
 The page file is ~200 KB: a plain read returns it in pages you cannot search. Save it locally instead (`read_file` with `paths: ["project/GM Screen v2.dc.html"]`, which writes a copy and prints its path), then `grep -n` that copy for the component's French label or text key (e.g. `Effacer`) and read only the surrounding lines. Compare a screenshot against those lines, never against your own baseline.
 

@@ -39,6 +39,24 @@ describe("Button", () => {
     },
   );
 
+  // Without the merge, the variant's padding and BASE's size stay on the
+  // button, and whichever the stylesheet emits last wins.
+  it("lets a caller's className replace the variant's padding and size", () => {
+    render(
+      <Button variant="primary" className="px-2.5 py-1 text-[13px]">
+        Go
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Go" });
+    expect(button).toHaveClass("px-2.5", "py-1", "text-[13px]", "text-accent");
+    for (const replaced of [
+      "px-[calc(var(--space-3)*1.2)]",
+      "py-(--space-2)",
+      "text-[14px]",
+    ])
+      expect(button).not.toHaveClass(replaced);
+  });
+
   it("defaults to type=button and forwards native props", () => {
     const onClick = vi.fn<() => void>();
     const { rerender } = render(
