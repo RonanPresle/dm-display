@@ -330,6 +330,7 @@ describe("ScenarioView table of contents", () => {
           ruleLookup={EMPTY_RULE_LOOKUP}
           npcs={[]}
           onPortraitClick={() => {}}
+          onAddToCombat={() => {}}
         />
       </div>
     </LanguageContext>
