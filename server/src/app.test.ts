@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  OFFICIAL_CRITICAL_INJURIES,
   OFFICIAL_QUALITIES,
   OFFICIAL_SKILLS,
   OFFICIAL_STATES,
@@ -125,7 +126,7 @@ describe("createAppServer", () => {
       {
         states: [...OFFICIAL_STATES, e("S1")],
         qualities: OFFICIAL_QUALITIES,
-        criticalInjuries: [],
+        criticalInjuries: OFFICIAL_CRITICAL_INJURIES,
         warnings: [
           {
             path: "common/rules/spells.json",
@@ -149,7 +150,7 @@ describe("createAppServer", () => {
       {
         states: OFFICIAL_STATES,
         qualities: OFFICIAL_QUALITIES,
-        criticalInjuries: [],
+        criticalInjuries: OFFICIAL_CRITICAL_INJURIES,
         warnings: [],
       },
     ]);
@@ -189,34 +190,43 @@ describe("createAppServer", () => {
     ]);
   });
 
-  it("GET /api/rules warns about unknown References in critical injury texts", async () => {
-    const root = await mkDir();
-    const rules = join(root, "common", "rules");
-    const states = { entries: [{ id: "prone", name: "P", description: "D" }] };
-    const row = (min: number, text: string) => ({
-      min,
-      max: min,
-      name: "N",
-      description: text,
-      severity: "easy",
-    });
-    const table = {
-      entries: [
-        row(1, "Is [[states:prone|Prone]]."),
-        row(2, "Is [[states:nope|Nope]] and [[states:nope|Nope]]."),
-        row(3, "Is [[spells:fire|Fire]]."),
-        { min: 4, name: "Dead", description: "Dead." },
-      ],
-    };
-    await write(join(rules, "states.json"), JSON.stringify(states));
-    await write(join(rules, "critical-injuries.json"), JSON.stringify(table));
-    const path = "common/rules/critical-injuries.json";
-    expect(asJson(await (await serve(root))("/api/rules"))[1].warnings).toEqual(
-      [
-        { path, code: "unknownRule", params: { ref: "states:nope" } },
-        { path, code: "unknownRuleType", params: { ref: "spells:fire" } },
-      ],
+  it("GET /api/rules returns the Official critical injury table with an empty DATA_DIR", async () => {
+    const [status, body] = asJson(
+      await (
+        await serve(await mkDir())
+      )("/api/rules"),
     );
+    expect(status).toBe(200);
+    expect(body.warnings).toEqual([]);
+    expect(body.criticalInjuries).toHaveLength(29);
+    expect(body.criticalInjuries[0]).toMatchObject({
+      min: 1,
+      max: 5,
+      name: { fr: "Petite entaille", en: "Minor Nick" },
+      source: "core",
+    });
+    expect(body.criticalInjuries.at(-1)).toMatchObject({ min: 151 });
+  });
+
+  it("GET /api/rules ignores a leftover critical-injuries.json with a warning", async () => {
+    const root = await mkDir();
+    const row = { min: 1, name: "Mine", description: "Mine." };
+    await write(
+      join(root, "common", "rules", "critical-injuries.json"),
+      JSON.stringify({ entries: [row] }),
+    );
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.criticalInjuries).toHaveLength(29);
+    expect(
+      body.criticalInjuries.map((c: { name: unknown }) => c.name),
+    ).not.toContain("Mine");
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/critical-injuries.json",
+        code: "unknownRulesFile",
+        params: {},
+      },
+    ]);
   });
 
   it("GET /api/talents returns Official talents with an empty DATA_DIR", async () => {

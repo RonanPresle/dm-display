@@ -14,7 +14,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 ## Shared data to `common/`
 
 - [ ] Create `common/`.
-- [ ] Move `rules/` to `common/rules/`. Keep only `states.json`, `qualities.json` and `critical-injuries.json` there (any other file is ignored with a warning); a `label` field is ignored.
+- [ ] Move `rules/` to `common/rules/`. Keep only your Custom `states.json` and `qualities.json` there (any other file, `critical-injuries.json` included, is ignored with a warning: the critical injury table is Official, ADR 0005); a `label` field is ignored.
 - [ ] Move `talents/` to `common/talents/`. Keep only your Custom talents there: Official talents ship with the app (ADR 0005) and a Custom one reusing an Official id is dropped with a warning. Move the files of a `custom/` subfolder up into `talents/`: the subfolder is ignored.
 - [ ] Move the root `music.json`, if any, to `common/music.json`.
 - [ ] Create `common/images/` (empty for now; it holds images that belong to no

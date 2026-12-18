@@ -17,7 +17,7 @@ Run the Translation coverage report (`.agents/skills/data-writing-rules.md`), th
 
 - `pnpm validate:illustrations` lists every catalog warning (exit `1` while any remains).
 - `pnpm validate:npc <path>` for each file in `<DATA_DIR>/worlds/*/npcs/`, and `pnpm validate:talent <path>` for each file in `<DATA_DIR>/common/talents/`.
-- `common/skills.json` and `common/rules/*.json` have no script. Check each against its JSON Schema (`schemas/skills.schema.json`, `schemas/rules.schema.json`, `schemas/critical-injuries.schema.json`), then for what no schema sees: two Skills with the same `id` in `skills.json`, and a visible file (no leading `.`) in `common/rules/` other than `states.json`, `qualities.json` and `critical-injuries.json` (names compared case-insensitively, so `States.json` beside `states.json` is a duplicate).
+- `common/skills.json` and `common/rules/*.json` have no script. Check each against its JSON Schema (`schemas/skills.schema.json`, `schemas/rules.schema.json`), then for what no schema sees: two Skills with the same `id` in `skills.json`, and a visible file (no leading `.`) in `common/rules/` other than `states.json` and `qualities.json` (names compared case-insensitively, so `States.json` beside `states.json` is a duplicate).
 
 Show the user each warning and the fix you propose; apply it once they confirm. The user may keep a warning, and one you cannot trace after these checks goes to the user too: write down how many warnings are kept, since step 5 expects exactly that count.
 
@@ -44,7 +44,6 @@ Each field's `path` locates it in the item's `file`:
 
 - **NPC**: from the file's root object (`name`, `abilities.0.description`, `weapons.1.name`, `equipment.0`, `notes`, `talents.2.note`).
 - **Talent, state, quality, Skill, Illustration**: `<id>.<field>`, the entry of `entries` with that `id` (`shield-ward.description`, `stealth.name`, `market-square.title`).
-- **Critical injury**: `<min>-<max>.<field>`, or `<min>+.<field>` for the open-ended last row: the entry of `entries` with those `min` and `max`.
 
 Show the user the `coverage` totals and the list of files, and ask whether to translate everything or only some files or resources.
 

@@ -57,10 +57,6 @@ export const ERROR_CODES = {
   unknownQualityId: ["field", "id"],
   talentRankMissing: ["field", "id"],
   talentRankNotAllowed: ["field", "id"],
-  criticalInjuryRangeGap: ["field", "expected"],
-  criticalInjuryOpenRange: ["field"],
-  criticalInjuryRangeOrder: ["field"],
-  criticalInjurySeverityMissing: ["field"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

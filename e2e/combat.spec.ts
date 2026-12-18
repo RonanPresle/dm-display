@@ -385,17 +385,17 @@ test("adds a Critical injury from a final total, then heals it", async ({
   await card.getByRole("textbox", { name: /Total final/ }).press("Enter");
 
   await expect(page.getByRole("status")).toHaveText(
-    "City Guard (1) : Slowed Down",
+    "City Guard (1) : Ralentissement",
   );
   const list = card.getByRole("list", { name: "Blessures critiques" });
-  await expect(list).toContainText("Slowed Down");
+  await expect(list).toContainText("Ralentissement");
   await expect(list).toContainText("Facile");
 
   await page.reload();
   await combatTab(page).click();
-  await expect(list).toContainText("Slowed Down");
+  await expect(list).toContainText("Ralentissement");
 
-  await card.getByRole("button", { name: "Soigner Slowed Down" }).click();
+  await card.getByRole("button", { name: "Soigner Ralentissement" }).click();
   await expect(list).toBeHidden();
 });
 

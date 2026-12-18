@@ -515,14 +515,6 @@ export const fr = {
       `Le talent à rangs « ${id} » n’a pas de rang dans « ${field} »`,
     talentRankNotAllowed: ({ field, id }) =>
       `Le talent « ${id} » n’a pas de rangs, mais « ${field} » en donne un`,
-    criticalInjuryRangeGap: ({ field, expected }) =>
-      `La ligne « ${field} » doit commencer à ${expected}`,
-    criticalInjuryOpenRange: ({ field }) =>
-      `Seule la dernière ligne peut omettre « ${field} »`,
-    criticalInjuryRangeOrder: ({ field }) =>
-      `« ${field} » est inférieur au début de la ligne`,
-    criticalInjurySeverityMissing: ({ field }) =>
-      `« ${field} » est obligatoire, sauf sur la dernière ligne ouverte`,
   } satisfies ErrorMessages,
 };
 
@@ -992,14 +984,6 @@ export const en: Catalog = {
       `Ranked talent “${id}” has no rank in “${field}”`,
     talentRankNotAllowed: ({ field, id }) =>
       `Talent “${id}” is not ranked, but “${field}” gives it a rank`,
-    criticalInjuryRangeGap: ({ field, expected }) =>
-      `Row “${field}” must start at ${expected}`,
-    criticalInjuryOpenRange: ({ field }) =>
-      `Only the last row may omit “${field}”`,
-    criticalInjuryRangeOrder: ({ field }) =>
-      `“${field}” is below the start of the row`,
-    criticalInjurySeverityMissing: ({ field }) =>
-      `“${field}” is required except on the open-ended last row`,
   },
 };
 
@@ -1016,7 +1000,6 @@ const fillParams = (
     type: value("type"),
     id: value("id"),
     ref: value("ref"),
-    expected: value("expected"),
     errno: value("errno"),
     line: value("line"),
     column: value("column"),

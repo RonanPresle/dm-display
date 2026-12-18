@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { ApiRulesResponse } from "./api-types.ts";
-import type { CriticalInjury } from "./critical-injury-schema.ts";
 import type { FreeText } from "./free-text.ts";
 import type { Npc } from "./npc-schema.ts";
 import type { RuleEntry } from "./rule-schema.ts";
@@ -68,12 +67,9 @@ const item = (
   ],
 });
 
-const range = ({ min, max }: CriticalInjury) =>
-  max === undefined ? `${min}+` : `${min}-${max}`;
-
 /** The fixed rule files' entries; `dir` is the rules folder, e.g. `common/rules`. */
 export function ruleTranslatables(
-  rules: Pick<ApiRulesResponse, "states" | "qualities" | "criticalInjuries">,
+  rules: Pick<ApiRulesResponse, "states" | "qualities">,
   dir: string,
 ): Translatable[] {
   const fixed = (stem: string, entries: RuleEntry[]) =>
@@ -81,9 +77,6 @@ export function ruleTranslatables(
   return [
     ...fixed("states", rules.states),
     ...fixed("qualities", rules.qualities),
-    ...rules.criticalInjuries.map((c) =>
-      item("rules", `${dir}/critical-injuries.json`, range(c), c),
-    ),
   ];
 }
 

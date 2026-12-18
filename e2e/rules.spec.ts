@@ -187,16 +187,14 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
   const table = drawer.getByRole("table", {
     name: "Table des blessures critiques",
   });
-  await expect(table).toContainText("Égratignure");
-  await expect(table).toContainText("126+");
-  // Roll 21 lands before "Coup au crâne" (31-35); one critical suffered shifts it there.
+  await expect(table).toContainText("Petite entaille");
+  await expect(table).toContainText("151+");
+  // Roll 21 lands on "Déséquilibre" (21-25); one critical suffered shifts it to "Étourdissement" (31-35).
   await drawer.getByRole("textbox", { name: "Jet d100" }).fill("21");
-  await expect(table.locator("tr[aria-current]")).not.toContainText(
-    "Coup au crâne",
-  );
+  await expect(table.locator("tr[aria-current]")).toContainText("Déséquilibre");
   await btn(drawer, "Une critique de plus").click();
   await expect(table.locator("tr[aria-current]")).toContainText(
-    "Coup au crâne",
+    "Étourdissement",
   );
   // A Condition named in a row opens its popover.
   const trigger = btn(table, "Sonné").first();

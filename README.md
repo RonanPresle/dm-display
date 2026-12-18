@@ -23,7 +23,6 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
     music.json
     skills.json          # Custom Skills only
     rules/
-      critical-injuries.json
       qualities.json
       states.json
     talents/
@@ -112,8 +111,7 @@ out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
 An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (Custom Skills, `skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
-(`rules.schema.json`) and `critical-injuries.json`
-(`critical-injuries.schema.json`) may name their schema in a `$schema` key,
+(`rules.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the
 data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
 when DATA_DIR sits next to the clone (the repo is private, so no public URL).

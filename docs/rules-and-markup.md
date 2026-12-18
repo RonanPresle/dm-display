@@ -19,11 +19,11 @@ The **Official** states and qualities (Core Rulebook, `shared/src/official/rules
 
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
-- `common/rules/` holds exactly these three files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
+- `common/rules/` holds exactly these two files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
 - `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. `skills` is a Rule markup type with no rule file: `[[skills:<id>]]` cites an Official or Custom Skill (see [docs/skills.md](skills.md)); an unknown id is an `unknownRule` warning. With `talents` (see [docs/talents.md](talents.md)), `npcs` and `illustrations`, these are the only markup types. `npcs` and `illustrations` are reserved for a Scenario's references (see [below](#scenario-references)), so `rules/npcs.json` and `rules/illustrations.json` are invalid file names, ignored with the same "unknown rules file" warning.
 - Never write an Official Rule in these files: it is dropped with a "duplicate rule id" warning. A missing file is valid.
 - `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block.
-- `critical-injuries.json` is not a rule type: it holds the critical injury table (see [below](#critical-injury-table-critical-injuriesjson)) and cannot be cited with `[[…]]`.
+- The critical injury table is not a rule type and has no file: it is Official only (see [below](#critical-injury-table)) and cannot be cited with `[[…]]`. A leftover `critical-injuries.json` is ignored with an "unknown rules file" warning.
 
 ## Rule file JSON schema
 
@@ -38,7 +38,7 @@ The **Official** states and qualities (Core Rulebook, `shared/src/official/rules
 
 The Rules drawer and the rule popovers show each text in the screen Language. A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge. The drawer search matches both languages.
 
-The drawer's **Blessures critiques** / **Critical injuries** chip shows the d100 table of `critical-injuries.json` (the open last row shows `N+`, N being its `min`, e.g. `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover. Without a valid table, the block and its chip are hidden.
+The drawer's **Blessures critiques** / **Critical injuries** chip shows the Official d100 table (the open last row shows `N+`, N being its `min`, e.g. `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover.
 
 Popovers nest: a Reference inside a popover (rule or talent) opens a child, with no depth limit, and the same entry may appear again deeper. Opening a sibling replaces the unpinned sibling and its children. Unpinned popovers close about 200 ms after the pointer leaves the chain; `×` closes a popover and its children.
 
@@ -77,48 +77,13 @@ The Official states are `staggered`, `immobilized` and `disoriented`; a Custom s
 }
 ```
 
-## Critical injury table: `critical-injuries.json`
+## Critical injury table
 
-`common/rules/critical-injuries.json` holds the d100 critical injury table (Genesys Core Rulebook p. 115) and must match `criticalInjuryTableSchema`. It is served by `GET /api/rules` as `criticalInjuries`; Combat will use it.
+The d100 critical injury table is Official content (ADR 0005): the Core Rulebook's Table I.6-10 (p. 115), in French and English, lives in `shared/src/official/rules/core-critical-injuries.ts`. It cannot be extended or replaced from the DATA_DIR. `GET /api/rules` serves it as `criticalInjuries`, with an empty DATA_DIR too.
 
-| Field                   | Required | Rules                                                                                 |
-| ----------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `entries`               | Yes      | Rows in roll order                                                                    |
-| `entries[].min`         | Yes      | Integer; the first row starts at 1, each next row at the previous `max` + 1           |
-| `entries[].max`         | No       | Integer not below `min`; only the last row may omit it (open-ended, shown as `N+`)    |
-| `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one               |
-| `entries[].description` | Yes      | Free text, like `name`                                                                |
-| `entries[].severity`    | Yes\*    | Difficulty to heal: `easy`, `average`, `hard` or `daunting`; omitted for death (151+) |
+Each row has `min`, an optional `max`, a bilingual `name` and `description`, a `severity` (`easy`, `average`, `hard` or `daunting`, the difficulty to heal) and `source` (`core`). Rows run from 1 with no gap or overlap; only the last row (151+, death) omits `max` and `severity`. A shared test checks the ranges, both languages and that every Reference resolves.
 
-\* Only the open-ended last row (no `max`) may omit `severity`.
-
-Any gap, overlap, misplaced open row, missing severity or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
-
-A row's `name` and `description` may carry References, e.g. `[[states:staggered|Sonné]]`: the Combatant card's crit list shows them as rule popovers. An unknown id is a warning on `common/rules/critical-injuries.json` in `GET /api/rules`, like in NPC and talent texts.
-
-```json
-{
-  "entries": [
-    {
-      "min": 1,
-      "max": 5,
-      "name": { "fr": "Égratignure", "en": "Minor Nick" },
-      "description": {
-        "fr": "La cible subit 1 point de stress.",
-        "en": "The target suffers 1 strain."
-      },
-      "severity": "easy"
-    },
-    {
-      "min": 151,
-      "name": "Dead",
-      "description": "Complete, obliterated death."
-    }
-  ]
-}
-```
-
-(The example skips rows 6–150, so as written it would be rejected for the gap.)
+A row's texts name Conditions with References, e.g. `[[states:staggered|sonnée]]`: the Combatant card's crit list shows them as rule popovers.
 
 ## Explicit type-linked markup syntax
 

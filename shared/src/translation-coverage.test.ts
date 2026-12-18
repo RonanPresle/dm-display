@@ -9,7 +9,7 @@ import {
 } from "./translation-coverage.ts";
 
 type Rules = Parameters<typeof ruleTranslatables>[0];
-const noRules: Rules = { states: [], qualities: [], criticalInjuries: [] };
+const noRules: Rules = { states: [], qualities: [] };
 const rulesReport = (rules: Partial<Rules>) =>
   translationReport(
     ruleTranslatables({ ...noRules, ...rules }, "common/rules"),
@@ -46,7 +46,7 @@ describe("translationReport", () => {
     expect(report.complete).toBe(false);
   });
 
-  it("names critical injuries by range and talents by their file", () => {
+  it("names rules by id and talents by their file", () => {
     const both = { fr: "Égratignure", en: "Minor Nick" };
     const talent = {
       tier: 1,
@@ -58,9 +58,9 @@ describe("translationReport", () => {
       ...ruleTranslatables(
         {
           ...noRules,
-          criticalInjuries: [
-            { min: 1, max: 5, name: both, description: both },
-            { min: 6, name: "Mort", description: { en: "Dead." } },
+          states: [
+            { id: "nick", name: both, description: both },
+            { id: "dead", name: "Mort", description: { en: "Dead." } },
           ],
         },
         "common/rules",
@@ -76,9 +76,9 @@ describe("translationReport", () => {
     expect(report.missing).toEqual([
       {
         resource: "rules",
-        file: "common/rules/critical-injuries.json",
+        file: "common/rules/states.json",
         name: "Mort",
-        fields: [{ path: "6+.name", fr: "Mort" }],
+        fields: [{ path: "dead.name", fr: "Mort" }],
       },
       {
         resource: "talents",

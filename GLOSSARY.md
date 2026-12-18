@@ -117,7 +117,7 @@ An entry of the game's rules reference: a state (such as Staggered), an item qua
 _Avoid_: Rule type, keyword
 
 **Critical injury**:
-A lasting effect a character suffers when a hit triggers a critical, read from a fixed d100 table, with +10 to the roll for each **Critical injury** the character already has.
+A lasting effect a character suffers when a hit triggers a critical, read from the **Official** d100 table (it cannot be extended), with +10 to the roll for each **Critical injury** the character already has.
 _Avoid_: Crit, wound
 
 **Reference**:

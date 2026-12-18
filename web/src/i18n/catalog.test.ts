@@ -24,13 +24,6 @@ describe("translateError", () => {
     expect(translateError(en, "toString", {})).toBe("Unknown error (toString)");
   });
 
-  it("fills a number param", () => {
-    const params = { field: "entries.1.min", expected: 6 };
-    expect(translateError(en, "criticalInjuryRangeGap", params)).toBe(
-      "Row “entries.1.min” must start at 6",
-    );
-  });
-
   it("shows where a file's JSON breaks and why it could not be read", () => {
     const at = { line: 3, column: 5 };
     expect(translateError(fr, "invalidJson", at)).toBe(
