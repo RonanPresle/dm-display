@@ -1,4 +1,9 @@
-import type { NameSection, SyllableSection } from "../utils/nameGenerator";
+import type {
+  DeitySection,
+  NameSection,
+  RobotSection,
+  SyllableSection,
+} from "../utils/nameGenerator";
 
 /**
  * The name generator's data: one section per type, fixed, the same in every
@@ -190,6 +195,117 @@ const ANGEL = {
   blocklist: [],
 } as const satisfies SyllableSection;
 
+const DEITY = {
+  kind: "deity",
+  first: {
+    F: [
+      "Vaëra",
+      "Ilyssa",
+      "Nerys",
+      "Solenne",
+      "Mirael",
+      "Thalassa",
+      "Auréa",
+      "Ysolde",
+      "Kaelith",
+      "Oriane",
+      "Séléné",
+      "Néréa",
+      "Lunaris",
+      "Elvira",
+      "Zéphyrine",
+      "Ashara",
+      "Morwen",
+      "Ishtal",
+      "Calyra",
+      "Hespéra",
+    ],
+    M: [
+      "Khoros",
+      "Aldaron",
+      "Vorgath",
+      "Solarion",
+      "Thandor",
+      "Zéphyros",
+      "Maëlis",
+      "Orcus",
+      "Baldur",
+      "Kaelos",
+      "Draegor",
+      "Helion",
+      "Morvak",
+      "Tyrandel",
+      "Ashkaar",
+      "Ouranos",
+      "Belenor",
+      "Ysmir",
+      "Cornelion",
+      "Garrath",
+    ],
+  },
+  epithets: [
+    { fr: "des Tempêtes", en: "of the Storms" },
+    { fr: "de l'Aube", en: "of the Dawn" },
+    { fr: "du Crépuscule", en: "of the Dusk" },
+    { fr: "des Profondeurs", en: "of the Deep" },
+    { fr: "de la Moisson", en: "of the Harvest" },
+    { fr: "des Cendres", en: "of the Ashes" },
+    { fr: "du Feu Sacré", en: "of the Sacred Flame" },
+    { fr: "de la Nuit", en: "of the Night" },
+    { fr: "des Marées", en: "of the Tides" },
+    { fr: "de la Forge", en: "of the Forge" },
+    { fr: "des Sept Vents", en: "of the Seven Winds" },
+    { fr: "du Silence", en: "of Silence" },
+    { fr: "de la Chasse", en: "of the Hunt" },
+    { fr: "des Morts", en: "of the Dead" },
+    { fr: "de la Lune Pâle", en: "of the Pale Moon" },
+    { fr: "des Étoiles", en: "of the Stars" },
+    { fr: "du Grand Hiver", en: "of the Long Winter" },
+    { fr: "des Récoltes", en: "of the Reaping" },
+    { fr: "de la Guerre", en: "of War" },
+    { fr: "des Sources", en: "of the Springs" },
+  ],
+} as const satisfies DeitySection;
+
+const ROBOT = {
+  kind: "robot",
+  series: [
+    "KX",
+    "RZ",
+    "TQ",
+    "MB",
+    "ZN",
+    "VX",
+    "DR",
+    "QT",
+    "HX",
+    "AZ",
+    "UN",
+    "GR",
+  ],
+  unit: "Unité",
+  maxNumber: 99,
+  nicknames: [
+    "Rouille",
+    "Boulon",
+    "Étincelle",
+    "Cliquetis",
+    "Vis",
+    "Grincheux",
+    "Bobine",
+    "Piston",
+    "Ressort",
+    "Câble",
+    "Fusible",
+    "Turbine",
+    "Soudure",
+    "Engrenage",
+    "Dynamo",
+    "Pixel",
+  ],
+  nicknameChance: 0.4,
+} as const satisfies RobotSection;
+
 export const NAME_TYPES = {
   human: {
     kind: "person",
@@ -204,6 +320,8 @@ export const NAME_TYPES = {
   },
   demon: DEMON,
   angel: ANGEL,
+  deity: DEITY,
+  robot: ROBOT,
   pet: { kind: "single", names: PET },
 } as const satisfies Record<string, NameSection>;
 

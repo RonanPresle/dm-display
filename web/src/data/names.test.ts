@@ -14,6 +14,15 @@ function lists(section: NameSection): readonly (readonly string[])[] {
       return [section.names];
     case "person":
       return [section.first.F, section.first.M, section.last];
+    case "deity":
+      return [
+        section.first.F,
+        section.first.M,
+        section.epithets.map((e) => e.fr),
+        section.epithets.map((e) => e.en),
+      ];
+    case "robot":
+      return [section.series, section.nicknames];
     case "syllable":
       return [
         section.prefixes,
@@ -67,8 +76,10 @@ describe("name data", () => {
   it("gives ten distinct names for every type and gender choice", () => {
     for (const section of Object.values(SECTIONS)) {
       for (const choice of ["all", "F", "M"] as const) {
-        const names = generateNames(section, choice, seeded(11));
-        expect(new Set(names.map((n) => n.text)).size).toBe(BATCH_SIZE);
+        for (const language of ["fr", "en"] as const) {
+          const names = generateNames(section, choice, seeded(11), language);
+          expect(new Set(names.map((n) => n.text)).size).toBe(BATCH_SIZE);
+        }
       }
     }
   });

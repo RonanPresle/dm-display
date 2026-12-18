@@ -46,7 +46,7 @@ export function NamesDrawer({
   copy,
   onClose,
 }: NamesDrawerProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const types = availableNameTypes(sections);
   const { type, choice, names } = session;
@@ -85,7 +85,7 @@ export function NamesDrawer({
   const onType = (id: string) => {
     const next = types.find((t) => t === id);
     if (next === undefined) return;
-    onSession(pickType(session, sections, next, random));
+    onSession(pickType(session, sections, next, random, language));
   };
 
   return (
@@ -136,14 +136,16 @@ export function NamesDrawer({
                 { value: "M", label: "M" },
               ]}
               onChange={(next) =>
-                onSession(pickGender(session, sections, next, random))
+                onSession(pickGender(session, sections, next, random, language))
               }
             />
           </fieldset>
           <Button
             variant="primary"
             disabled={section === undefined}
-            onClick={() => onSession(regenerate(session, sections, random))}
+            onClick={() =>
+              onSession(regenerate(session, sections, random, language))
+            }
             className="ml-auto"
           >
             {tx.names.generate}

@@ -17,6 +17,11 @@ const SECTIONS: Record<string, NameSection> = {
     last: range("Nom", 30),
   },
   pet: { kind: "single", names: range("Pet", 30) },
+  deity: {
+    kind: "deity",
+    first: { F: range("Df", 30), M: range("Dm", 30) },
+    epithets: range("E", 30).map((e) => ({ fr: `des ${e}`, en: `of ${e}` })),
+  },
   dwarf: {
     kind: "person",
     first: { F: range("Df", 30), M: range("Dm", 30) },
@@ -85,7 +90,7 @@ describe("NamesDrawer", () => {
       within(select)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Humain", "Nain", "Animal"]);
+    ).toEqual(["Humain", "Nain", "Divinité", "Animal"]);
   });
 
   it("labels the drawer in English", () => {
@@ -95,12 +100,25 @@ describe("NamesDrawer", () => {
       within(select)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Human", "Dwarf", "Pet"]);
+    ).toEqual(["Human", "Dwarf", "Deity", "Pet"]);
     expect(
       screen.getByRole("dialog", { name: "Name generator" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Generate" })).toBeVisible();
     expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+  });
+
+  it.each<[Language, RegExp]>([
+    ["fr", /^Df\d+ des E\d+F$/],
+    ["en", /^Df\d+ of E\d+F$/],
+  ])("shows the deity epithet in the Language (%s)", (language, expected) => {
+    renderDrawer(language);
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {
+      target: { value: "deity" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "F" }));
+    expect(rows()).toHaveLength(10);
+    for (const row of rows()) expect(row.textContent).toMatch(expected);
   });
 
   it("shows ten names after Générer, each with an F or M hint", () => {

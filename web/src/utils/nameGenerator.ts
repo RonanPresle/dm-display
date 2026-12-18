@@ -1,3 +1,5 @@
+import type { Language } from "./language";
+
 export type NameGender = "F" | "M";
 export type GenderChoice = "all" | NameGender;
 
@@ -29,7 +31,31 @@ export type SyllableSection = {
   blocklist: readonly string[];
 };
 
-export type NameSection = PersonSection | SingleSection | SyllableSection;
+/** An epithet in each Language: the only translated part of a name. */
+export type Epithet = Record<Language, string>;
+
+/** A first name per gender plus an epithet ("Vaëra des Tempêtes"). */
+export type DeitySection = {
+  kind: "deity";
+  first: Record<NameGender, readonly string[]>;
+  epithets: readonly Epithet[];
+};
+
+/**
+ * A code ("KX-47" from `series`, or "Unité 9" from `unit`), sometimes followed
+ * by a quoted nickname (rolled with `nicknameChance`). No gender.
+ */
+export type RobotSection = {
+  kind: "robot";
+  series: readonly string[];
+  unit: string;
+  maxNumber: number;
+  nicknames: readonly string[];
+  nicknameChance: number;
+};
+
+export type NameSection =
+  PersonSection | SingleSection | SyllableSection | DeitySection | RobotSection;
 
 /** A generated name; `gender` is null when the type has none. */
 export type GeneratedName = {
@@ -43,7 +69,7 @@ export type Random = () => number;
 export const BATCH_SIZE = 10;
 const MAX_ATTEMPTS = BATCH_SIZE * 100;
 
-function pick(list: readonly string[], random: Random): string {
+function pick<T>(list: readonly T[], random: Random): T {
   const item = list[Math.floor(random() * list.length)];
   if (item === undefined) throw new Error("Name list is empty");
   return item;
@@ -78,31 +104,65 @@ function isBlocked(section: NameSection, text: string): boolean {
   );
 }
 
+function drawDeity(
+  section: DeitySection,
+  choice: GenderChoice,
+  random: Random,
+  language: Language,
+): GeneratedName {
+  const gender = drawGender(choice, random);
+  // Draw both parts whatever the Language, so a seed gives the same name in FR and EN.
+  const first = pick(section.first[gender], random);
+  const epithet = pick(section.epithets, random);
+  return { text: `${first} ${epithet[language]}`, gender };
+}
+
+function drawRobot(section: RobotSection, random: Random): GeneratedName {
+  const number = 1 + Math.floor(random() * section.maxNumber);
+  const code =
+    random() < 0.5
+      ? `${pick(section.series, random)}-${number}`
+      : `${section.unit} ${number}`;
+  const nickname =
+    random() < section.nicknameChance
+      ? ` « ${pick(section.nicknames, random)} »`
+      : "";
+  return { text: code + nickname, gender: null };
+}
+
 function drawOne(
   section: NameSection,
   choice: GenderChoice,
   random: Random,
+  language: Language,
 ): GeneratedName {
   if (section.kind === "single")
     return { text: pick(section.names, random), gender: null };
   if (section.kind === "syllable")
     return drawSyllables(section, choice, random);
+  if (section.kind === "deity")
+    return drawDeity(section, choice, random, language);
+  if (section.kind === "robot") return drawRobot(section, random);
   const gender = drawGender(choice, random);
   const text = `${pick(section.first[gender], random)} ${pick(section.last, random)}`;
   return { text, gender };
 }
 
-/** A batch of ten names with no repeats. Names are never translated. */
+/**
+ * A batch of ten names with no repeats. Names are never translated; only a
+ * deity's epithet follows the Language.
+ */
 export function generateNames(
   section: NameSection,
   choice: GenderChoice,
   random: Random,
+  language: Language,
 ): GeneratedName[] {
   const batch = new Map<string, GeneratedName>();
   for (let attempt = 0; batch.size < BATCH_SIZE; attempt++) {
     if (attempt >= MAX_ATTEMPTS)
       throw new Error("Not enough distinct names for a batch");
-    const name = drawOne(section, choice, random);
+    const name = drawOne(section, choice, random, language);
     if (!batch.has(name.text) && !isBlocked(section, name.text))
       batch.set(name.text, name);
   }

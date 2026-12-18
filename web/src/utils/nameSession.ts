@@ -1,3 +1,4 @@
+import type { Language } from "./language";
 import {
   generateNames,
   type GenderChoice,
@@ -26,11 +27,15 @@ export function regenerate(
   session: NameSession,
   sections: Sections,
   random: Random,
+  language: Language,
 ): NameSession {
   const section =
     session.type === undefined ? undefined : sections[session.type];
   if (section === undefined) return session;
-  return { ...session, names: generateNames(section, session.choice, random) };
+  return {
+    ...session,
+    names: generateNames(section, session.choice, random, language),
+  };
 }
 
 export function pickType(
@@ -38,8 +43,9 @@ export function pickType(
   sections: Sections,
   type: NameTypeKey,
   random: Random,
+  language: Language,
 ): NameSession {
-  return regenerate({ ...session, type }, sections, random);
+  return regenerate({ ...session, type }, sections, random, language);
 }
 
 export function pickGender(
@@ -47,6 +53,7 @@ export function pickGender(
   sections: Sections,
   choice: GenderChoice,
   random: Random,
+  language: Language,
 ): NameSession {
-  return regenerate({ ...session, choice }, sections, random);
+  return regenerate({ ...session, choice }, sections, random, language);
 }
