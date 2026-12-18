@@ -64,7 +64,11 @@ export async function withTempServer(
     await page.route("**/api/**", async (route) => {
       const { pathname, search } = new URL(route.request().url());
       const url = `${apiBase}${pathname}${search}`;
-      await route.fulfill({ response: await route.fetch({ url }) });
+      await route.fulfill({
+        // The server may close an idle keep-alive socket just as it is reused
+        // ("socket hang up"): retry the connection reset.
+        response: await route.fetch({ url, maxRetries: 3 }),
+      });
     });
     await run(dataDir);
   } finally {
