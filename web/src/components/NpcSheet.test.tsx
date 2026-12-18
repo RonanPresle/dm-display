@@ -100,13 +100,12 @@ describe("NpcSheet", () => {
     );
   });
 
-  it("lays the grid out by its container width: 3 columns narrow, 6 wide", () => {
+  it("fits as many characteristic columns as its width allows (58px each)", () => {
     renderDetails();
     const grid = screen.getByLabelText("Caractéristiques");
-    expect(grid.parentElement?.className).toContain("@container");
-    expect(grid.className).toContain("grid-cols-3");
-    expect(grid.className).toContain("@md:grid-cols-6");
-    expect(grid.className).not.toMatch(/(^|\s)sm:grid-cols-6/);
+    expect(grid.className).toContain(
+      "grid-cols-[repeat(auto-fit,minmax(58px,1fr))]",
+    );
   });
 
   it("renders sections in order: skills, Talents, Capacités, Armes, Équipement, Notes du MJ", () => {
@@ -219,9 +218,9 @@ describe("NpcSheet", () => {
     expect(regionItems("Armes")).toEqual(["Club · Mêlée · Dégâts 4 · Engagé"]);
   });
 
-  it("renders equipment items when present", () => {
+  it("renders equipment items on one line when present", () => {
     renderDetails({ equipment: ["Leather armor", "Torch"] });
-    expect(regionItems("Équipement")).toEqual(["Leather armor", "Torch"]);
+    expect(regionItems("Équipement")).toEqual(["Leather armor · Torch"]);
   });
 
   it("renders DM notes when non-empty", () => {

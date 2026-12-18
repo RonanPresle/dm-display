@@ -1,10 +1,12 @@
 import type { AdversaryType } from "@dm-display/shared";
 
-/** The base look of an NPC badge, shared by the card and the sheet header. */
-export const BADGE = "rounded border px-1.5 py-0.5 text-xs font-medium";
+/** The canvas `.tag` look of an NPC badge, shared by the cards and the sheets. */
+export const BADGE =
+  "inline-flex shrink-0 items-center rounded-[calc(var(--radius-md)*0.75)] px-[7px] py-px text-[11px] tracking-[0.02em]";
+/** Canvas tag per type: Sbire neutral, Rival outline, Némésis accent. */
 export const TYPE_BADGE: Record<AdversaryType, string> = {
-  minion: "border-slate-700 bg-slate-800 text-slate-200",
-  rival: "border-sky-800/70 bg-sky-950/80 text-sky-300",
-  nemesis: "border-rose-800/70 bg-rose-950/80 text-rose-300",
+  minion: "bg-neutral-100 text-neutral-800",
+  rival: "border border-accent text-accent",
+  nemesis: "bg-accent-100 text-accent-800",
 };
-export const WORLD = `${BADGE} border-amber-800/60 bg-amber-950/60 text-amber-200`;
+export const WORLD = `${BADGE} bg-neutral-100 text-neutral-800`;
