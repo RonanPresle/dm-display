@@ -70,6 +70,14 @@ export const fr = {
     noScenario: "Aucun scenario.md dans ce monde.",
     loading: "Chargement du scénario…",
     unavailable: (error: string) => `Scénario indisponible : ${error}`,
+    references: {
+      title: "Références",
+      npcs: "PNJ",
+      toggle: "Références",
+      close: "Fermer les références",
+      mention: "↑ mention",
+      mentionOf: (name: string) => `Aller à la mention de ${name}`,
+    },
   },
   illustrations: {
     unavailable: (error: string) => `Illustrations indisponibles : ${error}`,
@@ -538,6 +546,14 @@ export const en: Catalog = {
     noScenario: "No scenario.md in this world.",
     loading: "Loading the scenario…",
     unavailable: (error) => `Scenario unavailable: ${error}`,
+    references: {
+      title: "References",
+      npcs: "NPCs",
+      toggle: "References",
+      close: "Close references",
+      mention: "↑ mention",
+      mentionOf: (name) => `Go to the mention of ${name}`,
+    },
   },
   illustrations: {
     unavailable: (error) => `Illustrations unavailable: ${error}`,

@@ -36,3 +36,20 @@ export const savePage = (page: Page, storage?: Writer) =>
 
 export const saveWorld = (world: string, storage?: Writer) =>
   writePref(WORLD_STORAGE_KEY, world, storage);
+
+/** Whether the Scenario's References column is shown (wide screens only). */
+export const REFERENCES_STORAGE_KEY = "dm-display:references:v1";
+
+const REFERENCES_VALUE: Record<string, boolean | undefined> = {
+  shown: true,
+  hidden: false,
+};
+
+export const parseStoredReferences = (raw: string | null): boolean | null =>
+  (raw === null ? undefined : REFERENCES_VALUE[raw]) ?? null;
+
+export const loadReferences = (storage?: Reader) =>
+  parseStoredReferences(readPref(REFERENCES_STORAGE_KEY, storage));
+
+export const saveReferences = (shown: boolean, storage?: Writer) =>
+  writePref(REFERENCES_STORAGE_KEY, shown ? "shown" : "hidden", storage);
