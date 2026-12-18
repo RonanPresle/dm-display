@@ -40,6 +40,10 @@ _Avoid_: Localization, i18n
 A short message shown briefly at the bottom of the **GM screen**, after the game master does something.
 _Avoid_: Notification, snackbar, flash
 
+**Name generator**:
+The `Noms` drawer: the game master picks a type (Humain, Elfe, Nain, Démon, Ange, Divinité, Robot or Animal) and a gender, and gets ten invented names. Its names are the same in every **World** and are never translated; only its labels, and a Deity's epithets, follow the **Language**.
+_Avoid_: Name picker, random names
+
 ### Game
 
 **World**:

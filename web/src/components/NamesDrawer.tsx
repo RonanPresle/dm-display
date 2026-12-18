@@ -1,0 +1,140 @@
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useOverlay } from "../hooks/useOverlay";
+import { useCatalog } from "../i18n/useCatalog";
+import {
+  generateNames,
+  type GenderChoice,
+  type GeneratedName,
+  type NameSection,
+  type Random,
+} from "../utils/nameGenerator";
+import { availableNameTypes, type NameTypeKey } from "../utils/nameTypes";
+import { Button } from "./ui/Button";
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { Select } from "./ui/Select";
+
+export type NamesDrawerProps = {
+  /** The name data, one section per type. */
+  sections: Readonly<Record<string, NameSection>>;
+  /** The one source of randomness, owned by the shell. */
+  random: Random;
+  onClose: () => void;
+};
+
+// Below the header: it fills the shell's content area, not the viewport.
+const BACKDROP =
+  "absolute inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0";
+const PANEL =
+  "flex h-full w-[400px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)";
+
+/** The Name generator drawer (canvas Noms): a type, a gender, ten names. */
+export function NamesDrawer({ sections, random, onClose }: NamesDrawerProps) {
+  const { tx } = useCatalog();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const types = availableNameTypes(sections);
+  const [type, setType] = useState<NameTypeKey | undefined>(types[0]);
+  const [choice, setChoice] = useState<GenderChoice>("all");
+  const [names, setNames] = useState<GeneratedName[]>([]);
+  const section = type === undefined ? undefined : sections[type];
+  const hasGender = section?.kind === "person";
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+    };
+  }, []);
+
+  useOverlay(true, onClose);
+
+  const pickType = (id: string) => {
+    const next = types.find((t) => t === id);
+    if (next === undefined) return;
+    setType(next);
+    setNames([]);
+  };
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
+    <dialog
+      ref={dialogRef}
+      open
+      aria-label={tx.names.dialog}
+      tabIndex={-1}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={BACKDROP}
+    >
+      <div className={PANEL}>
+        <div className="flex flex-none items-center justify-between gap-3 border-b border-divider px-5 py-3.5">
+          <h2 className="font-heading text-2xl font-semibold">
+            {tx.names.title}
+          </h2>
+          <Button
+            variant="icon"
+            icon={X}
+            aria-label={tx.names.close}
+            onClick={onClose}
+            className="size-8 flex-none"
+          />
+        </div>
+        <div className="flex flex-none flex-wrap items-center gap-2 border-b border-divider px-5 py-3">
+          <Select
+            label={tx.names.type}
+            hideLabel
+            value={type ?? ""}
+            options={types.map((id) => ({
+              value: id,
+              label: tx.names.types[id],
+            }))}
+            onChange={pickType}
+            className="w-auto"
+          />
+          <fieldset
+            disabled={!hasGender}
+            className={`m-0 border-0 p-0 ${hasGender ? "" : "opacity-50"}`}
+          >
+            <SegmentedControl
+              label={tx.names.gender}
+              value={choice}
+              options={[
+                { value: "all", label: tx.names.genderAll },
+                { value: "F", label: "F" },
+                { value: "M", label: "M" },
+              ]}
+              onChange={setChoice}
+            />
+          </fieldset>
+          <Button
+            variant="primary"
+            disabled={section === undefined}
+            onClick={() =>
+              section && setNames(generateNames(section, choice, random))
+            }
+            className="ml-auto"
+          >
+            {tx.names.generate}
+          </Button>
+        </div>
+        <ul className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
+          {names.map((name) => (
+            <li
+              key={name.text}
+              className="flex items-center gap-2.5 border-b border-divider py-2.5"
+            >
+              <span className="flex-1 font-heading text-[21px] leading-tight">
+                {name.text}
+              </span>
+              {name.gender && (
+                <span className="text-[11.5px] text-accent-700">
+                  {name.gender}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+  );
+}
