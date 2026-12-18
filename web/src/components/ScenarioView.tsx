@@ -17,6 +17,7 @@ import {
   referencesOpen,
   resolvableIllustrations,
 } from "../utils/scenarioReferences";
+import type { Timers } from "../utils/timers";
 import { tocEntries } from "../utils/scenarioToc";
 import * as shellPrefs from "../utils/shellPrefs";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -35,6 +36,8 @@ export type ScenarioViewProps = {
   onPortraitClick: (src: string) => void;
   /** Adds `count` of the NPC to the Combat Page. */
   onAddToCombat: (npc: NpcRecord, count: number) => void;
+  /** The clock for the highlight of a reached reference; owned by the shell. */
+  timers: Timers;
 };
 
 /** Width from which the References column sits beside the body. */
@@ -68,6 +71,7 @@ export function ScenarioView({
   illustrations,
   onPortraitClick,
   onAddToCombat,
+  timers,
 }: ScenarioViewProps) {
   const { tx } = useCatalog();
   const t = tx.scenario;
@@ -156,6 +160,7 @@ export function ScenarioView({
       onAddToCombat={onAddToCombat}
       onPortraitClick={onPortraitClick}
       onMention={scrollToMention}
+      timers={timers}
     />
   );
   const columns =

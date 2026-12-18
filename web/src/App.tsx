@@ -39,12 +39,8 @@ import {
   useWorlds,
 } from "./hooks/resources";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
-import {
-  browserTimers,
-  ToastContext,
-  useToastState,
-  type ToastTimers,
-} from "./hooks/useToast";
+import { ToastContext, useToastState } from "./hooks/useToast";
+import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
 import {
@@ -199,7 +195,7 @@ function MarkupAlerts(p: {
   );
 }
 
-type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
+type AppProps = { timers?: Timers; themeToggleEnabled?: boolean };
 
 /** The GM screen, under the Language every catalog text is read in. */
 export function App(props: AppProps) {
@@ -215,9 +211,11 @@ export function App(props: AppProps) {
 const DRAWER_OF = { toggleRules: "rules", toggleNames: "names" } as const;
 
 function NamesDrawerSlot({
+  timers,
   open,
   onClose,
 }: {
+  timers: Timers;
   open: boolean;
   onClose: () => void;
 }) {
@@ -229,6 +227,7 @@ function NamesDrawerSlot({
       session={session}
       onSession={setSession}
       random={Math.random}
+      timers={timers}
       copy={(text) => navigator.clipboard.writeText(text)}
       onClose={onClose}
     />
@@ -240,7 +239,7 @@ const loadedIllustrations = (r: ReturnType<typeof useIllustrations>) =>
   r.isLoading ? null : r.illustrations;
 
 function Shell({
-  toastTimers = browserTimers,
+  timers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
   language,
 }: AppProps & { language: ReturnType<typeof useLanguage> }) {
@@ -348,7 +347,7 @@ function Shell({
     [],
   );
   const overlays = useOverlayStack();
-  const toast = useToastState(toastTimers);
+  const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
@@ -397,6 +396,7 @@ function Shell({
   const pages: Record<Page, ReactNode> = {
     scenario: (
       <ScenarioView
+        timers={timers}
         world={activeWorld}
         state={scenario.state}
         ruleLookup={markupLookup}
@@ -553,6 +553,7 @@ function Shell({
                     />
                   )}
                   <NamesDrawerSlot
+                    timers={timers}
                     open={drawer === "names"}
                     onClose={() => setDrawer(null)}
                   />

@@ -7,6 +7,7 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeTimers } from "./test/fakeTimers";
 import { App } from "./App";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -70,29 +71,6 @@ const openWarnings = async (count = 1) => {
   const name = `Avertissements ${count}`;
   fireEvent.click(await screen.findByRole("button", { name }));
   return screen.getByRole("dialog", { name: "Avertissements" });
-};
-
-/** A hand-driven clock for the Toast's injected timers. */
-const fakeClock = () => {
-  let now = 0;
-  let id = 0;
-  const due = new Map<number, { at: number; fn: () => void }>();
-  return {
-    setTimeout: (fn: () => void, ms: number) => {
-      due.set(++id, { at: now + ms, fn });
-      return id;
-    },
-    clearTimeout: (handle: number) => void due.delete(handle),
-    advance: (ms: number) =>
-      act(() => {
-        now += ms;
-        for (const [h, t] of due)
-          if (t.at <= now) {
-            due.delete(h);
-            t.fn();
-          }
-      }),
-  };
 };
 
 describe("App", () => {
@@ -570,9 +548,9 @@ describe("App", () => {
   };
 
   it("acknowledges a successful refresh with a Toast that disappears on its own", async () => {
-    const clock = fakeClock();
+    const clock = createFakeTimers();
     q.npcs.push(json(sample()));
-    render(<App toastTimers={clock} />);
+    render(<App timers={clock} />);
     await refreshWith(json(sample()));
     expect(await screen.findByText("Données rechargées")).toBeVisible();
     clock.advance(2900);
@@ -583,7 +561,7 @@ describe("App", () => {
 
   it("refreshes every resource on Actualiser with one Toast", async () => {
     q.npcs.push(json(sample()));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(json(sample()));
     const urls = () => fetchMock.mock.calls.map(([u]) => u);
     const all =
@@ -601,7 +579,7 @@ describe("App", () => {
       json({ scenario: { markdown: "# Old" }, warnings: [] }),
       json({ scenario: { markdown: "# New" }, warnings: [] }),
     );
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
     await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
     pickWorld("faerun");
@@ -617,7 +595,7 @@ describe("App", () => {
   it("shows a Scenario failure inside the Page, not in the shell", async () => {
     q.npcs.push(json(sample()));
     q.scenario.push(apiError("internalError", 500));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
     await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
     pickWorld("faerun");
@@ -630,7 +608,7 @@ describe("App", () => {
   it("fails the whole refresh when only one resource fails", async () => {
     q.npcs.push(json(sample()));
     q.music.push(musicJson(), apiError("internalError", 500));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(json(sample()));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
@@ -660,7 +638,7 @@ describe("App", () => {
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
     q.npcs.push(json(sample()));
     q.worlds.push(worldsJson(), apiError("dataDirMissing"));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(apiError("dataDirMissing"));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     const alert = screen.getByRole("alert");
@@ -669,9 +647,9 @@ describe("App", () => {
   });
 
   it("replaces the current Toast with a new one, restarting its timer", async () => {
-    const clock = fakeClock();
+    const clock = createFakeTimers();
     q.npcs.push(json(sample()));
-    render(<App toastTimers={clock} />);
+    render(<App timers={clock} />);
     await refreshWith(json(sample()));
     await screen.findByText("Données rechargées");
     clock.advance(2000);
@@ -1367,9 +1345,9 @@ describe("App", () => {
     });
 
     it("shows the refresh Toast in the current Language", async () => {
-      const clock = fakeClock();
+      const clock = createFakeTimers();
       q.npcs.push(json(sample()), json(sample()));
-      render(<App toastTimers={clock} />);
+      render(<App timers={clock} />);
       await screen.findByRole("tabpanel", { name: "Scénario" });
       press("l");
       fireEvent.click(screen.getByRole("button", { name: "Refresh" }));

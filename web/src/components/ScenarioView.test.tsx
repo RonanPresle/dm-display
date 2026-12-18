@@ -1,5 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import {
@@ -9,6 +9,9 @@ import {
 } from "../utils/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
 import type { Illustration } from "../utils/illustrationScope";
+import { createFakeTimers } from "../test/fakeTimers";
+import type { Timers } from "../utils/timers";
+import { HIGHLIGHT_MS } from "../utils/scenarioReferences";
 import { ScenarioView } from "./ScenarioView";
 
 const ok = (markdown: string): ScenarioState => ({
@@ -25,6 +28,7 @@ const renderView = (
   onPortraitClick: (src: string) => void = () => {},
   onAddToCombat: (npc: NpcRecord, count: number) => void = () => {},
   illustrations: readonly Illustration[] | null = [],
+  timers: Timers = createFakeTimers(),
 ) =>
   render(
     <LanguageContext value={language}>
@@ -36,6 +40,7 @@ const renderView = (
         illustrations={illustrations}
         onPortraitClick={onPortraitClick}
         onAddToCombat={onAddToCombat}
+        timers={timers}
       />
     </LanguageContext>,
   );
@@ -184,6 +189,7 @@ describe("ScenarioView References column", () => {
     md = MD,
     onZoom: (src: string) => void = () => {},
     onAdd: (npc: NpcRecord, count: number) => void = () => {},
+    timers: Timers = createFakeTimers(),
   ) =>
     renderView(
       "eldoria",
@@ -193,6 +199,8 @@ describe("ScenarioView References column", () => {
       [GUARD, MAGE],
       onZoom,
       onAdd,
+      [],
+      timers,
     );
 
   it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
@@ -221,16 +229,22 @@ describe("ScenarioView References column", () => {
   });
 
   it("opens the hidden column from a body link, scrolls to the entry and highlights it for 2 s", () => {
-    view();
+    const timers = createFakeTimers();
+    view(
+      MD,
+      () => {},
+      () => {},
+      timers,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Références" }));
     fireEvent.click(screen.getByRole("button", { name: "le mage" }));
     const entry = screen.getByText("Mage").closest("li");
     expect(entry).not.toBeNull();
     expect(scrolled).toContain(entry);
     expect(entry?.className).toContain("bg-accent-100");
-    act(() => void vi.advanceTimersByTime(1999));
+    timers.advance(HIGHLIGHT_MS - 1);
     expect(entry?.className).toContain("bg-accent-100");
-    act(() => void vi.advanceTimersByTime(1));
+    timers.advance(1);
     expect(entry?.className).not.toContain("bg-accent-100");
   });
 
@@ -335,6 +349,7 @@ describe("ScenarioView table of contents", () => {
           illustrations={[]}
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
+          timers={createFakeTimers()}
         />
       </div>
     </LanguageContext>
@@ -418,6 +433,7 @@ describe("ScenarioView Illustration references", () => {
     illustrations: readonly Illustration[] | null,
     md = ART_MD,
     language: "fr" | "en" = "fr",
+    timers: Timers = createFakeTimers(),
   ) =>
     renderView(
       "eldoria",
@@ -428,6 +444,7 @@ describe("ScenarioView Illustration references", () => {
       () => {},
       () => {},
       illustrations,
+      timers,
     );
   const entries = () =>
     screen
@@ -449,6 +466,7 @@ describe("ScenarioView Illustration references", () => {
           illustrations={[art("map", "Plan")]}
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
+          timers={createFakeTimers()}
         />
       </LanguageContext>,
     );
@@ -519,23 +537,21 @@ describe("ScenarioView Illustration references", () => {
   });
 
   it("highlights the entry from a body link and scrolls back from ↑ mention", () => {
-    vi.useFakeTimers();
-    try {
-      view([art("map", "Plan")]);
-      fireEvent.click(screen.getByRole("button", { name: "le plan" }));
-      const entry = entries()[0];
-      expect(scrolled).toContain(entry);
-      expect(entry?.className).toContain("bg-accent-100");
-      act(() => void vi.advanceTimersByTime(2000));
-      expect(entry?.className).not.toContain("bg-accent-100");
-      fireEvent.click(
-        screen.getByRole("button", { name: "Aller à la mention de Plan" }),
-      );
-      expect(scrolled.at(-1)).toBe(
-        screen.getByRole("button", { name: "le plan" }),
-      );
-    } finally {
-      vi.useRealTimers();
-    }
+    const timers = createFakeTimers();
+    view([art("map", "Plan")], ART_MD, "fr", timers);
+    fireEvent.click(screen.getByRole("button", { name: "le plan" }));
+    const entry = entries()[0];
+    expect(scrolled).toContain(entry);
+    expect(entry?.className).toContain("bg-accent-100");
+    timers.advance(HIGHLIGHT_MS - 1);
+    expect(entry?.className).toContain("bg-accent-100");
+    timers.advance(1);
+    expect(entry?.className).not.toContain("bg-accent-100");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Aller à la mention de Plan" }),
+    );
+    expect(scrolled.at(-1)).toBe(
+      screen.getByRole("button", { name: "le plan" }),
+    );
   });
 });

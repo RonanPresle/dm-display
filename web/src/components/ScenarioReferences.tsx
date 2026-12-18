@@ -8,6 +8,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { Illustration } from "../utils/illustrationScope";
 import { portraitUrl } from "../utils/portraitUrl";
+import type { Timers } from "../utils/timers";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { HIGHLIGHT_MS } from "../utils/scenarioReferences";
 import { IllustrationZoom } from "./IllustrationZoom";
@@ -34,6 +35,8 @@ export type ScenarioReferencesProps = {
   onPortraitClick: (src: string) => void;
   /** Scrolls the body to the first mention of an NPC or an Illustration. */
   onMention: (id: string) => void;
+  /** The clock for the highlight; owned by the shell. */
+  timers: Timers;
 };
 
 const ENTRY_CLS =
@@ -167,7 +170,7 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
   const { tx } = useCatalog();
   const section = useRef<HTMLElement>(null);
   const [expiredSeq, setExpiredSeq] = useState<number | null>(null);
-  const { focus } = p;
+  const { focus, timers } = p;
   const addControlFor = useNpcAddToCombat(p.onAddToCombat);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState<Illustration | null>(null);
@@ -191,9 +194,12 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
         el.getAttribute("data-illustration-entry") === focus.id,
     );
     entry?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    const timer = setTimeout(() => setExpiredSeq(focus.seq), HIGHLIGHT_MS);
-    return () => clearTimeout(timer);
-  }, [focus]);
+    const timer = timers.setTimeout(
+      () => setExpiredSeq(focus.seq),
+      HIGHLIGHT_MS,
+    );
+    return () => timers.clearTimeout(timer);
+  }, [focus, timers]);
   return (
     <section
       ref={section}

@@ -14,6 +14,7 @@ import {
   type NameSession,
 } from "../utils/nameSession";
 import { availableNameTypes } from "../utils/nameTypes";
+import type { Timers } from "../utils/timers";
 import { Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Select } from "./ui/Select";
@@ -26,6 +27,8 @@ export type NamesDrawerProps = {
   onSession: (next: NameSession) => void;
   /** The one source of randomness, owned by the shell. */
   random: Random;
+  /** The clock for the copy feedback; owned by the shell. */
+  timers: Timers;
   /** Writes text to the clipboard; owned by the shell. */
   copy: (text: string) => Promise<void>;
   onClose: () => void;
@@ -47,6 +50,7 @@ export function NamesDrawer({
   session,
   onSession,
   random,
+  timers,
   copy,
   onClose,
 }: NamesDrawerProps) {
@@ -55,7 +59,7 @@ export function NamesDrawer({
   const types = availableNameTypes(sections);
   const { type, choice, names } = session;
   const [feedback, setFeedback] = useState<CopyFeedback>();
-  const feedbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const feedbackTimer = useRef<number>(undefined);
   const section = type === undefined ? undefined : sections[type];
   const hasGender =
     section !== undefined &&
@@ -70,15 +74,15 @@ export function NamesDrawer({
     };
   }, []);
 
-  useEffect(() => () => clearTimeout(feedbackTimer.current), []);
+  useEffect(() => () => timers.clearTimeout(feedbackTimer.current), [timers]);
 
   useOverlay(true, onClose);
 
   const copyName = (text: string) => {
     const show = (ok: boolean) => {
-      clearTimeout(feedbackTimer.current);
+      timers.clearTimeout(feedbackTimer.current);
       setFeedback({ text, ok });
-      feedbackTimer.current = setTimeout(
+      feedbackTimer.current = timers.setTimeout(
         () => setFeedback(undefined),
         FEEDBACK_MS,
       );

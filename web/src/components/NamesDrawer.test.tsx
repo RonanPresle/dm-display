@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import type { NameSection } from "../utils/nameGenerator";
+import { createFakeTimers, type FakeTimers } from "../test/fakeTimers";
 import { initialNameSession } from "../utils/nameSession";
 import { NamesDrawer } from "./NamesDrawer";
 
@@ -45,10 +46,12 @@ function seeded() {
 /** Stands in for the shell, which keeps the session while the drawer is closed. */
 function Host({
   random,
+  timers,
   copy,
   onClose,
 }: {
   random: () => number;
+  timers: FakeTimers;
   copy: (text: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -65,6 +68,7 @@ function Host({
           session={session}
           onSession={setSession}
           random={random}
+          timers={timers}
           copy={copy}
           onClose={onClose}
         />
@@ -76,11 +80,12 @@ function Host({
 function renderDrawer(
   language: Language = "fr",
   copy: (text: string) => Promise<void> = () => Promise.resolve(),
+  timers: FakeTimers = createFakeTimers(),
 ) {
   const onClose = vi.fn<() => void>();
   render(
     <LanguageContext value={language}>
-      <Host random={seeded()} copy={copy} onClose={onClose} />
+      <Host random={seeded()} timers={timers} copy={copy} onClose={onClose} />
     </LanguageContext>,
   );
   return onClose;
@@ -134,8 +139,9 @@ describe("NamesDrawer", () => {
       <LanguageContext value={language}>
         <Host
           random={seeded()}
+          timers={createFakeTimers()}
           copy={() => Promise.resolve()}
-          onClose={vi.fn()}
+          onClose={vi.fn<() => void>()}
         />
       </LanguageContext>
     );
@@ -230,35 +236,29 @@ describe("NamesDrawer", () => {
   });
 
   describe("copying a name", () => {
-    afterEach(() => vi.useRealTimers());
-
     const rowText = (i: number) => rows().at(i)?.textContent ?? "";
     const clickFirst = () => {
       const row = rows().at(0);
       if (!row) throw new Error("no row");
       fireEvent.click(within(row).getByRole("button"));
     };
-    const advance = (ms: number) =>
-      act(() => {
-        vi.advanceTimersByTime(ms);
-      });
     const flush = () => act(() => Promise.resolve());
 
     it("copies the name exactly as shown and says so for 1.2 s", async () => {
-      vi.useFakeTimers();
+      const timers = createFakeTimers();
       const copy = vi.fn<(text: string) => Promise<void>>(() =>
         Promise.resolve(),
       );
-      renderDrawer("fr", copy);
+      renderDrawer("fr", copy, timers);
       generate();
       const shown = rows().at(0)?.querySelector("span")?.textContent;
       clickFirst();
       await flush();
       expect(copy).toHaveBeenCalledWith(shown);
       expect(rowText(0)).toContain("Copié");
-      advance(1199);
+      timers.advance(1199);
       expect(rowText(0)).toContain("Copié");
-      advance(1);
+      timers.advance(1);
       expect(rowText(0)).not.toContain("Copié");
       expect(rowText(0)).toMatch(/[FM]$/);
     });
