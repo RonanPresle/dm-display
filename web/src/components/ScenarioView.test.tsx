@@ -1,11 +1,5 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import {
@@ -397,7 +391,11 @@ describe("ScenarioView table of contents", () => {
       return { top } as DOMRect;
     };
   });
-  const mount = (world: string, state: ScenarioState) => (
+  const mount = (
+    world: string,
+    state: ScenarioState,
+    timers = createFakeTimers(),
+  ) => (
     <LanguageContext value="fr">
       <div role="tabpanel">
         <ScenarioView
@@ -408,7 +406,7 @@ describe("ScenarioView table of contents", () => {
           illustrations={[]}
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
-          timers={createFakeTimers()}
+          timers={timers}
         />
       </div>
     </LanguageContext>
@@ -430,32 +428,38 @@ describe("ScenarioView table of contents", () => {
     expect(within(toc()).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("highlights the first section, then the one the reader reached", async () => {
+  it("highlights the first section, then the one the reader reached", () => {
     tops = { a3: 100, a7: 400, a9: 900 };
-    render(mount("eldoria", ok(MD)));
+    const timers = createFakeTimers();
+    render(mount("eldoria", ok(MD), timers));
     const current = () =>
       within(toc()).getByRole("button", { current: "location" }).textContent;
     expect(current()).toBe("Act one");
     tops = { a3: -500, a7: 60, a9: 61 };
     fireEvent.scroll(panel());
-    await waitFor(() => expect(current()).toBe("Scene"));
+    timers.flushFrames();
+    expect(current()).toBe("Scene");
   });
 
   it("reads the reached section at most once per frame", async () => {
     tops = { a3: 100, a7: 400, a9: 900 };
-    const frames = vi.spyOn(window, "requestAnimationFrame");
-    render(mount("eldoria", ok(MD)));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    frames.mockClear();
+    const timers = createFakeTimers();
+    const frames = vi.spyOn(timers, "requestFrame");
+    render(mount("eldoria", ok(MD), timers));
+    expect(frames).not.toHaveBeenCalled();
     tops = { a3: -500, a7: -400, a9: 50 };
     for (let i = 0; i < 5; i++) fireEvent.scroll(panel());
     expect(frames).toHaveBeenCalledTimes(1);
-    await waitFor(() =>
-      expect(
-        within(toc()).getByRole("button", { current: "location" }),
-      ).toHaveTextContent("Act two"),
-    );
-    frames.mockRestore();
+    // Moved again before the frame: the frame reads the latest position.
+    tops = { a3: -500, a7: -400, a9: 10 };
+    fireEvent.scroll(panel());
+    timers.flushFrames();
+    expect(
+      within(toc()).getByRole("button", { current: "location" }),
+    ).toHaveTextContent("Act two");
+    tops = { a3: -500, a7: 60, a9: 61 };
+    fireEvent.scroll(panel());
+    expect(frames).toHaveBeenCalledTimes(2);
   });
 
   it("scrolls smoothly to the section on click and highlights it", () => {
@@ -466,6 +470,15 @@ describe("ScenarioView table of contents", () => {
     expect(
       within(toc()).getByRole("button", { current: "location" }),
     ).toHaveTextContent("Act two");
+  });
+
+  it("reads the section at the restored position without waiting for a frame", () => {
+    const timers = createFakeTimers();
+    tops = { a3: -500, a7: 60, a9: 61 };
+    render(mount("eldoria", ok(MD), timers));
+    expect(
+      within(toc()).getByRole("button", { current: "location" }),
+    ).toHaveTextContent("Scene");
   });
 
   it("restores the scroll position of each World when switching back", () => {

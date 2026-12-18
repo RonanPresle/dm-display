@@ -2,6 +2,7 @@ import {
   createContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -133,6 +134,14 @@ export function usePopoverStatus(
   );
 }
 
+/** Timers that always call the clock the ref holds now. */
+const timersFrom = (now: () => Timers): Timers => ({
+  setTimeout: (fn, ms) => now().setTimeout(fn, ms),
+  clearTimeout: (h) => now().clearTimeout(h),
+  requestFrame: (fn) => now().requestFrame(fn),
+  cancelFrame: (h) => now().cancelFrame(h),
+});
+
 /** The tree every reference popover below it belongs to. */
 export function PopoverTreeProvider(p: {
   /** Changing it closes every popover. */
@@ -140,8 +149,18 @@ export function PopoverTreeProvider(p: {
   timers?: Timers;
   children: ReactNode;
 }) {
+  // The store lives as long as the tree; it reads the clock through a ref.
+  const timers = p.timers ?? browserTimers;
+  const clockRef = useRef(timers);
+  useLayoutEffect(() => {
+    clockRef.current = timers;
+  }, [timers]);
+  // oxlint-disable-next-line react/refs -- the ref is read only when a timer is set, never during render
   const [store] = useState(() =>
-    createPopoverStore(p.resetKey, p.timers ?? browserTimers),
+    createPopoverStore(
+      p.resetKey,
+      timersFrom(() => clockRef.current),
+    ),
   );
   // Before paint, so no frame shows a popover of the previous key.
   useLayoutEffect(() => {

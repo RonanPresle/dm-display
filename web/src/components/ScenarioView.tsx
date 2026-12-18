@@ -121,7 +121,13 @@ export const ScenarioView = memo(function ScenarioView({
     () => (markdown === null ? [] : tocEntries(markdown)),
     [markdown],
   );
-  const scroll = useScenarioScroll(body, world, markdown !== null, entries);
+  const scroll = useScenarioScroll(
+    body,
+    world,
+    markdown !== null,
+    entries,
+    timers,
+  );
   const { setActive } = scroll;
   const goTo = useCallback(
     (anchor: string) => {
