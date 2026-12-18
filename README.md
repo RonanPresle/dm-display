@@ -136,6 +136,7 @@ the `DATA_DIR` environment variable; optional for standalone image prompts):
 | `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |
 | `rpg-add-illustration`     | Copy an image into a World's or Common's `images/` and add it to `illustrations.json`, then validate it              |
+| `rpg-translate-data`       | Add missing English to existing data files from the `validate:translations --json` report, until it is clean         |
 
 The rules they share for writing and translating game data live in
 `.agents/skills/data-writing-reference.md`.
