@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Before writing code for any UI ticket, read the GM Screen v2 canvas: `docs/agents/design.md` has the link and how to read it.
+
 ## Git policy
 
 - pull-requests: required
@@ -18,9 +20,9 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-### UI design
+### Multi-ticket runs
 
-UI work follows the GM Screen v2 design (claude.ai canvas). See `docs/agents/design.md` for the link and how to read it.
+Briefing implementers over an integration branch: start from `docs/agents/implementer-brief.md`.
 
 ### Coding standards
 
