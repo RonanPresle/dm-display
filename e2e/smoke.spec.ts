@@ -188,6 +188,10 @@ for (const width of [1024, 800]) {
     await page.goto("/");
     const header = page.getByRole("banner");
     await expect(header.getByRole("tab")).toHaveCount(5);
+    // The widest header has the warnings button, which shows once data loads.
+    await expect(
+      header.getByRole("button", { name: /Avertissements|Warnings/ }),
+    ).toBeVisible();
     const rights = await header
       .locator("button, select, h1")
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
