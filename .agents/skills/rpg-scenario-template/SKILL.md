@@ -41,6 +41,15 @@ Target file: `<DATA_DIR>/worlds/<world>/scenario.md`.
 5. If the user supplied scenario context (pitch, setting notes, NPCs, scenes, etc.), fill in the relevant sections directly; otherwise leave the placeholder prompts ready to complete.
 6. Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file (and create `worlds/<world>/npcs/` and `worlds/<world>/images/` only if the user chose full scaffolding).
 
-## 5. Report
+## 5. References
+
+The Scénario Page turns two markups into links and fills its References column with what they cite:
+
+- `[[npcs:<stem>]]` / `[[npcs:<stem>|<display>]]`: the NPC `worlds/<world>/npcs/<stem>.json` of the same World only.
+- `[[illustrations:<id>]]` / `[[illustrations:<id>|<display>]]`: an Illustration of any World or Common, by its `illustrations.json` id (see `rpg-add-illustration`). Ids must be unique across DATA_DIR.
+
+When the user supplied NPCs or Illustrations, cite them this way (check that the NPC file exists and the id is in a catalog). A reference that resolves to nothing shows as plain text and raises a warning, so never invent a stem or an id.
+
+## 6. Report
 
 Reply concisely with the path written (and any directories scaffolded).

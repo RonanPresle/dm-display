@@ -46,6 +46,14 @@ folder per World); see [ADR 0002](docs/adr/0002-data-dir-layout.md).
 Moving from the older flat layout? Follow
 [docs/data-dir-migration.md](docs/data-dir-migration.md).
 
+A World's `scenario.md` is plain GFM shown on the Scénario Page, with a table
+of contents. It can cite the World's NPCs with `[[npcs:<stem>]]` (or
+`[[npcs:<stem>|<display>]]`) and any Illustration with
+`[[illustrations:<id>]]` (or `[[illustrations:<id>|<display>]]`); the cited ones
+fill the References column. An unresolved reference reads as plain text and the
+endpoint reports a warning (see
+[docs/rules-and-markup.md](docs/rules-and-markup.md#scenario-references)).
+
 See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
 file format and `[[type:id]]` NPC markup syntax,
 [docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and

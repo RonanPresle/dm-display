@@ -55,8 +55,12 @@ What every **World** shares: rules, talents, and the music and **Illustrations**
 _Avoid_: Global, shared, library
 
 **Scenario**:
-The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs and any **Illustration**.
+The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs with `[[npcs:<stem>]]` and any **Illustration** with `[[illustrations:<id>]]`; the Page lists what it cites in its **References column**.
 _Avoid_: Adventure, module, notes
+
+**References column**:
+The column beside a **Scenario** on the Scénario **Page**. It lists the NPCs (PNJ) then the **Illustrations** the **Scenario** cites, each in order of first mention; an NPC expands in place into its sheet with **Au combat**. It is hidden when the **Scenario** cites nothing, and below 1200px it opens as a drawer. Not to be confused with a **Reference**, the citation inside the text.
+_Avoid_: Sidebar, free column
 
 **Illustration**:
 A picture the game master has catalogued for a **World** or for **Common**, with a title and a category, shown on the Illustrations **Page** and citable from a **Scenario**. An NPC's portrait is only an image file, not an **Illustration**, unless it is catalogued too.
