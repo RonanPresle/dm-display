@@ -63,7 +63,8 @@ export function NpcPortrait({
         src={src}
         alt={tx.portrait.alt(name)}
         decoding="async"
-        loading="lazy"
+        // Only the card grid is long enough to defer; a sheet or zoom is on screen.
+        loading={size === "card" ? "lazy" : "eager"}
         onError={() => setFailedSrc(src)}
         className="h-full w-full border-4 border-surface object-cover [filter:sepia(.22)_saturate(.82)_contrast(1.05)]"
       />
