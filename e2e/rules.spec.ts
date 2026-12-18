@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
 const PIERCE = ["Pierce", "Qualité", "soak"] as const;
-const STAGGERED = ["Chancelant", "État", "actions"] as const;
+const STAGGERED = ["Sonné", "État"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
 const rulesDialog = (page: Page) =>
@@ -24,7 +24,7 @@ async function expandCityGuard(page: Page) {
 async function checkPopup(
   page: Page,
   trigger: Locator,
-  [name, badge, strong]: readonly [string, string, string],
+  [name, badge, strong]: readonly [string, string, string?],
   dismiss?: () => Promise<void>,
 ) {
   await trigger.hover();
@@ -32,7 +32,7 @@ async function checkPopup(
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(name);
   await expect(dialog).toContainText(badge);
-  await expect(dialog.locator("strong")).toHaveText(strong);
+  if (strong) await expect(dialog.locator("strong")).toHaveText(strong);
   if (!dismiss) return dialog;
   await trigger.click();
   await expect(dialog).toHaveAttribute("data-pinned", "true");
@@ -64,7 +64,7 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const close = () =>
     page.getByRole("button", { name: "Fermer la règle" }).click();
   await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
-  await checkPopup(page, btn(guard, "Chancelant"), STAGGERED, close);
+  await checkPopup(page, btn(guard, "Sonné"), STAGGERED, close);
 });
 
 test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
@@ -94,13 +94,13 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(drawer.getByText("Tout", { exact: true })).toHaveCount(0);
   await expect(chip("États")).toBeChecked();
   await expect(cards).toHaveCount(4);
-  await expect(drawer).toContainText("Chancelant");
+  await expect(drawer).toContainText("Sonné");
   await expect(drawer).not.toContainText("Pierce");
   await drawer.getByText("Qualités", { exact: true }).click();
   await expect(chip("Qualités")).toBeChecked();
   await expect(cards).toHaveCount(2);
   await expect(drawer).toContainText("Pierce");
-  await expect(drawer).not.toContainText("Chancelant");
+  await expect(drawer).not.toContainText("Sonné");
   const search = drawer.getByLabel("Rechercher des règles");
   await search.fill("Vicious");
   await expect(cards).toHaveCount(1);
@@ -110,7 +110,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(cards).toHaveCount(0);
   await drawer.getByText("États", { exact: true }).click();
   await expect(cards).toHaveCount(1);
-  await expect(drawer).toContainText("Disoriented");
+  await expect(drawer).toContainText("Désorienté");
   await btn(drawer, "Effacer").first().click();
   await expect(search).toHaveValue("");
   await expect(cards).toHaveCount(4);
@@ -127,13 +127,13 @@ test("finds a rule by its name in the other Language", async ({ page }) => {
   const fr = rulesDialog(page);
   await fr.getByLabel("Rechercher des règles").fill("staggered");
   await expect(fr.locator("article")).toHaveCount(1);
-  await expect(fr.getByRole("heading", { level: 3 })).toHaveText("Chancelant");
+  await expect(fr.getByRole("heading", { level: 3 })).toHaveText("Sonné");
   await page.keyboard.press("Escape");
 
   await page.keyboard.press("l");
   await btn(page, "Rules").click();
   const en = page.getByRole("dialog", { name: "Rules" });
-  await en.getByLabel("Search rules").fill("chancelant");
+  await en.getByLabel("Search rules").fill("sonné");
   await expect(en.locator("article")).toHaveCount(1);
   await expect(en.getByRole("heading", { level: 3 })).toHaveText("Staggered");
 });
@@ -197,9 +197,9 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
     "Coup au crâne",
   );
   // A Condition named in a row opens its popover.
-  const trigger = btn(table, "Chancelant").first();
+  const trigger = btn(table, "Sonné").first();
   await trigger.hover();
-  await expect(page.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sonné" })).toBeVisible();
   await page.mouse.move(0, 0);
   // Search matches name and description, not roll ranges.
   const search = drawer.getByLabel("Rechercher des règles");
@@ -209,45 +209,56 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
   await expect(table.locator("tbody tr")).toHaveCount(1);
 });
 
+/** Custom states for the popover chains: `prone` cites `shaken`, which cites `dazed`. */
+async function writeChainStates(tempDir: string, prone: string) {
+  const entry = (id: string, name: string, description: string) => ({
+    id,
+    name,
+    description,
+  });
+  await writeFile(
+    join(tempDir, "common/rules/states.json"),
+    JSON.stringify({
+      entries: [
+        entry("prone", "À terre", prone),
+        entry("shaken", "Secoué", "Voir [[states:dazed|Étourdi]]."),
+        entry("dazed", "Étourdi", "Est étourdi."),
+      ],
+    }),
+  );
+  const npc = join(tempDir, "worlds/eldoria/npcs/city-guard.json");
+  const raw = await readFile(npc, "utf8");
+  await writeFile(npc, raw.replace("[[states:staggered]]", "[[states:prone]]"));
+}
+
 test("nests popovers, replaces siblings and closes children with the cross", async ({
   page,
 }) => {
   await withTempServer(page, "dm-display-popovers-e2e-", async (tempDir) => {
-    const path = join(tempDir, "common/rules/states.json");
-    const raw = await readFile(path, "utf8");
-    await writeFile(
-      path,
-      raw
-        .replace(
-          "Ne peut pas effectuer d'**actions** au prochain tour.",
-          "Voir [[states:prone|À terre]] et [[states:staggered|Chancelant]].",
-        )
-        .replace("Est au sol.", "Voir [[states:disoriented|Disoriented]]."),
+    await writeChainStates(
+      tempDir,
+      "Voir [[states:shaken|Secoué]] et [[states:prone|À terre]].",
     );
     await page.goto("/");
     await btn(page, "Actualiser").click();
     const guard = await expandCityGuard(page);
-    await btn(guard, "Chancelant").hover();
-    const top = page.getByRole("dialog", { name: "Chancelant" }).first();
-    await btn(top, "À terre").hover();
-    const prone = page.getByRole("dialog", { name: "À terre" });
-    await btn(prone, "Disoriented").hover();
-    await expect(
-      page.getByRole("dialog", { name: "Disoriented" }),
-    ).toBeVisible();
+    await btn(guard, "À terre").hover();
+    const top = page.getByRole("dialog", { name: "À terre" }).first();
+    await btn(top, "Secoué").hover();
+    const shaken = page.getByRole("dialog", { name: "Secoué" });
+    await btn(shaken, "Étourdi").hover();
+    await expect(page.getByRole("dialog", { name: "Étourdi" })).toBeVisible();
 
     // The same entry reappears deeper, and a sibling replaces its sibling.
-    await btn(top, "Chancelant").hover();
-    await expect(page.getByRole("dialog", { name: "Chancelant" })).toHaveCount(
-      2,
-    );
-    await expect(prone).toBeHidden();
+    await btn(top, "À terre").hover();
+    await expect(page.getByRole("dialog", { name: "À terre" })).toHaveCount(2);
+    await expect(shaken).toBeHidden();
 
     // The cross closes a popover with its children.
-    await btn(top, "À terre").hover();
-    await expect(prone).toBeVisible();
-    await prone.getByRole("button", { name: "Fermer la règle" }).click();
-    await expect(prone).toBeHidden();
+    await btn(top, "Secoué").hover();
+    await expect(shaken).toBeVisible();
+    await shaken.getByRole("button", { name: "Fermer la règle" }).click();
+    await expect(shaken).toBeHidden();
     await expect(top).toBeVisible();
 
     // Leaving the whole chain closes everything after a short delay.
@@ -260,37 +271,29 @@ test("a click pins the chain, an outside click keeps it, a second click closes i
   page,
 }) => {
   await withTempServer(page, "dm-display-pin-e2e-", async (tempDir) => {
-    const path = join(tempDir, "common/rules/states.json");
-    const raw = await readFile(path, "utf8");
-    await writeFile(
-      path,
-      raw.replace(
-        "Ne peut pas effectuer d'**actions** au prochain tour.",
-        "Voir [[states:prone|À terre]].",
-      ),
-    );
+    await writeChainStates(tempDir, "Voir [[states:shaken|Secoué]].");
     await page.goto("/");
     await btn(page, "Actualiser").click();
     const guard = await expandCityGuard(page);
-    const staggered = btn(guard, "Chancelant");
-    await staggered.hover();
-    const top = page.getByRole("dialog", { name: "Chancelant" });
-    const child = btn(top, "À terre");
+    const prone = btn(guard, "À terre");
+    await prone.hover();
+    const top = page.getByRole("dialog", { name: "À terre" });
+    const child = btn(top, "Secoué");
     await child.hover();
-    const prone = page.getByRole("dialog", { name: "À terre" });
+    const shaken = page.getByRole("dialog", { name: "Secoué" });
     await child.click();
-    await expect(prone).toHaveAttribute("data-pinned", "true");
+    await expect(shaken).toHaveAttribute("data-pinned", "true");
     await expect(top).toHaveAttribute("data-pinned", "true");
 
     // An outside click keeps pinned popovers.
     await page.mouse.click(0, 0);
-    await expect(prone).toBeVisible();
+    await expect(shaken).toBeVisible();
     await expect(top).toBeVisible();
 
     // Clicking a pinned reference closes it and its children.
-    await staggered.click();
+    await prone.click();
     await expect(top).toBeHidden();
-    await expect(prone).toBeHidden();
+    await expect(shaken).toBeHidden();
   });
 });
 
@@ -317,11 +320,11 @@ test("closing the Rules drawer or switching Page closes pinned popovers", async 
 }) => {
   await page.goto("/");
   const guard = await expandCityGuard(page);
-  const popup = page.getByRole("dialog", { name: "Chancelant" });
+  const popup = page.getByRole("dialog", { name: "Sonné" });
   const rules = rulesDialog(page);
 
   // Closing the drawer closes a pinned popover.
-  await btn(guard, "Chancelant").click();
+  await btn(guard, "Sonné").click();
   await btn(page, "Règles").click();
   await expect(popup).toBeVisible();
   await page.keyboard.press("Escape");
@@ -329,7 +332,7 @@ test("closing the Rules drawer or switching Page closes pinned popovers", async 
   await expect(popup).toBeHidden();
 
   // A Page switch closes a pinned popover.
-  await btn(guard, "Chancelant").click();
+  await btn(guard, "Sonné").click();
   await expect(popup).toBeVisible();
   await page.getByRole("tab", { name: /^Combat/ }).click();
   await expect(popup).toBeHidden();

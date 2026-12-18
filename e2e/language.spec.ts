@@ -109,7 +109,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     rules.locator("article", {
       has: page.getByRole("heading", { name, exact: true }),
     });
-  await expect(ruleCard("Staggered")).toContainText("Cannot perform actions");
+  await expect(ruleCard("Staggered")).toContainText("cannot perform actions");
   await expect(ruleCard("Staggered")).not.toContainText("FR only");
   await rules.getByText("Qualities", { exact: true }).click();
   await expect(ruleCard("Pierce")).toContainText("FR only");

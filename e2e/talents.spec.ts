@@ -77,11 +77,11 @@ test("searches cross-language and filters metadata", async ({ page }) => {
 test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await page.goto("/");
   const panel = await openTab(page, "Talents");
-  const disBtn = btn(card(panel, "Posture de fer"), "Disoriented");
-  const disDlg = dlg(page, "Disoriented");
+  const disBtn = btn(card(panel, "Posture de fer"), "Désorienté");
+  const disDlg = dlg(page, "Désorienté");
   await disBtn.hover();
   await expect(disDlg).toContainText("État");
-  await expect(disDlg).toContainText("Adds 1 setback die.");
+  await expect(disDlg).toContainText("dé de malus");
   await disBtn.click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
@@ -104,9 +104,9 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await tBtn.click();
   await expect(frDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
-  await btn(frDlg, "Disoriented").hover();
-  await expect(disDlg).toContainText("Adds 1 setback die.");
-  await btn(frDlg, "Disoriented").click();
+  await btn(frDlg, "Désorienté").hover();
+  await expect(disDlg).toContainText("dé de malus");
+  await btn(frDlg, "Désorienté").click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.keyboard.press("Escape");
   await expect(disDlg).toBeHidden();

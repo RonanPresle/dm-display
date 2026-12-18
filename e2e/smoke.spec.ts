@@ -15,9 +15,9 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   const rules = await (await request.get("/api/rules")).json();
   expect(rules.states.map((r: { id: string }) => r.id)).toEqual([
     "staggered",
+    "immobilized",
     "disoriented",
     "prone",
-    "immobilized",
   ]);
   expect(rules.qualities).toHaveLength(2);
   expect(rules.criticalInjuries).toHaveLength(13);

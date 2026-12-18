@@ -41,7 +41,7 @@
         "en": "Head Blow"
       },
       "description": {
-        "fr": "La cible est [[states:staggered|Chancelant]] jusqu'à la fin de la rencontre.",
+        "fr": "La cible est [[states:staggered|Sonné]] jusqu'à la fin de la rencontre.",
         "en": "The target is [[states:staggered|Staggered]] until the end of the encounter."
       },
       "severity": "average",
@@ -145,7 +145,7 @@
         "en": "Hard Knock"
       },
       "description": {
-        "fr": "La cible est [[states:staggered|Chancelant]] jusqu'à la fin de la rencontre.",
+        "fr": "La cible est [[states:staggered|Sonné]] jusqu'à la fin de la rencontre.",
         "en": "The target is [[states:staggered|Staggered]] until the end of the encounter."
       },
       "severity": "daunting",
