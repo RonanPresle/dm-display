@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import type { NameSection } from "../utils/nameGenerator";
@@ -27,11 +27,19 @@ function seeded() {
   return () => (n++ * 0.137) % 1;
 }
 
-function renderDrawer(language: Language = "fr") {
+function renderDrawer(
+  language: Language = "fr",
+  copy: (text: string) => Promise<void> = () => Promise.resolve(),
+) {
   const onClose = vi.fn<() => void>();
   render(
     <LanguageContext value={language}>
-      <NamesDrawer sections={SECTIONS} random={seeded()} onClose={onClose} />
+      <NamesDrawer
+        sections={SECTIONS}
+        random={seeded()}
+        copy={copy}
+        onClose={onClose}
+      />
     </LanguageContext>,
   );
   return onClose;
@@ -118,5 +126,57 @@ describe("NamesDrawer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Fermer les noms" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  describe("copying a name", () => {
+    afterEach(() => vi.useRealTimers());
+
+    const rowText = (i: number) => rows().at(i)?.textContent ?? "";
+    const clickFirst = () => {
+      const row = rows().at(0);
+      if (!row) throw new Error("no row");
+      fireEvent.click(within(row).getByRole("button"));
+    };
+    const advance = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    const flush = () => act(() => Promise.resolve());
+
+    it("copies the name exactly as shown and says so for 1.2 s", async () => {
+      vi.useFakeTimers();
+      const copy = vi.fn<(text: string) => Promise<void>>(() =>
+        Promise.resolve(),
+      );
+      renderDrawer("fr", copy);
+      generate();
+      const shown = rows().at(0)?.querySelector("span")?.textContent;
+      clickFirst();
+      await flush();
+      expect(copy).toHaveBeenCalledWith(shown);
+      expect(rowText(0)).toContain("Copié");
+      advance(1199);
+      expect(rowText(0)).toContain("Copié");
+      advance(1);
+      expect(rowText(0)).not.toContain("Copié");
+      expect(rowText(0)).toMatch(/[FM]$/);
+    });
+
+    it("says it could not copy when the clipboard write fails", async () => {
+      renderDrawer("fr", () => Promise.reject(new Error("denied")));
+      generate();
+      clickFirst();
+      await flush();
+      expect(rowText(0)).toContain("Copie impossible");
+      expect(rowText(1)).not.toContain("Copie impossible");
+    });
+
+    it("says it in English", async () => {
+      renderDrawer("en");
+      generate("Generate");
+      clickFirst();
+      await flush();
+      expect(rowText(0)).toContain("Copied");
+    });
   });
 });

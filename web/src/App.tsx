@@ -221,7 +221,12 @@ function NamesDrawerSlot({
   onClose: () => void;
 }) {
   return open ? (
-    <NamesDrawer sections={NAME_TYPES} random={Math.random} onClose={onClose} />
+    <NamesDrawer
+      sections={NAME_TYPES}
+      random={Math.random}
+      copy={(text) => navigator.clipboard.writeText(text)}
+      onClose={onClose}
+    />
   ) : null;
 }
 

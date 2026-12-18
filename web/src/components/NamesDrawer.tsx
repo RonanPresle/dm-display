@@ -19,8 +19,14 @@ export type NamesDrawerProps = {
   sections: Readonly<Record<string, NameSection>>;
   /** The one source of randomness, owned by the shell. */
   random: Random;
+  /** Writes text to the clipboard; owned by the shell. */
+  copy: (text: string) => Promise<void>;
   onClose: () => void;
 };
+
+const FEEDBACK_MS = 1200;
+
+type CopyFeedback = { text: string; ok: boolean };
 
 // Below the header: it fills the shell's content area, not the viewport.
 const BACKDROP =
@@ -29,13 +35,20 @@ const PANEL =
   "flex h-full w-[400px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)";
 
 /** The Name generator drawer (canvas Noms): a type, a gender, ten names. */
-export function NamesDrawer({ sections, random, onClose }: NamesDrawerProps) {
+export function NamesDrawer({
+  sections,
+  random,
+  copy,
+  onClose,
+}: NamesDrawerProps) {
   const { tx } = useCatalog();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const types = availableNameTypes(sections);
   const [type, setType] = useState<NameTypeKey | undefined>(types[0]);
   const [choice, setChoice] = useState<GenderChoice>("all");
   const [names, setNames] = useState<GeneratedName[]>([]);
+  const [feedback, setFeedback] = useState<CopyFeedback>();
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const section = type === undefined ? undefined : sections[type];
   const hasGender = section?.kind === "person";
 
@@ -47,7 +60,24 @@ export function NamesDrawer({ sections, random, onClose }: NamesDrawerProps) {
     };
   }, []);
 
+  useEffect(() => () => clearTimeout(feedbackTimer.current), []);
+
   useOverlay(true, onClose);
+
+  const copyName = (text: string) => {
+    const show = (ok: boolean) => {
+      clearTimeout(feedbackTimer.current);
+      setFeedback({ text, ok });
+      feedbackTimer.current = setTimeout(
+        () => setFeedback(undefined),
+        FEEDBACK_MS,
+      );
+    };
+    copy(text).then(
+      () => show(true),
+      () => show(false),
+    );
+  };
 
   const pickType = (id: string) => {
     const next = types.find((t) => t === id);
@@ -118,21 +148,34 @@ export function NamesDrawer({ sections, random, onClose }: NamesDrawerProps) {
           </Button>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
-          {names.map((name) => (
-            <li
-              key={name.text}
-              className="flex items-center gap-2.5 border-b border-divider py-2.5"
-            >
-              <span className="flex-1 font-heading text-[21px] leading-tight">
-                {name.text}
-              </span>
-              {name.gender && (
-                <span className="text-[11.5px] text-accent-700">
-                  {name.gender}
-                </span>
-              )}
-            </li>
-          ))}
+          {names.map((name) => {
+            const shown = feedback?.text === name.text ? feedback : undefined;
+            const hint = shown
+              ? shown.ok
+                ? tx.names.copied
+                : tx.names.copyFailed
+              : name.gender;
+            return (
+              <li key={name.text} className="border-b border-divider">
+                <button
+                  type="button"
+                  onClick={() => copyName(name.text)}
+                  className="flex w-full cursor-pointer items-center gap-2.5 py-2.5 text-left"
+                >
+                  <span className="flex-1 font-heading text-[21px] leading-tight">
+                    {name.text}
+                  </span>
+                  {hint && (
+                    <span
+                      className={`text-[11.5px] ${shown && !shown.ok ? "text-red-300" : "text-accent-700"}`}
+                    >
+                      {hint}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </dialog>

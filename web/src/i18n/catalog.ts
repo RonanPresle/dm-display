@@ -124,6 +124,8 @@ export const fr = {
     genderAll: "Tous",
     generate: "Générer",
     close: "Fermer les noms",
+    copied: "Copié",
+    copyFailed: "Copie impossible",
     types: {
       human: "Humain",
       elf: "Elfe",
@@ -587,6 +589,8 @@ export const en: Catalog = {
     genderAll: "All",
     generate: "Generate",
     close: "Close names",
+    copied: "Copied",
+    copyFailed: "Copy failed",
     types: {
       human: "Human",
       elf: "Elf",
