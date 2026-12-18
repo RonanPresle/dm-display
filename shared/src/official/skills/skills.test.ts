@@ -10,8 +10,14 @@ describe("OFFICIAL_SKILLS", () => {
 
   it("holds the Core general and combat Skills", () => {
     const got = OFFICIAL_SKILLS.map((s) => s.id);
-    for (const id of ["athletics", "vigilance", "cool"])
+    for (const id of [
+      "athletics",
+      "vigilance",
+      "melee-light",
+      "gunnery",
+      "cool",
+    ])
       expect(got).toContain(id);
-    expect(OFFICIAL_SKILLS).toHaveLength(20);
+    expect(OFFICIAL_SKILLS).toHaveLength(28);
   });
 });
