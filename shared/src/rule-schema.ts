@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { officialBookSchema } from "./official/books.ts";
 import { freeTextSchema } from "./free-text.ts";
 import { schemaKey } from "./schema-key.ts";
 
@@ -15,6 +16,8 @@ export const ruleEntrySchema = z.object({
   id: ruleIdSchema,
   name: freeTextSchema,
   description: freeTextSchema,
+  /** The Official book an entry comes from; Custom entries have none. */
+  source: officialBookSchema.optional(),
 });
 
 function uniqueIds(

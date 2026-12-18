@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
-import { OFFICIAL_SKILLS } from "@dm-display/shared";
+import { OFFICIAL_SKILLS, OFFICIAL_STATES } from "@dm-display/shared";
 import { createAppServer } from "./app.ts";
 
 const dirs: string[] = [];
@@ -119,7 +119,7 @@ describe("createAppServer", () => {
     expect(asJson(r)).toEqual([
       200,
       {
-        states: [e("S1")],
+        states: [...OFFICIAL_STATES, e("S1")],
         qualities: [],
         criticalInjuries: [],
         warnings: [
@@ -132,7 +132,40 @@ describe("createAppServer", () => {
       },
     ]);
     await put("S2");
-    expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
+    expect(asJson(await get("/api/rules"))[1].states).toEqual([
+      ...OFFICIAL_STATES,
+      e("S2"),
+    ]);
+  });
+
+  it("GET /api/rules serves the Official states with an empty DATA_DIR", async () => {
+    const get = await serve(await mkDir());
+    expect(asJson(await get("/api/rules"))).toEqual([
+      200,
+      {
+        states: OFFICIAL_STATES,
+        qualities: [],
+        criticalInjuries: [],
+        warnings: [],
+      },
+    ]);
+  });
+
+  it("GET /api/rules drops a Custom Rule reusing an Official id", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "rules", "states.json");
+    const mine = { id: "stunned", name: "S", description: "D" };
+    const entries = [{ id: "staggered", name: "X", description: "Y" }, mine];
+    await write(file, JSON.stringify({ entries }));
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.states).toEqual([...OFFICIAL_STATES, mine]);
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/states.json",
+        code: "duplicateRuleId",
+        params: { field: "entries.0.id", id: "staggered" },
+      },
+    ]);
   });
 
   it("GET /api/rules warns about unknown References in critical injury texts", async () => {

@@ -7,6 +7,7 @@ import {
   extractNpcRuleRefs,
   extractRuleRefs,
   extractTalentRuleRefs,
+  OFFICIAL_RULES,
   ruleFileSchema,
   type ApiRulesResponse,
   type NpcRecord,
@@ -32,8 +33,9 @@ export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
 };
 
 /**
- * Reads the three fixed rule files. A bad file empties only its own block;
- * any other visible file, JSON or not, is ignored with a warning.
+ * Reads the Custom Rules of the three fixed rule files. A bad file empties
+ * only its own block; any other visible file, JSON or not, is ignored with a
+ * warning. A Rule reusing an Official id is dropped with `duplicateRuleId`.
  */
 export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   const r: ApiRulesResponse = {
@@ -79,13 +81,29 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
       return;
     }
     const file = ruleFileSchema.safeParse(raw);
-    if (file.success) r[stem] = file.data.entries;
-    else r.warnings.push(...schemaWarnings(path, file.error, []));
+    if (!file.success)
+      return r.warnings.push(...schemaWarnings(path, file.error, []));
+    const official = new Set(OFFICIAL_RULES[stem].map((e) => e.id));
+    file.data.entries.forEach((e, i) => {
+      if (!official.has(e.id)) return r[stem].push(e);
+      const params = { field: `entries.${i}.id`, id: e.id };
+      r.warnings.push(warning(path, "duplicateRuleId", params));
+    });
   };
 
   const names = entries.filter(isVisibleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
   return r;
+}
+
+/** Official Rules, then the Custom ones of Common (ADR 0005). */
+export async function readRules(dataDir: string): Promise<ApiRulesResponse> {
+  const custom = await scanRulesDir(dataDir);
+  return {
+    ...custom,
+    states: [...OFFICIAL_RULES.states, ...custom.states],
+    qualities: [...OFFICIAL_RULES.qualities, ...custom.qualities],
+  };
 }
 
 const idSet = (entries: readonly { id: string }[]) =>

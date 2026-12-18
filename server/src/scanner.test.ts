@@ -340,11 +340,11 @@ describe("scanNpcs", () => {
     const root = await makeTempDir();
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      notes: "Applies [[states:staggered]]",
+      notes: "Applies [[states:stunned]]",
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(d.warnings).toEqual(guardRef("unknownRule", "states:staggered"));
+    expect(d.warnings).toEqual(guardRef("unknownRule", "states:stunned"));
   });
 
   it("produces zero warnings for valid NPC rule references across fields", async () => {

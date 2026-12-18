@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { officialBookSchema } from "./books.ts";
+import { ruleEntrySchema } from "../rule-schema.ts";
 import { skillEntrySchema } from "../skill-schema.ts";
 
 /** An Official text: both Languages are required. */
@@ -18,3 +19,12 @@ export const officialSkillSchema = skillEntrySchema.extend({
 });
 
 export type OfficialSkill = z.infer<typeof officialSkillSchema>;
+
+/** An Official Rule (state, quality): a Rule with both Languages and its book. */
+export const officialRuleSchema = ruleEntrySchema.extend({
+  name: bilingualTextSchema,
+  description: bilingualTextSchema,
+  source: officialBookSchema,
+});
+
+export type OfficialRule = z.infer<typeof officialRuleSchema>;

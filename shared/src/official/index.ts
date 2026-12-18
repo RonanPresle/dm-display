@@ -1,8 +1,10 @@
+import { OFFICIAL_STATES } from "./rules/index.ts";
 import { OFFICIAL_SKILLS } from "./skills/index.ts";
 
 export * from "./books.ts";
 export * from "./types.ts";
 export { OFFICIAL_SKILLS };
+export * from "./rules/index.ts";
 
 /**
  * Every kind of Official content, by Rule markup type. Later kinds (talents,
@@ -11,4 +13,5 @@ export { OFFICIAL_SKILLS };
  */
 export const OFFICIAL_CONTENT = {
   skills: OFFICIAL_SKILLS,
+  states: OFFICIAL_STATES,
 } as const;

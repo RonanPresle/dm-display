@@ -57,6 +57,16 @@
               }
             ],
             "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "core",
+              "expanded-players-guide",
+              "realms-of-terrinoth",
+              "lesser-evils",
+              "shadow-of-the-beanstalk"
+            ]
           }
         },
         "required": [

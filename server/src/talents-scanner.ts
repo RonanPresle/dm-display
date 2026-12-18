@@ -17,7 +17,7 @@ import {
   type ScanResult,
 } from "./layout.ts";
 import {
-  scanRulesDir,
+  readRules,
   validateCriticalInjuryRuleRefs,
   validateTalentRuleRefs,
 } from "./rules-scanner.ts";
@@ -111,7 +111,7 @@ export async function scanTalents(
   if (!open.ok) return open;
   const [scan, rules, skills] = await Promise.all([
     scanTalentsDir(open.data),
-    scanRulesDir(open.data),
+    readRules(open.data),
     readSkills(open.data),
   ]);
   const refs = validateTalentRuleRefs(
@@ -135,7 +135,7 @@ export async function scanRules(
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
   const [rules, talents, skills] = await Promise.all([
-    scanRulesDir(open.data),
+    readRules(open.data),
     scanTalentsDir(open.data),
     readSkills(open.data),
   ]);
