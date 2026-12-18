@@ -1,9 +1,10 @@
 import { OFFICIAL_STATES } from "./rules/index.ts";
 import { OFFICIAL_SKILLS } from "./skills/index.ts";
+import { OFFICIAL_TALENTS } from "./talents/index.ts";
 
 export * from "./books.ts";
 export * from "./types.ts";
-export { OFFICIAL_SKILLS };
+export { OFFICIAL_SKILLS, OFFICIAL_TALENTS };
 export * from "./rules/index.ts";
 
 /**
@@ -14,4 +15,5 @@ export * from "./rules/index.ts";
 export const OFFICIAL_CONTENT = {
   skills: OFFICIAL_SKILLS,
   states: OFFICIAL_STATES,
+  talents: OFFICIAL_TALENTS,
 } as const;

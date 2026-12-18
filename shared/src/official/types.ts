@@ -2,6 +2,7 @@ import { z } from "zod";
 import { officialBookSchema } from "./books.ts";
 import { ruleEntrySchema } from "../rule-schema.ts";
 import { skillEntrySchema } from "../skill-schema.ts";
+import { talentSchema } from "../talent-schema.ts";
 
 /** An Official text: both Languages are required. */
 export const bilingualTextSchema = z.object({
@@ -28,3 +29,12 @@ export const officialRuleSchema = ruleEntrySchema.extend({
 });
 
 export type OfficialRule = z.infer<typeof officialRuleSchema>;
+
+/** An Official talent: a talent with both Languages and its book. */
+export const officialTalentSchema = talentSchema.extend({
+  name: bilingualTextSchema,
+  description: bilingualTextSchema,
+  source: officialBookSchema,
+});
+
+export type OfficialTalent = z.infer<typeof officialTalentSchema>;
