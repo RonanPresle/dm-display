@@ -49,6 +49,8 @@ export const ERROR_CODES = {
   unknownTalent: ["ref"],
   // A `[[npcs:…]]` in a Scenario that names no NPC of its World
   unknownNpcReference: ["ref"],
+  // A `[[illustrations:…]]` in a Scenario that names no resolvable Illustration
+  unknownIllustrationReference: ["ref"],
   // An id in an NPC file; `field` is its dotted path in the file
   unknownSkillId: ["field", "id"],
   unknownTalentId: ["field", "id"],

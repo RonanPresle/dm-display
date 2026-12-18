@@ -412,6 +412,50 @@ describe("createAppServer", () => {
     ]);
   });
 
+  it("GET /api/worlds/:world/scenario warns on unresolved illustrations references only", async () => {
+    const root = await mkDir();
+    const entry = (id: string, file: string) => ({
+      id,
+      file,
+      title: "T",
+      category: "map",
+    });
+    await write(join(root, "common", "images", "a.png"), "x");
+    await write(join(root, "worlds", "b", "images", "b.png"), "x");
+    await write(join(root, "worlds", "b", "images", "d.png"), "x");
+    await write(
+      join(root, "common", "illustrations.json"),
+      JSON.stringify({
+        entries: [
+          entry("common-map", "a.png"),
+          entry("twin", "a.png"),
+          entry("gone", "missing.png"),
+          { id: "BAD-ID", file: "a.png" },
+        ],
+      }),
+    );
+    await write(
+      join(root, "worlds", "b", "illustrations.json"),
+      JSON.stringify({
+        entries: [entry("b-map", "b.png"), entry("twin", "d.png")],
+      }),
+    );
+    await write(
+      join(root, "worlds", "a", "scenario.md"),
+      "[[illustrations:common-map]] [[illustrations:B-Map|x]] [[illustrations:twin]] [[illustrations:gone]] [[illustrations:bad-id]] [[illustrations:nope]] [[illustrations:nope]]",
+    );
+    const r = await (await serve(root))("/api/worlds/a/scenario");
+    const path = "worlds/a/scenario.md";
+    const code = "unknownIllustrationReference";
+    expect(JSON.parse(r.body).warnings).toEqual(
+      ["twin", "gone", "bad-id", "nope"].map((id) => ({
+        path,
+        code,
+        params: { ref: `illustrations:${id}` },
+      })),
+    );
+  });
+
   it("GET /api/worlds/:world/scenario returns 404 when missing, dir or outside worlds/", async () => {
     const root = await mkDir();
     await mkdir(join(root, "worlds", "empty"), { recursive: true });

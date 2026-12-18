@@ -3,7 +3,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
 import type { ApiError, ErrorCode } from "@dm-display/shared";
 import { apiError } from "./errors.ts";
-import { COMMON, WORLDS, type ScanResult } from "./layout.ts";
+import { COMMON, WORLDS, openDataDir, type ScanResult } from "./layout.ts";
 import { scanIllustrations } from "./illustrations-scanner.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
@@ -106,8 +106,10 @@ async function serveScenario(
 ) {
   const r = await resolveSafeFile(dataDir, [WORLDS, rawWorld, "scenario.md"]);
   if (!r.ok) return sendError(res, r.status, r.error);
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return sendError(res, 503, open.error);
   const world = decodeSafeSegment(rawWorld) ?? "";
-  send(res, 200, await readScenario(r.filePath, world));
+  send(res, 200, await readScenario(open.data, r.filePath, world));
 }
 
 export function createAppServer(dataDir: string | undefined): Server {

@@ -479,6 +479,8 @@ export const fr = {
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
     unknownNpcReference: ({ ref }) => `PNJ inconnu dans le monde : ${ref}`,
+    unknownIllustrationReference: ({ ref }) =>
+      `Illustration inconnue ou ambiguë : ${ref}`,
     unknownSkillId: ({ field, id }) =>
       `Compétence inconnue dans « ${field} » : ${id}`,
     unknownTalentId: ({ field, id }) =>
@@ -934,6 +936,8 @@ export const en: Catalog = {
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
     unknownNpcReference: ({ ref }) => `Unknown NPC in this World: ${ref}`,
+    unknownIllustrationReference: ({ ref }) =>
+      `Unknown or ambiguous Illustration: ${ref}`,
     unknownSkillId: ({ field, id }) => `Unknown skill in “${field}”: ${id}`,
     unknownTalentId: ({ field, id }) => `Unknown talent in “${field}”: ${id}`,
     unknownQualityId: ({ field, id }) => `Unknown quality in “${field}”: ${id}`,

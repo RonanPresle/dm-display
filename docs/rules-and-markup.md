@@ -205,3 +205,4 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 - `[[npcs:<stem>]]` and `[[npcs:<stem>|<display>]]` name the NPC `worlds/<world>/npcs/<stem>.json` of the Scenario's own World. A stem from another World is unresolved.
 - `[[illustrations:<id>]]` and `[[illustrations:<id>|<display>]]` name an Illustration of any World or Common by its `illustrations.json` id (see [docs/illustrations.md](illustrations.md)).
 - Each distinct unresolved `[[npcs:…]]` yields a warning `unknownNpcReference` at `worlds/<world>/scenario.md`.
+- Each distinct `[[illustrations:…]]` that names no resolvable Illustration yields `unknownIllustrationReference` at the same path. Unknown, invalid, missing-file and duplicate ids are all unresolved. The catalog's own warnings are not repeated: they come through `GET /api/illustrations` only.
