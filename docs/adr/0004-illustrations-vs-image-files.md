@@ -12,3 +12,5 @@ Every picture file lives under a scope's `images/` folder, NPC portraits include
 
 - A file can be both an NPC's portrait and an **Illustration** in the `npc` category; nothing links the two.
 - An uncatalogued file in `images/` is ignored silently; a catalogued file that is missing is a warning.
+- A catalog is `{ $schema, entries: [...] }`, the same shape as `skills.json` and the talent files (ADR 0003), because a bare array has nowhere to put `$schema`. Its warnings cross the API as `{ path, code, params }` like every other warning (ADR 0003), with `path` the catalog.
+- A duplicate id keeps both **Illustrations** on the **Page** but removes them from **Scenario** references.
