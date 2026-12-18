@@ -187,11 +187,11 @@ describe("talents scanner", () => {
     ]);
   });
   it("resolves Custom refs to Official and Custom talents and rules", async () => {
-    const rls = { "states.json": rf("prone"), "qualities.json": rf("pierce") };
+    const rls = { "states.json": rf("prone"), "qualities.json": rf("keen") };
     const root = await mk(rls, "rules");
     const cus = td(
       "hb",
-      "[[qualities:pierce]] [[states:prone]]",
+      "[[qualities:keen]] [[states:prone]]",
       "[[TALENTS:Grit]]",
     );
     await mk(

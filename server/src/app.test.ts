@@ -5,7 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
-import { OFFICIAL_SKILLS, OFFICIAL_STATES } from "@dm-display/shared";
+import {
+  OFFICIAL_QUALITIES,
+  OFFICIAL_SKILLS,
+  OFFICIAL_STATES,
+} from "@dm-display/shared";
 import { createAppServer } from "./app.ts";
 
 const dirs: string[] = [];
@@ -120,7 +124,7 @@ describe("createAppServer", () => {
       200,
       {
         states: [...OFFICIAL_STATES, e("S1")],
-        qualities: [],
+        qualities: OFFICIAL_QUALITIES,
         criticalInjuries: [],
         warnings: [
           {
@@ -138,13 +142,13 @@ describe("createAppServer", () => {
     ]);
   });
 
-  it("GET /api/rules serves the Official states with an empty DATA_DIR", async () => {
+  it("GET /api/rules serves the Official states and qualities with an empty DATA_DIR", async () => {
     const get = await serve(await mkDir());
     expect(asJson(await get("/api/rules"))).toEqual([
       200,
       {
         states: OFFICIAL_STATES,
-        qualities: [],
+        qualities: OFFICIAL_QUALITIES,
         criticalInjuries: [],
         warnings: [],
       },
@@ -164,6 +168,23 @@ describe("createAppServer", () => {
         path: "common/rules/states.json",
         code: "duplicateRuleId",
         params: { field: "entries.0.id", id: "staggered" },
+      },
+    ]);
+  });
+
+  it("GET /api/rules drops a Custom quality reusing an Official id", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "rules", "qualities.json");
+    const mine = { id: "keen", name: "K", description: "D" };
+    const entries = [{ id: "pierce", name: "X", description: "Y" }, mine];
+    await write(file, JSON.stringify({ entries }));
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.qualities).toEqual([...OFFICIAL_QUALITIES, mine]);
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/qualities.json",
+        code: "duplicateRuleId",
+        params: { field: "entries.0.id", id: "pierce" },
       },
     ]);
   });

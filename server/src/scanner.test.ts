@@ -82,7 +82,7 @@ const talent = (id: string, ranked: boolean) => ({
 });
 /** A DATA_DIR with one Skill, two talents and one quality. */
 async function mkRefs(rules: Record<string, unknown> = {}) {
-  const root = await mkRules({ "qualities.json": rf("pierce"), ...rules });
+  const root = await mkRules({ "qualities.json": rf("keen"), ...rules });
   const entries = [talent("grit", true), talent("tough", false)];
   const skill = {
     id: "knowledge-limbes",
@@ -350,7 +350,7 @@ describe("scanNpcs", () => {
   it("produces zero warnings for valid NPC rule references across fields", async () => {
     const root = await mkRefs({
       "states.json": rf("staggered", "prone"),
-      "qualities.json": rf("pierce", "accurate"),
+      "qualities.json": rf("keen"),
     });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
@@ -366,7 +366,7 @@ describe("scanNpcs", () => {
           skill: "melee",
           damage: 5,
           range: "engaged",
-          qualities: [{ id: "pierce", rating: 2 }],
+          qualities: [{ id: "keen", rating: 2 }],
         },
       ],
       equipment: ["Shield ([[qualities:accurate]])"],
@@ -484,7 +484,7 @@ describe("scanNpcs", () => {
           skill: "nope",
           damage: 5,
           range: "short",
-          qualities: [{ id: "pierce", rating: 2 }, { id: "vicious" }],
+          qualities: [{ id: "keen", rating: 2 }, { id: "edgeless" }],
         },
       ],
     });
@@ -494,7 +494,7 @@ describe("scanNpcs", () => {
       ...idWarn("unknownSkillId", "skills.1.id", "ghost"),
       ...idWarn("unknownTalentId", "talents.1.id", "phantom"),
       ...idWarn("unknownSkillId", "weapons.0.skill", "nope"),
-      ...idWarn("unknownQualityId", "weapons.0.qualities.1.id", "vicious"),
+      ...idWarn("unknownQualityId", "weapons.0.qualities.1.id", "edgeless"),
     ]);
   });
 

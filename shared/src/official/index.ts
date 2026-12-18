@@ -1,4 +1,4 @@
-import { OFFICIAL_STATES } from "./rules/index.ts";
+import { OFFICIAL_QUALITIES, OFFICIAL_STATES } from "./rules/index.ts";
 import { OFFICIAL_SKILLS } from "./skills/index.ts";
 import { OFFICIAL_TALENTS } from "./talents/index.ts";
 
@@ -16,4 +16,5 @@ export const OFFICIAL_CONTENT = {
   skills: OFFICIAL_SKILLS,
   states: OFFICIAL_STATES,
   talents: OFFICIAL_TALENTS,
+  qualities: OFFICIAL_QUALITIES,
 } as const;

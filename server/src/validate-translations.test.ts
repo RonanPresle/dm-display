@@ -154,7 +154,7 @@ describe("validate:translations", () => {
 
   it("says so when everything is translated", async () => {
     await put("data/common/rules/qualities.json", {
-      entries: [{ id: "pierce", name: both, description: both }],
+      entries: [{ id: "keen", name: both, description: both }],
     });
     const { code, out } = run([], { DATA_DIR: join(root, "data") });
     expect(code).toBe(0);

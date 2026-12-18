@@ -97,11 +97,11 @@ describe("fixed rule files", () => {
   it("reads states.json and qualities.json, ignoring a label", async () => {
     const r = await scanRules({
       "states.json": { label: "Mine", ...rf("prone") },
-      "qualities.json": rf("pierce"),
+      "qualities.json": rf("keen"),
     });
     expect(r).toEqual({
       states: rf("prone").entries,
-      qualities: rf("pierce").entries,
+      qualities: rf("keen").entries,
       criticalInjuries: [],
       warnings: [],
     });
