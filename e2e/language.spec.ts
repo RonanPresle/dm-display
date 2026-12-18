@@ -23,6 +23,9 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     header.getByRole("button", { name: /Traductions|Translations/ }),
     header.getByRole("button", { name: /Actualiser|Refresh/ }),
     header.getByRole("tab", { name: /PNJ|NPCs/ }),
+    page.getByRole("button", {
+      name: /^(Ouvrir la liste des pistes|Open track list)$/,
+    }),
     page.getByRole("button", { name: /^(Lecture|Play)$/ }),
     page.getByRole("button", { name: /^(Recommencer|Restart)$/ }),
   ];

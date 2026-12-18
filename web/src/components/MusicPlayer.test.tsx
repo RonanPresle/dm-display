@@ -58,7 +58,13 @@ describe("MusicPlayer", () => {
     expect(within(bar).getByTestId("youtube-player")).toBeInTheDocument();
     expect(ps).toHaveLength(0);
     expect(within(bar).getByText("Aucune piste")).toBeVisible();
+    expect(within(bar).getByText("Choisissez une piste")).toBeVisible();
+    expect(within(bar).getByTestId("music-note")).toBeVisible();
     expect(within(bar).getByText("Boucle")).toBeVisible();
+    expect(
+      within(bar).queryByRole("button", { name: "Boucle" }),
+    ).not.toBeInTheDocument();
+    expect(within(bar).queryByRole("switch")).not.toBeInTheDocument();
     expect(btn("Lecture")).toBeDisabled();
     expect(btn("Recommencer")).toBeDisabled();
     expect(within(bar).queryByRole("status")).not.toBeInTheDocument();
@@ -70,8 +76,10 @@ describe("MusicPlayer", () => {
     expect(o.videoId).toBe("dQw4w9WgXcQ");
     const frame = screen.getByTestId("youtube-player");
     expect(iframe.parentElement).toBe(frame);
-    expect(frame).toHaveClass("h-12", "w-20", "shrink-0");
+    expect(frame).toHaveClass("h-[42px]", "w-[72px]", "shrink-0", "border");
+    expect(screen.queryByTestId("music-note")).not.toBeInTheDocument();
     expect(screen.getByText("Tavern Theme")).toBeVisible();
+    expect(screen.getByText("Global · en pause")).toBeVisible();
     expect(btn("Lecture")).toBeDisabled();
     expect(btn("Recommencer")).toBeDisabled();
   });
@@ -98,7 +106,8 @@ describe("MusicPlayer", () => {
     });
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("Failed to load music");
-    expect(status).toHaveClass("text-xs", "text-red-300");
+    expect(status).toHaveClass("text-[var(--color-danger,#b3402a)]");
+    expect(screen.queryByText("Global · en pause")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     rerender(el({ currentTrack: track }));
     const { o } = await createdPlayer();
@@ -113,15 +122,14 @@ describe("MusicPlayer", () => {
     view();
     const toggle = btn("Ouvrir la liste des pistes");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("▲");
-    expect(toggle).toHaveClass("absolute", "-top-7", "right-6");
+    expect(toggle).toHaveTextContent("Pistes");
+    expect(toggle).toHaveClass("absolute");
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
     fireEvent.click(toggle);
     expect(btn("Fermer la liste des pistes")).toHaveAttribute(
       "aria-expanded",
       "true",
     );
-    expect(toggle).toHaveTextContent("▼");
     const list = screen.getByRole("list", { name: "Liste des pistes" });
     expect(list).toBeVisible();
     expect(
@@ -134,6 +142,28 @@ describe("MusicPlayer", () => {
       "false",
     );
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
+  });
+
+  it("names the subtitle after the track's world and the playing state", async () => {
+    view({ currentTrack: { ...track, world: "eldoria" } });
+    expect(screen.getByText("eldoria · en pause")).toBeVisible();
+    const { o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
+    act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
+    expect(screen.getByText("eldoria · en lecture")).toBeVisible();
+  });
+
+  it("reserves the width of Pistes, Lecture and Pause in both Languages", () => {
+    view({ currentTrack: track });
+    const hidden = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll("[aria-hidden='true']")).map(
+        (n) => n.textContent,
+      );
+    expect(hidden(btn("Ouvrir la liste des pistes"))).toContain("Tracks");
+    expect(hidden(btn("Lecture"))).toEqual(
+      expect.arrayContaining(["Lecture", "Pause", "Play"]),
+    );
+    expect(hidden(btn("Recommencer"))).toContain("Restart");
   });
 
   it("hides the track list toggle button when tracks is empty", () => {

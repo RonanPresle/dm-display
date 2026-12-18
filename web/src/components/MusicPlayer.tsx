@@ -1,10 +1,13 @@
 import type { MusicTrack } from "@dm-display/shared";
-import { useRef, useState } from "react";
+import { ChevronUp, Music, Pause, Play, RotateCcw } from "lucide-react";
+import { useRef, useState, type Ref } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { useCatalog } from "../i18n/useCatalog";
 import { MusicTrackList } from "./MusicTrackList";
+import { Button } from "./ui/Button";
 import { StableText } from "./ui/StableText";
+import { Tag } from "./ui/Tag";
 
 export type MusicPlayerProps = {
   tracks: MusicTrack[];
@@ -14,14 +17,69 @@ export type MusicPlayerProps = {
   loadError: string | null;
 };
 
-const BAR =
-  "relative z-30 shrink-0 border-t border-slate-800 bg-slate-900/95 backdrop-blur";
+const BAR = "relative z-30 shrink-0 border-t border-divider bg-surface";
 const TOGGLE =
-  "absolute -top-7 right-6 rounded-t-md border border-b-0 border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800";
-const BTN =
-  "rounded border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
-const BADGE =
-  "rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-300";
+  "absolute -top-[27px] right-5 flex h-[27px] cursor-pointer items-center gap-1.5 rounded-t-md border border-b-0 border-divider bg-surface px-3 text-xs text-text";
+const DANGER = "text-[var(--color-danger,#b3402a)]";
+
+function TrackListToggle({
+  ref,
+  open,
+  onToggle,
+}: {
+  ref: Ref<HTMLButtonElement>;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { tx } = useCatalog();
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-expanded={open}
+      aria-label={open ? tx.music.closeList : tx.music.openList}
+      onClick={onToggle}
+      className={TOGGLE}
+    >
+      <ChevronUp
+        aria-hidden="true"
+        size={13}
+        className={open ? "rotate-180" : ""}
+      />
+      <StableText text={(c) => c.music.tracks} />
+    </button>
+  );
+}
+
+function TrackInfo({
+  track,
+  isPlaying,
+  errorMessage,
+}: {
+  track: MusicTrack | null;
+  isPlaying: boolean;
+  errorMessage: string | null;
+}) {
+  const { tx } = useCatalog();
+  const state = isPlaying ? tx.music.playing : tx.music.paused;
+  const subtitle = track
+    ? `${track.world ?? tx.music.global} · ${state}`
+    : tx.music.chooseTrack;
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-heading text-[17px] font-semibold">
+        {track ? track.title : tx.music.noTrack}
+      </p>
+      {errorMessage ? (
+        <output className={`block truncate text-[11.5px] ${DANGER}`}>
+          {errorMessage}
+        </output>
+      ) : (
+        <p className="truncate text-[11.5px] text-neutral-700">{subtitle}</p>
+      )}
+    </div>
+  );
+}
 
 export function MusicPlayer({
   tracks,
@@ -51,16 +109,11 @@ export function MusicPlayer({
   return (
     <section aria-label={tx.music.player} className={BAR}>
       {hasTracks && (
-        <button
+        <TrackListToggle
           ref={toggleRef}
-          type="button"
-          aria-expanded={listOpen}
-          aria-label={listOpen ? tx.music.closeList : tx.music.openList}
-          onClick={() => setListOpen((o) => !o)}
-          className={TOGGLE}
-        >
-          <span aria-hidden="true">{listOpen ? "▼" : "▲"}</span>
-        </button>
+          open={listOpen}
+          onToggle={() => setListOpen((o) => !o)}
+        />
       )}
       {listOpen && hasTracks && (
         <MusicTrackList
@@ -72,46 +125,52 @@ export function MusicPlayer({
           onSelect={handleSelect}
         />
       )}
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-2">
+      <div className="flex items-center gap-3.5 px-5 py-2">
         <div
           data-testid="youtube-player"
-          className="h-12 w-20 shrink-0 overflow-hidden rounded bg-slate-950"
+          className="relative grid h-[42px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-sm border border-divider bg-neutral-900"
         >
-          {/* YT.Player replaces this inner node with its iframe. */}
-          <div ref={player.containerRef} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-slate-100">
-            {currentTrack ? currentTrack.title : tx.music.noTrack}
-          </p>
-          {errorMessage && (
-            <output className="block truncate text-xs text-red-300">
-              {errorMessage}
-            </output>
+          {!currentTrack && (
+            <Music
+              data-testid="music-note"
+              aria-hidden="true"
+              size={18}
+              className="text-accent-400"
+            />
           )}
+          {/* YT.Player replaces this inner node with its iframe. */}
+          <div
+            ref={player.containerRef}
+            className="absolute inset-0 [&>iframe]:size-full"
+          />
         </div>
-        <span className={BADGE}>
+        <TrackInfo
+          track={currentTrack}
+          isPlaying={player.isPlaying}
+          errorMessage={errorMessage || null}
+        />
+        <Tag variant="outline">
           <StableText text={(c) => c.music.loop} />
-        </span>
-        <button
-          type="button"
+        </Tag>
+        <Button
+          variant="secondary"
+          icon={player.isPlaying ? Pause : Play}
           disabled={disabled}
           onClick={player.togglePlay}
-          className={BTN}
         >
           <StableText
             text={(c) => (player.isPlaying ? c.music.pause : c.music.play)}
             reserve={[(c) => c.music.play, (c) => c.music.pause]}
           />
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          icon={RotateCcw}
           disabled={disabled}
           onClick={player.restart}
-          className={BTN}
         >
           <StableText text={(c) => c.music.restart} />
-        </button>
+        </Button>
       </div>
     </section>
   );

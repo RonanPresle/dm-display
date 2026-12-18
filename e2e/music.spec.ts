@@ -69,6 +69,7 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
   const bar = await openApp(page);
   await expect(bar).toBeVisible();
   await expect(bar).toContainText("Aucune piste");
+  await expect(bar).toContainText("Choisissez une piste");
   await expect(btn(bar, "Lecture")).toBeDisabled();
   await expect(btn(bar, "Recommencer")).toBeDisabled();
 
@@ -113,6 +114,7 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
   await trackItems(bar).first().getByRole("button").click();
   await expect(trackList(bar)).toBeHidden();
   await expect(bar).toContainText("Tavern Ambience");
+  await expect(bar).toContainText("Global · en lecture");
   await expect(btn(bar, "Pause")).toBeEnabled();
   await expect.poll(() => ytCalls(page)).toEqual([["create", "VIDEO_ID_01"]]);
 
