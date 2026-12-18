@@ -62,6 +62,8 @@ export function NpcPortrait({
       <img
         src={src}
         alt={tx.portrait.alt(name)}
+        decoding="async"
+        loading="lazy"
         onError={() => setFailedSrc(src)}
         className="h-full w-full border-4 border-surface object-cover [filter:sepia(.22)_saturate(.82)_contrast(1.05)]"
       />

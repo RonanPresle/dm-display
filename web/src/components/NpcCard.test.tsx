@@ -95,6 +95,8 @@ describe("NpcCard", () => {
     const img = imgByName("Portrait de City Guard");
     const url = "/api/worlds/old%20world/images/pnj/city%20guard.png";
     expect(img).toHaveAttribute("src", url);
+    expect(img).toHaveAttribute("decoding", "async");
+    expect(img).toHaveAttribute("loading", "lazy");
     expect(screen.getByRole("button")).not.toContainElement(img);
   });
 
