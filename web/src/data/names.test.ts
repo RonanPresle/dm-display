@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  BATCH_SIZE,
+  generateNames,
+  type NameSection,
+} from "../utils/nameGenerator";
+import { NAME_TYPES } from "./names";
+
+const SECTIONS: Record<string, NameSection> = NAME_TYPES;
+
+function lists(section: NameSection): readonly (readonly string[])[] {
+  return section.kind === "single"
+    ? [section.names]
+    : [section.first.F, section.first.M, section.last];
+}
+
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+describe("name data", () => {
+  it.each([
+    ["human", 150, 150],
+    ["dwarf", 40, 40],
+  ])(
+    "%s has at least %i first names per gender and %i last names",
+    (id, firstMin, lastMin) => {
+      const section = SECTIONS[id];
+      expect(section?.kind).toBe("person");
+      if (section?.kind !== "person") return;
+      expect(section.first.F.length).toBeGreaterThanOrEqual(firstMin);
+      expect(section.first.M.length).toBeGreaterThanOrEqual(firstMin);
+      expect(section.last.length).toBeGreaterThanOrEqual(lastMin);
+    },
+  );
+
+  it("pet has at least 60 names", () => {
+    const section = SECTIONS["pet"];
+    expect(section?.kind).toBe("single");
+    if (section?.kind !== "single") return;
+    expect(section.names.length).toBeGreaterThanOrEqual(60);
+  });
+
+  it("has no repeated name inside a list", () => {
+    for (const section of Object.values(SECTIONS)) {
+      for (const list of lists(section))
+        expect(new Set(list).size).toBe(list.length);
+    }
+  });
+
+  it("gives ten distinct names for every type and gender choice", () => {
+    for (const section of Object.values(SECTIONS)) {
+      for (const choice of ["all", "F", "M"] as const) {
+        const names = generateNames(section, choice, seeded(11));
+        expect(new Set(names.map((n) => n.text)).size).toBe(BATCH_SIZE);
+      }
+    }
+  });
+});
