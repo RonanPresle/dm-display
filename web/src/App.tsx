@@ -12,6 +12,8 @@ import {
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
 import { IllustrationsView } from "./components/IllustrationsView";
+import { ScenarioView } from "./components/ScenarioView";
+import { useScenario } from "./hooks/useScenario";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
@@ -120,10 +122,6 @@ function PagePanel({
       </div>
     </section>
   );
-}
-
-function EmptyPage({ children }: { children: string }) {
-  return <p className="text-neutral-600">{children}</p>;
 }
 
 function scopeToWorld(
@@ -279,6 +277,12 @@ function Shell({
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
+  const { activeWorld, scopedNpcs } = scopeToWorld(
+    selectedWorld,
+    worlds.worlds,
+    npcs,
+  );
+  const scenario = useScenario(activeWorld);
   const goToPage = useCallback((page: Page) => {
     setActivePage(page);
     shellPrefs.savePage(page);
@@ -336,7 +340,7 @@ function Shell({
   const refreshAll = async () => {
     const message = refreshMessage(
       tx,
-      await Promise.all(loads.map((r) => r.refresh())),
+      await Promise.all([...loads.map((r) => r.refresh()), scenario.refresh()]),
     );
     if (message) toast.show(message);
   };
@@ -373,16 +377,17 @@ function Shell({
     () => resolveCurrentTrack(music.tracks, selectedTrack),
     [music.tracks, selectedTrack],
   );
-  const { activeWorld, scopedNpcs } = scopeToWorld(
-    selectedWorld,
-    worlds.worlds,
-    npcs,
-  );
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   const pages: Record<Page, ReactNode> = {
-    scenario: <EmptyPage>{tx.emptyPages.scenario}</EmptyPage>,
+    scenario: (
+      <ScenarioView
+        world={activeWorld}
+        state={scenario.state}
+        ruleLookup={markupLookup}
+      />
+    ),
     combat: (
       <>
         {npcsAlert}

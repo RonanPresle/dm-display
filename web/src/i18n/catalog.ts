@@ -64,8 +64,12 @@ export const fr = {
   filterBar: {
     clear: "Effacer",
   },
-  emptyPages: {
-    scenario: "Aucun scénario pour l’instant.",
+  scenario: {
+    toc: "Sommaire",
+    pickWorld: "Choisissez un monde pour afficher son scénario.",
+    noScenario: "Aucun scenario.md dans ce monde.",
+    loading: "Chargement du scénario…",
+    unavailable: (error: string) => `Scénario indisponible : ${error}`,
   },
   illustrations: {
     unavailable: (error: string) => `Illustrations indisponibles : ${error}`,
@@ -523,8 +527,12 @@ export const en: Catalog = {
   filterBar: {
     clear: "Clear",
   },
-  emptyPages: {
-    scenario: "No scenario yet.",
+  scenario: {
+    toc: "Contents",
+    pickWorld: "Pick a world to show its scenario.",
+    noScenario: "No scenario.md in this world.",
+    loading: "Loading the scenario…",
+    unavailable: (error) => `Scenario unavailable: ${error}`,
   },
   illustrations: {
     unavailable: (error) => `Illustrations unavailable: ${error}`,

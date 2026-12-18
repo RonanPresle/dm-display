@@ -106,6 +106,7 @@ describe("App", () => {
     translations: [] as Response[],
     skills: [] as Response[],
     illustrations: [] as Response[],
+    scenario: [] as Response[],
   };
   const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
     json({ talents, warnings });
@@ -153,6 +154,7 @@ describe("App", () => {
     q.translations = [];
     q.skills = [];
     q.illustrations = [];
+    q.scenario = [];
     // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/npcs": () => q.npcs.shift(),
@@ -164,6 +166,7 @@ describe("App", () => {
       "/api/skills": () => q.skills.shift() ?? skillsJson(),
       "/api/illustrations": () =>
         q.illustrations.shift() ?? illustrationsJson(),
+      "/api/worlds/faerun/scenario": () => q.scenario.shift(),
     };
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
@@ -198,7 +201,7 @@ describe("App", () => {
     );
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(within(panel).getByText(/Aucun scénario/)).toBeVisible();
+    expect(within(panel).getByText(/Choisissez un monde/)).toBeVisible();
     expect(worldSelect()).toHaveValue("");
   });
 
@@ -590,6 +593,38 @@ describe("App", () => {
     for (const r of all)
       expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
     expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
+  });
+
+  it("fetches the Scenario of the picked World, and again on Actualiser", async () => {
+    q.npcs.push(json(sample()));
+    q.scenario.push(
+      json({ scenario: { markdown: "# Old" }, warnings: [] }),
+      json({ scenario: { markdown: "# New" }, warnings: [] }),
+    );
+    render(<App toastTimers={fakeClock()} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
+    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    pickWorld("faerun");
+    expect(
+      await within(panel).findByRole("heading", { name: "Old" }),
+    ).toBeVisible();
+    await refreshWith(json(sample()));
+    expect(
+      await within(panel).findByRole("heading", { name: "New" }),
+    ).toBeVisible();
+  });
+
+  it("shows a Scenario failure inside the Page, not in the shell", async () => {
+    q.npcs.push(json(sample()));
+    q.scenario.push(apiError("internalError", 500));
+    render(<App toastTimers={fakeClock()} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
+    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    pickWorld("faerun");
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "Scénario indisponible",
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("fails the whole refresh when only one resource fails", async () => {
@@ -1279,7 +1314,9 @@ describe("App", () => {
       expect(screen.getByRole("heading", { name: "GM Screen" })).toBeVisible();
       expect(screen.getByRole("tab", { name: "NPCs" })).toBeVisible();
       expect(screen.getByRole("tabpanel", { name: "Scenario" })).toBeVisible();
-      expect(screen.getByText("No scenario yet.")).toBeVisible();
+      expect(
+        screen.getByText("Pick a world to show its scenario."),
+      ).toBeVisible();
       first.unmount();
       mountWith(json(sample()));
       await screen.findByRole("tabpanel", { name: "Scenario" });

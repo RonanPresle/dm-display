@@ -92,7 +92,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   ).toContainText("Passive");
 
   for (const [name, text] of [
-    ["Scenario", "No scenario yet."],
+    ["Scenario", "Pick a world to show its scenario."],
     ["Illustrations", "4 illustrations"],
   ]) {
     await page.getByRole("tab", { name }).click();
