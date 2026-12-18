@@ -57,11 +57,27 @@ export type RobotSection = {
 export type NameSection =
   PersonSection | SingleSection | SyllableSection | DeitySection | RobotSection;
 
-/** A generated name; `gender` is null when the type has none. */
+/**
+ * A generated name; `gender` is null when the type has none. `text` holds the
+ * name in each Language (equal except for a deity's epithet), so a batch
+ * follows the Language without being drawn again.
+ */
 export type GeneratedName = {
-  text: string;
+  text: Record<Language, string>;
   gender: NameGender | null;
 };
+
+/** The name as written in `language`. */
+export function nameText(name: GeneratedName, language: Language): string {
+  return name.text[language];
+}
+
+function sameInBothLanguages(
+  text: string,
+  gender: NameGender | null,
+): GeneratedName {
+  return { text: { fr: text, en: text }, gender };
+}
 
 /** Returns a number in [0, 1), like `Math.random`. Injected so tests can seed it. */
 export type Random = () => number;
@@ -94,7 +110,7 @@ function drawSyllables(
     random() < section.tailChance && section.tails.length > 0
       ? `'${pick(section.tails, random)}`
       : "";
-  return { text: stem + tail, gender };
+  return sameInBothLanguages(stem + tail, gender);
 }
 
 function isBlocked(section: NameSection, text: string): boolean {
@@ -108,13 +124,14 @@ function drawDeity(
   section: DeitySection,
   choice: GenderChoice,
   random: Random,
-  language: Language,
 ): GeneratedName {
   const gender = drawGender(choice, random);
-  // Draw both parts whatever the Language, so a seed gives the same name in FR and EN.
   const first = pick(section.first[gender], random);
   const epithet = pick(section.epithets, random);
-  return { text: `${first} ${epithet[language]}`, gender };
+  return {
+    text: { fr: `${first} ${epithet.fr}`, en: `${first} ${epithet.en}` },
+    gender,
+  };
 }
 
 function drawRobot(section: RobotSection, random: Random): GeneratedName {
@@ -127,44 +144,42 @@ function drawRobot(section: RobotSection, random: Random): GeneratedName {
     random() < section.nicknameChance
       ? ` « ${pick(section.nicknames, random)} »`
       : "";
-  return { text: code + nickname, gender: null };
+  return sameInBothLanguages(code + nickname, null);
 }
 
 function drawOne(
   section: NameSection,
   choice: GenderChoice,
   random: Random,
-  language: Language,
 ): GeneratedName {
   if (section.kind === "single")
-    return { text: pick(section.names, random), gender: null };
+    return sameInBothLanguages(pick(section.names, random), null);
   if (section.kind === "syllable")
     return drawSyllables(section, choice, random);
-  if (section.kind === "deity")
-    return drawDeity(section, choice, random, language);
+  if (section.kind === "deity") return drawDeity(section, choice, random);
   if (section.kind === "robot") return drawRobot(section, random);
   const gender = drawGender(choice, random);
   const text = `${pick(section.first[gender], random)} ${pick(section.last, random)}`;
-  return { text, gender };
+  return sameInBothLanguages(text, gender);
 }
 
 /**
  * A batch of ten names with no repeats. Names are never translated; only a
- * deity's epithet follows the Language.
+ * deity's epithet differs per Language (see `nameText`).
  */
 export function generateNames(
   section: NameSection,
   choice: GenderChoice,
   random: Random,
-  language: Language,
 ): GeneratedName[] {
   const batch = new Map<string, GeneratedName>();
   for (let attempt = 0; batch.size < BATCH_SIZE; attempt++) {
     if (attempt >= MAX_ATTEMPTS)
       throw new Error("Not enough distinct names for a batch");
-    const name = drawOne(section, choice, random, language);
-    if (!batch.has(name.text) && !isBlocked(section, name.text))
-      batch.set(name.text, name);
+    const name = drawOne(section, choice, random);
+    const key = `${name.text.fr}|${name.text.en}`;
+    if (!batch.has(key) && !isBlocked(section, name.text.fr))
+      batch.set(key, name);
   }
   return [...batch.values()];
 }

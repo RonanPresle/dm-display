@@ -2,7 +2,11 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
-import type { NameSection, Random } from "../utils/nameGenerator";
+import {
+  nameText,
+  type NameSection,
+  type Random,
+} from "../utils/nameGenerator";
 import {
   pickGender,
   pickType,
@@ -88,7 +92,7 @@ export function NamesDrawer({
   const onType = (id: string) => {
     const next = types.find((t) => t === id);
     if (next === undefined) return;
-    onSession(pickType(session, sections, next, random, language));
+    onSession(pickType(session, sections, next, random));
   };
 
   return (
@@ -139,16 +143,14 @@ export function NamesDrawer({
                 { value: "M", label: "M" },
               ]}
               onChange={(next) =>
-                onSession(pickGender(session, sections, next, random, language))
+                onSession(pickGender(session, sections, next, random))
               }
             />
           </fieldset>
           <Button
             variant="primary"
             disabled={section === undefined}
-            onClick={() =>
-              onSession(regenerate(session, sections, random, language))
-            }
+            onClick={() => onSession(regenerate(session, sections, random))}
             className="ml-auto"
           >
             {tx.names.generate}
@@ -156,21 +158,22 @@ export function NamesDrawer({
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
           {names.map((name) => {
-            const shown = feedback?.text === name.text ? feedback : undefined;
+            const text = nameText(name, language);
+            const shown = feedback?.text === text ? feedback : undefined;
             const hint = shown
               ? shown.ok
                 ? tx.names.copied
                 : tx.names.copyFailed
               : name.gender;
             return (
-              <li key={name.text} className="border-b border-divider">
+              <li key={text} className="border-b border-divider">
                 <button
                   type="button"
-                  onClick={() => copyName(name.text)}
+                  onClick={() => copyName(text)}
                   className="flex w-full cursor-pointer items-center gap-2.5 py-2.5 text-left"
                 >
                   <span className="flex-1 font-heading text-[21px] leading-tight">
-                    {name.text}
+                    {text}
                   </span>
                   {hint && (
                     <span

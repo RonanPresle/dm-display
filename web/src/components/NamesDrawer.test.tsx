@@ -129,6 +129,30 @@ describe("NamesDrawer", () => {
     for (const row of rows()) expect(row.textContent).toMatch(expected);
   });
 
+  it("re-words an already generated deity batch when the Language changes", () => {
+    const host = (language: Language) => (
+      <LanguageContext value={language}>
+        <Host
+          random={seeded()}
+          copy={() => Promise.resolve()}
+          onClose={vi.fn()}
+        />
+      </LanguageContext>
+    );
+    const { rerender } = render(host("fr"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {
+      target: { value: "deity" },
+    });
+    const french = rows().map((r) => r.textContent);
+    rerender(host("en"));
+    const english = rows().map((r) => r.textContent);
+    for (const row of french) expect(row).toMatch(/ des E/);
+    for (const row of english) expect(row).toMatch(/ of E/);
+    expect(english.map((r) => r?.split(" ")[0])).toEqual(
+      french.map((r) => r?.split(" ")[0]),
+    );
+  });
+
   it("disables the gender control for robots", () => {
     renderDrawer();
     fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {

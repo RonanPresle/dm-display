@@ -37,19 +37,14 @@ describe("name session", () => {
   });
 
   it("regenerate makes ten names and keeps type and gender", () => {
-    const next = regenerate(
-      initialNameSession(SECTIONS),
-      SECTIONS,
-      random,
-      "fr",
-    );
+    const next = regenerate(initialNameSession(SECTIONS), SECTIONS, random);
     expect(next.names).toHaveLength(10);
     expect([next.type, next.choice]).toEqual(["human", "all"]);
   });
 
   it("regenerate does nothing without a type", () => {
     const start = initialNameSession({});
-    expect(regenerate(start, {}, random, "fr")).toBe(start);
+    expect(regenerate(start, {}, random)).toBe(start);
   });
 
   it("changing the type makes a new batch of that type", () => {
@@ -58,11 +53,10 @@ describe("name session", () => {
       SECTIONS,
       "pet",
       random,
-      "fr",
     );
     expect(next.type).toBe("pet");
     expect(next.names).toHaveLength(10);
-    for (const n of next.names) expect(n.text).toMatch(/^Pet\d+$/);
+    for (const n of next.names) expect(n.text.fr).toMatch(/^Pet\d+$/);
   });
 
   it("changing the gender makes a new batch of that gender", () => {
@@ -71,22 +65,18 @@ describe("name session", () => {
       SECTIONS,
       "F",
       random,
-      "fr",
     );
     expect(next.choice).toBe("F");
-    for (const n of next.names) expect(n.text).toMatch(/^Fa\d+ Nom\d+$/);
+    for (const n of next.names) expect(n.text.fr).toMatch(/^Fa\d+ Nom\d+$/);
   });
 });
 
-describe("name session with a Language", () => {
-  it("builds deity epithets in the requested Language", () => {
+describe("name session with a deity batch", () => {
+  it("keeps both epithet forms in one batch", () => {
     const sections = { deity: NAME_TYPES.deity };
     const start = initialNameSession(sections);
-    expect(regenerate(start, sections, random, "en").names[0]?.text).toContain(
-      " of ",
-    );
-    expect(
-      regenerate(start, sections, random, "fr").names[0]?.text,
-    ).not.toContain(" of ");
+    const first = regenerate(start, sections, random).names[0]?.text;
+    expect(first?.en).toContain(" of ");
+    expect(first?.fr).not.toContain(" of ");
   });
 });
