@@ -1,3 +1,4 @@
+import { NAME_TYPES } from "../data/names";
 import { describe, expect, it } from "vitest";
 import {
   BATCH_SIZE,
@@ -5,6 +6,7 @@ import {
   type NameSection,
   type PersonSection,
   type SingleSection,
+  type SyllableSection,
 } from "./nameGenerator";
 
 function seeded(seed: number): () => number {
@@ -137,4 +139,105 @@ describe("generateNames", () => {
     const tiny: SingleSection = { kind: "single", names: ["A", "B", "C"] };
     expect(() => generateNames(tiny, "all", seeded(1))).toThrow(Error);
   });
+});
+
+const syllable: SyllableSection = {
+  kind: "syllable",
+  prefixes: ["Ael", "Cal", "Eri", "Fen", "Gal", "Ila", "Lor", "Mir"],
+  middles: ["a", "ë", "i", "ri", "lo", ""],
+  endings: { F: ["wen", "ïel", "ia"], M: ["dor", "ion", "ril"] },
+  tails: ["thul", "zak"],
+  tailChance: 0.5,
+  blocklist: ["Aelaia"],
+};
+
+describe("generateNames for a syllable section", () => {
+  it("builds each name from the parts and follows the chosen gender", () => {
+    for (const gender of ["F", "M"] as const) {
+      for (const name of generateNames(syllable, gender, seeded(11))) {
+        expect(name.gender).toBe(gender);
+        const stem = name.text.replace(/'.*$/, "");
+        const other = gender === "F" ? "M" : "F";
+        expect(syllable.endings[gender].some((e) => stem.endsWith(e))).toBe(
+          true,
+        );
+        expect(syllable.endings[other].some((e) => stem.endsWith(e))).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it("adds the tail only when the roll is under the tail chance", () => {
+    // gender forced: draws are prefix, middle, ending, tail roll, tail pick
+    const names = generateNames(
+      syllable,
+      "F",
+      sequence([0, 0, 0, 0.49, 0, 0, 0, 0, 0.5], seeded(8)),
+    );
+    expect(names[0]?.text).toBe("Aelawen'thul");
+    expect(names[1]?.text).toBe("Aelawen");
+  });
+
+  it("never yields a blocklisted name, even when the parts force it", () => {
+    // prefix 0 (Ael), middle 0 (a), ending 2 (ia), no tail → "Aelaia", then fall back
+    const forced = sequence([0, 0, 0.99, 0.99], seeded(6));
+    const names = generateNames(syllable, "F", forced);
+    expect(names.map((n) => n.text)).not.toContain("Aelaia");
+    expect(names).toHaveLength(BATCH_SIZE);
+  });
+});
+
+function sequence(values: number[], rest: () => number): () => number {
+  let i = 0;
+  return () => values[i++] ?? rest();
+}
+
+describe("elf, demon and angel names", () => {
+  it.each(["elf", "demon", "angel"] as const)(
+    "%s yields ten distinct names for every gender choice",
+    (id) => {
+      for (const choice of ["all", "F", "M"] as const) {
+        for (let seed = 1; seed <= 25; seed++) {
+          const names = generateNames(NAME_TYPES[id], choice, seeded(seed));
+          expect(new Set(names.map((n) => n.text)).size).toBe(BATCH_SIZE);
+          for (const n of names) {
+            expect(n.gender).toBe(choice === "all" ? n.gender : choice);
+            expect(n.gender).not.toBeNull();
+          }
+        }
+      }
+    },
+  );
+
+  it("elf names keep their diacritics", () => {
+    const all = Array.from({ length: 40 }, (_, s) =>
+      generateNames(NAME_TYPES.elf, "all", seeded(s + 1)).map((n) => n.text),
+    ).flat();
+    expect(all.some((t) => /[ëïé]/.test(t))).toBe(true);
+  });
+
+  it("demon names sometimes, not always, carry an apostrophe tail", () => {
+    const all = Array.from({ length: 20 }, (_, s) =>
+      generateNames(NAME_TYPES.demon, "all", seeded(s + 1)).map((n) => n.text),
+    ).flat();
+    expect(all.some((t) => t.includes("'"))).toBe(true);
+    expect(all.some((t) => !t.includes("'"))).toBe(true);
+  });
+
+  it.each(["elf", "demon", "angel"] as const)(
+    "%s endings follow the chosen gender",
+    (id) => {
+      const { endings, tails } = NAME_TYPES[id];
+      for (const gender of ["F", "M"] as const) {
+        for (const n of generateNames(NAME_TYPES[id], gender, seeded(5))) {
+          const stem = tails.reduce(
+            (t, tail) => t.replace(`'${tail}`, ""),
+            n.text,
+          );
+          expect(endings[gender].some((e) => stem.endsWith(e))).toBe(true);
+        }
+      }
+    },
+  );
 });

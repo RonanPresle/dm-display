@@ -1,4 +1,4 @@
-import type { NameSection } from "../utils/nameGenerator";
+import type { NameSection, SyllableSection } from "../utils/nameGenerator";
 
 /**
  * The name generator's data: one section per type, fixed, the same in every
@@ -104,17 +104,106 @@ const PET = [
   "Kiwi", "Olive",
 ];
 
+// prettier-ignore
+const ELF = {
+  kind: "syllable",
+  prefixes: [
+    "Ael", "Ala", "Ari", "Cal", "Cele", "Eli", "Elen", "Eri", "Fae",
+    "Gal", "Ila", "Ithi", "Lae", "Leg", "Lor", "Mae", "Mira", "Nae", "Nim",
+    "Syl", "Tha", "Tyr", "Vae", "Yla",
+  ],
+  middles: ["a", "ë", "i", "ï", "é", "ri", "lo", "na", "dri", "las", "ndë", "ra"],
+  endings: {
+    F: ["wen", "ïel", "ia", "ariel", "essë", "ielle", "ira", "ael", "ë", "iel"],
+    M: ["dor", "ion", "ril", "drim", "ëas", "ael", "ior", "ar", "ondë", "is"],
+  },
+  tails: [],
+  tailChance: 0,
+  blocklist: ["Legaia", "Elenis", "Nimaris", "Thanais", "Eliris", "Tyrionis"],
+} as const satisfies SyllableSection;
+
+const DEMON = {
+  kind: "syllable",
+  prefixes: [
+    "Az",
+    "Bel",
+    "Mal",
+    "Vor",
+    "Zar",
+    "Kra",
+    "Gor",
+    "Dra",
+    "Mor",
+    "Xar",
+    "Thar",
+    "Ur",
+    "Vex",
+    "Zul",
+    "Grim",
+    "Bal",
+    "Naz",
+    "Skar",
+    "Rag",
+    "Hax",
+  ],
+  middles: ["a", "o", "u", "ra", "gha", "zho", "kra", "th", ""],
+  endings: {
+    F: ["zhia", "kara", "xith", "lyth", "zel", "thra", "nyx", "mara"],
+    M: ["rak", "zhor", "gul", "thos", "krag", "dron", "bul", "mord"],
+  },
+  tails: ["thul", "gor", "zak", "nul", "drak", "mog"],
+  tailChance: 0.4,
+  blocklist: [],
+} as const satisfies SyllableSection;
+
+const ANGEL = {
+  kind: "syllable",
+  prefixes: [
+    "Seraph",
+    "Cheru",
+    "Uri",
+    "Raph",
+    "Gabr",
+    "Mich",
+    "Zadk",
+    "Amit",
+    "Han",
+    "Jophi",
+    "Sam",
+    "Rag",
+    "Remi",
+    "Cass",
+    "Lumi",
+    "Ana",
+    "Hael",
+    "Ithu",
+    "Zeph",
+    "Aur",
+  ],
+  middles: [""],
+  endings: {
+    F: ["iel", "ael", "ielle", "ia", "ïa", "aëlle"],
+    M: ["iel", "ael", "on", "ion", "ias", "ôn"],
+  },
+  tails: [],
+  tailChance: 0,
+  blocklist: [],
+} as const satisfies SyllableSection;
+
 export const NAME_TYPES = {
   human: {
     kind: "person",
     first: { F: HUMAN_FIRST_F, M: HUMAN_FIRST_M },
     last: HUMAN_LAST,
   },
+  elf: ELF,
   dwarf: {
     kind: "person",
     first: { F: DWARF_FIRST_F, M: DWARF_FIRST_M },
     last: DWARF_LAST,
   },
+  demon: DEMON,
+  angel: ANGEL,
   pet: { kind: "single", names: PET },
 } as const satisfies Record<string, NameSection>;
 

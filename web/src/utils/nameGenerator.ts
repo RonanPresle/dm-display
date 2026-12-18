@@ -14,7 +14,22 @@ export type SingleSection = {
   names: readonly string[];
 };
 
-export type NameSection = PersonSection | SingleSection;
+/**
+ * A name built from syllables: prefix + middle + gendered ending, then an
+ * optional tail (`'thul`) added when a roll falls under `tailChance`.
+ * Whole names listed in `blocklist` (case-insensitive) are never produced.
+ */
+export type SyllableSection = {
+  kind: "syllable";
+  prefixes: readonly string[];
+  middles: readonly string[];
+  endings: Record<NameGender, readonly string[]>;
+  tails: readonly string[];
+  tailChance: number;
+  blocklist: readonly string[];
+};
+
+export type NameSection = PersonSection | SingleSection | SyllableSection;
 
 /** A generated name; `gender` is null when the type has none. */
 export type GeneratedName = {
@@ -39,6 +54,30 @@ function drawGender(choice: GenderChoice, random: Random): NameGender {
   return random() < 0.5 ? "F" : "M";
 }
 
+function drawSyllables(
+  section: SyllableSection,
+  choice: GenderChoice,
+  random: Random,
+): GeneratedName {
+  const gender = drawGender(choice, random);
+  const stem =
+    pick(section.prefixes, random) +
+    pick(section.middles, random) +
+    pick(section.endings[gender], random);
+  const tail =
+    random() < section.tailChance && section.tails.length > 0
+      ? `'${pick(section.tails, random)}`
+      : "";
+  return { text: stem + tail, gender };
+}
+
+function isBlocked(section: NameSection, text: string): boolean {
+  return (
+    section.kind === "syllable" &&
+    section.blocklist.some((b) => b.toLowerCase() === text.toLowerCase())
+  );
+}
+
 function drawOne(
   section: NameSection,
   choice: GenderChoice,
@@ -46,6 +85,8 @@ function drawOne(
 ): GeneratedName {
   if (section.kind === "single")
     return { text: pick(section.names, random), gender: null };
+  if (section.kind === "syllable")
+    return drawSyllables(section, choice, random);
   const gender = drawGender(choice, random);
   const text = `${pick(section.first[gender], random)} ${pick(section.last, random)}`;
   return { text, gender };
@@ -62,7 +103,8 @@ export function generateNames(
     if (attempt >= MAX_ATTEMPTS)
       throw new Error("Not enough distinct names for a batch");
     const name = drawOne(section, choice, random);
-    if (!batch.has(name.text)) batch.set(name.text, name);
+    if (!batch.has(name.text) && !isBlocked(section, name.text))
+      batch.set(name.text, name);
   }
   return [...batch.values()];
 }

@@ -9,9 +9,21 @@ import { NAME_TYPES } from "./names";
 const SECTIONS: Record<string, NameSection> = NAME_TYPES;
 
 function lists(section: NameSection): readonly (readonly string[])[] {
-  return section.kind === "single"
-    ? [section.names]
-    : [section.first.F, section.first.M, section.last];
+  switch (section.kind) {
+    case "single":
+      return [section.names];
+    case "person":
+      return [section.first.F, section.first.M, section.last];
+    case "syllable":
+      return [
+        section.prefixes,
+        section.middles,
+        section.endings.F,
+        section.endings.M,
+        section.tails,
+        section.blocklist,
+      ];
+  }
 }
 
 function seeded(seed: number): () => number {
