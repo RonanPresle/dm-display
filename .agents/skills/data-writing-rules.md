@@ -9,7 +9,7 @@ Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/
 
 ## Vocabulary by id
 
-- **Skills**, talents and qualities are written by id: Skill ids from `<DATA_DIR>/common/skills.json`, talent ids from `<DATA_DIR>/common/talents/` (with `custom/`), quality ids from `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
+- **Skills**, talents and qualities are written by id: Skill ids from the Official Skills of the app (`GET /api/skills`) or the Custom ones of `<DATA_DIR>/common/skills.json`, talent ids from `<DATA_DIR>/common/talents/` (with `custom/`), quality ids from `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
 - Characteristics, ranges, difficulties, adversary types and talent activations are the enum values of the schema (`brawn`, `engaged`, `nemesis`, `active-maneuver`…). The app labels them in each **Language**, so the data holds the value alone.
 - Free text cites a rule or talent with a **Reference**, `[[type:id]]` or `[[type:id|display]]`, when the id exists, and plain words otherwise.
 
@@ -29,7 +29,7 @@ Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/
 
 Game terms use the official Genesys wording of each language, the words the screen already shows:
 
-1. **Skill** names in `<DATA_DIR>/common/skills.json`: the French text of each entry's `name` and its `en` value, whatever the shape (`Athlétisme` → `Athletics`, `Discrétion` → `Stealth`). A Skill whose `name` is a plain string has no English yet.
+1. **Custom Skill** names and descriptions in `<DATA_DIR>/common/skills.json`: the French text of each entry's `name` and `description` and its `en` value, whatever the shape. A text that is a plain string has no English yet. Official Skills live in the code, never write them in DATA_DIR.
 2. The interface catalog, `web/src/i18n/catalog.ts`: the `fr` and `en` objects label characteristics, ranges, difficulties, adversary types and activations (`Vigueur` → `Brawn`, `Sbire` → `Minion`).
 3. A term found in neither: the Genesys Core Rulebook wording in that language. Ask the user when unsure, and reuse their answer for the rest of the file.
 

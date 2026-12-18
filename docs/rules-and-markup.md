@@ -179,7 +179,7 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 }
 ```
 
-- `skills`: `{ id, rank? }` in file order, `id` being a Skill of `common/skills.json` (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
+- `skills`: `{ id, rank? }` in file order, `id` being an Official or Custom Skill (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
 - `range`: `engaged`, `short`, `medium`, `long` or `extreme`; the app labels it in the screen Language.
 - `qualities`: `{ id, rating? }`, `id` being an entry of `common/rules/qualities.json`; the rating is optional and not checked.
 - `talents`: `{ id, rank?, note? }`, `id` being a talent of `common/talents/`. Adversary-only talents such as Adversary go in the common talent list. A ranked talent needs a `rank`; an unranked one must have none. The sheet shows the talent's name and rank as a reference, then the `note`, or the talent's own description when there is no `note`.
@@ -194,7 +194,7 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 - Malformed JSON, schema violations, duplicate entry `id`s inside a file, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
 - If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
-- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` to check NPC references.
+- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` (plus the Official content) to check NPC references.
 - **Failure**: if `GET /api/npcs` fails, the Combat and PNJ Pages show the error; other Pages keep working.
 - After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.
 

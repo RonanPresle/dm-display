@@ -21,7 +21,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 <DATA_DIR>/
   common/
     music.json
-    skills.json
+    skills.json          # Custom Skills only
     rules/
       critical-injuries.json
       qualities.json
@@ -111,7 +111,7 @@ schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
 out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
-An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (`skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (Custom Skills, `skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
 (`rules.schema.json`) and `critical-injuries.json`
 (`critical-injuries.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the

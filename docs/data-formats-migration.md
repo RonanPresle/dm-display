@@ -14,7 +14,7 @@ Paths are relative to DATA_DIR. Do the steps in order: later ones refer to the i
 
 Format: [skills.md](skills.md).
 
-- [ ] Write `common/skills.json` as `{ "$schema", "entries" }`. Add every Core Rulebook skill with an `id` (lowercase slug), a `name` in official French and English (`{ "fr", "en" }`) and its `characteristic`.
+- [ ] Write `common/skills.json` as `{ "$schema", "entries" }` with only your Custom Skills (Official ones ship with the app, ADR 0005). Each has an `id` (lowercase slug), a `name`, its `characteristic` and a `description`.
 - [ ] Check each name and characteristic against the book (both languages). Add the skills of any other book you use.
 - [ ] Check: start `pnpm dev`; the warnings banner has no `common/skills.json` entry (no `duplicateSkillId`, no field warning) and `GET /api/skills` lists every skill.
 

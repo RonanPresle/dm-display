@@ -4,8 +4,10 @@ import { OFFICIAL_SKILLS } from "./index.ts";
 
 describe("OFFICIAL_SKILLS", () => {
   it("parses as Official Skills", () => {
-    for (const s of OFFICIAL_SKILLS)
-      expect(officialSkillSchema.safeParse(s).success, s.id).toBe(true);
+    const bad = OFFICIAL_SKILLS.filter(
+      (s) => !officialSkillSchema.safeParse(s).success,
+    );
+    expect(bad.map((s) => s.id)).toEqual([]);
   });
 
   it("holds the Core general and combat Skills", () => {
