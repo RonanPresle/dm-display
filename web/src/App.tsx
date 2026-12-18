@@ -391,6 +391,8 @@ function Shell({
         world={activeWorld}
         state={scenario.state}
         ruleLookup={markupLookup}
+        npcs={npcs}
+        onPortraitClick={setZoomedPortrait}
       />
     ),
     combat: (
