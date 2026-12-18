@@ -113,7 +113,7 @@ describe("CombatView", () => {
       within(left).getByRole("form", { name: "Ajouter des adversaires" }),
     ).toBeVisible();
     expect(within(center).getByText(/Aucun combattant/)).toBeVisible();
-    expect(right).toHaveTextContent("Sélectionnez un combattant");
+    expect(right).toHaveTextContent("Cliquez sur un combattant");
     expect(
       within(left).getByRole("region", { name: "Initiative" }),
     ).toBeVisible();
@@ -126,7 +126,7 @@ describe("CombatView", () => {
     expect(
       within(right).getByRole("complementary", { name: "Fiche du combattant" }),
     ).toBeVisible();
-    expect(right).not.toHaveTextContent("Sélectionnez un combattant");
+    expect(right).not.toHaveTextContent("Cliquez sur un combattant");
   });
 
   it("gives each card its NPC's quick stats", () => {
@@ -138,7 +138,7 @@ describe("CombatView", () => {
     mount([]);
     expect(
       screen.getByText(
-        "Aucun combattant pour l’instant. Choisissez un PNJ à gauche pour commencer le combat.",
+        "Aucun combattant. Ajoutez des adversaires depuis la colonne de gauche ou la page PNJ.",
       ),
     ).toBeVisible();
     expect(
@@ -160,7 +160,7 @@ describe("CombatView", () => {
 
   it("lists active combatants with count and hides empty state", () => {
     mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
-    expect(screen.getByText("2 combattants")).toBeVisible();
+    expect(screen.getByText("2 en jeu")).toBeVisible();
     const list = screen.getByRole("list", { name: "Combattants" });
     expect(within(list).getAllByRole("article")).toHaveLength(2);
     expect(
@@ -168,14 +168,12 @@ describe("CombatView", () => {
         .getAllByRole("heading")
         .map((h) => h.textContent),
     ).toEqual(["City Guard (1)", "City Guard (2)"]);
-    expect(
-      screen.queryByText(/Aucun combattant pour l’instant/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Aucun combattant\./)).not.toBeInTheDocument();
   });
 
-  it("uses singular label when exactly one combatant is active", () => {
+  it("counts a single combatant in play", () => {
     mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
-    expect(screen.getByText("1 combattant")).toBeVisible();
+    expect(screen.getByText("1 en jeu")).toBeVisible();
   });
 
   it("forwards wounds changes with combatant id", () => {
@@ -258,25 +256,14 @@ describe("CombatView", () => {
     expect(btn("City Guard (1)")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("switches stats panel between combatants and toggles off on re-click", () => {
+  it("switches the sheet between combatants and keeps it on re-click", () => {
     mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
     fireEvent.click(btn("City Guard (1)"));
-    expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
-      "City Guard (1)",
-    );
+    expect(within(queryStats()!).getByText("Fiche · (1)")).toBeVisible();
     fireEvent.click(btn("City Guard (2)"));
-    expect(within(queryStats()!).getByRole("heading")).toHaveTextContent(
-      "City Guard (2)",
-    );
+    expect(within(queryStats()!).getByText("Fiche · (2)")).toBeVisible();
     fireEvent.click(btn("City Guard (2)"));
-    expect(queryStats()).toBeNull();
-  });
-
-  it("closes stats panel when clicking close", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
-    fireEvent.click(btn("City Guard (1)"));
-    fireEvent.click(btn("Fermer la fiche"));
-    expect(queryStats()).toBeNull();
+    expect(within(queryStats()!).getByText("Fiche · (2)")).toBeVisible();
   });
 
   it("hides stats panel when the selected combatant is removed", () => {
@@ -335,7 +322,7 @@ describe("CombatView", () => {
         />
       </LanguageContext>,
     );
-    expect(screen.getByText("1 combatant")).toBeVisible();
+    expect(screen.getByText("1 in play")).toBeVisible();
     expect(screen.getByRole("list", { name: "Combatants" })).toBeVisible();
     expect(btn("Increase Wounds")).toBeVisible();
     expect(btn("Remove City Guard (1)")).toBeVisible();
@@ -347,14 +334,6 @@ describe("CombatView", () => {
     expect(within(sheet).getByText("Soak 4")).toBeVisible();
     fireEvent.click(btn("Clear combat"));
     expect(btn("Confirm")).toBeVisible();
-  });
-
-  it("selects a card, and a second click on it deselects", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
-    fireEvent.click(btn("City Guard (2)"));
-    expect(queryStats()).toHaveTextContent("City Guard (2)");
-    fireEvent.click(btn("City Guard (2)", 0));
-    expect(queryStats()).toBeNull();
   });
 
   it("shows the stored selection and forwards Ouvrir dans PNJ", () => {
@@ -382,7 +361,7 @@ describe("CombatView", () => {
         onClear={vi.fn<() => void>()}
       />,
     );
-    expect(queryStats()).toHaveTextContent("City Guard (2)");
+    expect(queryStats()).toHaveTextContent("Fiche · (2)");
     fireEvent.click(btn("Ouvrir dans PNJ"));
     expect(onOpenInNpc).toHaveBeenCalledWith("eldoria/guard");
   });

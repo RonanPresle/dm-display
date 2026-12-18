@@ -339,7 +339,7 @@ export const fr = {
   },
   combat: {
     empty:
-      "Aucun combattant pour l’instant. Choisissez un PNJ à gauche pour commencer le combat.",
+      "Aucun combattant. Ajoutez des adversaires depuis la colonne de gauche ou la page PNJ.",
     initiative: {
       title: "Initiative",
       round: (n: number) => `Round ${n}`,
@@ -363,8 +363,8 @@ export const fr = {
     adversariesColumn: "Adversaires",
     fightColumn: "Combat",
     sheetColumn: "Fiche",
-    noSelection: "Sélectionnez un combattant pour voir sa fiche.",
-    count: (n: number) => frCount(n, "combattant", "combattants"),
+    noSelection: "Cliquez sur un combattant pour afficher sa fiche complète.",
+    count: (n: number) => `${n} en jeu`,
     clear: "Vider le combat",
     confirm: "Confirmer",
     cancel: "Annuler",
@@ -434,9 +434,7 @@ export const fr = {
       brown: "Marron",
     } satisfies Record<CombatantColor, string>,
     sheet: "Fiche du combattant",
-    closeSheet: "Fermer la fiche",
     openInNpc: "Ouvrir dans PNJ",
-    close: "Fermer",
     npcMissing:
       "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.",
   },
@@ -808,7 +806,7 @@ export const en: Catalog = {
   },
   combat: {
     empty:
-      "No combatants in the fight yet. Choose an NPC on the left to start combat.",
+      "No combatants. Add adversaries from the left column or the NPCs page.",
     initiative: {
       title: "Initiative",
       round: (n) => `Round ${n}`,
@@ -832,8 +830,8 @@ export const en: Catalog = {
     adversariesColumn: "Adversaries",
     fightColumn: "Fight",
     sheetColumn: "Sheet",
-    noSelection: "Select a combatant to see their sheet.",
-    count: (n) => enCount(n, "combatant", "combatants"),
+    noSelection: "Click a combatant to show their full sheet.",
+    count: (n) => `${n} in play`,
     clear: "Clear combat",
     confirm: "Confirm",
     cancel: "Cancel",
@@ -901,9 +899,7 @@ export const en: Catalog = {
       brown: "Brown",
     },
     sheet: "Combatant sheet",
-    closeSheet: "Close sheet",
     openInNpc: "Open in NPCs",
-    close: "Close",
     npcMissing:
       "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",
   },

@@ -379,7 +379,9 @@ describe("App", () => {
     mountWith(json(sample()));
     await openNpcs();
     pickWorld("faerun");
-    for (const tab of ["Combat", "Scénario", "PNJ"]) {
+    // Combat is edge to edge (canvas): no title or scope line to check.
+    fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
+    for (const tab of ["Scénario", "PNJ"]) {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       const panel = screen.getByRole("tabpanel", { name: tab });
       expect(within(panel).getByRole("heading", { name: tab })).toBeVisible();
@@ -752,9 +754,7 @@ describe("App", () => {
     await openNpcs();
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
     const panel = screen.getByRole("tabpanel", { name: "Combat" });
-    expect(
-      within(panel).getByText(/Aucun combattant pour l’instant/),
-    ).toBeVisible();
+    expect(within(panel).getByText(/Aucun combattant\./)).toBeVisible();
     fireEvent.change(
       within(panel).getByRole("combobox", { name: "PNJ à ajouter" }),
       {
@@ -768,7 +768,7 @@ describe("App", () => {
       },
     );
     fireEvent.click(within(panel).getByRole("button", { name: "Ajouter" }));
-    expect(within(panel).getByText("3 combattants")).toBeVisible();
+    expect(within(panel).getByText("3 en jeu")).toBeVisible();
     const list = within(panel).getByRole("list", { name: "Combattants" });
     expect(
       within(list)
@@ -814,7 +814,7 @@ describe("App", () => {
     ).toHaveTextContent("1");
     expect(first).toHaveAttribute("data-color", "blue");
     click(panel, "Retirer a (2)");
-    expect(within(panel).getByText("1 combattant")).toBeVisible();
+    expect(within(panel).getByText("1 en jeu")).toBeVisible();
     click(panel, "Vider le combat");
     click(panel, "Confirmer");
     expect(within(panel).getByText(/Aucun combattant/)).toBeVisible();

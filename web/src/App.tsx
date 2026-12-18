@@ -77,8 +77,13 @@ const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set([
   "images",
 ]);
 
+/** Pages laid out edge to edge in columns that scroll on their own (canvas). */
+const FULL_BLEED: ReadonlySet<Page> = new Set(["combat"]);
+
 type PagePanelProps = {
   label: string;
+  /** Edge to edge, no title or scope line; the Page's columns scroll. */
+  bleed: boolean;
   hasHeading: boolean;
   scope: string;
   active: boolean;
@@ -99,6 +104,7 @@ function useCloseCount(open: boolean) {
 
 function PagePanel({
   label,
+  bleed,
   hasHeading,
   scope,
   active,
@@ -110,13 +116,17 @@ function PagePanel({
       aria-label={label}
       inert={!active}
       style={{ visibility: active ? "visible" : "hidden" }}
-      className="absolute inset-0 overflow-y-auto"
+      className={`absolute inset-0 overflow-y-auto ${bleed ? "flex flex-col lg:overflow-hidden" : ""}`}
     >
-      <div className="mx-auto max-w-6xl space-y-2 p-6">
-        {hasHeading && <h2 className="text-xl font-semibold">{label}</h2>}
-        <p className="text-sm text-slate-400">{scope}</p>
-        {children}
-      </div>
+      {bleed ? (
+        children
+      ) : (
+        <div className="mx-auto max-w-6xl space-y-2 p-6">
+          {hasHeading && <h2 className="text-xl font-semibold">{label}</h2>}
+          <p className="text-sm text-slate-400">{scope}</p>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -408,8 +418,10 @@ function Shell({
     ),
     combat: (
       <>
-        {npcsAlert}
-        {markupAlerts}
+        <div className="space-y-2 px-5 pt-3 empty:hidden">
+          {npcsAlert}
+          {markupAlerts}
+        </div>
         <CombatView
           npcs={scopedNpcs}
           allNpcs={npcs}
@@ -530,6 +542,7 @@ function Shell({
                       <PagePanel
                         key={page}
                         label={tx.pages[page]}
+                        bleed={FULL_BLEED.has(page)}
                         hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
                         scope={
                           page === "talents"
