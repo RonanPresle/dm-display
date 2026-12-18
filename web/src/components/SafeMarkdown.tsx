@@ -1,5 +1,6 @@
 import { Children, createElement, useMemo, type ReactNode } from "react";
-import Markdown, { type Components } from "react-markdown";
+import Markdown, { type Components, type ExtraProps } from "react-markdown";
+import { headingAnchor } from "../utils/scenarioToc";
 import remarkGfm from "remark-gfm";
 
 type TextRenderer = (text: string) => ReactNode;
@@ -25,10 +26,21 @@ const TH_CLS =
 const LINK_CLS =
   "text-amber-300 underline underline-offset-2 hover:text-amber-200";
 
+type StyledProps = { children?: ReactNode } & ExtraProps;
+const ANCHORED = new Set(["h2", "h3"]);
+
+/** h2/h3 carry the anchor of their source line, for the Scenario's contents. */
+const anchorProps = (tag: string, node: ExtraProps["node"]) => {
+  const line = node?.position?.start.line;
+  return ANCHORED.has(tag) && line !== undefined
+    ? { "data-anchor": headingAnchor(line) }
+    : {};
+};
+
 const styled =
   (tag: keyof HTMLElementTagNameMap, className: string) =>
-  ({ children }: { children?: ReactNode }) =>
-    createElement(tag, { className }, children);
+  ({ children, node }: StyledProps) =>
+    createElement(tag, { className, ...anchorProps(tag, node) }, children);
 
 const TEXT_CLS = {
   h1: "text-base font-semibold text-slate-100",
@@ -62,8 +74,8 @@ const SCENARIO_ROOT_CLS =
   "mx-auto flex max-w-[74ch] flex-col gap-3 text-[15px] text-text";
 const SCENARIO_CLS: Record<TextTag, string> = {
   h1: "mb-1.5 font-heading text-[42px] leading-tight font-normal text-balance",
-  h2: "mt-[22px] border-t border-divider pt-3.5 font-heading text-[26px] font-(--font-heading-weight)",
-  h3: "mt-2.5 font-heading text-xl font-(--font-heading-weight) text-accent-800",
+  h2: "mt-[22px] scroll-mt-4 border-t border-divider pt-3.5 font-heading text-[26px] font-(--font-heading-weight)",
+  h3: "mt-2.5 scroll-mt-4 font-heading text-xl font-(--font-heading-weight) text-accent-800",
   h4: "font-heading text-base font-(--font-heading-weight)",
   p: "text-justify leading-[1.65] hyphens-auto",
   strong: "font-semibold",
@@ -123,8 +135,9 @@ function withRenderText(
 ): Components {
   const wrap = (tag: TextTag) => {
     const base = styled(tag, cls[tag]);
-    return ({ children }: { children?: ReactNode }) =>
+    return ({ children, node }: StyledProps) =>
       base({
+        node,
         children: Children.map(children, (c) =>
           typeof c === "string" && c.trim() ? renderText(c) : c,
         ),

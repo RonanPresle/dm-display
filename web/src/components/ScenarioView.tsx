@@ -1,6 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { PanelRight } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useScenarioScroll } from "../hooks/useScenarioScroll";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
@@ -10,6 +11,7 @@ import type { RuleLookup } from "../utils/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
 import { ResourceError } from "./ResourceError";
 import { citedNpcs, referencesOpen } from "../utils/scenarioReferences";
+import { tocEntries } from "../utils/scenarioToc";
 import * as shellPrefs from "../utils/shellPrefs";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { ScenarioReferences, type ReferenceFocus } from "./ScenarioReferences";
@@ -82,6 +84,21 @@ export function ScenarioView({
     ].find((el) => el.getAttribute("data-npc-mention") === id);
     link?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
+  const entries = useMemo(
+    () => (markdown === null ? [] : tocEntries(markdown)),
+    [markdown],
+  );
+  const scroll = useScenarioScroll(body, world, markdown !== null, entries);
+  const goTo = useCallback(
+    (anchor: string) => {
+      const heading = [
+        ...(body.current?.querySelectorAll("[data-anchor]") ?? []),
+      ].find((el) => el.getAttribute("data-anchor") === anchor);
+      heading?.scrollIntoView({ block: "start", behavior: "smooth" });
+      scroll.setActive(anchor);
+    },
+    [scroll],
+  );
   const drawerOpen = column.open && !column.wide;
   useOverlay(drawerOpen, () => column.setOpen(false));
   const renderText = useCallback(
@@ -126,13 +143,30 @@ export function ScenarioView({
       <div className={`grid ${columns} gap-x-10`}>
         <nav
           aria-label={t.toc}
-          className="flex flex-col gap-0.5 border-r border-divider pr-4"
+          className="sticky top-0 flex max-h-[calc(100vh-8rem)] flex-col gap-0.5 self-start overflow-y-auto border-r border-divider pr-4"
         >
           <div className="mb-2 text-[10px] tracking-widest text-accent-700 uppercase">
             {worldLabel}
             {" · "}
             {t.toc}
           </div>
+          {entries.map((entry) => (
+            <button
+              key={entry.anchor}
+              type="button"
+              aria-current={
+                entry.anchor === scroll.active ? "location" : undefined
+              }
+              onClick={() => goTo(entry.anchor)}
+              className={`cursor-pointer border-0 bg-transparent py-1 text-left leading-snug underline-offset-4 decoration-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-[current]:text-accent-800 aria-[current]:underline ${
+                entry.level === 3
+                  ? "pl-3.5 text-[13px] text-neutral-700"
+                  : "text-[14.5px] text-text"
+              }`}
+            >
+              {entry.text}
+            </button>
+          ))}
         </nav>
         <div ref={body} className="min-w-0 pb-12">
           {state.kind === "pickWorld" && (

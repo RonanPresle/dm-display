@@ -247,3 +247,84 @@ describe("ScenarioView References column", () => {
     expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
   });
 });
+
+describe("ScenarioView table of contents", () => {
+  const MD = "# Title\n\n## Act one\n\ntext\n\n### Scene\n\n## Act two\n\nmore";
+  let scrolled: Element[];
+  let tops: Record<string, number>;
+  beforeEach(() => {
+    scrolled = [];
+    tops = {};
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const top = tops[this.getAttribute("data-anchor") ?? ""] ?? 0;
+      return { top } as DOMRect;
+    };
+  });
+  const mount = (world: string, state: ScenarioState) => (
+    <LanguageContext value="fr">
+      <div role="tabpanel">
+        <ScenarioView
+          world={world}
+          state={state}
+          ruleLookup={EMPTY_RULE_LOOKUP}
+          npcs={[]}
+          onPortraitClick={() => {}}
+        />
+      </div>
+    </LanguageContext>
+  );
+  const toc = () => screen.getByRole("navigation", { name: "Sommaire" });
+  const panel = () => screen.getByRole("tabpanel");
+
+  it("lists h2 and h3 headings, not the h1", () => {
+    render(mount("eldoria", ok(MD)));
+    expect(
+      within(toc())
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Act one", "Scene", "Act two"]);
+  });
+
+  it("is empty when there is no Scenario", () => {
+    render(mount("eldoria", { kind: "absent" }));
+    expect(within(toc()).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("highlights the first section, then the one the reader reached", () => {
+    tops = { a3: 100, a7: 400, a9: 900 };
+    render(mount("eldoria", ok(MD)));
+    const current = () =>
+      within(toc()).getByRole("button", { current: "location" }).textContent;
+    expect(current()).toBe("Act one");
+    tops = { a3: -500, a7: 60, a9: 61 };
+    fireEvent.scroll(panel());
+    expect(current()).toBe("Scene");
+  });
+
+  it("scrolls smoothly to the section on click and highlights it", () => {
+    render(mount("eldoria", ok(MD)));
+    fireEvent.click(within(toc()).getByRole("button", { name: "Act two" }));
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toHaveTextContent("Act two");
+    expect(
+      within(toc()).getByRole("button", { current: "location" }),
+    ).toHaveTextContent("Act two");
+  });
+
+  it("restores the scroll position of each World when switching back", () => {
+    const { rerender } = render(mount("eldoria", ok(MD)));
+    panel().scrollTop = 300;
+    fireEvent.scroll(panel());
+    rerender(mount("frostholm", ok(MD)));
+    expect(panel().scrollTop).toBe(0);
+    panel().scrollTop = 120;
+    fireEvent.scroll(panel());
+    rerender(mount("eldoria", ok(MD)));
+    expect(panel().scrollTop).toBe(300);
+    rerender(mount("frostholm", ok(MD)));
+    expect(panel().scrollTop).toBe(120);
+  });
+});
