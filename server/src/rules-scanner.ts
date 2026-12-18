@@ -167,8 +167,11 @@ export function validateTalentRuleRefs(
   sources: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
-  return talents.flatMap((t) => {
-    const path = sources.get(t.id) ?? TALENTS_DIR;
-    return checkRefs(extractTalentRuleRefs(t), lu, path);
-  });
+  // Official texts are checked by the shared integrity test.
+  return talents
+    .filter((t) => t.isCustom)
+    .flatMap((t) => {
+      const path = sources.get(t.id) ?? TALENTS_DIR;
+      return checkRefs(extractTalentRuleRefs(t), lu, path);
+    });
 }

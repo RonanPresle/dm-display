@@ -63,9 +63,9 @@ async function seed() {
     ],
   });
   await put("data/common/talents/core.json", {
-    entries: [talent("grit", "Cran")],
+    entries: [talent("cran", "Cran")],
   });
-  await put("data/common/talents/custom/home.json", {
+  await put("data/common/talents/home.json", {
     entries: [talent("dash", both)],
   });
   await put("data/common/skills.json", {
@@ -102,7 +102,7 @@ describe("validate:translations", () => {
       [
         "common/talents/core.json",
         "  Cran",
-        "    grit.name: Cran",
+        "    cran.name: Cran",
         "common/rules/states.json",
         "  Hébété",
         "    dazed.name: Hébété",

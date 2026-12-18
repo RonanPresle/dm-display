@@ -403,7 +403,7 @@ describe("scanNpcs", () => {
     const root = await mkRules({ "states.json": rf("staggered") });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      talents: [{ id: "grit", note: "[[states:bad1]] [[states:missing]]" }],
+      talents: [{ id: "ghost", note: "[[states:bad1]] [[states:missing]]" }],
       abilities: [{ name: "A", description: "[[bogus:x]]" }],
       weapons: [
         { name: "[[states:nope]]", skill: "m", damage: 4, range: "long" },
@@ -413,7 +413,7 @@ describe("scanNpcs", () => {
     });
     const d = await scanOk(root);
     const ids = [
-      ...idWarn("unknownTalentId", "talents.0.id", "grit"),
+      ...idWarn("unknownTalentId", "talents.0.id", "ghost"),
       ...idWarn("unknownSkillId", "weapons.0.skill", "m"),
     ];
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
@@ -430,11 +430,8 @@ describe("scanNpcs", () => {
     const text = { name: "T", description: "D" };
     const b = { tier: 1, activation: "passive", ranked: false, ...text };
     const t = (id: string) => ({ ...b, id });
-    const core = { entries: [t("grit")] };
-    const root = await mkRules({ "core.json": core }, "common/talents");
-    await mkdir(join(root, "common/talents/custom"), { recursive: true });
-    const hb = JSON.stringify({ entries: [t("iron-will")] });
-    await writeFile(join(root, "common/talents/custom/hb.json"), hb);
+    const hb = { entries: [t("iron-will")] };
+    const root = await mkRules({ "hb.json": hb }, "common/talents");
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     expect((await scanOk(root)).warnings).toEqual([]);

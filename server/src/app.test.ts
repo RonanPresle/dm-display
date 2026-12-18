@@ -198,34 +198,17 @@ describe("createAppServer", () => {
     );
   });
 
-  it("GET /api/talents returns every talent and reflects disk edits", async () => {
-    const root = await mkDir();
-    const file = join(root, "common", "talents", "core.json");
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const body = (name: string, id = "grit") => [
-      { ...t, id, name: { en: name }, description: "D" },
-    ];
-    await write(file, JSON.stringify({ entries: body("G1") }));
-    await write(
-      join(root, "common", "talents", "custom", "hb.json"),
-      JSON.stringify({ entries: body("HB", "hb") }),
-    );
-    const get = await serve(root);
-    const r = await get("/api/talents");
+  it("GET /api/talents returns Official talents with an empty DATA_DIR", async () => {
+    const r = await (await serve(await mkDir()))("/api/talents");
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(asJson(r)).toEqual([
-      200,
-      {
-        talents: [
-          { ...body("G1")[0], isCustom: false },
-          { ...body("HB", "hb")[0], isCustom: true },
-        ],
-        warnings: [],
-      },
-    ]);
-    await write(file, JSON.stringify({ entries: body("G2") }));
-    const [, second] = asJson(await get("/api/talents"));
-    expect(second.talents[0].name).toEqual({ en: "G2" });
+    const [status, body] = asJson(r);
+    expect(status).toBe(200);
+    expect(body.warnings).toEqual([]);
+    expect(body.talents.length).toBeGreaterThan(20);
+    expect(body.talents.every((t: { isCustom: boolean }) => !t.isCustom)).toBe(
+      true,
+    );
+    expect(body.talents.map((t: { id: string }) => t.id)).toContain("grit");
   });
 
   it("resolves [[skills:<id>]] against Official plus Custom Skills and warns on an unknown id", async () => {
@@ -247,10 +230,10 @@ describe("createAppServer", () => {
       join(root, "worlds", "w", "npcs", "guard.json"),
       JSON.stringify(guard),
     );
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const text = { name: "Grit", description: { en: "[[skills:nope]]" } };
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: "HB", description: { en: "[[skills:nope]]" } };
     await write(
-      join(root, "common", "talents", "core.json"),
+      join(root, "common", "talents", "hb.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
@@ -263,21 +246,62 @@ describe("createAppServer", () => {
       },
     ]);
     expect(asJson(await get("/api/talents"))[1].warnings).toEqual([
-      { path: "common/talents/core.json", code: "unknownRule", params: ref },
+      { path: "common/talents/hb.json", code: "unknownRule", params: ref },
     ]);
   });
 
-  it("GET /api/talents warns on a talent citing an unknown rule", async () => {
+  it("GET /api/talents merges Custom talents, drops Official ids, reflects disk edits", async () => {
     const root = await mkDir();
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const text = { name: "Grit", description: { en: "[[states:nope]]" } };
+    const file = join(root, "common", "talents", "hb.json");
+    const t = { tier: 1, activation: "passive", ranked: true };
+    const body = (name: string, id = "hb") => [
+      { ...t, id, name: { en: name }, description: "D" },
+    ];
     await write(
-      join(root, "common", "talents", "core.json"),
+      file,
+      JSON.stringify({ entries: [...body("HB1"), ...body("Grit", "grit")] }),
+    );
+    // A leftover custom/ subfolder is ignored.
+    await write(
+      join(root, "common", "talents", "custom", "old.json"),
+      JSON.stringify({ entries: body("Old", "old") }),
+    );
+    const get = await serve(root);
+    const [, first] = asJson(await get("/api/talents"));
+    const ids = first.talents.map((x: { id: string }) => x.id);
+    expect(ids).toContain("hb");
+    expect(ids).not.toContain("old");
+    expect(first.talents.find((x: { id: string }) => x.id === "hb")).toEqual({
+      ...body("HB1")[0],
+      isCustom: true,
+    });
+    expect(
+      first.talents.find((x: { id: string }) => x.id === "grit").isCustom,
+    ).toBe(false);
+    expect(first.warnings).toEqual([
+      {
+        path: "common/talents/hb.json",
+        code: "duplicateTalentId",
+        params: { id: "grit" },
+      },
+    ]);
+    await write(file, JSON.stringify({ entries: body("HB2") }));
+    const [, second] = asJson(await get("/api/talents"));
+    const hb = second.talents.find((x: { id: string }) => x.id === "hb");
+    expect(hb.name).toEqual({ en: "HB2" });
+  });
+
+  it("GET /api/talents warns on a Custom talent citing an unknown rule", async () => {
+    const root = await mkDir();
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: "HB", description: { en: "[[states:nope]]" } };
+    await write(
+      join(root, "common", "talents", "hb.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
     const ref = {
-      path: "common/talents/core.json",
+      path: "common/talents/hb.json",
       code: "unknownRule",
       params: { ref: "states:nope" },
     };
@@ -286,10 +310,10 @@ describe("createAppServer", () => {
 
   it("GET /api/translations reports the missing Translations, like the CLI", async () => {
     const root = await mkDir();
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const text = { name: { fr: "Cran", en: "Grit" }, description: "Tenace" };
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: { fr: "Cran", en: "HB" }, description: "Tenace" };
     await write(
-      join(root, "common", "talents", "core.json"),
+      join(root, "common", "talents", "hb.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const r = await (await serve(root))("/api/translations");
@@ -308,9 +332,9 @@ describe("createAppServer", () => {
         missing: [
           {
             resource: "talents",
-            file: "common/talents/core.json",
+            file: "common/talents/hb.json",
             name: "Cran",
-            fields: [{ path: "grit.description", fr: "Tenace" }],
+            fields: [{ path: "hb.description", fr: "Tenace" }],
           },
         ],
       },
