@@ -114,7 +114,11 @@ async function serveImage(
     "Last-Modified": new Date(info.mtimeMs).toUTCString(),
   };
   if (isFresh(req, validators)) {
-    res.writeHead(304, { ...validators, "Cache-Control": "no-cache" });
+    res.writeHead(304, {
+      ...validators,
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
     return res.end();
   }
   const s = createReadStream(r.filePath);

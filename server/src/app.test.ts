@@ -540,6 +540,7 @@ describe("createAppServer", () => {
     const byEtag = await get(url, "GET", { "If-None-Match": etag });
     expect([byEtag.status, byEtag.buf.length]).toEqual([304, 0]);
     expect(byEtag.headers.etag).toBe(etag);
+    expect(byEtag.headers["x-content-type-options"]).toBe("nosniff");
     const bySince = await get(url, "GET", {
       "If-Modified-Since": lastModified,
     });
