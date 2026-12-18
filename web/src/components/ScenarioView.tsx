@@ -25,6 +25,8 @@ export type ScenarioViewProps = {
   /** Every loaded NPC: the Scenario cites those of its own World. */
   npcs: readonly NpcRecord[];
   onPortraitClick: (src: string) => void;
+  /** Adds `count` of the NPC to the Combat Page. */
+  onAddToCombat: (npc: NpcRecord, count: number) => void;
 };
 
 /** Width from which the References column sits beside the body. */
@@ -56,6 +58,7 @@ export function ScenarioView({
   ruleLookup,
   npcs,
   onPortraitClick,
+  onAddToCombat,
 }: ScenarioViewProps) {
   const { tx } = useCatalog();
   const t = tx.scenario;
@@ -116,7 +119,9 @@ export function ScenarioView({
   const references = (
     <ScenarioReferences
       npcs={cited}
+      ruleLookup={ruleLookup}
       focus={focus}
+      onAddToCombat={onAddToCombat}
       onPortraitClick={onPortraitClick}
       onMention={scrollToMention}
     />
@@ -192,7 +197,11 @@ export function ScenarioView({
             />
           )}
         </div>
-        {column.open && column.wide && <aside>{references}</aside>}
+        {column.open && column.wide && (
+          <aside className="-my-2 -mr-4 min-w-0 border-l border-divider py-2 pr-4 pl-4">
+            {references}
+          </aside>
+        )}
       </div>
       {drawerOpen && (
         <aside className="fixed inset-y-0 right-0 z-40 w-[300px] overflow-y-auto border-l border-divider bg-bg p-4 shadow-(--shadow-lg)">

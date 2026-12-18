@@ -1,9 +1,18 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useEffect, useRef, useState } from "react";
+import {
+  useNpcAddToCombat,
+  type NpcAddControl,
+} from "../hooks/useNpcAddToCombat";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import { portraitUrl } from "../utils/portraitUrl";
+import type { RuleLookup } from "../utils/ruleLookup";
 import { HIGHLIGHT_MS } from "../utils/scenarioReferences";
+import { NpcAddForm } from "./NpcAddForm";
+import { NpcPortrait } from "./NpcPortrait";
+import { NpcSheet } from "./NpcSheet";
+import { NpcStatsLine } from "./NpcStatsLine";
 import { Tag } from "./ui/Tag";
 
 /** A request to reach one entry; `seq` makes a repeated click count again. */
@@ -11,14 +20,17 @@ export type ReferenceFocus = { id: string; seq: number };
 
 export type ScenarioReferencesProps = {
   npcs: readonly NpcRecord[];
+  ruleLookup: RuleLookup;
   focus: ReferenceFocus | null;
+  /** Adds `count` of the NPC to the Combat Page. */
+  onAddToCombat: (npc: NpcRecord, count: number) => void;
   onPortraitClick: (src: string) => void;
   /** Scrolls the body to the NPC's first mention. */
   onMention: (npcId: string) => void;
 };
 
 const ENTRY_CLS =
-  "flex items-center gap-2.5 rounded-md border border-divider p-2 transition-colors";
+  "flex flex-col gap-2 rounded-md border border-divider p-2 transition-colors";
 const HIGHLIGHT_CLS = "border-accent bg-accent-100";
 
 function Thumb({
@@ -58,9 +70,40 @@ function Thumb({
   );
 }
 
+/** The expanded entry: the PNJ header and the shared sheet, narrow layout. */
+function NpcCard(p: {
+  npc: NpcRecord;
+  name: string;
+  addControl: NpcAddControl;
+  ruleLookup: RuleLookup;
+  onPortraitClick: (src: string) => void;
+}) {
+  return (
+    <div className="@container space-y-3 border-t border-divider pt-2.5">
+      <div className="flex items-start gap-2.5">
+        <NpcPortrait
+          npc={p.npc}
+          name={p.name}
+          size="sheet"
+          onPortraitClick={p.onPortraitClick}
+        />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <NpcStatsLine npc={p.npc} />
+          <NpcAddForm name={p.name} control={p.addControl} variant="sheet" />
+        </div>
+      </div>
+      <NpcSheet npc={p.npc} ruleLookup={p.ruleLookup} />
+    </div>
+  );
+}
+
 function NpcEntry(p: {
   npc: NpcRecord;
   highlighted: boolean;
+  expanded: boolean;
+  addControl: NpcAddControl;
+  ruleLookup: RuleLookup;
+  onToggle: (npcId: string) => void;
   onPortraitClick: (src: string) => void;
   onMention: (npcId: string) => void;
 }) {
@@ -72,23 +115,42 @@ function NpcEntry(p: {
       data-npc-entry={npc.id}
       className={`${ENTRY_CLS} ${p.highlighted ? HIGHLIGHT_CLS : ""}`}
     >
-      <Thumb npc={npc} name={name.text} zoom={p.onPortraitClick} />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <span lang={name.lang} className="font-heading text-base leading-tight">
-          {name.text}
-        </span>
-        <Tag variant="neutral" compact>
-          {tx.adversaryTypes[npc.type]}
-        </Tag>
+      <div className="flex items-center gap-2.5">
+        <Thumb npc={npc} name={name.text} zoom={p.onPortraitClick} />
+        <button
+          type="button"
+          aria-expanded={p.expanded}
+          onClick={() => p.onToggle(npc.id)}
+          className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-1 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span
+            lang={name.lang}
+            className="font-heading text-base leading-tight"
+          >
+            {name.text}
+          </span>
+          <Tag variant="neutral" compact>
+            {tx.adversaryTypes[npc.type]}
+          </Tag>
+        </button>
+        <button
+          type="button"
+          aria-label={tx.scenario.references.mentionOf(name.text)}
+          onClick={() => p.onMention(npc.id)}
+          className="shrink-0 cursor-pointer rounded text-[11px] text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {tx.scenario.references.mention}
+        </button>
       </div>
-      <button
-        type="button"
-        aria-label={tx.scenario.references.mentionOf(name.text)}
-        onClick={() => p.onMention(npc.id)}
-        className="shrink-0 cursor-pointer rounded text-[11px] text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        {tx.scenario.references.mention}
-      </button>
+      {p.expanded && (
+        <NpcCard
+          npc={npc}
+          name={name.text}
+          addControl={p.addControl}
+          ruleLookup={p.ruleLookup}
+          onPortraitClick={p.onPortraitClick}
+        />
+      )}
     </li>
   );
 }
@@ -99,6 +161,15 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
   const list = useRef<HTMLUListElement>(null);
   const [expiredSeq, setExpiredSeq] = useState<number | null>(null);
   const { focus } = p;
+  const addControlFor = useNpcAddToCombat(p.onAddToCombat);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [seenSeq, setSeenSeq] = useState<number | null>(null);
+  // A body reference click expands its entry (adjusted while rendering).
+  if (focus && focus.seq !== seenSeq) {
+    setSeenSeq(focus.seq);
+    setExpanded(focus.id);
+  }
+  const toggle = (id: string) => setExpanded((cur) => (cur === id ? null : id));
   const highlighted = focus && focus.seq !== expiredSeq ? focus.id : null;
   useEffect(() => {
     if (!focus) return;
@@ -110,8 +181,11 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
     return () => clearTimeout(timer);
   }, [focus]);
   return (
-    <section aria-label={tx.scenario.references.title} className="space-y-2">
-      <h3 className="text-[10px] tracking-widest text-accent-700 uppercase">
+    <section aria-label={tx.scenario.references.title} className="space-y-3">
+      <div className="text-[10px] tracking-widest text-accent-700 uppercase">
+        {tx.scenario.references.title}
+      </div>
+      <h3 className="text-xs font-semibold text-neutral-700">
         {tx.scenario.references.npcs}
       </h3>
       <ul ref={list} className="flex flex-col gap-2">
@@ -120,6 +194,10 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
             key={npc.id}
             npc={npc}
             highlighted={highlighted === npc.id}
+            expanded={expanded === npc.id}
+            addControl={addControlFor(npc)}
+            ruleLookup={p.ruleLookup}
+            onToggle={toggle}
             onPortraitClick={p.onPortraitClick}
             onMention={p.onMention}
           />

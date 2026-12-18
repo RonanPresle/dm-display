@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
@@ -22,6 +22,7 @@ const renderView = (
   ruleLookup: RuleLookup = EMPTY_RULE_LOOKUP,
   npcs: NpcRecord[] = [],
   onPortraitClick: (src: string) => void = () => {},
+  onAddToCombat: (npc: NpcRecord, count: number) => void = () => {},
 ) =>
   render(
     <LanguageContext value={language}>
@@ -31,6 +32,7 @@ const renderView = (
         ruleLookup={ruleLookup}
         npcs={npcs}
         onPortraitClick={onPortraitClick}
+        onAddToCombat={onAddToCombat}
       />
     </LanguageContext>,
   );
@@ -135,15 +137,27 @@ describe("ScenarioView", () => {
   });
 });
 
-const npc = (stem: string, name: string, portrait?: string) =>
-  ({
-    id: `eldoria/${stem}`,
-    world: "eldoria",
-    filename: `${stem}.json`,
-    type: "rival",
+const npc = (stem: string, name: string, portrait?: string): NpcRecord => ({
+  ...npcSchema.parse({
     name: { fr: name, en: name },
+    type: "rival",
     portrait,
-  }) as unknown as NpcRecord;
+    characteristics: {
+      brawn: 3,
+      agility: 2,
+      intellect: 2,
+      cunning: 2,
+      willpower: 2,
+      presence: 2,
+    },
+    soak: 4,
+    woundThreshold: 12,
+    defense: { melee: 0, ranged: 0 },
+  }),
+  id: `eldoria/${stem}`,
+  world: "eldoria",
+  filename: `${stem}.json`,
+});
 const GUARD = npc("city-guard", "Garde", "guard.png");
 const MAGE = npc("mage", "Mage");
 const MD =
@@ -163,7 +177,11 @@ describe("ScenarioView References column", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
-  const view = (md = MD, onZoom: (src: string) => void = () => {}) =>
+  const view = (
+    md = MD,
+    onZoom: (src: string) => void = () => {},
+    onAdd: (npc: NpcRecord, count: number) => void = () => {},
+  ) =>
     renderView(
       "eldoria",
       ok(md),
@@ -171,6 +189,7 @@ describe("ScenarioView References column", () => {
       EMPTY_RULE_LOOKUP,
       [GUARD, MAGE],
       onZoom,
+      onAdd,
     );
 
   it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
@@ -245,6 +264,45 @@ describe("ScenarioView References column", () => {
       screen.getByRole("button", { name: "Fermer les références" }),
     );
     expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+  });
+
+  it("expands an entry in place, one at a time", () => {
+    view();
+    const mage = screen.getByRole("button", { name: /^Mage/ });
+    const guard = screen.getByRole("button", { name: /^Garde/ });
+    expect(mage).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(mage);
+    expect(mage).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Encaissement 4")).toBeVisible();
+    fireEvent.click(guard);
+    expect(mage).toHaveAttribute("aria-expanded", "false");
+    expect(guard).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByText("Encaissement 4")).toHaveLength(1);
+    fireEvent.click(guard);
+    expect(guard).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Encaissement 4")).toBeNull();
+  });
+
+  it("expands the entry of a body reference, and again after another entry", () => {
+    view();
+    fireEvent.click(screen.getByRole("button", { name: "le mage" }));
+    const mage = screen.getByRole("button", { name: /^Mage/ });
+    expect(mage).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(mage);
+    fireEvent.click(screen.getByRole("button", { name: "le mage" }));
+    expect(mage).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("adds the typed quantity to the combat from the expanded entry", () => {
+    const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
+    view(MD, () => {}, onAdd);
+    fireEvent.click(screen.getByRole("button", { name: /^Garde/ }));
+    fireEvent.change(screen.getByLabelText("Quantité pour Garde"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Au combat" }));
+    expect(onAdd).toHaveBeenCalledWith(GUARD, 3);
+    expect(screen.getByText("Ajouté au combat ×3")).toBeVisible();
   });
 });
 

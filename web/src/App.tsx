@@ -398,6 +398,7 @@ function Shell({
         ruleLookup={markupLookup}
         npcs={npcs}
         onPortraitClick={setZoomedPortrait}
+        onAddToCombat={combat.addCombatants}
       />
     ),
     combat: (
