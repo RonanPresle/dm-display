@@ -26,7 +26,7 @@ import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
-import { pickTalentText } from "../utils/talentDisplay";
+import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { SkillMeta } from "./SkillMeta";
@@ -175,6 +175,7 @@ function TalentTrigger(p: {
   const { tx, language } = useCatalog();
   const goToTalents = useContext(GoToTalentsContext);
   const { name, description } = pickTalentText(talent, language);
+  const source = talentSourceLabel(talent.source, tx.npcSheet.officialBooks);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
@@ -204,6 +205,11 @@ function TalentTrigger(p: {
         <Tag variant="neutral" compact>
           {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </Tag>
+        {source && (
+          <Tag variant="neutral" compact>
+            {source}
+          </Tag>
+        )}
         {talent.isCustom && (
           <Tag variant="outline" compact>
             {tx.talents.custom}

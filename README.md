@@ -133,7 +133,7 @@ variable, else `DATA_DIR` from `.env` (optional for standalone image prompts):
 | `rpg-new-world`            | Scaffold `<DATA_DIR>/worlds/<world>/` with `npcs/`, `images/`, and a French GFM `scenario.md`                        |
 | `rpg-scenario-template`    | Generate `<DATA_DIR>/worlds/<world>/scenario.md` from the colocated GFM template                                     |
 | `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (Skills, talents and qualities by id, optional English) and validate it |
-| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
+| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/` and validate it                       |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |
 | `rpg-add-illustration`     | Copy an image into a World's or Common's `images/` and add it to `illustrations.json`, then validate it              |
 | `rpg-translate-data`       | Add missing English to existing data files from the `validate:translations --json` report, until it is clean         |

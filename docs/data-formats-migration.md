@@ -18,14 +18,15 @@ Format: [skills.md](skills.md).
 - [ ] Check each name and characteristic against the book (both languages). Add the skills of any other book you use.
 - [ ] Check: start `pnpm dev`; the warnings banner has no `common/skills.json` entry (no `duplicateSkillId`, no field warning) and `GET /api/skills` lists every skill.
 
-## 2. Talent files: `common/talents/*.json` and `common/talents/custom/*.json`
+## 2. Talent files: `common/talents/*.json`
 
 Format: [talents.md](talents.md).
 
 - [ ] Convert each file from a top-level array to `{ "$schema", "entries": [...] }`.
 - [ ] Turn each `name` and `description` into a French string, or `{ "fr", "en" }` with at least one.
-- [ ] Add the adversary-only talents your NPCs use (for example Adversary) to the common list, as NPCs refer to talents by id only.
-- [ ] Check each file: `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"` (also for `custom/` files).
+- [ ] Keep only your Custom talents (Official ones ship with the app, ADR 0005); move the files of `custom/` up into `talents/`.
+- [ ] Add the adversary-only talents your NPCs use to the common list if no Official talent covers them, as NPCs refer to talents by id only.
+- [ ] Check each file: `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"`.
 - [ ] Check ids: they are unique across all files, and each `ranked` matches the book.
 
 ## 3. Rule files and music files

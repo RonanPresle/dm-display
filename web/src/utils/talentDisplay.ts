@@ -1,4 +1,9 @@
-import { pickText, type TalentRecord } from "@dm-display/shared";
+import {
+  officialBookSchema,
+  pickText,
+  type OfficialBook,
+  type TalentRecord,
+} from "@dm-display/shared";
 import type { Language } from "./language";
 import { collatorFor } from "./textSearch";
 
@@ -10,6 +15,15 @@ export const pickTalentText = (
   name: pickText(talent.name, language),
   description: pickText(talent.description, language),
 });
+
+/** An Official talent's book by its catalog name; a Custom label as written. */
+export function talentSourceLabel(
+  source: string | undefined,
+  books: Record<OfficialBook, string>,
+): string | undefined {
+  const book = officialBookSchema.safeParse(source);
+  return book.success ? books[book.data] : source;
+}
 
 export function sortTalents(
   talents: readonly TalentRecord[],

@@ -15,7 +15,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 
 - [ ] Create `common/`.
 - [ ] Move `rules/` to `common/rules/`. Keep only `states.json`, `qualities.json` and `critical-injuries.json` there (any other file is ignored with a warning); a `label` field is ignored.
-- [ ] Move `talents/` (with its `custom/` subfolder) to `common/talents/`.
+- [ ] Move `talents/` to `common/talents/`. Keep only your Custom talents there: Official talents ship with the app (ADR 0005) and a Custom one reusing an Official id is dropped with a warning. Move the files of a `custom/` subfolder up into `talents/`: the subfolder is ignored.
 - [ ] Move the root `music.json`, if any, to `common/music.json`.
 - [ ] Create `common/images/` (empty for now; it holds images that belong to no
       single World).
@@ -36,8 +36,8 @@ ships this layout. Paths below are relative to DATA_DIR.
 
 - [ ] DATA_DIR now holds only `common/` and `worlds/` (hidden files aside).
 - [ ] `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each NPC that has a portrait.
-- [ ] `pnpm validate:talent "<DATA_DIR>/common/talents/custom/<file>.json"` passes for each
-      custom talent file.
+- [ ] `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"` passes for each
+      Custom talent file.
 - [ ] Talent files, rules, music and NPC files follow the new data formats:
       see [data-formats-migration.md](data-formats-migration.md).
 - [ ] Start `pnpm dev`: every World is listed, NPC portraits show, the warnings
