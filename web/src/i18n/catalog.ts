@@ -303,8 +303,6 @@ export const fr = {
   },
   music: {
     player: "Lecteur de musique",
-    openList: "Ouvrir la liste des pistes",
-    closeList: "Fermer la liste des pistes",
     noTrack: "Aucune piste",
     chooseTrack: "Choisissez une piste",
     tracks: "Pistes",
@@ -320,8 +318,11 @@ export const fr = {
     } satisfies Record<PlayerError, string>,
     search: "Rechercher une piste",
     searchPlaceholder: "Rechercher une piste…",
-    clear: "Effacer",
     list: "Liste des pistes",
+    count: (shown: number, total: number) =>
+      shown === total
+        ? frCount(total, "piste", "pistes")
+        : `${shown} sur ${frCount(total, "piste", "pistes")}`,
     noMatch: (query: string) => `Aucune piste ne correspond à « ${query} ».`,
     noTrackWorld: "Aucune piste pour ce monde.",
     global: "Global",
@@ -759,8 +760,6 @@ export const en: Catalog = {
   },
   music: {
     player: "Music player",
-    openList: "Open track list",
-    closeList: "Close track list",
     noTrack: "No track",
     chooseTrack: "Choose a track",
     tracks: "Tracks",
@@ -776,8 +775,11 @@ export const en: Catalog = {
     },
     search: "Search a track",
     searchPlaceholder: "Search a track…",
-    clear: "Clear",
     list: "Track list",
+    count: (shown, total) =>
+      shown === total
+        ? enCount(total, "track", "tracks")
+        : `${shown} of ${enCount(total, "track", "tracks")}`,
     noMatch: (query) => `No tracks match "${query}".`,
     noTrackWorld: "No track for this world.",
     global: "Global",

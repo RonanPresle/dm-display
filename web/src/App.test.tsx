@@ -1640,7 +1640,7 @@ describe("App", () => {
       name: "Lecteur de musique",
     });
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
+      within(bar).getByRole("button", { name: "Liste des pistes" }),
     );
     fireEvent.change(
       within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
@@ -1654,9 +1654,12 @@ describe("App", () => {
     pickWorld("eberron");
     expect(within(bar).getByText("Battle")).toBeVisible();
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
+      within(bar).getByRole("button", { name: "Liste des pistes" }),
     );
-    fireEvent.click(within(bar).getByRole("button", { name: "Effacer" }));
+    fireEvent.keyDown(
+      within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
+      { key: "Escape" },
+    );
     const labels = within(
       within(bar).getByRole("list", { name: "Liste des pistes" }),
     )
@@ -1678,7 +1681,7 @@ describe("App", () => {
       name: "Lecteur de musique",
     });
     const toggle = within(bar).getByRole("button", {
-      name: "Ouvrir la liste des pistes",
+      name: "Liste des pistes",
     });
     fireEvent.click(toggle);
     press("r");

@@ -37,7 +37,7 @@ function TrackListToggle({
       ref={ref}
       type="button"
       aria-expanded={open}
-      aria-label={open ? tx.music.closeList : tx.music.openList}
+      aria-label={tx.music.list}
       onClick={onToggle}
       className={TOGGLE}
     >

@@ -24,7 +24,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     header.getByRole("button", { name: /Actualiser|Refresh/ }),
     header.getByRole("tab", { name: /PNJ|NPCs/ }),
     page.getByRole("button", {
-      name: /^(Ouvrir la liste des pistes|Open track list)$/,
+      name: /^(Liste des pistes|Track list)$/,
     }),
     page.getByRole("button", { name: /^(Lecture|Play)$/ }),
     page.getByRole("button", { name: /^(Recommencer|Restart)$/ }),
@@ -53,9 +53,9 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   expect(await Promise.all(controls.map(box))).toEqual(before);
 
   const bar = page.getByRole("region", { name: "Music player" });
-  await bar.getByRole("button", { name: "Open track list" }).click();
+  await bar.getByRole("button", { name: "Track list" }).click();
   await expect(bar.getByPlaceholder("Search a track…")).toBeVisible();
-  await bar.getByRole("button", { name: "Close track list" }).click();
+  await bar.getByRole("button", { name: "Track list" }).click();
 
   await page.getByRole("tab", { name: /^Combat/ }).click();
   const combat = page.getByRole("tabpanel", { name: "Combat" });

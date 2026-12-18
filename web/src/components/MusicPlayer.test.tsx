@@ -120,16 +120,13 @@ describe("MusicPlayer", () => {
 
   it("opens and closes the track list via the protruding toggle button", () => {
     view();
-    const toggle = btn("Ouvrir la liste des pistes");
+    const toggle = btn("Liste des pistes");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveTextContent("Pistes");
     expect(toggle).toHaveClass("absolute");
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
     fireEvent.click(toggle);
-    expect(btn("Fermer la liste des pistes")).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(btn("Liste des pistes")).toHaveAttribute("aria-expanded", "true");
     const list = screen.getByRole("list", { name: "Liste des pistes" });
     expect(list).toBeVisible();
     expect(
@@ -137,10 +134,7 @@ describe("MusicPlayer", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     fireEvent.click(toggle);
-    expect(btn("Ouvrir la liste des pistes")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(btn("Liste des pistes")).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
   });
 
@@ -159,7 +153,7 @@ describe("MusicPlayer", () => {
       Array.from(el.querySelectorAll("[aria-hidden='true']")).map(
         (n) => n.textContent,
       );
-    expect(hidden(btn("Ouvrir la liste des pistes"))).toContain("Tracks");
+    expect(hidden(btn("Liste des pistes"))).toContain("Tracks");
     expect(hidden(btn("Lecture"))).toEqual(
       expect.arrayContaining(["Lecture", "Pause", "Play"]),
     );
@@ -174,14 +168,11 @@ describe("MusicPlayer", () => {
   it("calls onSelectTrack and closes the panel when a track is clicked", () => {
     const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
     view({ onSelectTrack });
-    fireEvent.click(btn("Ouvrir la liste des pistes"));
+    fireEvent.click(btn("Liste des pistes"));
     fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
     expect(onSelectTrack).toHaveBeenCalledWith(track);
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
-    expect(btn("Ouvrir la liste des pistes")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(btn("Liste des pistes")).toHaveAttribute("aria-expanded", "false");
   });
 
   it("reloads the current track when it is picked again after an error", async () => {
@@ -189,7 +180,7 @@ describe("MusicPlayer", () => {
     const { p, o } = await createdPlayer();
     act(() => o.events?.onReady?.());
     act(() => o.events?.onError?.({ data: 150 }));
-    fireEvent.click(btn("Ouvrir la liste des pistes"));
+    fireEvent.click(btn("Liste des pistes"));
     fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
     expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
     expect(screen.queryByRole("status")).toBeNull();
@@ -210,7 +201,7 @@ describe("MusicPlayer", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "YouTube playback error",
     );
-    fireEvent.click(btn("Open track list"));
+    fireEvent.click(btn("Track list"));
     expect(
       screen.getByRole("searchbox", { name: "Search a track" }),
     ).toHaveAttribute("placeholder", "Search a track…");

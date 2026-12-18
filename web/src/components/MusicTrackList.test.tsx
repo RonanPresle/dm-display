@@ -30,7 +30,8 @@ describe("MusicTrackList", () => {
   it("lists global tracks before active-world tracks alphabetically with scope badges", () => {
     view();
     const list = screen.getByRole("list", { name: "Liste des pistes" });
-    expect(list).toHaveClass("max-h-60", "overflow-y-auto");
+    expect(list).toHaveClass("max-h-[160px]", "overflow-y-auto");
+    expect(list.className).toContain("minmax(260px,1fr)");
     const labels = within(list)
       .getAllByRole("button")
       .map((b) => b.textContent);
@@ -77,13 +78,36 @@ describe("MusicTrackList", () => {
     expect(onQueryChange).toHaveBeenCalledWith("zep");
   });
 
-  it("shows Clear button only when query is non-empty and clears it on click", () => {
+  it("has no Clear button and clears a non-empty search on Escape", () => {
     const onQueryChange = vi.fn<(q: string) => void>();
-    const { rerender } = view({ query: "", onQueryChange });
+    view({ query: "bat", onQueryChange });
     expect(screen.queryByRole("button", { name: "Effacer" })).toBeNull();
-    rerender(el({ query: "bat", onQueryChange }));
-    fireEvent.click(screen.getByRole("button", { name: "Effacer" }));
+    const input = screen.getByRole("searchbox", {
+      name: "Rechercher une piste",
+    });
+    expect(input.parentElement?.parentElement).toHaveClass("max-w-[420px]");
+    fireEvent.keyDown(input, { key: "Escape" });
     expect(onQueryChange).toHaveBeenCalledWith("");
+  });
+
+  it("lets Escape reach the shell when the search is empty", () => {
+    const onQueryChange = vi.fn<(q: string) => void>();
+    const onWindowKey = vi.fn<(e: KeyboardEvent) => void>();
+    window.addEventListener("keydown", onWindowKey);
+    view({ query: "", onQueryChange });
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    window.removeEventListener("keydown", onWindowKey);
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(onWindowKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Escape from the shell while it clears a search", () => {
+    const onWindowKey = vi.fn<(e: KeyboardEvent) => void>();
+    window.addEventListener("keydown", onWindowKey);
+    view({ query: "bat" });
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    window.removeEventListener("keydown", onWindowKey);
+    expect(onWindowKey).not.toHaveBeenCalled();
   });
 
   it("shows query empty state when search matches no tracks", () => {
