@@ -376,6 +376,13 @@ export const fr = {
     quantity: "Quantité",
     add: "Ajouter",
     incapacitated: "Hors de combat",
+    quick: {
+      soak: "Enc.",
+      defense: "Déf.",
+      brawn: "Vig.",
+      agility: "Agi.",
+      willpower: "Vol.",
+    },
     acted: "A joué",
     play: "Joue",
     playNamed: (title: string) => `Joue : ${title}`,
@@ -400,6 +407,7 @@ export const fr = {
       noTable:
         "Aucune table de blessures critiques valide : voir les avertissements des règles.",
       total: "Total final du jet de critique",
+      placeholder: "Résultat",
       hint: (unhealed: number) =>
         `Total final, +10 par critique non soignée (${unhealed}) inclus`,
       add: "Ajouter",
@@ -841,6 +849,13 @@ export const en: Catalog = {
     quantity: "Quantity",
     add: "Add",
     incapacitated: "Incapacitated",
+    quick: {
+      soak: "Soak",
+      defense: "Def.",
+      brawn: "Br.",
+      agility: "Ag.",
+      willpower: "Will",
+    },
     acted: "Acted",
     play: "Acts",
     playNamed: (title) => `Acts: ${title}`,
@@ -863,6 +878,7 @@ export const en: Catalog = {
       minionDropped: (who) => `${who}: a minion dropped`,
       noTable: "No valid Critical injury table: see the rules warnings.",
       total: "Final Critical roll total",
+      placeholder: "Result",
       hint: (unhealed: number) =>
         `Final total, +10 per unhealed Critical (${unhealed}) included`,
       add: "Add",
