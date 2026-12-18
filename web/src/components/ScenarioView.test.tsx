@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import type { NpcRecord } from "@dm-display/shared";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import {
   createRuleLookup,
@@ -19,10 +20,18 @@ const renderView = (
   state: ScenarioState,
   language: "fr" | "en" = "fr",
   ruleLookup: RuleLookup = EMPTY_RULE_LOOKUP,
+  npcs: NpcRecord[] = [],
+  onPortraitClick: (src: string) => void = () => {},
 ) =>
   render(
     <LanguageContext value={language}>
-      <ScenarioView world={world} state={state} ruleLookup={ruleLookup} />
+      <ScenarioView
+        world={world}
+        state={state}
+        ruleLookup={ruleLookup}
+        npcs={npcs}
+        onPortraitClick={onPortraitClick}
+      />
     </LanguageContext>,
   );
 
@@ -123,5 +132,118 @@ describe("ScenarioView", () => {
     expect(screen.getByRole("dialog", { name: "Stunned" })).toHaveTextContent(
       "Cannot act.",
     );
+  });
+});
+
+const npc = (stem: string, name: string, portrait?: string) =>
+  ({
+    id: `eldoria/${stem}`,
+    world: "eldoria",
+    filename: `${stem}.json`,
+    type: "rival",
+    name: { fr: name, en: name },
+    portrait,
+  }) as unknown as NpcRecord;
+const GUARD = npc("city-guard", "Garde", "guard.png");
+const MAGE = npc("mage", "Mage");
+const MD =
+  "Voir [[npcs:mage|le mage]] puis [[npcs:city-guard]], [[npcs:ghost]].";
+
+describe("ScenarioView References column", () => {
+  let scrolled: Element[];
+  beforeEach(() => {
+    localStorage.clear();
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const view = (md = MD, onZoom: (src: string) => void = () => {}) =>
+    renderView(
+      "eldoria",
+      ok(md),
+      "fr",
+      EMPTY_RULE_LOOKUP,
+      [GUARD, MAGE],
+      onZoom,
+    );
+
+  it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
+    view();
+    const names = screen
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector("span")?.textContent);
+    expect(names).toEqual(["Mage", "Garde"]);
+    expect(screen.queryByRole("button", { name: "ghost" })).toBeNull();
+    expect(screen.getByText(/ghost/)).toBeVisible();
+  });
+
+  it("has no column nor toggle when nothing is cited", () => {
+    view("Rien à citer.");
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Références" })).toBeNull();
+  });
+
+  it("hides and shows the column, remembering the choice", () => {
+    const { unmount } = view();
+    fireEvent.click(screen.getByRole("button", { name: "Références" }));
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+    unmount();
+    view();
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+  });
+
+  it("opens the hidden column from a body link, scrolls to the entry and highlights it for 2 s", () => {
+    view();
+    fireEvent.click(screen.getByRole("button", { name: "Références" }));
+    fireEvent.click(screen.getByRole("button", { name: "le mage" }));
+    const entry = screen.getByText("Mage").closest("li");
+    expect(entry).not.toBeNull();
+    expect(scrolled).toContain(entry);
+    expect(entry?.className).toContain("bg-accent-100");
+    act(() => void vi.advanceTimersByTime(1999));
+    expect(entry?.className).toContain("bg-accent-100");
+    act(() => void vi.advanceTimersByTime(1));
+    expect(entry?.className).not.toContain("bg-accent-100");
+  });
+
+  it("scrolls the body to the first mention from the entry's button", () => {
+    view();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Aller à la mention de Garde" }),
+    );
+    expect(scrolled.at(-1)).toBe(
+      screen.getByRole("button", { name: "city-guard" }),
+    );
+  });
+
+  it("zooms the portrait", () => {
+    const onZoom = vi.fn<(src: string) => void>();
+    view(MD, onZoom);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agrandir le portrait de Garde" }),
+    );
+    expect(onZoom).toHaveBeenCalledWith("/api/worlds/eldoria/images/guard.png");
+  });
+
+  it("starts hidden below 1200px and opens as a drawer closed by its button", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    view();
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Références" }));
+    expect(screen.getByRole("region", { name: "Références" })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fermer les références" }),
+    );
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
   });
 });
