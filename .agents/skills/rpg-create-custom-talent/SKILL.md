@@ -1,6 +1,6 @@
 ---
 name: rpg-create-custom-talent
-description: Interactively create and validate a homebrew Genesys RPG talent JSON entry in DATA_DIR/common/talents/custom/, with optional rules markup and duplicate-ID checks. Use when designing, drafting, or adding a custom talent for dm-display.
+description: Interactively create and validate a homebrew Genesys RPG talent JSON entry in DATA_DIR/common/talents/custom/, with optional English, rules markup and duplicate-ID checks. Use when designing, drafting, or adding a custom talent for dm-display.
 ---
 
 # RPG Create Custom Talent
@@ -17,23 +17,13 @@ Interactively author a custom Genesys talent in `<DATA_DIR>/common/talents/custo
 
 ## 2. Interactive Q&A
 
-Ask concise questions (French default; English translation optional) to cover every `talentSchema` field (`shared/src/talent-schema.ts`, documented in `docs/talents.md`):
+Ask concise questions (French by default) to fill every field of a talent entry in `schemas/talents.schema.json`, the JSON Schema of a talent file, following `.agents/skills/data-writing-reference.md` for free text, game wording and markup. What the schema does not say:
 
-- **Concept & name (`name`)**: French display name (non-empty trimmed string). Free text fields (`name`, `description`) are a plain French string, or `{ "fr": "…", "en": "…" }` when the user also wants English (see `docs/talents.md`).
-- **`id`**: lowercase slug matching `^[a-z0-9][a-z0-9_-]*$` (propose a kebab-case slug derived from the name). Immediately check against all IDs collected in step 1 (case-insensitive) across `<DATA_DIR>/common/talents/*.json` and `<DATA_DIR>/common/talents/custom/*.json`; if it collides, warn the user and pick a unique `id` (custom talents must never duplicate official or custom IDs).
-- **`tier`**: integer `1`–`5`.
-- **`activation`**: one of:
-  - `"passive"`
-  - `"active-action"`
-  - `"active-maneuver"`
-  - `"active-incidental"`
-  - `"active-incidental-out-of-turn"`
-- **`ranked`**: boolean (`true` or `false`).
-- **`source`** (optional): trimmed non-empty campaign/setting label (omit if none).
-- **`description`**: non-empty trimmed GFM Markdown effect description in French (raw HTML is escaped; never include raw HTML).
-- **English** (optional): ask whether the user also wants an English translation. If so, write each text field as `{ "fr": "…", "en": "…" }`, translating `name` and `description` separately and keeping markup tokens unchanged; otherwise keep plain French strings.
-- Do **not** include an `isCustom` field in the JSON file—the server sets `isCustom: true` automatically for files inside `<DATA_DIR>/common/talents/custom/`.
-- **Inline markup**: when `<DATA_DIR>/common/rules/` (or existing talents) contains matching entries, use `[[type:id]]` or `[[type:id|display]]` (e.g., `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`). **Never invent IDs** that were not found in step 1—use plain text when no matching rule exists.
+- **`id`**: propose a kebab-case slug derived from the name. Check it at once against every id collected in step 1 (case-insensitive, official and custom files): a custom talent never reuses an existing id, so pick another on a collision.
+- **`description`**: GFM Markdown; raw HTML is escaped, so write none. Cite a rule with `[[type:id]]` or `[[type:id|display]]` (e.g. `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`) only for an id found in step 1.
+- **`source`**: the campaign or setting label, omitted when there is none.
+- Leave out `isCustom`: the server sets it for files in `<DATA_DIR>/common/talents/custom/`.
+- **Offer English**: once the French talent is settled, ask whether to add English. If yes, translate `name` and `description` following the reference.
 
 ## 3. Choose target file, preview, and confirm
 
@@ -48,11 +38,12 @@ Ask concise questions (French default; English translation optional) to cover ev
 ## 4. Write and validate
 
 1. Write the updated file (UTF-8, 2-space indent, trailing newline): `{ "$schema": "<path to schemas/talents.schema.json, relative to the file>", "entries": [...] }`. A new file starts with `$schema`; appending adds the talent to `entries`. Write it to `<DATA_DIR>/common/talents/custom/<file>.json`.
-2. Run validation from the repository root (checks JSON syntax, `talentFileSchema`, intra-file duplicates, and cross-file duplicates across official and custom talent files):
+2. Run validation from the repository root (checks JSON syntax, the schema, and duplicate ids within the file and across official and custom talent files):
 
    ```sh
    pnpm validate:talent "<DATA_DIR>/common/talents/custom/<file>.json"
    ```
 
-3. If `pnpm validate:talent` exits non-zero, fix the reported issues (confirming any content changes with the user) and re-run until it exits `0`.
-4. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to see the talent in the **Talents** tab with its `Custom` badge.
+3. If English was added, run `pnpm validate:translations --json` from the repository root (it reads `DATA_DIR` like step 1); the JSON report is the last line of output. Its `missing` array lists every item with French and no English; look for an entry with `file` = `common/talents/custom/<file>.json` and a field path starting with `<id>.`.
+4. Done means: `pnpm validate:talent` exits `0` and, if English was added, no `missing` field for the new talent. Fix anything else (confirming content changes with the user) and re-run.
+5. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to see the talent in the **Talents** tab with its `Custom` badge.

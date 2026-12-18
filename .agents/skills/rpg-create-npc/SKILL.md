@@ -36,25 +36,11 @@ Before drafting stats, inspect the data available (missing or empty files are no
 2. **Choose workflow mode**: ask whether the user prefers:
    - **Proposed stat block (fast)**: draft a complete, balanced Genesys stat block matching the concept and adversary type, then iterate on tweaks; or
    - **Step-by-step Q&A**: walk through each stat block section one by one (characteristics & derived stats, skills, talents & abilities, weapons & equipment, portrait & notes).
-3. **Cover all `npcSchema` fields (`shared/src/npc-schema.ts`)**:
-   - Free text fields (`name`, `abilities[].name`, `abilities[].description`, `weapons[].name`, each `equipment` item, `notes`, `talents[].note`) take a non-empty trimmed French string, or `{ "fr": ..., "en": ... }` with at least one of them. Write French; offer to add English afterwards, and keep people's names untranslated.
-   - `name`: free text.
-   - `type`: `"minion" | "rival" | "nemesis"`.
-   - `characteristics`: `{ brawn, agility, intellect, cunning, willpower, presence }`, each an integer `1..6`.
-   - `soak`: integer `>= 0`.
-   - `woundThreshold`: integer `>= 1`.
-   - `strainThreshold`: optional integer `>= 1` (typically set for `nemesis`, omitted for `minion` and `rival`).
-   - `defense`: `{ melee, ranged }`, each an integer `>= 0`.
-   - `skills`: array of `{ id, rank? }`, `id` being a Skill id from `common/skills.json` (`rank` integer `>= 1`, omitted for minion group skills; default `[]`).
-   - `talents`: array of `{ id, rank?, note? }`, `id` being a talent id from `common/talents/`. A ranked talent needs `rank`; an unranked one must not have it. `note` is optional free text shown after the talent (default `[]`).
-   - `abilities`: array of `{ name, description }` (free text; default `[]`).
-   - `weapons`: array of `{ name, skill, damage, critical?, range, qualities }` (`name` free text; `skill` a Skill id; `damage` integer `>= 0`; `critical` optional integer `>= 1`; `range` one of `engaged`, `short`, `medium`, `long`, `extreme`; `qualities` array of `{ id, rating? }`, `id` being a `qualities` rule id, default `[]`; weapons default `[]`).
-   - `equipment`: array of free text (default `[]`).
-   - `portrait`: optional path, relative to `<DATA_DIR>/worlds/<world>/images/`, of an existing supported image (e.g. `capitaine.png` or `pnj/capitaine.png`). Segments are separated by `/`; each segment is non-empty and contains no `\`, `..`, `\0`, or leading `.`. Set `portrait` only to a file that exists under `worlds/<world>/images/`; omit it when none is chosen.
-   - `notes`: optional GM notes (free text).
-4. **Ids and markup**:
-   - Skills, talents and qualities are listed by id, never by name and never with `[[...]]` markup. **Never invent IDs** that were not found in step 2: ask the user, or propose adding the Skill, talent or quality first.
-   - Free text may still cite a rule or talent with `[[type:id]]` or `[[type:id|display]]` (e.g. `[[states:staggered]]`, `[[talents:adversary|Adversary 2]]`) when the id exists; otherwise write plain text.
+3. **Fill every field of `schemas/npc.schema.json`**, the JSON Schema of an NPC file, following `.agents/skills/data-writing-reference.md` for ids, free text and names. What the schema does not say:
+   - `strainThreshold` is typically set for a `nemesis` and omitted for a `minion` or `rival`; a minion's group skills have no `rank`.
+   - A talent's `rank` follows its `ranked` flag in the talent list: a ranked talent needs it, an unranked one has none.
+   - `portrait` is a path relative to `<DATA_DIR>/worlds/<world>/images/` of an image found in step 2 (e.g. `capitaine.png` or `pnj/capitaine.png`); omit it when none is chosen.
+4. **Offer English**: once the French stat block is settled, ask whether to add English. If yes, translate every free-text field following the reference.
 
 ## 4. Preview and confirm before writing
 
@@ -67,12 +53,15 @@ Before drafting stats, inspect the data available (missing or empty files are no
 
 ## 5. Write and validate
 
-1. Write the confirmed NPC as formatted UTF-8 JSON (2-space indent, trailing newline) to `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`.
-2. Run validation from the repository root (checks JSON syntax, `npcSchema`, and `portrait` file resolution in `worlds/<world>/images/`; it does not check that ids exist, so also load the NPC in dm-display or `GET /api/npcs` and fix any unknown-id warning):
+1. Write the confirmed NPC as formatted UTF-8 JSON (2-space indent, trailing newline) to `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`. Its first key is `"$schema"`: the path from the NPC file's folder to `schemas/npc.schema.json` in this repository (`path.relative`).
+2. Run validation from the repository root (checks JSON syntax, the schema, and that `portrait` resolves in `worlds/<world>/images/`):
 
    ```sh
    pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<slug>.json"
    ```
 
-3. If `pnpm validate:npc` reports any error, fix the JSON (confirming any stat or content changes with the user if needed) and re-run `pnpm validate:npc` until it exits `0`.
-4. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to load the new NPC.
+   It does not check ids: a Skill, talent or quality id missing from the data, or a talent `rank` that does not match `ranked`, shows as a warning on the NPC in dm-display (Avertissements drawer) or in `GET /api/npcs`.
+
+3. If English was added, run `pnpm validate:translations --json` from the repository root (it reads `DATA_DIR` like step 1); the JSON report is the last line of output. Its `missing` array lists every item with French and no English; filter it on `file` = `worlds/<world>/npcs/<slug>.json`.
+4. Done means: `pnpm validate:npc` exits `0`, no id warning on the NPC, and, if English was added, no `missing` entry for the file. Fix anything else (confirming stat or content changes with the user) and re-run.
+5. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to load the new NPC.
