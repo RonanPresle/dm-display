@@ -82,7 +82,7 @@ test("runs a full fight from the Combat Page, in French then English", async ({
     await mage.getByRole("textbox", { name: /Total final/ }).press("Enter");
     await expect(
       mage.getByRole("list", { name: "Blessures critiques" }),
-    ).toContainText("Sonné");
+    ).toContainText("Étourdissement");
     await mage.getByRole("button", { name: "Retirer l’état Sonné" }).click();
     await expect(
       mage.getByRole("list", { name: "États" }).getByRole("button", {

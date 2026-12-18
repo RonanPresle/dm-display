@@ -197,7 +197,7 @@ test("Critical injuries block: whole table, +10 per critical, Condition popover,
     "Étourdissement",
   );
   // A Condition named in a row opens its popover.
-  const trigger = btn(table, "Sonné").first();
+  const trigger = btn(table, "sonnée").first();
   await trigger.hover();
   await expect(page.getByRole("dialog", { name: "Sonné" })).toBeVisible();
   await page.mouse.move(0, 0);
