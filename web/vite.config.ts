@@ -16,6 +16,9 @@ const themeBoot: Plugin = {
   ],
 };
 
+/** Vite's dev port; the production preview uses it too. */
+const DEV_PORT = 5173;
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, "..", "");
   const apiPort = env.PORT?.trim() || "3001";
@@ -23,8 +26,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [themeBoot, react(), tailwindcss()],
     server: { proxy },
-    // Explicit so `pnpm start` (vite preview) keeps the same /api proxy.
-    preview: { proxy },
+    // Same /api proxy and same origin as the dev server, so the browser keeps
+    // localStorage (combat, prefs) when switching to `pnpm start`.
+    preview: { proxy, port: DEV_PORT, strictPort: true },
     test: {
       environment: "jsdom",
       setupFiles: "./src/test/setup.ts",

@@ -75,7 +75,10 @@ pnpm dev
 
 At the table, run the production build of the web app. React's development
 build is noticeably slower, so `pnpm start` builds `web/` and serves it with
-`vite preview` next to the server; `/api` is proxied exactly as in `pnpm dev`.
+`vite preview` next to the server; `/api` is proxied exactly as in `pnpm dev`. It listens on the same port as
+`pnpm dev` (5173, fixed), so the browser keeps your combat and preferences when
+you switch; stop `pnpm dev` first. The E2E suite picks its own ports and is
+unaffected.
 
 ```bash
 pnpm start

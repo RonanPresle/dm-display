@@ -53,4 +53,10 @@ describe("vite.config", () => {
     });
     expect(config.preview?.proxy).toEqual(config.server?.proxy);
   });
+
+  it("serves vite preview on the dev port, so localStorage carries over", () => {
+    const config = viteConfig({ command: "serve", mode: "production" });
+    expect(config.preview).toMatchObject({ port: 5173, strictPort: true });
+    expect(config.server?.port ?? 5173).toBe(config.preview?.port);
+  });
 });
