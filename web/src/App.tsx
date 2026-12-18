@@ -121,7 +121,7 @@ function PagePanel({
       {bleed ? (
         children
       ) : (
-        <div className="mx-auto max-w-6xl space-y-2 p-6">
+        <div className="space-y-2 p-6">
           {hasHeading && <h2 className="text-xl font-semibold">{label}</h2>}
           <p className="text-sm text-slate-400">{scope}</p>
           {children}
@@ -641,18 +641,18 @@ function Shell({
                       onClose={() => setDrawer(null)}
                     />
                   )}
+                  {rulesOpen && (
+                    <RulesDrawer
+                      key={drawerKey}
+                      focus={drawerFocus}
+                      rules={ruleCats}
+                      criticalInjuries={rules.criticalInjuries}
+                      ruleLookup={markupLookup}
+                      error={rulesError}
+                      onClose={() => setDrawer(null)}
+                    />
+                  )}
                 </div>
-                {rulesOpen && (
-                  <RulesDrawer
-                    key={drawerKey}
-                    focus={drawerFocus}
-                    rules={ruleCats}
-                    criticalInjuries={rules.criticalInjuries}
-                    ruleLookup={markupLookup}
-                    error={rulesError}
-                    onClose={() => setDrawer(null)}
-                  />
-                )}
                 {zoomedPortrait && (
                   <PortraitModal
                     src={zoomedPortrait}

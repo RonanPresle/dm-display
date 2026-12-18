@@ -486,6 +486,15 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
   });
 
+  it("opens the Rules drawer below the header, over the Pages only", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    press("r");
+    const area = screen.getByRole("dialog", { name: "Règles" }).parentElement;
+    expect(area).toContainElement(document.querySelector("main"));
+    expect(area).not.toContainElement(document.querySelector("header"));
+  });
+
   it("toggles the Noms drawer with N and its header button, one drawer at a time", async () => {
     mountWith(json(sample()));
     await openNpcs();

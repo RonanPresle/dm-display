@@ -262,7 +262,8 @@ function CardHeader(props: {
   const { tx } = useCatalog();
   const [picking, setPicking] = useState(false);
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    // The name keeps its own line when space runs short: badges and Joue wrap below it.
+    <div className="flex min-w-0 items-start gap-2">
       <span className="relative flex shrink-0">
         <TokenDisc
           combatant={combatant}
@@ -280,28 +281,33 @@ function CardHeader(props: {
           />
         )}
       </span>
-      <h3
-        className={`m-0 min-w-0 truncate font-heading text-[19px] font-semibold ${incapacitated ? "line-through" : ""}`}
-      >
-        {onSelect ? (
-          <button
-            type="button"
-            aria-pressed={selected}
-            onClick={onSelect}
-            className="max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [text-decoration:inherit]"
-          >
-            {title}
-          </button>
-        ) : (
-          title
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <h3
+          className={`m-0 min-w-0 font-heading text-[19px] leading-tight font-semibold wrap-anywhere ${incapacitated ? "line-through" : ""}`}
+        >
+          {onSelect ? (
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={onSelect}
+              className="max-w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [text-decoration:inherit]"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
+        <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
+          {tx.adversaryTypes[combatant.type]}
+        </span>
+        <GroupStanding combatant={combatant} />
+        {onPlay && (
+          <span className="ml-auto">
+            <PlayButton title={title} onPlay={onPlay} />
+          </span>
         )}
-      </h3>
-      <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
-        {tx.adversaryTypes[combatant.type]}
-      </span>
-      <GroupStanding combatant={combatant} />
-      <span className="flex-1" />
-      {onPlay && <PlayButton title={title} onPlay={onPlay} />}
+      </div>
       <button
         type="button"
         aria-label={tx.combat.removeNamed(title)}

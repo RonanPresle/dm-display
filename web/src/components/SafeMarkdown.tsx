@@ -70,8 +70,7 @@ const TEXT_TAGS: readonly TextTag[] = [
   "td",
 ];
 
-const SCENARIO_ROOT_CLS =
-  "mx-auto flex max-w-[74ch] flex-col gap-3 text-[15px] text-text";
+const SCENARIO_ROOT_CLS = "flex flex-col gap-3 text-[15px] text-text";
 const SCENARIO_CLS: Record<TextTag, string> = {
   h1: "mb-1.5 font-heading text-[42px] leading-tight font-normal text-balance",
   h2: "mt-[22px] scroll-mt-4 border-t border-divider pt-3.5 font-heading text-[26px] font-(--font-heading-weight)",
