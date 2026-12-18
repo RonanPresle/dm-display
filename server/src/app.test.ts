@@ -195,6 +195,45 @@ describe("createAppServer", () => {
     expect(second.talents[0].name).toEqual({ en: "G2" });
   });
 
+  it("resolves [[skills:<id>]] against Official plus Custom Skills and warns on an unknown id", async () => {
+    const root = await mkDir();
+    const custom = {
+      id: "knowledge-limbes",
+      name: "Connaissance (Limbes)",
+      characteristic: "intellect",
+      description: "Les Limbes.",
+    };
+    await write(
+      join(root, "common", "skills.json"),
+      JSON.stringify({ entries: [custom] }),
+    );
+    const notes =
+      "[[skills:melee-light]] [[skills:knowledge-limbes]] [[skills:nope]]";
+    const guard = { ...JSON.parse(npcJson), notes };
+    await write(
+      join(root, "worlds", "w", "npcs", "guard.json"),
+      JSON.stringify(guard),
+    );
+    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
+    const text = { name: "Grit", description: { en: "[[skills:nope]]" } };
+    await write(
+      join(root, "common", "talents", "core.json"),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
+    );
+    const get = await serve(root);
+    const ref = { ref: "skills:nope" };
+    expect(asJson(await get("/api/npcs"))[1].warnings).toEqual([
+      {
+        path: "worlds/w/npcs/guard.json",
+        code: "unknownRule",
+        params: ref,
+      },
+    ]);
+    expect(asJson(await get("/api/talents"))[1].warnings).toEqual([
+      { path: "common/talents/core.json", code: "unknownRule", params: ref },
+    ]);
+  });
+
   it("GET /api/talents warns on a talent citing an unknown rule", async () => {
     const root = await mkDir();
     const t = { id: "grit", tier: 1, activation: "passive", ranked: true };

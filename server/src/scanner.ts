@@ -98,7 +98,11 @@ export async function scanNpcs(
     scanTalentsDir(dir),
     readSkills(dir),
   ]);
-  const refs = validateNpcRuleRefs(npcs, rules, talents.talents);
+  const refs = validateNpcRuleRefs(
+    npcs,
+    { ...rules, skills: skills.skills },
+    talents.talents,
+  );
   const ids = validateNpcIds(npcs, {
     skills: skills.skills,
     talents: talents.talents,

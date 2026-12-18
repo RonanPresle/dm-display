@@ -26,7 +26,10 @@ const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
   RULE_FILES.some((f) => f === stem);
 
 /** The Rules NPCs and talents can cite, by markup type. */
-export type Rules = Pick<ApiRulesResponse, "states" | "qualities">;
+export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
+  /** Official plus Custom Skills (#445): citable as `[[skills:<id>]]`. */
+  skills: readonly { id: string }[];
+};
 
 /**
  * Reads the three fixed rule files. A bad file empties only its own block;
@@ -87,11 +90,12 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
 
 const idSet = (entries: readonly { id: string }[]) =>
   new Set(entries.map((e) => e.id));
-/** The markup types are a fixed set: `states`, `qualities`, `talents` (#189). */
+/** The markup types are a fixed set: `states`, `qualities`, `skills`, `talents` (#189, #445). */
 const buildRefLookup = (rules: Rules, talents: TalentRecord[]) =>
   new Map<string, Set<string>>([
     ["states", idSet(rules.states)],
     ["qualities", idSet(rules.qualities)],
+    ["skills", idSet(rules.skills)],
     ["talents", idSet(talents)],
   ]);
 
@@ -126,7 +130,7 @@ export function validateNpcRuleRefs(
 
 /** References in the critical injury table's texts (#341), both Languages. */
 export function validateCriticalInjuryRuleRefs(
-  rules: Pick<ApiRulesResponse, "states" | "qualities" | "criticalInjuries">,
+  rules: Rules & Pick<ApiRulesResponse, "criticalInjuries">,
   talents: TalentRecord[],
 ): ValidationWarning[] {
   const refs = rules.criticalInjuries.flatMap(({ name, description }) =>

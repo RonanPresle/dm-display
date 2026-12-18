@@ -22,6 +22,7 @@ import {
   validateTalentRuleRefs,
 } from "./rules-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
+import { readSkills } from "./skills-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 export async function scanTalentsDir(dataDir: string): Promise<{
@@ -108,11 +109,16 @@ export async function scanTalents(
 ): Promise<ScanResult<ApiTalentsResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  const [scan, rules] = await Promise.all([
+  const [scan, rules, skills] = await Promise.all([
     scanTalentsDir(open.data),
     scanRulesDir(open.data),
+    readSkills(open.data),
   ]);
-  const refs = validateTalentRuleRefs(scan.talents, rules, scan.sources);
+  const refs = validateTalentRuleRefs(
+    scan.talents,
+    { ...rules, skills: skills.skills },
+    scan.sources,
+  );
   return {
     ok: true,
     data: { talents: scan.talents, warnings: [...scan.warnings, ...refs] },
@@ -128,12 +134,16 @@ export async function scanRules(
 ): Promise<ScanResult<ApiRulesResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  const [rules, talents] = await Promise.all([
+  const [rules, talents, skills] = await Promise.all([
     scanRulesDir(open.data),
     scanTalentsDir(open.data),
+    readSkills(open.data),
   ]);
   rules.warnings.push(
-    ...validateCriticalInjuryRuleRefs(rules, talents.talents),
+    ...validateCriticalInjuryRuleRefs(
+      { ...rules, skills: skills.skills },
+      talents.talents,
+    ),
   );
   return { ok: true, data: rules };
 }

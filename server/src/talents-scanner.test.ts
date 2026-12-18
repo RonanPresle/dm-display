@@ -202,7 +202,7 @@ describe("talents scanner", () => {
   });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
     const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
-    const rules = { states: [], qualities: [] };
+    const rules = { states: [], qualities: [], skills: [] };
     const src = new Map([["grit", "common/talents/core.json"]]);
     const talents = [{ ...d, isCustom: false }];
     expect(validateTalentRuleRefs(talents, rules, src)).toEqual([
