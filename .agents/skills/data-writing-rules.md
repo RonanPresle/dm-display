@@ -1,19 +1,24 @@
 # Writing game data
 
-Judgement rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/0003-translation-model.md`). The file's fields, types and limits live in its JSON Schema, `schemas/<kind>.schema.json`; the `validate:*` scripts check them. This file holds what no schema can check.
+Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/0003-translation-model.md`). The file's fields, types and limits live in its JSON Schema, `schemas/<kind>.schema.json`; the `validate:*` scripts check them. This file holds what no schema can check, how to find `DATA_DIR`, and how to read the Translation coverage report.
+
+## Resolve `DATA_DIR`
+
+1. Use the `DATA_DIR` environment variable; when it is unset or empty, read `DATA_DIR` from the repository `.env` file. The `pnpm validate:*` scripts resolve it in the same order.
+2. Verify the path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 
 ## Vocabulary by id
 
 - **Skills**, talents and qualities are written by id: Skill ids from `<DATA_DIR>/common/skills.json`, talent ids from `<DATA_DIR>/common/talents/` (with `custom/`), quality ids from `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
 - Characteristics, ranges, difficulties, adversary types and talent activations are the enum values of the schema (`brawn`, `engaged`, `nemesis`, `active-maneuver`…). The app labels them in each **Language**, so the data holds the value alone.
-- Free text cites a rule or talent with `[[type:id]]` or `[[type:id|display]]` when the id exists, and plain words otherwise.
+- Free text cites a rule or talent with a **Reference**, `[[type:id]]` or `[[type:id|display]]`, when the id exists, and plain words otherwise.
 
 ## Free text: plain string or `{ fr, en }`
 
 - French is the **Source language**: every free-text field has French. French alone is a plain string; with a **Translation** the field becomes `{ "fr": "…", "en": "…" }`.
 - Translate field by field, each one complete on its own: the app shows the English field next to other fields that may still fall back to French.
 - A field whose English is the same as its French (a bare proper name) is still written `{ "fr": "Eldoria", "en": "Eldoria" }`: a plain string counts as a missing **Translation**.
-- Scenario Markdown (`scenario.md`) is shown as written, in one language.
+- Scenario Markdown (`scenario.md`) is shown as written, in one language: it is never translated.
 
 ## Names
 
@@ -24,12 +29,24 @@ Judgement rules for writing or translating a data file in `DATA_DIR` (ADR 0003, 
 
 Game terms use the official Genesys wording of each language, the words the screen already shows:
 
-1. **Skill** names: `name.fr` and `name.en` in `<DATA_DIR>/common/skills.json` (`Athlétisme` → `Athletics`, `Discrétion` → `Stealth`).
+1. **Skill** names in `<DATA_DIR>/common/skills.json`: the French text of each entry's `name` and its `en` value, whatever the shape (`Athlétisme` → `Athletics`, `Discrétion` → `Stealth`). A Skill whose `name` is a plain string has no English yet.
 2. The interface catalog, `web/src/i18n/catalog.ts`: the `fr` and `en` objects label characteristics, ranges, difficulties, adversary types and activations (`Vigueur` → `Brawn`, `Sbire` → `Minion`).
 3. A term found in neither: the Genesys Core Rulebook wording in that language. Ask the user when unsure, and reuse their answer for the rest of the file.
 
-## Markup and numbers
+## References and numbers
 
 - Inside `[[type:id|display]]`, only `display` is translated; `type` and `id` stay as written. `[[type:id]]` stays whole.
 - Markdown structure stays the same in both languages: emphasis, lists, line breaks, links.
 - Numbers, ranks, ratings and dice counts are copied as written.
+
+## Translation coverage report
+
+Run from the repository root:
+
+```sh
+pnpm validate:translations --json
+```
+
+- The JSON report is the last line of stdout (pnpm echoes the command first). Its `missing` array lists every item with French and no English; each item's `file` is relative to `DATA_DIR` (`worlds/<world>/npcs/<slug>.json`, `common/talents/custom/<file>.json`) and its `fields` list the field paths without English.
+- The script exits `0` whenever `DATA_DIR` is usable, missing English or not: read the report, never the exit code.
+- A stderr line counting validation warnings means some entries failed validation and are left out of the report: their missing English is hidden until they are fixed.

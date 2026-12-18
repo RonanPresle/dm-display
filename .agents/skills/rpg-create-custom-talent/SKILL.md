@@ -1,6 +1,6 @@
 ---
 name: rpg-create-custom-talent
-description: Interactively create and validate a homebrew Genesys RPG talent JSON entry in DATA_DIR/common/talents/custom/, with optional English, rules markup and duplicate-ID checks. Use when designing, drafting, or adding a custom talent for dm-display.
+description: Interactively create and validate a homebrew Genesys RPG talent JSON entry in DATA_DIR/common/talents/custom/, with optional English, rule References and duplicate-ID checks. Use when designing, drafting, or adding a custom talent for dm-display.
 ---
 
 # RPG Create Custom Talent
@@ -9,21 +9,20 @@ Interactively author a custom Genesys talent in `<DATA_DIR>/common/talents/custo
 
 ## 1. Resolve `DATA_DIR` and inspect existing data
 
-1. Read `DATA_DIR` from the repository `.env` file first; fall back to the `DATA_DIR` environment variable.
-2. Verify the resolved path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
-3. Inspect existing optional folders (missing or empty directories are normal and must not block creation):
+1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+2. Inspect existing optional folders (missing or empty directories are normal and must not block creation):
    - **Official talents (`<DATA_DIR>/common/talents/*.json`)** and **custom talents (`<DATA_DIR>/common/talents/custom/*.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions, and list existing regular `.json` files in `talents/custom/` so the user can choose to append to an existing file or create a new one.
-   - **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, list their entry IDs for valid inline markup (types `states` and `qualities`).
+   - **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, list their entry IDs: the only `states` and `qualities` ids a Reference may cite.
 
 ## 2. Interactive Q&A
 
-Ask concise questions (French by default) to fill every field of a talent entry in `schemas/talents.schema.json`, the JSON Schema of a talent file, following `.agents/skills/data-writing-reference.md` for free text, game wording and markup. What the schema does not say:
+Ask concise questions (French by default) to fill every field of a talent entry in `schemas/talents.schema.json`, the JSON Schema of a talent file, following `.agents/skills/data-writing-rules.md` for free text, game wording and References. What the schema does not say:
 
 - **`id`**: propose a kebab-case slug derived from the name. Check it at once against every id collected in step 1 (case-insensitive, official and custom files): a custom talent never reuses an existing id, so pick another on a collision.
-- **`description`**: GFM Markdown; raw HTML is escaped, so write none. Cite a rule with `[[type:id]]` or `[[type:id|display]]` (e.g. `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`) only for an id found in step 1.
+- **`description`**: GFM Markdown; raw HTML is escaped, so write none. Its References use ids found in step 1 (e.g. `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`).
 - **`source`**: the campaign or setting label, omitted when there is none.
 - Leave out `isCustom`: the server sets it for files in `<DATA_DIR>/common/talents/custom/`.
-- **Offer English**: once the French talent is settled, ask whether to add English. If yes, translate `name` and `description` following the reference.
+- **Offer English**: once the French talent is settled, ask whether to add English. If yes, translate `name` and `description` following the data-writing rules.
 
 ## 3. Choose target file, preview, and confirm
 
@@ -44,6 +43,11 @@ Ask concise questions (French by default) to fill every field of a talent entry 
    pnpm validate:talent "<DATA_DIR>/common/talents/custom/<file>.json"
    ```
 
-3. If English was added, run `pnpm validate:translations --json` from the repository root (it reads `DATA_DIR` like step 1); the JSON report is the last line of output. Its `missing` array lists every item with French and no English; look for an entry with `file` = `common/talents/custom/<file>.json` and a field path starting with `<id>.`.
-4. Done means: `pnpm validate:talent` exits `0` and, if English was added, no `missing` field for the new talent. Fix anything else (confirming content changes with the user) and re-run.
-5. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to see the talent in the **Talents** tab with its `Custom` badge.
+3. Run the Translation coverage report (`.agents/skills/data-writing-rules.md`) and look at its `missing` item whose `file` is `common/talents/custom/<file>.json` and whose field paths start with `<id>.`.
+4. Done means:
+   - `pnpm validate:talent` exits `0`;
+   - if English was added, no `missing` field for the new talent; without English, its `missing` fields are exactly its French free text (`<id>.name`, `<id>.description`).
+
+   On a schema error, a duplicate id or a field missing English, fix it (confirming content changes with the user) and re-run steps 2 and 3.
+
+5. Reply concisely with the saved path, confirm validation passed, say whether the talent has English, and remind the user to click **Actualiser** (**Refresh**) in `dm-display` to see the talent in the **Talents** tab with its `Custom` badge.

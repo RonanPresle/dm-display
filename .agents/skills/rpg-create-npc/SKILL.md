@@ -9,11 +9,10 @@ Interactively create `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` and validate i
 
 ## 1. Resolve `DATA_DIR` and choose the world
 
-1. Read `DATA_DIR` from the repository `.env` file first; fall back to the `DATA_DIR` environment variable.
-2. Verify the resolved path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
-3. List existing World directories in `<DATA_DIR>/worlds/`: immediate subdirectories whose name does not start with `.`.
-4. Ask the user to pick an existing world (if not already given). If no playable world exists, or if the user wants a new world, suggest running `rpg-new-world` first instead of creating a half-scaffolded world.
-5. Enforce the same path-safety rules as `server/src/paths.ts` on the chosen world name:
+1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+2. List existing World directories in `<DATA_DIR>/worlds/`: immediate subdirectories whose name does not start with `.`.
+3. Ask the user to pick an existing world (if not already given). If no playable world exists, or if the user wants a new world, suggest running `rpg-new-world` first instead of creating a half-scaffolded world.
+4. Enforce the same path-safety rules as `server/src/paths.ts` on the chosen world name:
    - Must be non-empty, must not start with `.`, and must not contain `..`, `/`, `\`, or `\0`.
    - Verify `<DATA_DIR>/worlds/<world>` exists as a regular directory (`lstat`, not a file or symlink). If validation fails, explain why and ask for a valid world.
 
@@ -23,7 +22,7 @@ Before drafting stats, inspect the data available (missing or empty files are no
 
 - **Skills (`<DATA_DIR>/common/skills.json`)**: list the Skill ids (`entries[].id`) with their names; NPC `skills` and weapon `skill` use these ids.
 
-- **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, inspect their entry IDs: `qualities` ids go in weapon `qualities`, `states` ids in `[[states:id]]` markup.
+- **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, inspect their entry IDs: `qualities` ids go in weapon `qualities`, `states` ids in References (`[[states:id]]`).
 - **Shared talents (`<DATA_DIR>/common/talents/*.json` and optional `<DATA_DIR>/common/talents/custom/*.json`)**: if present, inspect talent IDs.
 - **World images (`<DATA_DIR>/worlds/<world>/images/`)**: if present, list regular files (non-hidden, non-symlink) matching supported image extensions (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`) so the user can pick an existing portrait or leave `portrait` unset. Search subfolders too: `images/` may be organised in any folders.
 
@@ -36,11 +35,11 @@ Before drafting stats, inspect the data available (missing or empty files are no
 2. **Choose workflow mode**: ask whether the user prefers:
    - **Proposed stat block (fast)**: draft a complete, balanced Genesys stat block matching the concept and adversary type, then iterate on tweaks; or
    - **Step-by-step Q&A**: walk through each stat block section one by one (characteristics & derived stats, skills, talents & abilities, weapons & equipment, portrait & notes).
-3. **Fill every field of `schemas/npc.schema.json`**, the JSON Schema of an NPC file, following `.agents/skills/data-writing-reference.md` for ids, free text and names. What the schema does not say:
+3. **Fill every field of `schemas/npc.schema.json`**, the JSON Schema of an NPC file, following `.agents/skills/data-writing-rules.md` for ids, free text and names. What the schema does not say:
    - `strainThreshold` is typically set for a `nemesis` and omitted for a `minion` or `rival`; a minion's group skills have no `rank`.
    - A talent's `rank` follows its `ranked` flag in the talent list: a ranked talent needs it, an unranked one has none.
    - `portrait` is a path relative to `<DATA_DIR>/worlds/<world>/images/` of an image found in step 2 (e.g. `capitaine.png` or `pnj/capitaine.png`); omit it when none is chosen.
-4. **Offer English**: once the French stat block is settled, ask whether to add English. If yes, translate every free-text field following the reference.
+4. **Offer English**: once the French stat block is settled, ask whether to add English. If yes, translate every free-text field following the data-writing rules.
 
 ## 4. Preview and confirm before writing
 
@@ -62,6 +61,12 @@ Before drafting stats, inspect the data available (missing or empty files are no
 
    It does not check ids: a Skill, talent or quality id missing from the data, or a talent `rank` that does not match `ranked`, shows as a warning on the NPC in dm-display (Avertissements drawer) or in `GET /api/npcs`.
 
-3. If English was added, run `pnpm validate:translations --json` from the repository root (it reads `DATA_DIR` like step 1); the JSON report is the last line of output. Its `missing` array lists every item with French and no English; filter it on `file` = `worlds/<world>/npcs/<slug>.json`.
-4. Done means: `pnpm validate:npc` exits `0`, no id warning on the NPC, and, if English was added, no `missing` entry for the file. Fix anything else (confirming stat or content changes with the user) and re-run.
-5. Reply concisely with the saved path, confirm validation passed, and remind the user to click **Refresh** in `dm-display` to load the new NPC.
+3. Run the Translation coverage report (`.agents/skills/data-writing-rules.md`) and look at its `missing` items whose `file` is `worlds/<world>/npcs/<slug>.json`.
+4. Done means:
+   - `pnpm validate:npc` exits `0`;
+   - no id warning on the NPC;
+   - if English was added, no `missing` item for the file; without English, its `missing` fields are exactly the French free text.
+
+   On a schema error, an id warning or a field missing English, fix it (confirming stat or content changes with the user) and re-run steps 2 and 3.
+
+5. Reply concisely with the saved path, confirm validation passed, say whether the NPC has English, and remind the user to click **Actualiser** (**Refresh**) in `dm-display` to load the new NPC.

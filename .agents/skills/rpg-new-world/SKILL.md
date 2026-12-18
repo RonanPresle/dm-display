@@ -9,7 +9,7 @@ Scaffold `<DATA_DIR>/worlds/<world>/` in one shot with `npcs/`, `images/`, and `
 
 ## 1. Resolve `DATA_DIR`
 
-1. Read `DATA_DIR` from the repository `.env` file first; fall back to the `DATA_DIR` environment variable.
+1. Use the `DATA_DIR` environment variable; when it is unset or empty, read `DATA_DIR` from the repository `.env` file.
 2. Verify the resolved path exists and is a readable directory.
 3. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 
