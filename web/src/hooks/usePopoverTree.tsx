@@ -31,13 +31,23 @@ export type PopoverTreeApi = {
 
 /** Holds the popover tree; every decision is in `utils/popoverTree`. */
 export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
-  const [tree, setTree] = useState<T.PopoverTree>(T.EMPTY_TREE);
-  // A new `resetKey` (the Page) closes every popover, pinned ones too.
-  const [seenKey, setSeenKey] = useState(resetKey);
-  if (!Object.is(seenKey, resetKey)) {
-    setSeenKey(resetKey);
-    setTree(T.EMPTY_TREE);
+  // A new `resetKey` (the Page, the Rules drawer closing) closes every popover,
+  // pinned ones too. The state remembers the key it belongs to, so a tree of an
+  // earlier key never shows: resetting during render alone could be undone by
+  // a replayed stale state. The render-phase reset then drops it for good.
+  const [state, setState] = useState({ key: resetKey, tree: T.EMPTY_TREE });
+  const tree = Object.is(state.key, resetKey) ? state.tree : T.EMPTY_TREE;
+  if (!Object.is(state.key, resetKey)) {
+    setState({ key: resetKey, tree: T.EMPTY_TREE });
   }
+  const setTree = useCallback(
+    (next: (t: T.PopoverTree) => T.PopoverTree) =>
+      setState((s) => ({
+        key: resetKey,
+        tree: next(Object.is(s.key, resetKey) ? s.tree : T.EMPTY_TREE),
+      })),
+    [resetKey],
+  );
   const active = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancel = () => clearTimeout(timer.current);
@@ -48,7 +58,7 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
       active.current = id;
       if (isTrigger) setTree((t) => T.open(t, id, parent));
     },
-    [],
+    [setTree],
   );
   const schedulePrune = useCallback(() => {
     clearTimeout(timer.current);
@@ -56,7 +66,7 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
       () => setTree((t) => T.pruneOutside(t, active.current)),
       CLOSE_DELAY_MS,
     );
-  }, []);
+  }, [setTree]);
   const leave = useCallback(
     (id: string) => {
       if (active.current === id) active.current = null;
@@ -64,9 +74,12 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
     },
     [schedulePrune],
   );
-  const togglePin = useCallback((id: string, parent: string | null) => {
-    setTree((t) => T.togglePin(t, id, parent));
-  }, []);
+  const togglePin = useCallback(
+    (id: string, parent: string | null) => {
+      setTree((t) => T.togglePin(t, id, parent));
+    },
+    [setTree],
+  );
   const close = useCallback(
     (id: string) => {
       setTree((t) => T.close(t, id));
@@ -75,14 +88,14 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
       active.current = null;
       schedulePrune();
     },
-    [schedulePrune],
+    [schedulePrune, setTree],
   );
 
   const closeAll = useCallback(() => {
     active.current = null;
     clearTimeout(timer.current);
-    setTree(T.EMPTY_TREE);
-  }, []);
+    setTree(() => T.EMPTY_TREE);
+  }, [setTree]);
 
   const anyOpen = tree.length > 0;
   useEffect(() => {
@@ -97,7 +110,7 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [anyOpen]);
+  }, [anyOpen, setTree]);
   useEffect(() => cancel, []);
 
   return useMemo(
