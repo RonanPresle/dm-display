@@ -1,7 +1,6 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY_RULE_LOOKUP } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 
 const BASE = npcSchema.parse({
@@ -38,14 +37,7 @@ const optionLabels = () =>
   screen.getAllByRole<HTMLOptionElement>("option").map((o) => o.textContent);
 const mount = (npcs: NpcRecord[] = [guard, archer], showWorld = false) => {
   const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
-  render(
-    <CombatNpcPicker
-      npcs={npcs}
-      showWorld={showWorld}
-      ruleLookup={EMPTY_RULE_LOOKUP}
-      onAdd={onAdd}
-    />,
-  );
+  render(<CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />);
   return onAdd;
 };
 
@@ -78,27 +70,10 @@ describe("CombatNpcPicker", () => {
     expect(role("spinbutton", "Quantité")).toHaveValue(1);
   });
 
-  it("filters NPC options via matchesNpcQuery and falls back to first match", () => {
-    const onAdd = mount();
-    setVal("searchbox", "Filtrer les PNJ du combat", "ranged");
-    expect(role("combobox", "PNJ à ajouter")).toHaveValue(archer.id);
-    expect(optionLabels()).toEqual(["Town Archer"]);
-    fireEvent.click(role("button", "Ajouter"));
-    expect(onAdd).toHaveBeenCalledWith(archer, 1);
-  });
-
   it("disables controls with placeholder when npcs is empty", () => {
     mount([]);
     expect(role("combobox", "PNJ à ajouter")).toBeDisabled();
     expect(role("option", "Aucun PNJ disponible")).toBeDisabled();
-    expect(role("button", "Ajouter")).toBeDisabled();
-  });
-
-  it("shows no-match placeholder and disables controls when filter matches none", () => {
-    mount([guard]);
-    setVal("searchbox", "Filtrer les PNJ du combat", "dragon");
-    expect(role("combobox", "PNJ à ajouter")).toBeDisabled();
-    expect(role("option", "Aucun PNJ ne correspond")).toBeDisabled();
     expect(role("button", "Ajouter")).toBeDisabled();
   });
 

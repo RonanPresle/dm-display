@@ -78,12 +78,7 @@ export function CombatView({
         className={`${COL} gap-3.5 border-divider lg:border-r`}
       >
         <InitiativePanel {...initiative} />
-        <CombatNpcPicker
-          npcs={npcs}
-          showWorld={showWorld}
-          ruleLookup={ruleLookup}
-          onAdd={onAdd}
-        />
+        <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
       </section>
       <section
         aria-label={tx.combat.fightColumn}
