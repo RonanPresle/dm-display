@@ -70,6 +70,7 @@ export function useNpcAddToCombat(
           value: string;
           added: number | null;
           add: unknown;
+          timers: Timers;
           control: NpcAddControl;
         }
       >(),
@@ -83,7 +84,8 @@ export function useNpcAddToCombat(
       hit &&
       hit.value === value &&
       hit.added === addedCount &&
-      hit.add === onAddToCombat
+      hit.add === onAddToCombat &&
+      hit.timers === timers
     )
       return hit.control;
     const count = parseQuantity(value);
@@ -104,6 +106,7 @@ export function useNpcAddToCombat(
       value,
       added: addedCount,
       add: onAddToCombat,
+      timers,
       control,
     });
     return control;

@@ -39,8 +39,8 @@ export type CombatStore = {
   clearCombat: () => void;
 };
 
-const sameIds = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
+/** Joins ids into one comparable key; no id contains it. */
+const ID_SEPARATOR = "\u0000";
 
 /**
  * A Combatant keeps its identity while neither it nor its NPC changed, so a
@@ -169,17 +169,16 @@ export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
     (id: string) => setRaw((prev) => turns.undoSlot(prev, id)),
     [],
   );
-  const playable = useMemo(
-    () =>
-      combatants
-        .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
-        .map((c) => c.id),
-    [raw, combatants],
+  // Keyed by the ids themselves: a wound does not change who can play, so the
+  // array keeps its identity and memoized cards skip.
+  const playableKey = combatants
+    .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
+    .map((c) => c.id)
+    .join(ID_SEPARATOR);
+  const playableIds = useMemo(
+    () => (playableKey === "" ? [] : playableKey.split(ID_SEPARATOR)),
+    [playableKey],
   );
-  // Same ids, same array: a wound does not change who can play.
-  const [kept, setKept] = useState(playable);
-  const playableIds = sameIds(kept, playable) ? kept : playable;
-  if (playableIds !== kept) setKept(playable);
   const resetTurnOrder = useCallback(() => setRaw(turns.resetTurnOrder), []);
 
   return {
