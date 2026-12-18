@@ -4,7 +4,8 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
 import type { ApiError, ErrorCode } from "@dm-display/shared";
 import { apiError } from "./errors.ts";
-import { WORLDS, type ScanResult } from "./layout.ts";
+import { COMMON, WORLDS, type ScanResult } from "./layout.ts";
+import { scanIllustrations } from "./illustrations-scanner.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { scanNpcs } from "./scanner.ts";
@@ -14,6 +15,7 @@ import { scanTranslationReport } from "./translations-scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
+const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
 const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
 export const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -56,23 +58,29 @@ const SCANS = new Map<string, Scan>([
   ["/api/music", scanMusicDataDir],
   ["/api/translations", scanTranslationReport],
   ["/api/skills", scanSkills],
+  ["/api/illustrations", scanIllustrations],
 ]);
 
-/** Streams `worlds/<rw>/images/<rawPath…>`; every segment is checked. */
+/**
+ * Streams `<scope>/images/<rawPath…>`; every segment is checked. `scope` is
+ * the folders above `images/`: `["common"]` or `["worlds", <raw World>]`.
+ */
 async function serveImage(
   res: ServerResponse,
   dataDir: string | undefined,
-  rw: string,
+  scope: string[],
   rawPath: string,
 ) {
-  const segments = [rw, ...rawPath.split("/")];
-  const decoded = segments.map(decodeSafeSegment);
+  const decoded = [...scope, ...rawPath.split("/")].map(decodeSafeSegment);
   const file = decoded.at(-1);
   if (!file || decoded.includes(null)) return fail(res, 400, "invalidPath");
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
   if (!mime) return fail(res, 415, "unsupportedMediaType");
-  const [world = "", ...rest] = segments;
-  const r = await resolveSafeFile(dataDir, [WORLDS, world, "images", ...rest]);
+  const r = await resolveSafeFile(dataDir, [
+    ...scope,
+    "images",
+    ...rawPath.split("/"),
+  ]);
   if (!r.ok) return sendError(res, r.status, r.error);
   const s = createReadStream(r.filePath);
   s.on("error", () =>
@@ -113,7 +121,10 @@ export function createAppServer(dataDir: string | undefined): Server {
         return send(res, 200, await readFile(r.filePath, "utf8"));
       }
       const img = IMAGE_RE.exec(path);
-      if (img) return serveImage(res, dataDir, img[1] ?? "", img[2] ?? "");
+      if (img)
+        return serveImage(res, dataDir, [WORLDS, img[1] ?? ""], img[2] ?? "");
+      const common = COMMON_IMAGE_RE.exec(path);
+      if (common) return serveImage(res, dataDir, [COMMON], common[1] ?? "");
       fail(res, 404, "notFound");
     })().catch(() => {
       if (!res.headersSent) fail(res, 500, "internalError");

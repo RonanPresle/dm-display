@@ -11,6 +11,7 @@ import {
   type TalentFilters,
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
+import { IllustrationsView } from "./components/IllustrationsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
@@ -24,6 +25,7 @@ import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
 import { PopoverTreeProvider } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import {
+  useIllustrations,
   useMusic,
   useNpcs,
   useRules,
@@ -68,7 +70,11 @@ import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
 /** Pages whose Filter bar carries the Page title, so the panel adds no heading. */
-const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set(["npcs", "talents"]);
+const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set([
+  "npcs",
+  "talents",
+  "images",
+]);
 
 type PagePanelProps = {
   label: string;
@@ -217,7 +223,16 @@ function Shell({
   const translations = useTranslations();
   // NPC sheets show Skill names.
   const skills = useSkills();
-  const resources = [worlds, rules, talents, npcLoad, music, skills];
+  const illustrations = useIllustrations();
+  const resources = [
+    worlds,
+    rules,
+    talents,
+    npcLoad,
+    music,
+    skills,
+    illustrations,
+  ];
   // Loads and refreshes with the others; it has no warnings of its own.
   const loads = [...resources, translations];
   // A DATA_DIR error already shows in the one banner, so no other load error.
@@ -234,6 +249,7 @@ function Shell({
   const markupAlerts = (
     <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
   );
+  const illustrationsError = loadError(illustrations);
   const { npcs } = npcLoad;
   const npcsError = loadError(npcLoad);
   const npcsAlert = npcsError && (
@@ -425,7 +441,13 @@ function Shell({
         />
       </>
     ),
-    images: <EmptyPage>{tx.emptyPages.images}</EmptyPage>,
+    images: (
+      <IllustrationsView
+        illustrations={illustrations.illustrations}
+        world={activeWorld}
+        error={illustrationsError}
+      />
+    ),
   };
 
   return (

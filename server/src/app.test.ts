@@ -226,6 +226,7 @@ describe("createAppServer", () => {
           { resource: "rules", translated: 0, total: 0 },
           { resource: "skills", translated: 0, total: 0 },
           { resource: "npcs", translated: 0, total: 0 },
+          { resource: "illustrations", translated: 0, total: 0 },
         ],
         missing: [
           {
@@ -530,5 +531,163 @@ describe("createAppServer", () => {
       expect([p, ...asJson(esc)]).toEqual([p, 403, err("forbidden")]);
       expect(esc.body).not.toContain("SECRET");
     }
+  });
+  it("serves Common images like World images", async () => {
+    const root = await mkDir();
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+    await write(join(root, "common", "images", "maps", "a b.png"), bytes);
+    const get = await serve(root);
+    const r = await get("/api/common/images/maps/a%20b.png");
+    expect(r.status).toBe(200);
+    expect(r.headers).toMatchObject({
+      "content-type": "image/png",
+      "x-content-type-options": "nosniff",
+    });
+    expect(r.buf.equals(bytes)).toBe(true);
+    expect(asJson(await get("/api/common/images/maps/missing.png"))).toEqual([
+      404,
+      err("notFound"),
+    ]);
+    expect(asJson(await get("/api/common/images/maps/a.txt"))).toEqual([
+      415,
+      err("unsupportedMediaType"),
+    ]);
+  });
+
+  it("rejects Common image traversal with 400 and symlink escape with 403", async () => {
+    const parent = await mkDir();
+    const root = join(parent, "data");
+    const outside = join(parent, "secret.png");
+    await write(outside, "SECRET");
+    await write(join(root, "common", "secret.png"), "SECRET");
+    const images = join(root, "common", "images");
+    await mkdir(images, { recursive: true });
+    await symlink(outside, join(images, "link.png"));
+    await symlink(parent, join(images, "out"));
+    const get = await serve(root);
+    const bad = [
+      "../secret.png",
+      "%2e%2e/secret.png",
+      "..%2fsecret.png",
+      "a%5cb.png",
+      "sub/../../secret.png",
+      "sub//x.png",
+      ".hidden/x.png",
+    ];
+    for (const p of bad) {
+      const r = await get(`/api/common/images/${p}`);
+      expect([p, ...asJson(r)]).toEqual([p, 400, err("invalidPath")]);
+      expect(r.body).not.toContain("SECRET");
+    }
+    for (const p of ["link.png", "out/secret.png"]) {
+      const r = await get(`/api/common/images/${p}`);
+      expect([p, ...asJson(r)]).toEqual([p, 403, err("forbidden")]);
+      expect(r.body).not.toContain("SECRET");
+    }
+  });
+
+  it("GET /api/illustrations lists valid Illustrations with server-built urls", async () => {
+    const root = await mkDir();
+    const entry = (id: string, file: string, title: unknown) => ({
+      id,
+      file,
+      title,
+      category: "map",
+    });
+    await write(join(root, "common", "images", "a.png"), "x");
+    await write(
+      join(root, "common", "illustrations.json"),
+      JSON.stringify({
+        entries: [
+          entry("common-map", "a.png", "Carte"),
+          entry("ghost", "gone.png", "Absente"),
+        ],
+      }),
+    );
+    await write(
+      join(root, "worlds", "iron vale", "images", "m s", "b é.png"),
+      "x",
+    );
+    await write(
+      join(root, "worlds", "iron vale", "illustrations.json"),
+      JSON.stringify({
+        entries: [entry("world-map", "m s/b é.png", { fr: "Un", en: "One" })],
+      }),
+    );
+    const get = await serve(root);
+    const [status, body] = asJson(await get("/api/illustrations"));
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      illustrations: [
+        {
+          id: "common-map",
+          world: null,
+          url: "/api/common/images/a.png",
+          title: "Carte",
+          category: "map",
+        },
+        {
+          id: "world-map",
+          world: "iron vale",
+          url: "/api/worlds/iron%20vale/images/m%20s/b%20%C3%A9.png",
+          title: { fr: "Un", en: "One" },
+          category: "map",
+        },
+      ],
+      warnings: [
+        {
+          path: "common/illustrations.json",
+          code: "illustrationFileMissing",
+          params: { field: "entries.1.file", file: "gone.png" },
+        },
+      ],
+    });
+    const served = await get(body.illustrations[1].url);
+    expect(served.status).toBe(200);
+  });
+
+  it("keeps duplicate ids listed with a warning on each, and no file name leaks", async () => {
+    const root = await mkDir();
+    const dup = {
+      id: "same",
+      file: "secret-name.png",
+      title: "T",
+      category: "lore",
+    };
+    for (const dir of ["common", "worlds/w"]) {
+      await write(join(root, dir, "images", "secret-name.png"), "x");
+      await write(
+        join(root, dir, "illustrations.json"),
+        JSON.stringify({ entries: [dup] }),
+      );
+    }
+    const [status, body] = asJson(
+      await (
+        await serve(root)
+      )("/api/illustrations"),
+    );
+    expect(status).toBe(200);
+    expect(body.illustrations.map((i: { id: string }) => i.id)).toEqual([
+      "same",
+      "same",
+    ]);
+    expect(body.warnings.map((w: { code: string }) => w.code)).toEqual([
+      "duplicateIllustrationId",
+      "duplicateIllustrationId",
+    ]);
+    expect(JSON.stringify(body.illustrations[0])).not.toContain('"file"');
+  });
+
+  it("GET /api/illustrations is empty without catalogs and 503 without DATA_DIR", async () => {
+    const root = await mkDir();
+    await mkdir(join(root, "common"), { recursive: true });
+    expect(asJson(await (await serve(root))("/api/illustrations"))).toEqual([
+      200,
+      { illustrations: [], warnings: [] },
+    ]);
+    expect(asJson(await (await serve())("/api/illustrations"))).toEqual([
+      503,
+      err("dataDirNotConfigured"),
+    ]);
   });
 });

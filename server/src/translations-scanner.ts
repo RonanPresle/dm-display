@@ -1,4 +1,5 @@
 import {
+  illustrationTranslatables,
   npcTranslatables,
   ruleTranslatables,
   skillTranslatables,
@@ -9,12 +10,14 @@ import {
 } from "@dm-display/shared";
 import {
   openDataDir,
+  illustrationsCatalog,
   npcsDir,
   RULES_DIR,
   SKILLS_FILE,
   TALENTS_DIR,
   type ScanResult,
 } from "./layout.ts";
+import { readIllustrations } from "./illustrations-scanner.ts";
 import { scanAllNpcs } from "./scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { readSkills } from "./skills-scanner.ts";
@@ -28,11 +31,12 @@ export async function scanTranslations(dataDir: string): Promise<{
   report: TranslationReport;
   warnings: ValidationWarning[];
 }> {
-  const [rules, talents, skills, npcs] = await Promise.all([
+  const [rules, talents, skills, npcs, illustrations] = await Promise.all([
     scanRulesDir(dataDir),
     scanTalentsDir(dataDir),
     readSkills(dataDir),
     scanAllNpcs(dataDir),
+    readIllustrations(dataDir),
   ]);
   const fileOf = (id: string) => talents.sources.get(id) ?? TALENTS_DIR;
   const report = translationReport([
@@ -40,8 +44,16 @@ export async function scanTranslations(dataDir: string): Promise<{
     ...ruleTranslatables(rules, RULES_DIR),
     ...skillTranslatables(skills.skills, SKILLS_FILE),
     ...npcTranslatables(npcs.npcs, (n) => `${npcsDir(n.world)}/${n.filename}`),
+    ...illustrationTranslatables(
+      illustrations.illustrations.map((i) => ({
+        ...i,
+        catalog: illustrationsCatalog(i.world),
+      })),
+    ),
   ]);
-  const warnings = [talents, rules, skills, npcs].flatMap((r) => r.warnings);
+  const warnings = [talents, rules, skills, npcs, illustrations].flatMap(
+    (r) => r.warnings,
+  );
   return { report, warnings };
 }
 

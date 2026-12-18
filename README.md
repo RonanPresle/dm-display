@@ -50,8 +50,9 @@ See [docs/rules-and-markup.md](docs/rules-and-markup.md) for the shared rules
 file format and `[[type:id]]` NPC markup syntax,
 [docs/talents.md](docs/talents.md) for the bilingual Genesys talents format and
 `[[talents:<id>]]` markup, [docs/skills.md](docs/skills.md) for the Skills
-list, and [docs/music.md](docs/music.md) for the `music.json` background music
-format.
+list, [docs/illustrations.md](docs/illustrations.md) for the
+`illustrations.json` catalogs, and [docs/music.md](docs/music.md) for the
+`music.json` background music format.
 
 ## Development
 
@@ -64,19 +65,20 @@ pnpm dev
 
 ## Quality checks
 
-| Command                               | Description                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm lint`                           | Run oxlint across workspaces                                             |
-| `pnpm format`                         | Format files with Prettier                                               |
-| `pnpm format:check`                   | Check formatting with Prettier                                           |
-| `pnpm typecheck`                      | Run TypeScript type checking                                             |
-| `pnpm test`                           | Run tests with Vitest                                                    |
-| `pnpm check`                          | Lint, format check, typecheck and test; the `pre-push` git hook runs it  |
-| `pnpm build`                          | Type-check and build workspaces                                          |
-| `pnpm validate:npc <path>`            | Validate an NPC JSON file against `npcSchema` and images                 |
-| `pnpm validate:talent <path>`         | Validate a talent JSON file against `talentFileSchema` and duplicate IDs |
-| `pnpm validate:translations [--json]` | List French texts with no English translation, per file and field        |
-| `pnpm generate:schemas`               | Rewrite the JSON Schemas in `schemas/` from the zod schemas              |
+| Command                                | Description                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm lint`                            | Run oxlint across workspaces                                                                                       |
+| `pnpm format`                          | Format files with Prettier                                                                                         |
+| `pnpm format:check`                    | Check formatting with Prettier                                                                                     |
+| `pnpm typecheck`                       | Run TypeScript type checking                                                                                       |
+| `pnpm test`                            | Run tests with Vitest                                                                                              |
+| `pnpm check`                           | Lint, format check, typecheck and test; the `pre-push` git hook runs it                                            |
+| `pnpm build`                           | Type-check and build workspaces                                                                                    |
+| `pnpm validate:npc <path>`             | Validate an NPC JSON file against `npcSchema` and images                                                           |
+| `pnpm validate:talent <path>`          | Validate a talent JSON file against `talentFileSchema` and duplicate IDs                                           |
+| `pnpm validate:illustrations [--json]` | Check every `illustrations.json` (entries, image files, duplicate ids); `--json` adds the title translation report |
+| `pnpm validate:translations [--json]`  | List French texts with no English translation, per file and field                                                  |
+| `pnpm generate:schemas`                | Rewrite the JSON Schemas in `schemas/` from the zod schemas                                                        |
 
 ### JSON Schemas of data files
 
@@ -85,13 +87,13 @@ schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
 out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
-An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (`skills.schema.json`), `states.json` and `qualities.json`
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (`skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
 (`rules.schema.json`) and `critical-injuries.json`
 (`critical-injuries.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the
 data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
 when DATA_DIR sits next to the clone (the repo is private, so no public URL).
-`music.json`, `skills.json` and the talent files are objects,
+`music.json`, `skills.json`, `illustrations.json` and the talent files are objects,
 `{ "$schema": ..., "entries": [...] }`; the old top-level array of music or
 talents is rejected with a warning.
 
@@ -109,3 +111,4 @@ the `DATA_DIR` environment variable; optional for standalone image prompts):
 | `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (Skills, talents and qualities by id, optional English) and validate it |
 | `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |
+| `rpg-add-illustration`     | Copy an image into a World's or Common's `images/` and add it to `illustrations.json`, then validate it              |

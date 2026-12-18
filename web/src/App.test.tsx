@@ -105,6 +105,7 @@ describe("App", () => {
     music: [] as Response[],
     translations: [] as Response[],
     skills: [] as Response[],
+    illustrations: [] as Response[],
   };
   const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
     json({ talents, warnings });
@@ -117,6 +118,10 @@ describe("App", () => {
     json({ tracks: [], warnings });
   const skillsJson = (warnings: unknown[] = []) =>
     json({ skills: [], warnings });
+  const illustrationsJson = (
+    illustrations: unknown[] = [],
+    warnings: unknown[] = [],
+  ) => json({ illustrations, warnings });
   const translationsJson = () =>
     json({
       complete: false,
@@ -147,6 +152,7 @@ describe("App", () => {
     q.music = [];
     q.translations = [];
     q.skills = [];
+    q.illustrations = [];
     // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/npcs": () => q.npcs.shift(),
@@ -156,6 +162,8 @@ describe("App", () => {
       "/api/music": () => q.music.shift() ?? musicJson(),
       "/api/translations": () => q.translations.shift() ?? translationsJson(),
       "/api/skills": () => q.skills.shift() ?? skillsJson(),
+      "/api/illustrations": () =>
+        q.illustrations.shift() ?? illustrationsJson(),
     };
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
@@ -194,7 +202,17 @@ describe("App", () => {
     expect(worldSelect()).toHaveValue("");
   });
 
-  it("shows each Page when its tab is clicked, with an empty state on Illustrations", async () => {
+  it("shows each Page when its tab is clicked, with the Illustrations grid scoped to the World", async () => {
+    const ill = (id: string, world: string | null) => ({
+      id,
+      world,
+      url: `/api/x/${id}.png`,
+      title: id,
+      category: "map",
+    });
+    q.illustrations.push(
+      illustrationsJson([ill("realm", null), ill("faerun-map", "faerun")]),
+    );
     mountWith(json(sample()));
     await screen.findByRole("tabpanel", { name: "Scénario" });
     const panel = await openNpcs();
@@ -202,7 +220,13 @@ describe("App", () => {
     expect(within(panel).getByText("3 PNJ")).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "Illustrations" }));
     const images = screen.getByRole("tabpanel", { name: "Illustrations" });
-    expect(within(images).getByText(/Aucune illustration/)).toBeVisible();
+    expect(await within(images).findByText("2 illustrations")).toBeVisible();
+    expect(
+      within(images).getAllByRole("heading", { name: "Illustrations" }),
+    ).toHaveLength(1);
+    pickWorld("eberron");
+    expect(within(images).getByText("1 illustration")).toBeVisible();
+    expect(within(images).queryByText("faerun-map")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Illustrations" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -539,9 +563,10 @@ describe("App", () => {
     render(<App toastTimers={fakeClock()} />);
     await refreshWith(json(sample()));
     const urls = () => fetchMock.mock.calls.map(([u]) => u);
-    const all = "worlds rules talents npcs music translations skills".split(
-      " ",
-    );
+    const all =
+      "worlds rules talents npcs music translations skills illustrations".split(
+        " ",
+      );
     for (const r of all)
       expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
     expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
@@ -563,9 +588,13 @@ describe("App", () => {
     q.talents.push(talentsJson([], [w("common/talents/x")]));
     q.music.push(musicJson([w("common/music.json")]));
     q.skills.push(skillsJson([w("common/skills.json")]));
+    q.illustrations.push(
+      illustrationsJson([], [w("common/illustrations.json")]),
+    );
     mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
-    const b = await openWarnings(6);
-    expect(b).toHaveTextContent("6 avertissements dans 6 fichiers");
+    const b = await openWarnings(7);
+    expect(b).toHaveTextContent("7 avertissements dans 7 fichiers");
+    expect(b).toHaveTextContent("common/illustrations.json");
     expect(b).toHaveTextContent("common/skills.json");
     for (const p of ["worlds/x", "common/rules/x", "common/talents/x"])
       expect(b).toHaveTextContent(p);
@@ -1257,6 +1286,18 @@ describe("App", () => {
       press("l");
       expect(await within(npcs).findByRole("alert")).toHaveTextContent(
         "Talents unavailable: Internal server error",
+      );
+    });
+
+    it("shows an Illustrations load failure inside its Page", async () => {
+      q.illustrations.push(apiError("internalError", 500));
+      mountWith(json(sample()));
+      fireEvent.click(
+        await screen.findByRole("tab", { name: "Illustrations" }),
+      );
+      const panel = screen.getByRole("tabpanel", { name: "Illustrations" });
+      expect(await within(panel).findByRole("alert")).toHaveTextContent(
+        "Illustrations indisponibles : Erreur interne du serveur",
       );
     });
 

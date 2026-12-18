@@ -66,7 +66,32 @@ export const fr = {
   },
   emptyPages: {
     scenario: "Aucun scénario pour l’instant.",
-    images: "Aucune illustration pour l’instant.",
+  },
+  illustrations: {
+    unavailable: (error: string) => `Illustrations indisponibles : ${error}`,
+    categoryFilter: "Catégorie",
+    all: "Tout",
+    categories: {
+      map: "Cartes",
+      place: "Lieux",
+      npc: "PNJ",
+      lore: "Univers",
+      handout: "Aides de jeu",
+    },
+    category: {
+      map: "Carte",
+      place: "Lieu",
+      npc: "PNJ",
+      lore: "Univers",
+      handout: "Aide de jeu",
+    },
+    commonScope: "Commun",
+    count: (n: number) => frCount(n, "illustration", "illustrations"),
+    emptyWorld: "Aucune illustration dans ce monde.",
+    emptyAll: "Aucune illustration.",
+    emptyCategory: "Aucune illustration dans cette catégorie.",
+    showLarge: "Montrer en grand",
+    zoomView: "Vue agrandie",
   },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
@@ -413,6 +438,12 @@ export const fr = {
       `Identifiant de compétence en double dans « ${field} » : ${id}`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
     unsafePortrait: ({ field }) => `Portrait non sûr dans « ${field} »`,
+    unsafeIllustrationFile: ({ field }) =>
+      `Fichier d'illustration non sûr dans « ${field} »`,
+    illustrationFileMissing: ({ field, file }) =>
+      `Fichier d'illustration introuvable dans « ${field} » : ${file}`,
+    duplicateIllustrationId: ({ field, id }) =>
+      `Identifiant d'illustration en double dans « ${field} » : ${id}`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
@@ -469,7 +500,32 @@ export const en: Catalog = {
   },
   emptyPages: {
     scenario: "No scenario yet.",
-    images: "No illustrations yet.",
+  },
+  illustrations: {
+    unavailable: (error) => `Illustrations unavailable: ${error}`,
+    categoryFilter: "Category",
+    all: "All",
+    categories: {
+      map: "Maps",
+      place: "Places",
+      npc: "NPCs",
+      lore: "Lore",
+      handout: "Handouts",
+    },
+    category: {
+      map: "Map",
+      place: "Place",
+      npc: "NPC",
+      lore: "Lore",
+      handout: "Handout",
+    },
+    commonScope: "Common",
+    count: (n) => enCount(n, "illustration", "illustrations"),
+    emptyWorld: "No illustrations in this world.",
+    emptyAll: "No illustrations.",
+    emptyCategory: "No illustrations in this category.",
+    showLarge: "Show full screen",
+    zoomView: "Enlarged view",
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
@@ -805,6 +861,12 @@ export const en: Catalog = {
       `Duplicate skill id in “${field}”: ${id}`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
     unsafePortrait: ({ field }) => `Unsafe portrait in “${field}”`,
+    unsafeIllustrationFile: ({ field }) =>
+      `Unsafe illustration file in “${field}”`,
+    illustrationFileMissing: ({ field, file }) =>
+      `Illustration file not found in “${field}”: ${file}`,
+    duplicateIllustrationId: ({ field, id }) =>
+      `Duplicate illustration id in “${field}”: ${id}`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
@@ -843,6 +905,7 @@ const fillParams = (
     errno: value("errno"),
     line: value("line"),
     column: value("column"),
+    file: value("file"),
   };
 };
 

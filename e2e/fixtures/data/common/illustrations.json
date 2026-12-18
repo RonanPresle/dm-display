@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../../schemas/illustrations.schema.json",
+  "entries": [
+    {
+      "id": "realm-map",
+      "file": "maps/overview.png",
+      "title": { "fr": "Carte du royaume", "en": "Realm map" },
+      "category": "map"
+    },
+    {
+      "id": "market-square",
+      "file": "maps/overview.png",
+      "title": { "fr": "Place du marché (commune)", "en": "Market square (common)" },
+      "category": "place"
+    }
+  ]
+}

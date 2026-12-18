@@ -45,3 +45,4 @@ Once the user confirms the direction (or provides enough detail to finalize imme
 - Include **no** surrounding preamble, explanation, commentary, filename/path boilerplate, or save instructions in the final response.
 - **Never** suggest or attach file paths or filenames (e.g., `images/<slug>.png`).
 - **Never** edit NPC JSON files, modify `scenario.md`, or write any files to disk.
+- The one exception to the no-commentary rule: after the prompt block, end the turn with one short line suggesting `rpg-add-illustration` to catalogue the image after the user has generated and downloaded it (this is a suggestion only: do not run it, and still give no file path or filename).

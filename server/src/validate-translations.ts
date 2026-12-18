@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
 import type { TranslationReport } from "@dm-display/shared";
+import { readDataDir } from "./data-dir-env.ts";
 import { openDataDir } from "./layout.ts";
 import { scanTranslations } from "./translations-scanner.ts";
 
@@ -51,16 +50,6 @@ export async function runCli(
     json ? `${JSON.stringify(report)}\n` : formatReport(report),
   );
   return 0;
-}
-
-/** DATA_DIR from the environment, else from `.env` in the working folder. */
-async function readDataDir(): Promise<string | undefined> {
-  const env = process.env.DATA_DIR?.trim();
-  if (env) return resolve(env);
-  const envFile = resolve(".env");
-  const text = await readFile(envFile, "utf8").catch(() => "");
-  const v = parseEnv(text).DATA_DIR?.trim();
-  return v ? resolve(dirname(envFile), v) : undefined;
 }
 
 const arg1 = process.argv[1];

@@ -13,6 +13,7 @@ export const translatedResourceSchema = z.enum([
   "rules",
   "skills",
   "npcs",
+  "illustrations",
 ]);
 
 const missingFieldSchema = z.object({ path: z.string(), fr: z.string() });
@@ -102,6 +103,17 @@ export const skillTranslatables = (
     file,
     name: frOf(s.name) ?? enOf(s.name) ?? s.id,
     fields: [[`${s.id}.name`, s.name]],
+  }));
+
+/** Every Illustration's title; `catalog` is the file it is written in. */
+export const illustrationTranslatables = (
+  illustrations: readonly { id: string; title: FreeText; catalog: string }[],
+): Translatable[] =>
+  illustrations.map((i) => ({
+    resource: "illustrations",
+    file: i.catalog,
+    name: frOf(i.title) ?? enOf(i.title) ?? i.id,
+    fields: [[`${i.id}.title`, i.title]],
   }));
 
 type Field = Translatable["fields"][number];

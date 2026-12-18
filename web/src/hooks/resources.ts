@@ -1,4 +1,5 @@
 import {
+  apiIllustrationsResponseSchema,
   apiMusicResponseSchema,
   apiNpcsResponseSchema,
   apiRulesResponseSchema,
@@ -58,5 +59,12 @@ export const useTranslations = () =>
 export const useSkills = () =>
   useApiResource("/api/skills", apiSkillsResponseSchema, {
     skills: [],
+    warnings: [],
+  });
+
+/** Every Illustration of Common and the Worlds; its error shows inside its Page. */
+export const useIllustrations = () =>
+  useApiResource("/api/illustrations", apiIllustrationsResponseSchema, {
+    illustrations: [],
     warnings: [],
   });

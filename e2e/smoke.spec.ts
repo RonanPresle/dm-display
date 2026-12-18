@@ -52,6 +52,29 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     npcs.warnings.map((w: { path: string; code: string }) => w.code),
   ).toEqual(["invalidJson", "unknownRule"]);
 
+  const illustrations = await (await request.get("/api/illustrations")).json();
+  expect(
+    illustrations.illustrations.map(
+      (i: { id: string; world: string | null }) => [i.id, i.world],
+    ),
+  ).toEqual([
+    ["realm-map", null],
+    ["market-square", null],
+    ["market-square", "eldoria"],
+    ["city-guard-portrait", "eldoria"],
+  ]);
+  expect(
+    illustrations.warnings.map((w: { code: string }) => w.code).sort(),
+  ).toEqual([
+    "duplicateIllustrationId",
+    "duplicateIllustrationId",
+    "illustrationFileMissing",
+  ]);
+  const illustrationImage = await request.get(
+    illustrations.illustrations[0].url,
+  );
+  expect(illustrationImage.status()).toBe(200);
+
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
