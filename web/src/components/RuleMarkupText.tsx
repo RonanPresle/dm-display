@@ -15,14 +15,16 @@ import {
 import {
   POPOVER_ATTR,
   PopoverParentContext,
-  PopoverTreeContext,
+  PopoverActionsContext,
+  PopoverStoreContext,
   PopoverTreeProvider,
-  type PopoverTreeApi,
+  usePopoverStatus,
+  type PopoverActions,
+  type PopoverStore,
 } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
-import * as T from "../utils/popoverTree";
 import * as RL from "../utils/ruleLookup";
 import { pickTalentText } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
@@ -54,12 +56,15 @@ const GOTO_CLS =
   "cursor-pointer self-start rounded text-[12px] text-accent underline underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BODY_CLS = "max-h-64 overflow-y-auto leading-normal text-[13px]";
 
-function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
-  const { tree: api } = p;
+function PopoverNode(
+  p: PopoverProps & { store: PopoverStore; api: PopoverActions },
+) {
+  const { store, api } = p;
   const id = useId();
   const parent = useContext(PopoverParentContext);
-  const isOpen = T.isOpen(api.tree, id);
-  const pinned = T.isPinned(api.tree, id);
+  const status = usePopoverStatus(store, id);
+  const isOpen = status !== "closed";
+  const pinned = status === "pinned";
   const { refs, floatingStyles } = F.useFloating({
     open: isOpen,
     placement: "top",
@@ -149,13 +154,14 @@ function PopoverNode(p: PopoverProps & { tree: PopoverTreeApi }) {
 }
 
 function PopoverTrigger(p: PopoverProps) {
-  const tree = useContext(PopoverTreeContext);
-  return tree === null ? (
+  const store = useContext(PopoverStoreContext);
+  const api = useContext(PopoverActionsContext);
+  return store === null || api === null ? (
     <PopoverTreeProvider resetKey={null}>
       <PopoverTrigger {...p} />
     </PopoverTreeProvider>
   ) : (
-    <PopoverNode {...p} tree={tree} />
+    <PopoverNode {...p} store={store} api={api} />
   );
 }
 
