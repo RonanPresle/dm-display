@@ -7,14 +7,18 @@ export type NpcPortraitProps = {
   npc: NpcRecord;
   /** The NPC's name in the chosen Language. */
   name: string;
-  /** The card's full-width frame, or the sheet header's fixed one. */
-  size: "card" | "sheet";
+  /** The card's full-width frame, the sheet header's fixed one, or the narrower one of a Scenario reference. */
+  size: "card" | "sheet" | "reference";
   onPortraitClick?: (src: string) => void;
 };
 
 const FRAME =
   "relative aspect-[4/5] shrink-0 overflow-hidden rounded-md border border-slate-700 bg-slate-800";
-const FRAME_SIZE = { card: "w-full", sheet: "w-28" } as const;
+const FRAME_SIZE = {
+  card: "w-full",
+  sheet: "w-28",
+  reference: "w-[84px]",
+} as const;
 const ZOOM_BTN =
   "absolute right-2 top-2 grid h-7 w-7 cursor-zoom-in place-items-center rounded border border-slate-600 bg-slate-950/80 text-slate-100 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 

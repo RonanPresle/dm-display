@@ -53,7 +53,7 @@ function Thumb({
   const [failed, setFailed] = useState(false);
   const src = portraitUrl(npc);
   const frame =
-    "grid size-12 shrink-0 place-items-center overflow-hidden rounded bg-neutral-100 font-heading text-lg text-neutral-700";
+    "grid h-[50px] w-10 shrink-0 place-items-center overflow-hidden rounded bg-neutral-100 font-heading text-[15px] font-semibold text-neutral-700";
   if (!src || failed)
     return (
       <div className={frame} aria-hidden="true">
@@ -91,7 +91,7 @@ function NpcCard(p: {
         <NpcPortrait
           npc={p.npc}
           name={p.name}
-          size="sheet"
+          size="reference"
           onPortraitClick={p.onPortraitClick}
         />
         <div className="min-w-0 flex-1 space-y-1.5">
@@ -144,7 +144,7 @@ function NpcEntry(p: {
           type="button"
           aria-label={tx.scenario.references.mentionOf(name.text)}
           onClick={() => p.onMention(npc.id)}
-          className="shrink-0 cursor-pointer rounded text-[11px] text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="shrink-0 cursor-pointer rounded text-xs text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {tx.scenario.references.mention}
         </button>

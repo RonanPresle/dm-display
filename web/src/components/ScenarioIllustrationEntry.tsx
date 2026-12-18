@@ -73,7 +73,7 @@ export function ScenarioIllustrationEntry({
           type="button"
           aria-label={tx.scenario.references.mentionOf(title)}
           onClick={() => onMention(illustration.id)}
-          className={`shrink-0 cursor-pointer rounded text-[11px] text-accent underline underline-offset-2 ${RING}`}
+          className={`shrink-0 cursor-pointer rounded text-xs text-accent underline underline-offset-2 ${RING}`}
         >
           {tx.scenario.references.mention}
         </button>
