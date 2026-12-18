@@ -1,6 +1,7 @@
 import type { WorldSummary } from "@dm-display/shared";
 import {
   BookOpen,
+  Dices,
   Languages,
   Moon,
   RefreshCw,
@@ -27,6 +28,8 @@ export type NavBarProps = {
   combatCount: number;
   onOpenRules: () => void;
   rulesOpen: boolean;
+  namesOpen: boolean;
+  onToggleNames: () => void;
   translationsOpen: boolean;
   onToggleTranslations: () => void;
   /** Data warnings of every resource; the button shows only when above zero. */
@@ -150,6 +153,16 @@ export function NavBar(p: NavBarProps) {
           onChange={p.onWorldChange}
           className="max-w-42 min-w-42 text-ellipsis"
         />
+        <Button
+          variant="secondary"
+          icon={Dices}
+          aria-expanded={p.namesOpen}
+          aria-haspopup="dialog"
+          title={tx.names.buttonTitle}
+          onClick={p.onToggleNames}
+        >
+          <StableText text={(c) => c.names.title} />
+        </Button>
         <Button
           variant="secondary"
           icon={BookOpen}

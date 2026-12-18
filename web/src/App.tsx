@@ -14,6 +14,8 @@ import { filtersForTalent } from "./utils/talentGoTo";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
+import { NamesDrawer } from "./components/NamesDrawer";
+import { NAME_TYPES } from "./data/names";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
@@ -210,6 +212,21 @@ export function App(props: AppProps) {
   );
 }
 
+/** The drawer each toggle shortcut opens. */
+const DRAWER_OF = { toggleRules: "rules", toggleNames: "names" } as const;
+
+function NamesDrawerSlot({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  return open ? (
+    <NamesDrawer sections={NAME_TYPES} random={Math.random} onClose={onClose} />
+  ) : null;
+}
+
 function Shell({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
@@ -298,7 +315,7 @@ function Shell({
     [goToPage],
   );
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
-  // One drawer at a time: opening one closes the other (Noms comes in #190).
+  // One drawer at a time: opening one closes the others.
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
   const rulesCloses = useCloseCount(rulesOpen);
@@ -337,7 +354,7 @@ function Shell({
         }
         if (action.kind === "toggleLanguage") toggleLanguage();
         else if (action.kind === "page") goToPage(action.page);
-        else toggleDrawer("rules");
+        else toggleDrawer(DRAWER_OF[action.kind]);
         return true;
       },
       [
@@ -468,6 +485,8 @@ function Shell({
                   combatCount={combat.combatants.length}
                   onOpenRules={() => setDrawer("rules")}
                   rulesOpen={rulesOpen}
+                  namesOpen={drawer === "names"}
+                  onToggleNames={() => toggleDrawer("names")}
                   translationsOpen={drawer === "translations"}
                   onToggleTranslations={() => toggleDrawer("translations")}
                   warningCount={warnings.length}
@@ -510,6 +529,10 @@ function Shell({
                       loadError={music.error && loadErrorText(tx, music.error)}
                     />
                   )}
+                  <NamesDrawerSlot
+                    open={drawer === "names"}
+                    onClose={() => setDrawer(null)}
+                  />
                   {drawer === "translations" && (
                     <TranslationsDrawer
                       report={translations}

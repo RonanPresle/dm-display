@@ -450,6 +450,26 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
   });
 
+  it("toggles the Noms drawer with N and its header button, one drawer at a time", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    const names = () =>
+      screen.queryByRole("dialog", { name: "Générateur de noms" });
+    press("n");
+    expect(names()).toBeVisible();
+    press("r");
+    expect(names()).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Noms" }));
+    expect(names()).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Règles" })).toBeNull();
+    press("Escape");
+    expect(names()).toBeNull();
+    press("n");
+    press("n");
+    expect(names()).toBeNull();
+  });
+
   it("hides the Avertissements button when no resource has warnings", async () => {
     mountWith(json(sample()));
     await openNpcs();
