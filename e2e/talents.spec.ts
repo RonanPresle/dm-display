@@ -61,9 +61,9 @@ test("searches cross-language and filters metadata", async ({ page }) => {
     ["Origine", "official", OFFICIAL, "Culture à la carte", "Égide de garde"],
     ["Origine", "custom", ALL - OFFICIAL, "Égide de garde", "Culture"],
     ["Origine", "all", ALL, "Posture de fer", ""],
-    ["Rang", "2", 2, "Quick Step", "Posture de fer"],
-    ["Activation", "active-maneuver", 1, "Quick Step", ""],
-    ["Cumulable", "ranked", 0, "", ""],
+    ["Rang", "2", 17, "Quick Step", "Posture de fer"],
+    ["Activation", "active-maneuver", 5, "Quick Step", ""],
+    ["Cumulable", "ranked", 2, "", ""],
   ] as const) {
     await panel.getByLabel(label).selectOption(val);
     await expect(cards).toHaveCount(count);

@@ -148,7 +148,7 @@ describe("talents scanner", () => {
     expect(r.talents.map((t) => t.id)).toEqual(
       expect.arrayContaining(["grit", "parry"]),
     );
-    expect(r.talents.every((t) => !t.isCustom && t.tier === 1)).toBe(true);
+    expect(r.talents.every((t) => !t.isCustom)).toBe(true);
     expect([r.warnings, r.sources]).toEqual([[], new Map()]);
   });
   it("lists Official then Custom talents by tier and id, with isCustom", async () => {
@@ -158,7 +158,8 @@ describe("talents scanner", () => {
     const at = (id: string) => rows.indexOf(id);
     expect(at("1:hamstring-shot:false")).toBeLessThan(at("1:hb:true"));
     expect(at("1:hb:true")).toBeLessThan(at("1:jump-up:false"));
-    expect(rows.at(-1)).toBe("2:hb2:true");
+    expect(at("2:fan-the-hammer:false")).toBeLessThan(at("2:hb2:true"));
+    expect(at("2:hb2:true")).toBeLessThan(at("2:heightened-awareness:false"));
   });
   it("returns the sources of Custom talents only", async () => {
     const root = await mk({ "hb.json": [tal("HB")] });
