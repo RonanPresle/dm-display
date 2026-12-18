@@ -20,6 +20,6 @@ describe("OFFICIAL_SKILLS", () => {
       "cool",
     ])
       expect(got).toContain(id);
-    expect(OFFICIAL_SKILLS).toHaveLength(37);
+    expect(OFFICIAL_SKILLS).toHaveLength(39);
   });
 });
