@@ -57,6 +57,7 @@ import { LanguageContext, useCatalog } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
+import { initialNameSession } from "./utils/nameSession";
 import {
   createRuleLookup,
   ruleCategories,
@@ -220,9 +221,13 @@ function NamesDrawerSlot({
   open: boolean;
   onClose: () => void;
 }) {
+  // Held here, not in the drawer: the batch outlives closing the drawer.
+  const [session, setSession] = useState(() => initialNameSession(NAME_TYPES));
   return open ? (
     <NamesDrawer
       sections={NAME_TYPES}
+      session={session}
+      onSession={setSession}
       random={Math.random}
       copy={(text) => navigator.clipboard.writeText(text)}
       onClose={onClose}

@@ -2,14 +2,14 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import type { NameSection, Random } from "../utils/nameGenerator";
 import {
-  generateNames,
-  type GenderChoice,
-  type GeneratedName,
-  type NameSection,
-  type Random,
-} from "../utils/nameGenerator";
-import { availableNameTypes, type NameTypeKey } from "../utils/nameTypes";
+  pickGender,
+  pickType,
+  regenerate,
+  type NameSession,
+} from "../utils/nameSession";
+import { availableNameTypes } from "../utils/nameTypes";
 import { Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Select } from "./ui/Select";
@@ -17,6 +17,9 @@ import { Select } from "./ui/Select";
 export type NamesDrawerProps = {
   /** The name data, one section per type. */
   sections: Readonly<Record<string, NameSection>>;
+  /** The batch, type and gender kept while the page stays open; owned by the shell. */
+  session: NameSession;
+  onSession: (next: NameSession) => void;
   /** The one source of randomness, owned by the shell. */
   random: Random;
   /** Writes text to the clipboard; owned by the shell. */
@@ -37,6 +40,8 @@ const PANEL =
 /** The Name generator drawer (canvas Noms): a type, a gender, ten names. */
 export function NamesDrawer({
   sections,
+  session,
+  onSession,
   random,
   copy,
   onClose,
@@ -44,9 +49,7 @@ export function NamesDrawer({
   const { tx } = useCatalog();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const types = availableNameTypes(sections);
-  const [type, setType] = useState<NameTypeKey | undefined>(types[0]);
-  const [choice, setChoice] = useState<GenderChoice>("all");
-  const [names, setNames] = useState<GeneratedName[]>([]);
+  const { type, choice, names } = session;
   const [feedback, setFeedback] = useState<CopyFeedback>();
   const feedbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const section = type === undefined ? undefined : sections[type];
@@ -79,11 +82,10 @@ export function NamesDrawer({
     );
   };
 
-  const pickType = (id: string) => {
+  const onType = (id: string) => {
     const next = types.find((t) => t === id);
     if (next === undefined) return;
-    setType(next);
-    setNames([]);
+    onSession(pickType(session, sections, next, random));
   };
 
   return (
@@ -118,7 +120,7 @@ export function NamesDrawer({
               value: id,
               label: tx.names.types[id],
             }))}
-            onChange={pickType}
+            onChange={onType}
             className="w-auto"
           />
           <fieldset
@@ -133,15 +135,15 @@ export function NamesDrawer({
                 { value: "F", label: "F" },
                 { value: "M", label: "M" },
               ]}
-              onChange={setChoice}
+              onChange={(next) =>
+                onSession(pickGender(session, sections, next, random))
+              }
             />
           </fieldset>
           <Button
             variant="primary"
             disabled={section === undefined}
-            onClick={() =>
-              section && setNames(generateNames(section, choice, random))
-            }
+            onClick={() => onSession(regenerate(session, sections, random))}
             className="ml-auto"
           >
             {tx.names.generate}

@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import type { NameSection } from "../utils/nameGenerator";
+import { initialNameSession } from "../utils/nameSession";
 import { NamesDrawer } from "./NamesDrawer";
 
 const range = (prefix: string, n: number) =>
@@ -27,6 +29,37 @@ function seeded() {
   return () => (n++ * 0.137) % 1;
 }
 
+/** Stands in for the shell, which keeps the session while the drawer is closed. */
+function Host({
+  random,
+  copy,
+  onClose,
+}: {
+  random: () => number;
+  copy: (text: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [session, setSession] = useState(() => initialNameSession(SECTIONS));
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(!open)}>
+        toggle
+      </button>
+      {open && (
+        <NamesDrawer
+          sections={SECTIONS}
+          session={session}
+          onSession={setSession}
+          random={random}
+          copy={copy}
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
+
 function renderDrawer(
   language: Language = "fr",
   copy: (text: string) => Promise<void> = () => Promise.resolve(),
@@ -34,12 +67,7 @@ function renderDrawer(
   const onClose = vi.fn<() => void>();
   render(
     <LanguageContext value={language}>
-      <NamesDrawer
-        sections={SECTIONS}
-        random={seeded()}
-        copy={copy}
-        onClose={onClose}
-      />
+      <Host random={seeded()} copy={copy} onClose={onClose} />
     </LanguageContext>,
   );
   return onClose;
@@ -86,12 +114,10 @@ describe("NamesDrawer", () => {
   it("generates only the chosen gender", () => {
     renderDrawer();
     fireEvent.click(screen.getByRole("radio", { name: "F" }));
-    generate();
     for (const row of rows()) {
       expect(row.textContent).toMatch(/^Fa\d+ Nom\d+F$/);
     }
     fireEvent.click(screen.getByRole("radio", { name: "M" }));
-    generate();
     for (const row of rows())
       expect(row.textContent).toMatch(/^Mo\d+ Nom\d+M$/);
   });
@@ -103,18 +129,33 @@ describe("NamesDrawer", () => {
     });
     for (const name of ["Tous", "F", "M"])
       expect(screen.getByRole("radio", { name })).toBeDisabled();
-    generate();
     expect(rows()).toHaveLength(10);
     for (const row of rows()) expect(row.textContent).toMatch(/^Pet\d+$/);
   });
 
-  it("clears the shown names when the type changes", () => {
+  it("makes a new batch when the type changes", () => {
     renderDrawer();
     generate();
     fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {
       target: { value: "dwarf" },
     });
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(rows()).toHaveLength(10);
+    for (const row of rows()) expect(row.textContent).toMatch(/^D[fm]\d+/);
+  });
+
+  it("keeps its batch, type and gender when closed and reopened", () => {
+    renderDrawer();
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {
+      target: { value: "dwarf" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "F" }));
+    const before = rows().map((r) => r.textContent);
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    expect(rows().map((r) => r.textContent)).toEqual(before);
+    expect(screen.getByRole("combobox", { name: "Type" })).toHaveValue("dwarf");
+    expect(screen.getByRole("radio", { name: "F" })).toBeChecked();
   });
 
   it("closes with its button and a backdrop click, not a panel click", () => {
