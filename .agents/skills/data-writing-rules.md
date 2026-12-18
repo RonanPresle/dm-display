@@ -9,7 +9,7 @@ Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/
 
 ## Vocabulary by id
 
-- **Skills**, talents and qualities are written by id: Skill ids from the Official Skills of the app (`GET /api/skills`) or the Custom ones of `<DATA_DIR>/common/skills.json`, talent ids from the Official talents of the app (`GET /api/talents`) or the Custom ones of `<DATA_DIR>/common/talents/`, quality ids from `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
+- **Skills**, talents and qualities are written by id: Skill ids from the Official Skills of the app (`GET /api/skills`) or the Custom ones of `<DATA_DIR>/common/skills.json`, talent ids from the Official talents of the app (`GET /api/talents`) or the Custom ones of `<DATA_DIR>/common/talents/`, quality ids from the Official qualities of the app (`GET /api/rules`) or the Custom ones of `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
 - Characteristics, ranges, difficulties, adversary types and talent activations are the enum values of the schema (`brawn`, `engaged`, `nemesis`, `active-maneuver`…). The app labels them in each **Language**, so the data holds the value alone.
 - Free text cites a rule or talent with a **Reference**, `[[type:id]]` or `[[type:id|display]]`, when the id exists, and plain words otherwise.
 

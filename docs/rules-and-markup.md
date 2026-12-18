@@ -1,6 +1,6 @@
 # Shared Rules & NPC Markup
 
-The **Official** states (Core Rulebook, `shared/src/official/rules/`) ship with the app, in French and English, each naming its book in `source`. The **Custom** Rules are the game master's own and live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of git). `GET /api/rules` serves the Official Rules first, then the Custom ones; a Custom Rule reusing an Official id is dropped with a duplicate warning. Rules power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
+The **Official** states and qualities (Core Rulebook, `shared/src/official/rules/`) ship with the app, in French and English, each naming its book in `source`. The **Custom** Rules are the game master's own and live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of git). `GET /api/rules` serves the Official Rules first, then the Custom ones; a Custom Rule reusing an Official id is dropped with a duplicate warning. Rules power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
 
 ## Folder layout
 
@@ -176,7 +176,7 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 
 - `skills`: `{ id, rank? }` in file order, `id` being an Official or Custom Skill (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
 - `range`: `engaged`, `short`, `medium`, `long` or `extreme`; the app labels it in the screen Language.
-- `qualities`: `{ id, rating? }`, `id` being an entry of `common/rules/qualities.json`; the rating is optional and not checked.
+- `qualities`: `{ id, rating? }`, `id` being an Official quality (Core Rulebook) or an entry of `common/rules/qualities.json`; the rating is optional and not checked.
 - `talents`: `{ id, rank?, note? }`, `id` being a talent of `common/talents/`. Adversary-only talents such as Adversary go in the common talent list. A ranked talent needs a `rank`; an unranked one must have none. The sheet shows the talent's name and rank as a reference, then the `note`, or the talent's own description when there is no `note`.
 - An unknown Skill, talent or quality id, or a rank that does not match the talent's `ranked`, emits a warning (`unknownSkillId`, `unknownTalentId`, `unknownQualityId`, `talentRankMissing`, `talentRankNotAllowed`); the NPC still loads and its sheet shows the raw id.
 
