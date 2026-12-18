@@ -2,7 +2,7 @@ import {
   generateNames,
   type GenderChoice,
   type GeneratedName,
-  type NameSection,
+  type NameSections,
   type Random,
 } from "./nameGenerator";
 import { availableNameTypes, type NameTypeKey } from "./nameTypes";
@@ -14,17 +14,15 @@ export type NameSession = {
   names: GeneratedName[];
 };
 
-type Sections = Readonly<Record<string, NameSection>>;
-
 /** A fresh page: first type, every gender, no batch yet. */
-export function initialNameSession(sections: Sections): NameSession {
+export function initialNameSession(sections: NameSections): NameSession {
   return { type: availableNameTypes(sections)[0], choice: "all", names: [] };
 }
 
 /** A new batch for the session's type and gender. */
 export function regenerate(
   session: NameSession,
-  sections: Sections,
+  sections: NameSections,
   random: Random,
 ): NameSession {
   const section =
@@ -38,7 +36,7 @@ export function regenerate(
 
 export function pickType(
   session: NameSession,
-  sections: Sections,
+  sections: NameSections,
   type: NameTypeKey,
   random: Random,
 ): NameSession {
@@ -47,7 +45,7 @@ export function pickType(
 
 export function pickGender(
   session: NameSession,
-  sections: Sections,
+  sections: NameSections,
   choice: GenderChoice,
   random: Random,
 ): NameSession {

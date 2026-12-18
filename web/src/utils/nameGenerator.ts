@@ -54,6 +54,9 @@ export type RobotSection = {
   nicknameChance: number;
 };
 
+/** The name data: one section per type. */
+export type NameSections = Readonly<Record<string, NameSection>>;
+
 export type NameSection =
   PersonSection | SingleSection | SyllableSection | DeitySection | RobotSection;
 

@@ -1,4 +1,4 @@
-import type { NameSection } from "./nameGenerator";
+import type { NameSections } from "./nameGenerator";
 
 /** Every type the drawer can offer, in the order it lists them. */
 export const NAME_TYPE_ORDER = [
@@ -15,8 +15,6 @@ export const NAME_TYPE_ORDER = [
 export type NameTypeKey = (typeof NAME_TYPE_ORDER)[number];
 
 /** The types whose data exists, in drawer order: later types appear as they land. */
-export function availableNameTypes(
-  sections: Readonly<Record<string, NameSection>>,
-): NameTypeKey[] {
+export function availableNameTypes(sections: NameSections): NameTypeKey[] {
   return NAME_TYPE_ORDER.filter((id) => id in sections);
 }

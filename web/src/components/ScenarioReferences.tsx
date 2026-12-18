@@ -5,6 +5,7 @@ import {
   type NpcAddControl,
 } from "../hooks/useNpcAddToCombat";
 import { useCatalog } from "../i18n/useCatalog";
+import { findByAttribute } from "../utils/findByAttribute";
 import { npcName } from "../utils/npcDisplay";
 import type { Illustration } from "../utils/illustrationScope";
 import { portraitUrl } from "../utils/portraitUrl";
@@ -184,14 +185,10 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
   const highlighted = focus && focus.seq !== expiredSeq ? focus.id : null;
   useEffect(() => {
     if (!focus) return;
-    const entry = [
-      ...(section.current?.querySelectorAll(
-        "[data-npc-entry],[data-illustration-entry]",
-      ) ?? []),
-    ].find(
-      (el) =>
-        el.getAttribute("data-npc-entry") === focus.id ||
-        el.getAttribute("data-illustration-entry") === focus.id,
+    const entry = findByAttribute(
+      section.current,
+      ["data-npc-entry", "data-illustration-entry"],
+      focus.id,
     );
     entry?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     const timer = timers.setTimeout(

@@ -18,6 +18,7 @@ import {
   resolvableIllustrations,
 } from "../utils/scenarioReferences";
 import type { Timers } from "../utils/timers";
+import { findByAttribute } from "../utils/findByAttribute";
 import { tocEntries } from "../utils/scenarioToc";
 import * as shellPrefs from "../utils/shellPrefs";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -108,14 +109,10 @@ export function ScenarioView({
     [column],
   );
   const scrollToMention = useCallback((id: string) => {
-    const link = [
-      ...(body.current?.querySelectorAll(
-        "[data-npc-mention],[data-illustration-mention]",
-      ) ?? []),
-    ].find(
-      (el) =>
-        el.getAttribute("data-npc-mention") === id ||
-        el.getAttribute("data-illustration-mention") === id,
+    const link = findByAttribute(
+      body.current,
+      ["data-npc-mention", "data-illustration-mention"],
+      id,
     );
     link?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
@@ -126,9 +123,7 @@ export function ScenarioView({
   const scroll = useScenarioScroll(body, world, markdown !== null, entries);
   const goTo = useCallback(
     (anchor: string) => {
-      const heading = [
-        ...(body.current?.querySelectorAll("[data-anchor]") ?? []),
-      ].find((el) => el.getAttribute("data-anchor") === anchor);
+      const heading = findByAttribute(body.current, ["data-anchor"], anchor);
       heading?.scrollIntoView({ block: "start", behavior: "smooth" });
       scroll.setActive(anchor);
     },

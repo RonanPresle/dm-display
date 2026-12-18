@@ -8,6 +8,21 @@ const ILLUSTRATIONS = "illustrations";
 export const npcStem = (npc: Pick<NpcRecord, "filename">) =>
   npc.filename.replace(/\.json$/, "").toLowerCase();
 
+/** What `[[<type>:<id>]]` references resolve to in `byId`, in order of first mention. */
+function citedBy<T>(
+  markdown: string,
+  type: string,
+  byId: ReadonlyMap<string, T>,
+): T[] {
+  const cited = new Set<T>();
+  for (const seg of parseRuleMarkup(markdown)) {
+    if (seg.kind !== "ref" || seg.type !== type) continue;
+    const found = byId.get(seg.id);
+    if (found) cited.add(found);
+  }
+  return [...cited];
+}
+
 /**
  * The NPCs of `world` the Scenario cites, in order of first mention. A
  * reference naming no NPC of that World is left out.
@@ -20,13 +35,7 @@ export function citedNpcs(
   const byStem = new Map(
     npcs.filter((n) => n.world === world).map((n) => [npcStem(n), n]),
   );
-  const cited = new Set<NpcRecord>();
-  for (const seg of parseRuleMarkup(markdown)) {
-    if (seg.kind !== "ref" || seg.type !== NPCS) continue;
-    const npc = byStem.get(seg.id);
-    if (npc) cited.add(npc);
-  }
-  return [...cited];
+  return citedBy(markdown, NPCS, byStem);
 }
 
 /**
@@ -55,13 +64,7 @@ export function citedIllustrations(
   all: readonly Illustration[],
 ): Illustration[] {
   const byId = resolvableIllustrations(all);
-  const cited = new Set<Illustration>();
-  for (const seg of parseRuleMarkup(markdown)) {
-    if (seg.kind !== "ref" || seg.type !== ILLUSTRATIONS) continue;
-    const illustration = byId.get(seg.id);
-    if (illustration) cited.add(illustration);
-  }
-  return [...cited];
+  return citedBy(markdown, ILLUSTRATIONS, byId);
 }
 
 /** How long a reached entry stays highlighted. */

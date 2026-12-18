@@ -4,7 +4,7 @@ import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   nameText,
-  type NameSection,
+  type NameSections,
   type Random,
 } from "../utils/nameGenerator";
 import {
@@ -21,7 +21,7 @@ import { Select } from "./ui/Select";
 
 export type NamesDrawerProps = {
   /** The name data, one section per type. */
-  sections: Readonly<Record<string, NameSection>>;
+  sections: NameSections;
   /** The batch, type and gender kept while the page stays open; owned by the shell. */
   session: NameSession;
   onSession: (next: NameSession) => void;
