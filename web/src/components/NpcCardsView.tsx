@@ -83,7 +83,7 @@ export const NpcCardsView = memo(function NpcCardsView({
     ) : filtered.length === 0 ? (
       <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
     ) : (
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] items-start gap-4">
         {filtered.map((npc) => (
           <NpcCard
             key={npc.id}
