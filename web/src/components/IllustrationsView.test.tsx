@@ -132,7 +132,7 @@ describe("IllustrationsView", () => {
     renderView("eldoria");
     const img = screen.getByRole("img", { name: "Le marché" });
     expect(img).toHaveAttribute("loading", "lazy");
-    expect(img).toHaveClass("object-cover");
+    expect(img).toHaveClass("object-contain");
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/\.png|secret|folder|\/api\//);
     expect(screen.queryByTitle(/png|secret/)).not.toBeInTheDocument();

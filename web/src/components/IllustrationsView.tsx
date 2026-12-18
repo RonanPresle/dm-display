@@ -51,7 +51,7 @@ function IllustrationCard({
             alt={title}
             loading="lazy"
             onError={() => setBroken(true)}
-            className="size-full object-cover object-center"
+            className="size-full object-contain object-center"
           />
         )}
         <button
