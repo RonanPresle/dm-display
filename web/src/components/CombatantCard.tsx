@@ -237,7 +237,7 @@ function PlayButton(props: { title: string; onPlay: () => void }) {
       aria-label={tx.combat.playNamed(props.title)}
       title={tx.combat.playNamed(props.title)}
       onClick={props.onPlay}
-      className="shrink-0 gap-1! px-[9px]! py-0.5! text-[12.5px]!"
+      className="shrink-0 gap-1 px-[9px] py-0.5 text-[12.5px]"
     >
       <Play aria-hidden="true" size={11} strokeWidth={1.5} />
       {tx.combat.play}

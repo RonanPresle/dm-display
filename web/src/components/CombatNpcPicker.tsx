@@ -85,7 +85,7 @@ export function CombatNpcPicker({
           type="submit"
           variant="primary"
           disabled={!canAdd}
-          className="px-3! py-[7px]!"
+          className="px-3 py-[7px]"
         >
           {tx.combat.add}
         </Button>

@@ -34,7 +34,7 @@ const ROW =
   "grid grid-cols-[10px_14px_40px_minmax(0,1fr)_18px] items-center gap-1.5 border-b border-divider px-0.5 py-1";
 const H6 =
   "mb-1.5 font-heading text-[13px] tracking-[0.08em] text-neutral-700 uppercase";
-const SMALL = "px-2.5! py-1! text-[13px]!";
+const SMALL = "px-2.5 py-1 text-[13px]";
 
 function TokenButton(props: {
   combatant: Combatant;
@@ -130,7 +130,7 @@ export function InitiativePanel(props: InitiativeProps) {
       <div className="flex flex-wrap gap-1.5">
         <Button
           variant="primary"
-          className="flex-auto px-3! py-2! whitespace-nowrap"
+          className="flex-auto px-3 py-2 whitespace-nowrap"
           onClick={props.onNext}
         >
           {t.next}
@@ -138,7 +138,7 @@ export function InitiativePanel(props: InitiativeProps) {
         </Button>
         <Button
           variant="secondary"
-          className="px-2.5! py-2!"
+          className="px-2.5 py-2"
           onClick={props.onReset}
         >
           {t.reset}

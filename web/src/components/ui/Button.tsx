@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps } from "react";
+import { twMerge } from "tailwind-merge";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "icon";
 
@@ -9,8 +10,6 @@ const BASE =
 const PAD = "px-[calc(var(--space-3)*1.2)] py-(--space-2)";
 const SECONDARY = "border-divider hover:bg-text/7 active:bg-text/14";
 
-/* Each variant sets its own border colour: a transparent one in BASE would
-   come later in the stylesheet and win over border-accent / border-divider. */
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: `${PAD} border-accent text-accent hover:bg-accent/12 active:bg-accent/22`,
   secondary: `${PAD} ${SECONDARY}`,
@@ -33,11 +32,14 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = [BASE, VARIANTS[variant], className]
-    .filter(Boolean)
-    .join(" ");
+  // twMerge drops the earlier of two conflicting utilities, so a variant or
+  // a caller's className wins over BASE whatever the stylesheet order.
   return (
-    <button type={type} className={classes} {...rest}>
+    <button
+      type={type}
+      className={twMerge(BASE, VARIANTS[variant], className)}
+      {...rest}
+    >
       {Icon && <Icon aria-hidden="true" className="block" size={16} />}
       {children}
     </button>

@@ -40,7 +40,7 @@ const COL = "flex flex-col px-5 pt-5 pb-7 lg:min-h-0 lg:overflow-y-auto";
 const COLUMNS_CLS =
   "grid min-h-0 flex-1 lg:grid-cols-[minmax(220px,0.75fr)_minmax(0,2fr)_minmax(260px,1fr)]";
 /** Canvas small buttons: the variant padding and size, overridden. */
-const BTN_SM = "px-2.5! py-1! text-[13px]!";
+const BTN_SM = "px-2.5 py-1 text-[13px]";
 
 export function CombatView({
   npcs,
@@ -103,7 +103,7 @@ export function CombatView({
             </div>
           )}
           {combatants.length > 0 && !confirming && (
-            <Button variant="ghost" className="text-[13px]!" onClick={ask}>
+            <Button variant="ghost" className="text-[13px]" onClick={ask}>
               {tx.combat.clear}
             </Button>
           )}

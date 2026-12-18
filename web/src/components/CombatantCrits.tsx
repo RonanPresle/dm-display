@@ -137,7 +137,7 @@ function CritForm(props: {
         type="submit"
         variant="secondary"
         disabled={total === null}
-        className="px-[9px]! py-[3px]! text-[12.5px]!"
+        className="px-[9px] py-[3px] text-[12.5px]"
       >
         {tx.combat.crit.add}
       </Button>
@@ -192,7 +192,7 @@ export function CombatantCrits({
           aria-label={due ? tx.combat.crit.due : undefined}
           aria-expanded={minion ? undefined : open}
           onClick={minion ? dropMinion : () => setOpen((o) => !o)}
-          className="px-1.5! py-0.5! text-[12.5px]!"
+          className="px-1.5 py-0.5 text-[12.5px]"
         >
           <Dices aria-hidden="true" size={14} strokeWidth={1.5} />
           {tx.combat.crit.button}

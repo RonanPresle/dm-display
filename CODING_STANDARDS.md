@@ -107,3 +107,7 @@ The same plugin enforces rule 9.1 outside tests: `dm-display/theme-colors` (`web
 ### 9.1 Colours are theme tokens
 
 Colour with the tokens of `web/src/index.css` (`text`, `bg`, `surface`, `divider`, `neutral-*`, `accent-*`, `accent-2-*`). `[data-theme="dark"]` redefines them, so one class serves both themes: a `dark:` override or a panel pinned to `data-theme="dark"` forks the look of a shared component. A colour the design needs and no token holds goes into `index.css` as a token first.
+
+### 9.2 A primitive merges its caller's classes
+
+A `ui/` primitive that takes `className` combines it with `twMerge`, as `Button` does, so the caller's utility replaces the primitive's. Tailwind orders conflicting utilities by its stylesheet, not by the class string, so a plain join lets either win; an `!` override in a caller is the sign of a missing merge.
