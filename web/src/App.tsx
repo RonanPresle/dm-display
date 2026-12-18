@@ -280,8 +280,16 @@ function Shell({
   // `rules` is a new object each render; its lists only change on a load.
   const { states: ruleStates, qualities: ruleQualities } = rules;
   const ruleCats = useMemo(
-    () => ruleCategories({ states: ruleStates, qualities: ruleQualities }, tx),
-    [ruleStates, ruleQualities, tx],
+    () =>
+      ruleCategories(
+        {
+          states: ruleStates,
+          qualities: ruleQualities,
+          skills: skills.skills,
+        },
+        tx,
+      ),
+    [ruleStates, ruleQualities, skills.skills, tx],
   );
   const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);

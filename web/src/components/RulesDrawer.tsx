@@ -1,4 +1,8 @@
-import type { CriticalInjury, SharedRules } from "@dm-display/shared";
+import type {
+  CriticalInjury,
+  SharedRules,
+  SkillEntry,
+} from "@dm-display/shared";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
@@ -22,6 +26,7 @@ import { CritTable } from "./CritTable";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { SkillMeta } from "./SkillMeta";
 import { Button } from "./ui/Button";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { SegmentedControl } from "./ui/SegmentedControl";
@@ -58,8 +63,9 @@ function RuleCard(p: {
   rule: ListedRule;
   tag: string | null;
   highlighted: boolean;
+  skill?: SkillEntry;
 }) {
-  const { rule, tag, highlighted } = p;
+  const { rule, tag, highlighted, skill } = p;
   return (
     <article
       data-highlighted={highlighted ? "true" : undefined}
@@ -80,6 +86,7 @@ function RuleCard(p: {
           {tag && <Tag variant="accent">{tag}</Tag>}
         </span>
       </div>
+      {skill && <SkillMeta skill={skill} />}
       <SafeMarkdown
         content={rule.description.text}
         lang={rule.description.lang}
@@ -118,6 +125,9 @@ function RulesBody(p: RulesBodyProps) {
       rule={rule}
       tag={p.tag}
       highlighted={ruleKey(rule) === p.highlight}
+      skill={
+        rule.type === "skills" ? p.ruleLookup.getSkill(rule.id) : undefined
+      }
     />
   ));
 }

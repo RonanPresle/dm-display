@@ -90,7 +90,7 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   const cards = drawer.locator("article");
   const chip = (name: string) => drawer.getByRole("radio", { name });
   await expect(btn(drawer, "Critical Injuries")).toHaveCount(0);
-  await expect(drawer.getByRole("radio")).toHaveCount(3);
+  await expect(drawer.getByRole("radio")).toHaveCount(4);
   await expect(drawer.getByText("Tout", { exact: true })).toHaveCount(0);
   await expect(chip("États")).toBeChecked();
   await expect(cards).toHaveCount(4);
@@ -333,4 +333,51 @@ test("closing the Rules drawer or switching Page closes pinned popovers", async 
   await expect(popup).toBeVisible();
   await page.getByRole("tab", { name: /^Combat/ }).click();
   await expect(popup).toBeHidden();
+});
+
+test("Skills chip lists Skills and finds them in both Languages", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await drawer.getByText("Compétences", { exact: true }).click();
+  await expect(
+    drawer.getByRole("radio", { name: "Compétences" }),
+  ).toBeChecked();
+  const search = drawer.getByLabel("Rechercher des règles");
+  await search.fill("Melee (Light)");
+  const card = drawer.locator("article", {
+    hasText: "Corps à corps (armes légères)",
+  });
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Compétence");
+  await expect(card).toContainText("Vigueur");
+  await expect(card).toContainText("Livre de base");
+  await search.fill("sang-froid");
+  await expect(drawer.getByRole("heading", { level: 3 })).toHaveText(
+    "Sang-froid",
+  );
+});
+
+test("a Skill popover from an NPC sheet opens the Skill in the drawer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  await btn(guard, "Corps à corps (armes légères) 2").hover();
+  const popover = page.getByRole("dialog", {
+    name: "Corps à corps (armes légères)",
+  });
+  await expect(popover).toContainText("Vigueur");
+  await expect(popover).toContainText("Livre de base");
+  await expect(popover).toContainText("arme à une main");
+  await page.getByRole("button", { name: "Ouvrir dans les règles" }).click();
+  const drawer = rulesDialog(page);
+  await expect(
+    drawer.getByRole("radio", { name: "Compétences" }),
+  ).toBeChecked();
+  await expect(
+    drawer.locator("article[data-highlighted='true']"),
+  ).toContainText("Corps à corps (armes légères)");
 });

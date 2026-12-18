@@ -71,8 +71,8 @@ const nameOf = (
   fallback: string,
   language: Language,
 ) => (entry ? pickText(entry.name, language).text : fallback);
-const chip = (item: string, i: number) => (
-  <li key={`${item}-${i}`} className={CHIP}>
+const chip = (item: ReactNode, i: number) => (
+  <li key={i} className={CHIP}>
     {item}
   </li>
 );
@@ -173,7 +173,13 @@ export function WeaponLine(props: {
   return (
     <>
       <span className="font-semibold">{txt(w.name, rl)}</span>
-      {` · ${nameOf(rl.getSkill(w.skill), w.skill, language)}`}
+      {" · "}
+      <RuleReference
+        type="skills"
+        id={w.skill}
+        display={nameOf(rl.getSkill(w.skill), w.skill, language)}
+        lookup={rl}
+      />
       {` · ${tx.npcSheet.damage(w.damage)}`}
       {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
       {` · ${tx.ranges[w.range]}`}
@@ -197,12 +203,18 @@ export function NpcSheet(props: NpcSheetProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP, groupRank } = props;
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
-  const skills = npc.skills.map((s) =>
-    withNumber(
-      nameOf(ruleLookup.getSkill(s.id), s.id, language),
-      s.rank ?? groupRank,
-    ),
-  );
+  const skills = npc.skills.map((s) => (
+    <RuleReference
+      key={s.id}
+      type="skills"
+      id={s.id}
+      display={withNumber(
+        nameOf(ruleLookup.getSkill(s.id), s.id, language),
+        s.rank ?? groupRank,
+      )}
+      lookup={ruleLookup}
+    />
+  ));
   const { notes } = npc;
   const hasNotes =
     notes !== undefined && pickText(notes, language).text.trim() !== "";

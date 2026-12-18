@@ -2,9 +2,11 @@ import type { RuleEntry, SharedRules, TalentRecord } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import {
   createRuleLookup,
+  ruleCategories,
   EMPTY_RULE_LOOKUP,
   withTalentLookup,
 } from "./ruleLookup";
+import { CATALOGS } from "../i18n/catalog";
 import { createTalentLookup } from "./talentLookup";
 
 const pierce: RuleEntry = {
@@ -69,5 +71,25 @@ describe("withTalentLookup", () => {
     expect(lookup.getTalent("ADVERSARY")).toEqual(adversary);
     expect(lookup.getTalent("missing")).toBeUndefined();
     expect(lookup.get("qualities", "pierce")?.entry).toEqual(pierce);
+  });
+});
+
+describe("ruleCategories", () => {
+  it("lists Skills as a Rule kind after states and qualities, dropping empty kinds", () => {
+    const skill = {
+      id: "melee",
+      name: "Mêlée",
+      characteristic: "brawn",
+      description: "Close combat.",
+    } as const;
+    const cats = ruleCategories(
+      { states: [], qualities: [pierce], skills: [skill] },
+      CATALOGS.en,
+    );
+    expect(Object.keys(cats)).toEqual(["qualities", "skills"]);
+    expect(cats["skills"]?.label).toBe("Skills");
+    expect(createRuleLookup(cats).get("skills", "melee")?.entry.name).toBe(
+      "Mêlée",
+    );
   });
 });

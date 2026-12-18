@@ -169,6 +169,7 @@ export const fr = {
   rules: {
     states: "États",
     qualities: "Qualités",
+    skills: "Compétences",
     criticalInjuries: "Blessures critiques",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
@@ -178,10 +179,11 @@ export const fr = {
     searchPlaceholder: "Rechercher par nom ou description…",
     filterByType: "Type de règle",
     /** The singular tag on each entry. */
-    tag: { states: "État", qualities: "Qualité" },
+    tag: { states: "État", qualities: "Qualité", skills: "Compétence" },
     count: {
       states: (n: number) => frCount(n, "état", "états"),
       qualities: (n: number) => frCount(n, "qualité", "qualités"),
+      skills: (n: number) => frCount(n, "compétence", "compétences"),
       criticalInjuries: (n: number) =>
         frCount(n, "blessure critique", "blessures critiques"),
     },
@@ -658,6 +660,7 @@ export const en: Catalog = {
   rules: {
     states: "Conditions",
     qualities: "Qualities",
+    skills: "Skills",
     criticalInjuries: "Critical injuries",
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
@@ -666,10 +669,11 @@ export const en: Catalog = {
     search: "Search rules",
     searchPlaceholder: "Search by name or description…",
     filterByType: "Rule type",
-    tag: { states: "Condition", qualities: "Quality" },
+    tag: { states: "Condition", qualities: "Quality", skills: "Skill" },
     count: {
       states: (n) => enCount(n, "condition", "conditions"),
       qualities: (n) => enCount(n, "quality", "qualities"),
+      skills: (n) => enCount(n, "skill", "skills"),
       criticalInjuries: (n) =>
         enCount(n, "critical injury", "critical injuries"),
     },

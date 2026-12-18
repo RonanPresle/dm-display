@@ -29,6 +29,7 @@ import * as RL from "../utils/ruleLookup";
 import { pickTalentText } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
@@ -250,6 +251,7 @@ export function RuleReference(props: RuleReferenceProps) {
   const typeTag = tags[rule.type];
   const name = pickText(rule.entry.name, language);
   const description = pickText(rule.entry.description, language);
+  const skill = type === "skills" ? lookup.getSkill(id) : undefined;
   return (
     <PopoverTrigger
       label={display ?? name.text}
@@ -271,6 +273,7 @@ export function RuleReference(props: RuleReferenceProps) {
         </>
       }
     >
+      {skill && <SkillMeta skill={skill} />}
       <SafeMarkdown
         content={description.text}
         lang={description.lang}

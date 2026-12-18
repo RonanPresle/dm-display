@@ -2,6 +2,7 @@
 
 **Skills** are the game's skill list. The **Official** Skills ship with the app (ADR 0005, `shared/src/official/skills/`), in French and English, each naming its book in `source`. The **Custom** Skills are the game master's own, read from `<DATA_DIR>/common/skills.json`. `GET /api/skills` serves the Official Skills first, then the Custom ones. Only **Common** holds Custom Skills: a World adds none. NPC files refer to Skills by id (`skills[].id` and a weapon's `skill`), and sheets show their names.
 
+- Skills are Rules: `[[skills:<id>]]` cites one in rule, talent, NPC and Scenario text and opens its popover (name, characteristic, book, description). The Rules drawer has a Skills chip, searched in both Languages; NPC sheets show each Skill as a Reference. An unknown id is an `unknownRule` warning.
 - A missing `skills.json` is valid: no Custom Skills, no warning.
 - Only a regular file is read (a folder emits a warning).
 - Never write an Official Skill in `skills.json`: it is dropped with a warning.
