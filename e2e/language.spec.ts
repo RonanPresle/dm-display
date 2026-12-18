@@ -112,8 +112,8 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
   await expect(ruleCard("Staggered")).toContainText("cannot perform actions");
   await expect(ruleCard("Staggered")).not.toContainText("FR only");
   await rules.getByText("Qualities", { exact: true }).click();
-  await expect(ruleCard("Pierce")).toContainText("FR only");
-  await expect(ruleCard("Pierce").getByRole("heading")).toHaveAttribute(
+  await expect(ruleCard("Keen")).toContainText("FR only");
+  await expect(ruleCard("Keen").getByRole("heading")).toHaveAttribute(
     "lang",
     "fr",
   );

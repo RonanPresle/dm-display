@@ -44,18 +44,15 @@ Popovers nest: a Reference inside a popover (rule or talent) opens a child, with
 
 ### Example: `common/rules/qualities.json`
 
+The Core Rulebook qualities (Pierce, Vicious, ...) are Official: a Custom quality reusing one of their ids is dropped with a duplicate warning.
+
 ```json
 {
   "entries": [
     {
-      "id": "pierce",
-      "name": "Pierce",
-      "description": "Ignores **1 point of Soak** per rating of Pierce on a hit."
-    },
-    {
-      "id": "vicious",
-      "name": "Vicious",
-      "description": "Adds **+10 per rating** to Critical Injury rolls."
+      "id": "keen",
+      "name": "Keen",
+      "description": "Ignores **1 point of Soak** per rating of Keen on a hit."
     }
   ]
 }

@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
-const PIERCE = ["Pierce", "Qualité", "soak"] as const;
+const KEEN = ["Keen", "Qualité", "soak"] as const;
+const VICIOUS = ["Sanguinaire", "Qualité"] as const;
 const STAGGERED = ["Sonné", "État"] as const;
 const btn = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
@@ -63,7 +64,8 @@ test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   const esc = () => page.keyboard.press("Escape");
   const close = () =>
     page.getByRole("button", { name: "Fermer la règle" }).click();
-  await checkPopup(page, btn(guard, "Pierce 2"), PIERCE, esc);
+  await checkPopup(page, btn(guard, "Keen 2"), KEEN, esc);
+  await checkPopup(page, btn(guard, "Sanguinaire 1"), VICIOUS, esc);
   await checkPopup(page, btn(guard, "Sonné"), STAGGERED, close);
 });
 
@@ -77,7 +79,7 @@ test("triggers rule hover popup in Combat stats viewer", async ({ page }) => {
   const stats = page.getByRole("complementary", {
     name: "Fiche du combattant",
   });
-  await checkPopup(page, btn(stats, "Pierce 2"), PIERCE);
+  await checkPopup(page, btn(stats, "Keen 2"), KEEN);
 });
 
 test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
@@ -95,19 +97,19 @@ test("filters, searches, and closes Rules drawer cleanly", async ({ page }) => {
   await expect(chip("États")).toBeChecked();
   await expect(cards).toHaveCount(4);
   await expect(drawer).toContainText("Sonné");
-  await expect(drawer).not.toContainText("Pierce");
+  await expect(drawer).not.toContainText("Keen");
   await drawer.getByText("Qualités", { exact: true }).click();
   await expect(chip("Qualités")).toBeChecked();
-  await expect(cards).toHaveCount(2);
-  await expect(drawer).toContainText("Pierce");
+  await expect(cards).toHaveCount(29);
+  await expect(drawer).toContainText("Keen");
   await expect(drawer).not.toContainText("Sonné");
   const search = drawer.getByLabel("Rechercher des règles");
   await search.fill("Vicious");
   await expect(cards).toHaveCount(1);
-  await expect(drawer).toContainText("Vicious");
+  await expect(drawer).toContainText("Sanguinaire");
   // The search stays in the selected block.
   await search.fill("setback");
-  await expect(cards).toHaveCount(0);
+  await expect(cards).toHaveCount(3);
   await drawer.getByText("États", { exact: true }).click();
   await expect(cards).toHaveCount(1);
   await expect(drawer).toContainText("Désorienté");
@@ -146,13 +148,13 @@ test("reloads edited rule on Refresh in popup and drawer", async ({ page }) => {
     const raw = await readFile(qPath, "utf8");
     await writeFile(qPath, raw.replace("**soak**", "**armor**"));
     await btn(page, "Actualiser").click();
-    const armor = ["Pierce", "Qualité", "armor"] as const;
-    const popup = await checkPopup(page, btn(guard, "Pierce 2"), armor);
+    const armor = ["Keen", "Qualité", "armor"] as const;
+    const popup = await checkPopup(page, btn(guard, "Keen 2"), armor);
     await expect(popup).toContainText("Ignores armor equal to rating.");
     await page.keyboard.press("Escape");
     await btn(page, "Règles").click();
     await rulesDialog(page).getByText("Qualités", { exact: true }).click();
-    const card = rulesDialog(page).locator("article", { hasText: "Pierce" });
+    const card = rulesDialog(page).locator("article", { hasText: "Keen" });
     await expect(card).toContainText("Ignores armor equal to rating.");
     await expect(card.locator("strong")).toHaveText("armor");
   });
@@ -172,7 +174,7 @@ test("Rules drawer reopens on the last chip used, across reloads", async ({
   await page.reload();
   await btn(page, "Règles").click();
   await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
-  await expect(drawer.locator("article")).toHaveCount(2);
+  await expect(drawer.locator("article")).toHaveCount(29);
 });
 
 test("Critical injuries block: whole table, +10 per critical, Condition popover, search", async ({
@@ -302,16 +304,16 @@ test("Ouvrir dans les règles opens the drawer on the entry, highlighted", async
 }) => {
   await page.goto("/");
   const guard = await expandCityGuard(page);
-  await btn(guard, "Pierce 2").hover();
+  await btn(guard, "Keen 2").hover();
   await page.getByRole("button", { name: "Ouvrir dans les règles" }).click();
-  await expect(page.getByRole("dialog", { name: "Pierce" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Keen" })).toHaveCount(0);
   const drawer = rulesDialog(page);
   await expect(drawer.getByRole("radio", { name: "Qualités" })).toBeChecked();
   const search = drawer.getByLabel("Rechercher des règles");
-  await expect(search).toHaveValue("Pierce");
-  const card = drawer.locator("article", { hasText: "Pierce" });
+  await expect(search).toHaveValue("Keen");
+  const card = drawer.locator("article", { hasText: "Keen" });
   await expect(card).toHaveAttribute("data-highlighted", "true");
-  await search.fill("Pierc");
+  await search.fill("Kee");
   await expect(card).not.toHaveAttribute("data-highlighted", "true");
 });
 

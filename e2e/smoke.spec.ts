@@ -19,7 +19,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     "disoriented",
     "prone",
   ]);
-  expect(rules.qualities).toHaveLength(2);
+  expect(rules.qualities).toHaveLength(29);
   expect(rules.criticalInjuries).toHaveLength(13);
   expect(rules.warnings).toEqual([]);
   const talents = await (await request.get("/api/talents")).json();

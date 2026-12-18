@@ -9,7 +9,7 @@
   "skills": [{ "id": "melee-light", "rank": 2 }, { "id": "vigilance", "rank": 1 }],
   "talents": [{ "id": "iron-stance", "rank": 2, "note": "Holds the gate." }],
   "abilities": [{ "name": "Shield Wall", "description": "Gains +1 melee defense near allies and inflicts [[states:staggered]]." }],
-  "weapons": [{ "name": "Shortsword", "skill": "melee-light", "damage": 6, "critical": 3, "range": "engaged", "qualities": [{ "id": "pierce", "rating": 2 }] }],
+  "weapons": [{ "name": "Shortsword", "skill": "melee-light", "damage": 6, "critical": 3, "range": "engaged", "qualities": [{ "id": "keen", "rating": 2 }, { "id": "vicious", "rating": 1 }] }],
   "equipment": ["Signal horn ([[states:missing|Missing State]])"],
   "portrait": "pnj/city-guard.png",
   "notes": { "fr": "Watches the eastern gate.", "en": "Watches the east gate." }

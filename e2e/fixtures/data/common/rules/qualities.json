@@ -1,6 +1,5 @@
 {
   "entries": [
-    { "id": "pierce", "name": "Pierce", "description": "Ignores **soak** equal to rating." },
-    { "id": "vicious", "name": "Vicious", "description": "Adds **+10** to critical rolls." }
+    { "id": "keen", "name": "Keen", "description": "Ignores **soak** equal to rating." }
   ]
 }
