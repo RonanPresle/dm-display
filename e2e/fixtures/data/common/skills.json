@@ -2,12 +2,6 @@
   "$schema": "../../../../schemas/skills.schema.json",
   "entries": [
     {
-      "id": "arcana",
-      "name": { "fr": "Arcanes", "en": "Arcana" },
-      "characteristic": "intellect",
-      "description": { "fr": "La magie.", "en": "Magic." }
-    },
-    {
       "id": "lore",
       "name": "Connaissance",
       "characteristic": "intellect",
