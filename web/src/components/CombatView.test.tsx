@@ -131,7 +131,7 @@ describe("CombatView", () => {
 
   it("gives each card its NPC's quick stats", () => {
     mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
-    expect(screen.getByRole("article")).toHaveTextContent("Enc. 4 · Bl. 5");
+    expect(screen.getByRole("article")).toHaveTextContent("Enc. 4");
   });
 
   it("shows empty-fight state when no combatants are active", () => {

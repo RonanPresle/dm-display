@@ -8,7 +8,6 @@ import {
   type NpcWeapon,
 } from "@dm-display/shared";
 import { Fragment, type ReactNode } from "react";
-import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import { withNumber } from "../utils/npcDisplay";
@@ -151,24 +150,35 @@ export function WeaponQualities(props: {
     </Fragment>
   ));
 }
-const weapon =
-  (rl: RuleLookup, tx: Catalog, language: Language) =>
-  (w: NpcWeapon, i: number) => (
-    <li key={i}>
+/** "**Name** · skill · Dégâts n · Crit. n · range (qualities)", as on the canvas. */
+export function WeaponLine(props: {
+  weapon: NpcWeapon;
+  ruleLookup: RuleLookup;
+}) {
+  const { weapon: w, ruleLookup: rl } = props;
+  const { tx, language } = useCatalog();
+  return (
+    <>
       <span className="font-semibold">{txt(w.name, rl)}</span>
       {` · ${nameOf(rl.getSkill(w.skill), w.skill, language)}`}
       {` · ${tx.npcSheet.damage(w.damage)}`}
       {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
       {` · ${tx.ranges[w.range]}`}
       {w.qualities.length > 0 && (
-        <span>
+        <>
           {" ("}
           <WeaponQualities qualities={w.qualities} ruleLookup={rl} />
           {")"}
-        </span>
+        </>
       )}
-    </li>
+    </>
   );
+}
+const weapon = (rl: RuleLookup) => (w: NpcWeapon, i: number) => (
+  <li key={i}>
+    <WeaponLine weapon={w} ruleLookup={rl} />
+  </li>
+);
 
 export function NpcSheet(props: NpcSheetProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP, groupRank } = props;
@@ -196,7 +206,7 @@ export function NpcSheet(props: NpcSheetProps) {
       {section(t.skills, skills, CHIPS, chip)}
       {section(t.talents, npc.talents, STACK, talent(ruleLookup, language))}
       {section(t.abilities, npc.abilities, STACK, named(ruleLookup))}
-      {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup, tx, language))}
+      {section(t.weapons, npc.weapons, STACK, weapon(ruleLookup))}
       {section(
         t.equipment,
         npc.equipment.length > 0 ? [npc.equipment] : [],
