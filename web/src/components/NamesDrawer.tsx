@@ -53,7 +53,10 @@ export function NamesDrawer({
   const [feedback, setFeedback] = useState<CopyFeedback>();
   const feedbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const section = type === undefined ? undefined : sections[type];
-  const hasGender = section !== undefined && section.kind !== "single";
+  const hasGender =
+    section !== undefined &&
+    section.kind !== "single" &&
+    section.kind !== "robot";
 
   useEffect(() => {
     const prev = document.activeElement;

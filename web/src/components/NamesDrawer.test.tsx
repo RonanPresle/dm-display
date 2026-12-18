@@ -17,6 +17,14 @@ const SECTIONS: Record<string, NameSection> = {
     last: range("Nom", 30),
   },
   pet: { kind: "single", names: range("Pet", 30) },
+  robot: {
+    kind: "robot",
+    series: ["KX", "RZ"],
+    unit: "Unité",
+    maxNumber: 99,
+    nicknames: range("Nick", 30),
+    nicknameChance: 0.5,
+  },
   deity: {
     kind: "deity",
     first: { F: range("Df", 30), M: range("Dm", 30) },
@@ -90,7 +98,7 @@ describe("NamesDrawer", () => {
       within(select)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Humain", "Nain", "Divinité", "Animal"]);
+    ).toEqual(["Humain", "Nain", "Divinité", "Robot", "Animal"]);
   });
 
   it("labels the drawer in English", () => {
@@ -100,7 +108,7 @@ describe("NamesDrawer", () => {
       within(select)
         .getAllByRole("option")
         .map((o) => o.textContent),
-    ).toEqual(["Human", "Dwarf", "Deity", "Pet"]);
+    ).toEqual(["Human", "Dwarf", "Deity", "Robot", "Pet"]);
     expect(
       screen.getByRole("dialog", { name: "Name generator" }),
     ).toBeVisible();
@@ -119,6 +127,16 @@ describe("NamesDrawer", () => {
     fireEvent.click(screen.getByRole("radio", { name: "F" }));
     expect(rows()).toHaveLength(10);
     for (const row of rows()) expect(row.textContent).toMatch(expected);
+  });
+
+  it("disables the gender control for robots", () => {
+    renderDrawer();
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), {
+      target: { value: "robot" },
+    });
+    for (const name of ["Tous", "F", "M"])
+      expect(screen.getByRole("radio", { name })).toBeDisabled();
+    for (const row of rows()) expect(row.textContent).not.toMatch(/(F|M)$/);
   });
 
   it("shows ten names after Générer, each with an F or M hint", () => {
