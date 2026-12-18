@@ -1,6 +1,8 @@
 import { parseRuleMarkup, type NpcRecord } from "@dm-display/shared";
+import type { Illustration } from "./illustrationScope";
 
 const NPCS = "npcs";
+const ILLUSTRATIONS = "illustrations";
 
 /** The file name of an NPC without its extension: what `[[npcs:…]]` names. */
 export const npcStem = (npc: Pick<NpcRecord, "filename">) =>
@@ -23,6 +25,41 @@ export function citedNpcs(
     if (seg.kind !== "ref" || seg.type !== NPCS) continue;
     const npc = byStem.get(seg.id);
     if (npc) cited.add(npc);
+  }
+  return [...cited];
+}
+
+/**
+ * The Illustrations by id; an id present more than once is unresolved (the
+ * catalog does not say which one is meant).
+ */
+export function resolvableIllustrations(
+  all: readonly Illustration[],
+): Map<string, Illustration> {
+  const byId = new Map<string, Illustration>();
+  const duplicated = new Set<string>();
+  for (const illustration of all) {
+    if (byId.has(illustration.id)) duplicated.add(illustration.id);
+    byId.set(illustration.id, illustration);
+  }
+  for (const id of duplicated) byId.delete(id);
+  return byId;
+}
+
+/**
+ * The Illustrations the Scenario cites, in order of first mention, from any
+ * World or Common. An id that resolves to none, or to several, is left out.
+ */
+export function citedIllustrations(
+  markdown: string,
+  all: readonly Illustration[],
+): Illustration[] {
+  const byId = resolvableIllustrations(all);
+  const cited = new Set<Illustration>();
+  for (const seg of parseRuleMarkup(markdown)) {
+    if (seg.kind !== "ref" || seg.type !== ILLUSTRATIONS) continue;
+    const illustration = byId.get(seg.id);
+    if (illustration) cited.add(illustration);
   }
   return [...cited];
 }
