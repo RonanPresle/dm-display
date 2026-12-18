@@ -258,9 +258,24 @@ describe("App", () => {
     expect(within(panel).getByRole("searchbox")).toHaveValue("blow");
   });
 
-  it("adds a wound without re-rendering any talent card", async () => {
+  it("adds a wound without re-rendering any talent card or rebuilding the Scenario text", async () => {
     serveTalents(grit);
+    q.worlds.push(worldsJson(["faerun", "eberron"]));
+    q.scenario.push(
+      json({
+        scenario: { markdown: "The vault is [[talents:grit]] guarded." },
+        warnings: [],
+      }),
+    );
     mountWith(json(rivals()));
+    await within(worldSelect()).findByRole("option", { name: "faerun" });
+    pickWorld("faerun");
+    const scenarioPanel = screen.getByRole("tabpanel", { name: "Scénario" });
+    const paragraph = (
+      await within(scenarioPanel).findByText(/The vault is/)
+    ).closest("p")!;
+    const nodes = [...paragraph.childNodes];
+    expect(nodes.length).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
     const talents = await screen.findByRole("tabpanel", { name: "Talents" });
     await within(talents).findByRole("article");
@@ -277,6 +292,8 @@ describe("App", () => {
       within(card).getByRole("button", { name: "Blessures" }),
     ).toHaveTextContent("1");
     expect([...markdownRenders]).toEqual([]);
+    expect(scenarioPanel.contains(paragraph)).toBe(true);
+    expect([...paragraph.childNodes]).toEqual(nodes);
   });
 
   it("shows a loading banner during the initial fetch while Pages stay mounted", () => {
