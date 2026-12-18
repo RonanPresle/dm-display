@@ -172,7 +172,7 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
   const section = useRef<HTMLElement>(null);
   const [expiredSeq, setExpiredSeq] = useState<number | null>(null);
   const { focus, timers } = p;
-  const addControlFor = useNpcAddToCombat(p.onAddToCombat);
+  const addControlFor = useNpcAddToCombat(p.onAddToCombat, timers);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState<Illustration | null>(null);
   const [seenSeq, setSeenSeq] = useState<number | null>(null);

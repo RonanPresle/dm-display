@@ -1,8 +1,30 @@
+import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const API_PORT = process.env.E2E_API_PORT ?? "3101";
-const WEB_PORT = process.env.E2E_WEB_PORT ?? "5179";
+/** A port the OS has just handed out, so concurrent runs cannot collide. */
+const freePort = (): string =>
+  execFileSync(
+    process.execPath,
+    [
+      "-e",
+      "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})",
+    ],
+    { encoding: "utf8" },
+  ).trim();
+
+/**
+ * The config loads again in every worker: the first load stores its ports in
+ * the environment, which the workers inherit. CI keeps fixed ports.
+ */
+const pickPort = (name: string, ci: string): string => {
+  const port = process.env[name] ?? (process.env.CI ? ci : freePort());
+  process.env[name] = port;
+  return port;
+};
+
+const API_PORT = pickPort("E2E_API_PORT", "3101");
+const WEB_PORT = pickPort("E2E_WEB_PORT", "5179");
 const API_URL = `http://127.0.0.1:${API_PORT}`;
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
 const fixtureDir = resolve(__dirname, "e2e/fixtures/data");

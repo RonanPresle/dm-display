@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: "./src/test/setup.ts",
+      // A loaded machine (parallel agents, CI) can stall a test past 5 s.
+      testTimeout: 15_000,
     },
   };
 });

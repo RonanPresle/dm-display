@@ -1,3 +1,5 @@
+import { browserTimers, type Timers } from "./timers";
+
 export interface YtPlayer {
   playVideo: () => void;
   pauseVideo: () => void;
@@ -35,7 +37,7 @@ export const resetYoutubeApiLoader = (): void => {
   pending = null;
 };
 
-export function loadYoutubeApi(): Promise<YtApi> {
+export function loadYoutubeApi(timers: Timers = browserTimers): Promise<YtApi> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (pending) return pending;
   pending = new Promise<YtApi>((resolve, reject) => {
@@ -45,7 +47,7 @@ export function loadYoutubeApi(): Promise<YtApi> {
     const fail = () => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      timers.clearTimeout(timer);
       window.onYouTubeIframeAPIReady = prev;
       pending = null;
       s.onerror = null;
@@ -55,13 +57,13 @@ export function loadYoutubeApi(): Promise<YtApi> {
       if (!window.YT?.Player) delete window.YT;
       reject(new Error("Failed to load YouTube player"));
     };
-    const timer = setTimeout(fail, YT_LOAD_TIMEOUT_MS);
+    const timer = timers.setTimeout(fail, YT_LOAD_TIMEOUT_MS);
     window.onYouTubeIframeAPIReady = () => {
       prev?.();
       if (settled) return;
       if (!window.YT?.Player) return fail();
       settled = true;
-      clearTimeout(timer);
+      timers.clearTimeout(timer);
       resolve(window.YT);
     };
     s.src = API_SRC;

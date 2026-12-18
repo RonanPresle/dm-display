@@ -504,7 +504,10 @@ function Shell({
 
   return (
     <OverlayStackContext value={overlays}>
-      <PopoverTreeProvider resetKey={`${activePage}:${rulesCloses}`}>
+      <PopoverTreeProvider
+        resetKey={`${activePage}:${rulesCloses}`}
+        timers={timers}
+      >
         <GoToRulesContext value={goToRules}>
           <GoToTalentsContext value={goToTalents}>
             <ToastContext value={toast.show}>

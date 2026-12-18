@@ -1,6 +1,7 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseQuantity } from "../utils/npcQuantity";
+import { browserTimers, type Timers } from "../utils/timers";
 
 /** How long "Ajouté au combat ×N" stays after an add. */
 export const ADDED_MS = 1500;
@@ -24,35 +25,41 @@ export type NpcAddControl = {
  */
 export function useNpcAddToCombat(
   onAddToCombat: (npc: NpcRecord, count: number) => void,
+  timers?: Timers,
 ): (npc: NpcRecord) => NpcAddControl;
 export function useNpcAddToCombat(
   onAddToCombat: ((npc: NpcRecord, count: number) => void) | undefined,
+  timers?: Timers,
 ): ((npc: NpcRecord) => NpcAddControl) | undefined;
 export function useNpcAddToCombat(
   onAddToCombat: ((npc: NpcRecord, count: number) => void) | undefined,
+  timers: Timers = browserTimers,
 ): ((npc: NpcRecord) => NpcAddControl) | undefined {
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<Record<string, number>>({});
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const pendingFlashes = useRef(new Map<string, number>());
   useEffect(() => {
-    const pending = timers.current;
+    const pending = pendingFlashes.current;
     return () => {
-      for (const t of pending.values()) clearTimeout(t);
+      for (const t of pending.values()) timers.clearTimeout(t);
     };
-  }, []);
+  }, [timers]);
 
-  const flash = useCallback((id: string, count: number) => {
-    const old = timers.current.get(id);
-    if (old !== undefined) clearTimeout(old);
-    setAdded((prev) => ({ ...prev, [id]: count }));
-    timers.current.set(
-      id,
-      setTimeout(() => {
-        timers.current.delete(id);
-        setAdded(({ [id]: _gone, ...rest }) => rest);
-      }, ADDED_MS),
-    );
-  }, []);
+  const flash = useCallback(
+    (id: string, count: number) => {
+      const old = pendingFlashes.current.get(id);
+      if (old !== undefined) timers.clearTimeout(old);
+      setAdded((prev) => ({ ...prev, [id]: count }));
+      pendingFlashes.current.set(
+        id,
+        timers.setTimeout(() => {
+          pendingFlashes.current.delete(id);
+          setAdded(({ [id]: _gone, ...rest }) => rest);
+        }, ADDED_MS),
+      );
+    },
+    [timers],
+  );
 
   if (!onAddToCombat) return undefined;
   return (npc) => {

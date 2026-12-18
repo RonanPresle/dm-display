@@ -64,13 +64,18 @@ export async function withTempServer(
     await page.route("**/api/**", async (route) => {
       const { pathname, search } = new URL(route.request().url());
       const url = `${apiBase}${pathname}${search}`;
-      await route.fulfill({ response: await route.fetch({ url }) });
+      await route.fulfill({
+        // The server may close an idle keep-alive socket just as it is reused
+        // ("socket hang up"): retry the connection reset.
+        response: await route.fetch({ url, maxRetries: 3 }),
+      });
     });
     await run(dataDir);
   } finally {
     // The page may still be fetching (translations after a refresh): stop
     // proxying first, or closing the server resets the in-flight request.
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // The page may already be closed after a timeout.
+    await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
     await server?.close();
     await rm(dataDir, { recursive: true, force: true });
   }

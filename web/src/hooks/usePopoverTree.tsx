@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import * as T from "../utils/popoverTree";
+import { browserTimers, type Timers } from "../utils/timers";
 import { useOverlay } from "./useOverlay";
 
 /** How long an unpinned popover outlives the pointer leaving its chain. */
@@ -30,7 +31,10 @@ export type PopoverTreeApi = {
 };
 
 /** Holds the popover tree; every decision is in `utils/popoverTree`. */
-export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
+export function usePopoverTree(
+  resetKey: unknown,
+  timers: Timers = browserTimers,
+): PopoverTreeApi {
   // A new `resetKey` (the Page, the Rules drawer closing) closes every popover,
   // pinned ones too. The state remembers the key it belongs to, so a tree of an
   // earlier key never shows: resetting during render alone could be undone by
@@ -49,24 +53,27 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
     [resetKey],
   );
   const active = useRef<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cancel = () => clearTimeout(timer.current);
+  const timer = useRef<number | undefined>(undefined);
+  const cancel = useCallback(
+    () => timers.clearTimeout(timer.current),
+    [timers],
+  );
 
   const enter = useCallback(
     (id: string, parent: string | null, isTrigger: boolean) => {
-      clearTimeout(timer.current);
+      cancel();
       active.current = id;
       if (isTrigger) setTree((t) => T.open(t, id, parent));
     },
-    [setTree],
+    [cancel, setTree],
   );
   const schedulePrune = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(
+    cancel();
+    timer.current = timers.setTimeout(
       () => setTree((t) => T.pruneOutside(t, active.current)),
       CLOSE_DELAY_MS,
     );
-  }, [setTree]);
+  }, [cancel, setTree, timers]);
   const leave = useCallback(
     (id: string) => {
       if (active.current === id) active.current = null;
@@ -93,9 +100,9 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
 
   const closeAll = useCallback(() => {
     active.current = null;
-    clearTimeout(timer.current);
+    cancel();
     setTree(() => T.EMPTY_TREE);
-  }, [setTree]);
+  }, [cancel, setTree]);
 
   const anyOpen = tree.length > 0;
   useEffect(() => {
@@ -111,7 +118,7 @@ export function usePopoverTree(resetKey: unknown): PopoverTreeApi {
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [anyOpen, setTree]);
-  useEffect(() => cancel, []);
+  useEffect(() => cancel, [cancel]);
 
   return useMemo(
     () => ({ tree, enter, leave, togglePin, close, closeAll }),
@@ -127,9 +134,10 @@ export const PopoverParentContext = createContext<string | null>(null);
 export function PopoverTreeProvider(p: {
   /** Changing it closes every popover. */
   resetKey: unknown;
+  timers?: Timers;
   children: ReactNode;
 }) {
-  const api = usePopoverTree(p.resetKey);
+  const api = usePopoverTree(p.resetKey, p.timers);
   return (
     <PopoverTreeContext value={api}>
       {api.tree.map((node) => (
