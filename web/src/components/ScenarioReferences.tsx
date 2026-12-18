@@ -6,27 +6,34 @@ import {
 } from "../hooks/useNpcAddToCombat";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
+import type { Illustration } from "../utils/illustrationScope";
 import { portraitUrl } from "../utils/portraitUrl";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { HIGHLIGHT_MS } from "../utils/scenarioReferences";
+import { IllustrationZoom } from "./IllustrationZoom";
 import { NpcAddForm } from "./NpcAddForm";
 import { NpcPortrait } from "./NpcPortrait";
 import { NpcSheet } from "./NpcSheet";
 import { NpcStatsLine } from "./NpcStatsLine";
+import { ScenarioIllustrationEntry } from "./ScenarioIllustrationEntry";
 import { Tag } from "./ui/Tag";
 
 /** A request to reach one entry; `seq` makes a repeated click count again. */
 export type ReferenceFocus = { id: string; seq: number };
 
 export type ScenarioReferencesProps = {
+  /** The Scenario's World, or `ALL_WORLDS`. */
+  world: string;
   npcs: readonly NpcRecord[];
+  /** Cited Illustrations, in order of first mention. */
+  illustrations: readonly Illustration[];
   ruleLookup: RuleLookup;
   focus: ReferenceFocus | null;
   /** Adds `count` of the NPC to the Combat Page. */
   onAddToCombat: (npc: NpcRecord, count: number) => void;
   onPortraitClick: (src: string) => void;
-  /** Scrolls the body to the NPC's first mention. */
-  onMention: (npcId: string) => void;
+  /** Scrolls the body to the first mention of an NPC or an Illustration. */
+  onMention: (id: string) => void;
 };
 
 const ENTRY_CLS =
@@ -158,11 +165,12 @@ function NpcEntry(p: {
 /** The References column's content: the NPCs the Scenario cites. */
 export function ScenarioReferences(p: ScenarioReferencesProps) {
   const { tx } = useCatalog();
-  const list = useRef<HTMLUListElement>(null);
+  const section = useRef<HTMLElement>(null);
   const [expiredSeq, setExpiredSeq] = useState<number | null>(null);
   const { focus } = p;
   const addControlFor = useNpcAddToCombat(p.onAddToCombat);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [zoomed, setZoomed] = useState<Illustration | null>(null);
   const [seenSeq, setSeenSeq] = useState<number | null>(null);
   // A body reference click expands its entry (adjusted while rendering).
   if (focus && focus.seq !== seenSeq) {
@@ -173,36 +181,75 @@ export function ScenarioReferences(p: ScenarioReferencesProps) {
   const highlighted = focus && focus.seq !== expiredSeq ? focus.id : null;
   useEffect(() => {
     if (!focus) return;
-    const entry = [...(list.current?.children ?? [])].find(
-      (el) => el.getAttribute("data-npc-entry") === focus.id,
+    const entry = [
+      ...(section.current?.querySelectorAll(
+        "[data-npc-entry],[data-illustration-entry]",
+      ) ?? []),
+    ].find(
+      (el) =>
+        el.getAttribute("data-npc-entry") === focus.id ||
+        el.getAttribute("data-illustration-entry") === focus.id,
     );
     entry?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     const timer = setTimeout(() => setExpiredSeq(focus.seq), HIGHLIGHT_MS);
     return () => clearTimeout(timer);
   }, [focus]);
   return (
-    <section aria-label={tx.scenario.references.title} className="space-y-3">
+    <section
+      ref={section}
+      aria-label={tx.scenario.references.title}
+      className="space-y-3"
+    >
       <div className="text-[10px] tracking-widest text-accent-700 uppercase">
         {tx.scenario.references.title}
       </div>
-      <h3 className="text-xs font-semibold text-neutral-700">
-        {tx.scenario.references.npcs}
-      </h3>
-      <ul ref={list} className="flex flex-col gap-2">
-        {p.npcs.map((npc) => (
-          <NpcEntry
-            key={npc.id}
-            npc={npc}
-            highlighted={highlighted === npc.id}
-            expanded={expanded === npc.id}
-            addControl={addControlFor(npc)}
-            ruleLookup={p.ruleLookup}
-            onToggle={toggle}
-            onPortraitClick={p.onPortraitClick}
-            onMention={p.onMention}
-          />
-        ))}
-      </ul>
+      {p.npcs.length > 0 && (
+        <>
+          <h3 className="text-xs font-semibold text-neutral-700">
+            {tx.scenario.references.npcs}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {p.npcs.map((npc) => (
+              <NpcEntry
+                key={npc.id}
+                npc={npc}
+                highlighted={highlighted === npc.id}
+                expanded={expanded === npc.id}
+                addControl={addControlFor(npc)}
+                ruleLookup={p.ruleLookup}
+                onToggle={toggle}
+                onPortraitClick={p.onPortraitClick}
+                onMention={p.onMention}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+      {p.illustrations.length > 0 && (
+        <>
+          <h3 className="text-xs font-semibold text-neutral-700">
+            {tx.scenario.references.illustrations}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {p.illustrations.map((illustration) => (
+              <ScenarioIllustrationEntry
+                key={illustration.id}
+                illustration={illustration}
+                world={p.world}
+                highlighted={highlighted === illustration.id}
+                onZoom={setZoomed}
+                onMention={p.onMention}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+      {zoomed && (
+        <IllustrationZoom
+          illustration={zoomed}
+          onClose={() => setZoomed(null)}
+        />
+      )}
     </section>
   );
 }

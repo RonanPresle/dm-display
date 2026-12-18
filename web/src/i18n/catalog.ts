@@ -73,6 +73,8 @@ export const fr = {
     references: {
       title: "Références",
       npcs: "PNJ",
+      illustrations: "Illustrations",
+      zoomOf: (title: string) => `Agrandir ${title}`,
       toggle: "Références",
       close: "Fermer les références",
       mention: "↑ mention",
@@ -549,6 +551,8 @@ export const en: Catalog = {
     references: {
       title: "References",
       npcs: "NPCs",
+      illustrations: "Illustrations",
+      zoomOf: (title) => `Enlarge ${title}`,
       toggle: "References",
       close: "Close references",
       mention: "↑ mention",

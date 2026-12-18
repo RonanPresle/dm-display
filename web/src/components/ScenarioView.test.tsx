@@ -8,6 +8,7 @@ import {
   type RuleLookup,
 } from "../utils/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
+import type { Illustration } from "../utils/illustrationScope";
 import { ScenarioView } from "./ScenarioView";
 
 const ok = (markdown: string): ScenarioState => ({
@@ -23,6 +24,7 @@ const renderView = (
   npcs: NpcRecord[] = [],
   onPortraitClick: (src: string) => void = () => {},
   onAddToCombat: (npc: NpcRecord, count: number) => void = () => {},
+  illustrations: readonly Illustration[] | null = [],
 ) =>
   render(
     <LanguageContext value={language}>
@@ -31,6 +33,7 @@ const renderView = (
         state={state}
         ruleLookup={ruleLookup}
         npcs={npcs}
+        illustrations={illustrations}
         onPortraitClick={onPortraitClick}
         onAddToCombat={onAddToCombat}
       />
@@ -329,6 +332,7 @@ describe("ScenarioView table of contents", () => {
           state={state}
           ruleLookup={EMPTY_RULE_LOOKUP}
           npcs={[]}
+          illustrations={[]}
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
         />
@@ -385,5 +389,153 @@ describe("ScenarioView table of contents", () => {
     expect(panel().scrollTop).toBe(300);
     rerender(mount("frostholm", ok(MD)));
     expect(panel().scrollTop).toBe(120);
+  });
+});
+
+const art = (
+  id: string,
+  title: string,
+  world: string | null = "eldoria",
+): Illustration => ({
+  id,
+  world,
+  url: `/api/illustrations/${id}.png`,
+  title: { fr: title, en: `${title} (en)` },
+  category: "map",
+});
+const ART_MD = "Voir [[illustrations:map|le plan]], [[illustrations:ghost]].";
+
+describe("ScenarioView Illustration references", () => {
+  let scrolled: Element[];
+  beforeEach(() => {
+    localStorage.clear();
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+  });
+  const view = (
+    illustrations: readonly Illustration[] | null,
+    md = ART_MD,
+    language: "fr" | "en" = "fr",
+  ) =>
+    renderView(
+      "eldoria",
+      ok(md),
+      language,
+      EMPTY_RULE_LOOKUP,
+      [MAGE],
+      () => {},
+      () => {},
+      illustrations,
+    );
+  const entries = () =>
+    screen
+      .getAllByRole("listitem")
+      .filter((li) => li.hasAttribute("data-illustration-entry"));
+
+  it("keeps the section hidden and the link plain until the catalog loads", () => {
+    const { rerender } = view(null);
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+    expect(screen.getByText(/le plan/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "le plan" })).toBeNull();
+    rerender(
+      <LanguageContext value="fr">
+        <ScenarioView
+          world="eldoria"
+          state={ok(ART_MD)}
+          ruleLookup={EMPTY_RULE_LOOKUP}
+          npcs={[]}
+          illustrations={[art("map", "Plan")]}
+          onPortraitClick={() => {}}
+          onAddToCombat={() => {}}
+        />
+      </LanguageContext>,
+    );
+    expect(screen.getByRole("button", { name: "le plan" })).toBeVisible();
+    expect(entries()).toHaveLength(1);
+  });
+
+  it("lists Illustrations after the PNJ, in order of first mention", () => {
+    view(
+      [art("b", "Bravo"), art("a", "Alpha")],
+      "[[npcs:mage]] [[illustrations:a]] [[illustrations:b]] [[illustrations:a]]",
+    );
+    const headings = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings).toEqual(["PNJ", "Illustrations"]);
+    expect(entries().map((li) => li.textContent)).toEqual([
+      expect.stringContaining("Alpha"),
+      expect.stringContaining("Bravo"),
+    ]);
+  });
+
+  it("treats an id present twice as unresolved", () => {
+    view([art("map", "Plan"), art("map", "Autre", "frostholm")]);
+    expect(screen.queryByRole("region", { name: "Références" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "le plan" })).toBeNull();
+  });
+
+  it("tags only an Illustration of another World, with its name", () => {
+    view(
+      [
+        art("own", "Propre"),
+        art("common", "Grotte", null),
+        art("far", "Lointaine", "frostholm"),
+      ],
+      "[[illustrations:own]] [[illustrations:common]] [[illustrations:far]]",
+    );
+    const [own, common, far] = entries();
+    expect(own).not.toHaveTextContent("eldoria");
+    expect(common).not.toHaveTextContent("Commun");
+    expect(far).toHaveTextContent("frostholm");
+  });
+
+  it("titles in the Language and zooms from the thumbnail or the title", () => {
+    view([art("map", "Plan")], ART_MD, "en");
+    fireEvent.click(screen.getByRole("button", { name: "Enlarge Plan (en)" }));
+    expect(screen.getByRole("dialog", { name: "Enlarged view" })).toBeVisible();
+    fireEvent.click(screen.getByRole("dialog", { name: "Enlarged view" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Plan (en)" }));
+    expect(screen.getByRole("dialog", { name: "Enlarged view" })).toBeVisible();
+  });
+
+  it("shows the placeholder with the title when the file fails, in the entry and the zoom", () => {
+    view([art("map", "Plan")]);
+    const entry = entries()[0];
+    if (!entry) throw new Error("no entry");
+    fireEvent.error(entry.querySelector("img") as HTMLImageElement);
+    expect(within(entry).getByTestId("illustration-broken")).toBeVisible();
+    expect(entry).toHaveTextContent("Plan");
+    fireEvent.click(
+      within(entry).getByRole("button", { name: "Agrandir Plan" }),
+    );
+    const zoom = screen.getByRole("dialog", { name: "Vue agrandie" });
+    fireEvent.error(zoom.querySelector("img") as HTMLImageElement);
+    expect(within(zoom).getByTestId("illustration-broken")).toBeVisible();
+    expect(zoom).toHaveTextContent("Plan");
+  });
+
+  it("highlights the entry from a body link and scrolls back from ↑ mention", () => {
+    vi.useFakeTimers();
+    try {
+      view([art("map", "Plan")]);
+      fireEvent.click(screen.getByRole("button", { name: "le plan" }));
+      const entry = entries()[0];
+      expect(scrolled).toContain(entry);
+      expect(entry?.className).toContain("bg-accent-100");
+      act(() => void vi.advanceTimersByTime(2000));
+      expect(entry?.className).not.toContain("bg-accent-100");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Aller à la mention de Plan" }),
+      );
+      expect(scrolled.at(-1)).toBe(
+        screen.getByRole("button", { name: "le plan" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

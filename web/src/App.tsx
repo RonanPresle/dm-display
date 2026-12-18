@@ -235,6 +235,10 @@ function NamesDrawerSlot({
   ) : null;
 }
 
+/** The catalog once its first load has ended (a failure leaves it empty). */
+const loadedIllustrations = (r: ReturnType<typeof useIllustrations>) =>
+  r.isLoading ? null : r.illustrations;
+
 function Shell({
   toastTimers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
@@ -397,6 +401,7 @@ function Shell({
         state={scenario.state}
         ruleLookup={markupLookup}
         npcs={npcs}
+        illustrations={loadedIllustrations(illustrations)}
         onPortraitClick={setZoomedPortrait}
         onAddToCombat={combat.addCombatants}
       />

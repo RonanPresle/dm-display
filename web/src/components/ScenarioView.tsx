@@ -10,7 +10,13 @@ import { ALL_WORLDS } from "../utils/pages";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
 import { ResourceError } from "./ResourceError";
-import { citedNpcs, referencesOpen } from "../utils/scenarioReferences";
+import type { Illustration } from "../utils/illustrationScope";
+import {
+  citedIllustrations,
+  citedNpcs,
+  referencesOpen,
+  resolvableIllustrations,
+} from "../utils/scenarioReferences";
 import { tocEntries } from "../utils/scenarioToc";
 import * as shellPrefs from "../utils/shellPrefs";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -24,6 +30,8 @@ export type ScenarioViewProps = {
   ruleLookup: RuleLookup;
   /** Every loaded NPC: the Scenario cites those of its own World. */
   npcs: readonly NpcRecord[];
+  /** The Illustration catalog; `null` until it has loaded. */
+  illustrations: readonly Illustration[] | null;
   onPortraitClick: (src: string) => void;
   /** Adds `count` of the NPC to the Combat Page. */
   onAddToCombat: (npc: NpcRecord, count: number) => void;
@@ -57,6 +65,7 @@ export function ScenarioView({
   state,
   ruleLookup,
   npcs,
+  illustrations,
   onPortraitClick,
   onAddToCombat,
 }: ScenarioViewProps) {
@@ -71,10 +80,23 @@ export function ScenarioView({
     () => (markdown === null ? [] : citedNpcs(markdown, world, npcs)),
     [markdown, world, npcs],
   );
-  const column = useReferencesColumn(cited.length > 0);
+  // Until the catalog loads nothing resolves: plain text, no section.
+  const illustrationsById = useMemo(
+    () => resolvableIllustrations(illustrations ?? []),
+    [illustrations],
+  );
+  const citedArt = useMemo(
+    () =>
+      markdown === null || illustrations === null
+        ? []
+        : citedIllustrations(markdown, illustrations),
+    [markdown, illustrations],
+  );
+  const hasReferences = cited.length + citedArt.length > 0;
+  const column = useReferencesColumn(hasReferences);
   const [focus, setFocus] = useState<ReferenceFocus | null>(null);
   const body = useRef<HTMLDivElement>(null);
-  const openNpc = useCallback(
+  const openReference = useCallback(
     (id: string) => {
       column.setOpen(true);
       setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 }));
@@ -83,8 +105,14 @@ export function ScenarioView({
   );
   const scrollToMention = useCallback((id: string) => {
     const link = [
-      ...(body.current?.querySelectorAll("[data-npc-mention]") ?? []),
-    ].find((el) => el.getAttribute("data-npc-mention") === id);
+      ...(body.current?.querySelectorAll(
+        "[data-npc-mention],[data-illustration-mention]",
+      ) ?? []),
+    ].find(
+      (el) =>
+        el.getAttribute("data-npc-mention") === id ||
+        el.getAttribute("data-illustration-mention") === id,
+    );
     link?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
   const entries = useMemo(
@@ -110,15 +138,19 @@ export function ScenarioView({
         text={text}
         ruleLookup={ruleLookup}
         npcs={worldNpcs}
-        onOpenNpc={openNpc}
+        onOpenNpc={openReference}
+        illustrations={illustrationsById}
+        onOpenIllustration={openReference}
       />
     ),
-    [ruleLookup, worldNpcs, openNpc],
+    [ruleLookup, worldNpcs, openReference, illustrationsById],
   );
   const worldLabel = world === ALL_WORLDS ? tx.shell.allWorlds : world;
   const references = (
     <ScenarioReferences
+      world={world}
       npcs={cited}
+      illustrations={citedArt}
       ruleLookup={ruleLookup}
       focus={focus}
       onAddToCombat={onAddToCombat}
@@ -132,7 +164,7 @@ export function ScenarioView({
       : "grid-cols-[minmax(0,230px)_minmax(0,1fr)]";
   return (
     <div className="space-y-2">
-      {cited.length > 0 && (
+      {hasReferences && (
         <div className="flex justify-end">
           <button
             type="button"
