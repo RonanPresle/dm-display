@@ -1,4 +1,5 @@
 import type { NpcRecord } from "@dm-display/shared";
+import { memo } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { npcName } from "../utils/npcDisplay";
 import type { NpcAddControl } from "../hooks/useNpcAddToCombat";
@@ -24,7 +25,7 @@ const CARD_SELECTED = "cursor-pointer border-accent shadow-md";
 const BTN =
   "flex w-full min-w-0 flex-col gap-1 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 
-export function NpcCard({
+export const NpcCard = memo(function NpcCard({
   npc,
   showWorld = false,
   selected,
@@ -81,4 +82,4 @@ export function NpcCard({
       )}
     </article>
   );
-}
+});

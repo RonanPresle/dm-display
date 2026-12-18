@@ -1,6 +1,6 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { PanelRight } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useScenarioScroll } from "../hooks/useScenarioScroll";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useOverlay } from "../hooks/useOverlay";
@@ -64,7 +64,7 @@ function useReferencesColumn(hasReferences: boolean) {
 }
 
 /** The Scenario Page: its table of contents, the Scenario, its References. */
-export function ScenarioView({
+export const ScenarioView = memo(function ScenarioView({
   world,
   state,
   ruleLookup,
@@ -252,4 +252,4 @@ export function ScenarioView({
       )}
     </div>
   );
-}
+});

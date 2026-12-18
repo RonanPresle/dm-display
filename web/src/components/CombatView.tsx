@@ -1,5 +1,5 @@
 import type { CriticalInjury, NpcRecord, RuleEntry } from "@dm-display/shared";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Combatant, CombatantColor } from "../utils/combatState";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
@@ -42,7 +42,63 @@ const COLUMNS_CLS =
 /** Canvas small buttons: the variant padding and size, overridden. */
 const BTN_SM = "px-2.5 py-1 text-[13px]";
 
-export function CombatView({
+type CombatantItemProps = Pick<
+  CombatViewProps,
+  | "ruleLookup"
+  | "criticalInjuries"
+  | "states"
+  | "onSelect"
+  | "onWoundsChange"
+  | "onStrainChange"
+  | "onColorChange"
+  | "onConditionAdd"
+  | "onConditionRemove"
+  | "onRemove"
+  | "onCritAdd"
+  | "onMinionCrit"
+  | "onCritHeal"
+> & {
+  combatant: Combatant;
+  npc: NpcRecord | undefined;
+  selected: boolean;
+  acted: boolean;
+  playable: boolean;
+  onFill: (id: string) => void;
+};
+
+/**
+ * One Combatant card with its id-bound handlers. Memoized on stable props, so
+ * a change to one Combatant leaves the others still.
+ */
+const CombatantItem = memo(function CombatantItem(p: CombatantItemProps) {
+  const { combatant: c, onFill, onSelect } = p;
+  return (
+    <li>
+      <CombatantCard
+        combatant={c}
+        npc={p.npc}
+        ruleLookup={p.ruleLookup}
+        criticalInjuries={p.criticalInjuries}
+        onCritAdd={(t) => p.onCritAdd(c.id, t)}
+        onMinionCrit={() => p.onMinionCrit(c.id)}
+        onCritHeal={(k) => p.onCritHeal(c.id, k)}
+        selected={p.selected}
+        acted={p.acted}
+        onPlay={p.playable ? () => onFill(c.id) : undefined}
+        onSelect={() => onSelect(c.id)}
+        onWoundsChange={(w) => p.onWoundsChange(c.id, w)}
+        onStrainChange={(s) => p.onStrainChange(c.id, s)}
+        onColorChange={(col) => p.onColorChange(c.id, col)}
+        states={p.states}
+        onConditionAdd={(k) => p.onConditionAdd(c.id, k)}
+        onConditionRemove={(k) => p.onConditionRemove(c.id, k)}
+        onRemove={() => p.onRemove(c.id)}
+      />
+    </li>
+  );
+});
+
+export const CombatView = memo(function CombatView({
   npcs,
   allNpcs,
   showWorld,
@@ -68,8 +124,19 @@ export function CombatView({
   const ask = () => setConfirming(true);
   const cancel = () => setConfirming(false);
 
-  const npcOf = (c: Combatant) =>
-    (allNpcs ?? npcs).find((n) => n.id === c.npcId);
+  const npcById = useMemo(
+    () => new Map((allNpcs ?? npcs).map((n) => [n.id, n])),
+    [allNpcs, npcs],
+  );
+  const npcOf = (c: Combatant) => npcById.get(c.npcId);
+  const actedIds = useMemo(
+    () => new Set(initiative.slots.map((s) => s.combatantId)),
+    [initiative.slots],
+  );
+  const playableIds = useMemo(
+    () => new Set(initiative.playableIds),
+    [initiative.playableIds],
+  );
 
   return (
     <div className={COLUMNS_CLS}>
@@ -118,32 +185,28 @@ export function CombatView({
             className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-3.5"
           >
             {combatants.map((c) => (
-              <li key={c.id}>
-                <CombatantCard
-                  combatant={c}
-                  npc={npcOf(c)}
-                  ruleLookup={ruleLookup}
-                  criticalInjuries={criticalInjuries}
-                  onCritAdd={(t) => handlers.onCritAdd(c.id, t)}
-                  onMinionCrit={() => handlers.onMinionCrit(c.id)}
-                  onCritHeal={(k) => handlers.onCritHeal(c.id, k)}
-                  selected={selectedCombatant?.id === c.id}
-                  acted={initiative.slots.some((s) => s.combatantId === c.id)}
-                  onPlay={
-                    initiative.playableIds.includes(c.id)
-                      ? () => initiative.onFill(c.id)
-                      : undefined
-                  }
-                  onSelect={() => onSelect(c.id)}
-                  onWoundsChange={(w) => handlers.onWoundsChange(c.id, w)}
-                  onStrainChange={(s) => handlers.onStrainChange(c.id, s)}
-                  onColorChange={(col) => handlers.onColorChange(c.id, col)}
-                  states={states}
-                  onConditionAdd={(k) => handlers.onConditionAdd(c.id, k)}
-                  onConditionRemove={(k) => handlers.onConditionRemove(c.id, k)}
-                  onRemove={() => handlers.onRemove(c.id)}
-                />
-              </li>
+              <CombatantItem
+                key={c.id}
+                combatant={c}
+                npc={npcOf(c)}
+                ruleLookup={ruleLookup}
+                criticalInjuries={criticalInjuries}
+                states={states}
+                selected={selectedCombatant?.id === c.id}
+                acted={actedIds.has(c.id)}
+                playable={playableIds.has(c.id)}
+                onFill={initiative.onFill}
+                onSelect={onSelect}
+                onWoundsChange={handlers.onWoundsChange}
+                onStrainChange={handlers.onStrainChange}
+                onColorChange={handlers.onColorChange}
+                onConditionAdd={handlers.onConditionAdd}
+                onConditionRemove={handlers.onConditionRemove}
+                onRemove={handlers.onRemove}
+                onCritAdd={handlers.onCritAdd}
+                onMinionCrit={handlers.onMinionCrit}
+                onCritHeal={handlers.onCritHeal}
+              />
             ))}
           </ul>
         )}
@@ -168,4 +231,4 @@ export function CombatView({
       </section>
     </div>
   );
-}
+});

@@ -1,5 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { pickTalentText } from "../utils/talentDisplay";
@@ -23,7 +23,7 @@ const CUSTOM_BADGE =
 const FALLBACK_BADGE =
   "shrink-0 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-xs text-slate-400";
 
-export function TalentCard({
+export const TalentCard = memo(function TalentCard({
   talent,
   ruleLookup,
   highlighted,
@@ -64,4 +64,4 @@ export function TalentCard({
       />
     </article>
   );
-}
+});

@@ -1,6 +1,6 @@
 import { ILLUSTRATION_CATEGORIES, pickText } from "@dm-display/shared";
 import { Maximize2 } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   filterByCategory,
@@ -93,7 +93,7 @@ function emptyText(inScope: number, allWorlds: boolean, t: EmptyTexts) {
 }
 
 /** The Illustrations Page: the scope's grid under a category control. */
-export function IllustrationsView({
+export const IllustrationsView = memo(function IllustrationsView({
   illustrations,
   world,
   error,
@@ -161,4 +161,4 @@ export function IllustrationsView({
       )}
     </div>
   );
-}
+});
