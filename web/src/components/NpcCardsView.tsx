@@ -123,12 +123,20 @@ export function NpcCardsView({
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">{list}</div>
         {wide ? (
-          <aside aria-label={tx.npcs.sheet} className={`${PANEL} w-96`}>
+          <aside
+            data-theme="dark"
+            aria-label={tx.npcs.sheet}
+            className={`${PANEL} w-96`}
+          >
             {panel}
           </aside>
         ) : (
           drawerShown && (
-            <aside aria-label={tx.npcs.sheet} className={DRAWER}>
+            <aside
+              data-theme="dark"
+              aria-label={tx.npcs.sheet}
+              className={DRAWER}
+            >
               {panel}
             </aside>
           )

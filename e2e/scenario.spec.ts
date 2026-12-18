@@ -247,9 +247,6 @@ for (const theme of ["dark", "light"] as const) {
     await expect(page).toHaveScreenshot(`scenario-page-${theme}.png`, {
       maxDiffPixels: 400,
     });
-    // The shared NPC sheet is dark-only for now (slate classes): its open
-    // card is only captured in dark.
-    if (theme === "light") return;
     await panel.getByRole("button", { name: "the captain" }).first().click();
     const entry = refs(page).locator("[data-npc-entry]");
     await expect(entry.getByRole("button", { expanded: true })).toBeVisible();
