@@ -3,6 +3,7 @@ import { PAGES, type Page } from "./pages";
 export type ShellAction =
   | { kind: "page"; page: Page }
   | { kind: "toggleRules" }
+  | { kind: "toggleNames" }
   | { kind: "toggleTheme" }
   | { kind: "toggleLanguage" }
   | { kind: "focusSearch" }
@@ -28,6 +29,7 @@ export function shortcutFor(press: KeyPress): ShellAction | null {
   if (press.key === "/") return { kind: "focusSearch" };
   const letter = press.key.toLowerCase();
   if (letter === "r") return { kind: "toggleRules" };
+  if (letter === "n") return { kind: "toggleNames" };
   if (letter === "t") return { kind: "toggleTheme" };
   if (letter === "l") return { kind: "toggleLanguage" };
   const page = /^[1-9]$/.test(press.key)

@@ -7,6 +7,7 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeTimers } from "./test/fakeTimers";
 import { App } from "./App";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -72,29 +73,6 @@ const openWarnings = async (count = 1) => {
   return screen.getByRole("dialog", { name: "Avertissements" });
 };
 
-/** A hand-driven clock for the Toast's injected timers. */
-const fakeClock = () => {
-  let now = 0;
-  let id = 0;
-  const due = new Map<number, { at: number; fn: () => void }>();
-  return {
-    setTimeout: (fn: () => void, ms: number) => {
-      due.set(++id, { at: now + ms, fn });
-      return id;
-    },
-    clearTimeout: (handle: number) => void due.delete(handle),
-    advance: (ms: number) =>
-      act(() => {
-        now += ms;
-        for (const [h, t] of due)
-          if (t.at <= now) {
-            due.delete(h);
-            t.fn();
-          }
-      }),
-  };
-};
-
 describe("App", () => {
   const fetchMock = vi.fn<typeof fetch>();
   const q = {
@@ -106,6 +84,7 @@ describe("App", () => {
     translations: [] as Response[],
     skills: [] as Response[],
     illustrations: [] as Response[],
+    scenario: [] as Response[],
   };
   const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
     json({ talents, warnings });
@@ -153,6 +132,7 @@ describe("App", () => {
     q.translations = [];
     q.skills = [];
     q.illustrations = [];
+    q.scenario = [];
     // Each endpoint pops its own queue; all but /api/npcs have defaults.
     const routes: Record<string, () => Response | undefined> = {
       "/api/npcs": () => q.npcs.shift(),
@@ -164,6 +144,7 @@ describe("App", () => {
       "/api/skills": () => q.skills.shift() ?? skillsJson(),
       "/api/illustrations": () =>
         q.illustrations.shift() ?? illustrationsJson(),
+      "/api/worlds/faerun/scenario": () => q.scenario.shift(),
     };
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
@@ -198,7 +179,7 @@ describe("App", () => {
     );
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(within(panel).getByText(/Aucun scénario/)).toBeVisible();
+    expect(within(panel).getByText(/Choisissez un monde/)).toBeVisible();
     expect(worldSelect()).toHaveValue("");
   });
 
@@ -450,6 +431,26 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
   });
 
+  it("toggles the Noms drawer with N and its header button, one drawer at a time", async () => {
+    mountWith(json(sample()));
+    await openNpcs();
+    const names = () =>
+      screen.queryByRole("dialog", { name: "Générateur de noms" });
+    press("n");
+    expect(names()).toBeVisible();
+    press("r");
+    expect(names()).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Noms" }));
+    expect(names()).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Règles" })).toBeNull();
+    press("Escape");
+    expect(names()).toBeNull();
+    press("n");
+    press("n");
+    expect(names()).toBeNull();
+  });
+
   it("hides the Avertissements button when no resource has warnings", async () => {
     mountWith(json(sample()));
     await openNpcs();
@@ -547,9 +548,9 @@ describe("App", () => {
   };
 
   it("acknowledges a successful refresh with a Toast that disappears on its own", async () => {
-    const clock = fakeClock();
+    const clock = createFakeTimers();
     q.npcs.push(json(sample()));
-    render(<App toastTimers={clock} />);
+    render(<App timers={clock} />);
     await refreshWith(json(sample()));
     expect(await screen.findByText("Données rechargées")).toBeVisible();
     clock.advance(2900);
@@ -560,7 +561,7 @@ describe("App", () => {
 
   it("refreshes every resource on Actualiser with one Toast", async () => {
     q.npcs.push(json(sample()));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(json(sample()));
     const urls = () => fetchMock.mock.calls.map(([u]) => u);
     const all =
@@ -572,10 +573,42 @@ describe("App", () => {
     expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
   });
 
+  it("fetches the Scenario of the picked World, and again on Actualiser", async () => {
+    q.npcs.push(json(sample()));
+    q.scenario.push(
+      json({ scenario: { markdown: "# Old" }, warnings: [] }),
+      json({ scenario: { markdown: "# New" }, warnings: [] }),
+    );
+    render(<App timers={createFakeTimers()} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
+    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    pickWorld("faerun");
+    expect(
+      await within(panel).findByRole("heading", { name: "Old" }),
+    ).toBeVisible();
+    await refreshWith(json(sample()));
+    expect(
+      await within(panel).findByRole("heading", { name: "New" }),
+    ).toBeVisible();
+  });
+
+  it("shows a Scenario failure inside the Page, not in the shell", async () => {
+    q.npcs.push(json(sample()));
+    q.scenario.push(apiError("internalError", 500));
+    render(<App timers={createFakeTimers()} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
+    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    pickWorld("faerun");
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "Scénario indisponible",
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it("fails the whole refresh when only one resource fails", async () => {
     q.npcs.push(json(sample()));
     q.music.push(musicJson(), apiError("internalError", 500));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(json(sample()));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
@@ -605,7 +638,7 @@ describe("App", () => {
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
     q.npcs.push(json(sample()));
     q.worlds.push(worldsJson(), apiError("dataDirMissing"));
-    render(<App toastTimers={fakeClock()} />);
+    render(<App timers={createFakeTimers()} />);
     await refreshWith(apiError("dataDirMissing"));
     expect(await screen.findByText("Échec du rechargement")).toBeVisible();
     const alert = screen.getByRole("alert");
@@ -614,9 +647,9 @@ describe("App", () => {
   });
 
   it("replaces the current Toast with a new one, restarting its timer", async () => {
-    const clock = fakeClock();
+    const clock = createFakeTimers();
     q.npcs.push(json(sample()));
-    render(<App toastTimers={clock} />);
+    render(<App timers={clock} />);
     await refreshWith(json(sample()));
     await screen.findByText("Données rechargées");
     clock.advance(2000);
@@ -1259,7 +1292,9 @@ describe("App", () => {
       expect(screen.getByRole("heading", { name: "GM Screen" })).toBeVisible();
       expect(screen.getByRole("tab", { name: "NPCs" })).toBeVisible();
       expect(screen.getByRole("tabpanel", { name: "Scenario" })).toBeVisible();
-      expect(screen.getByText("No scenario yet.")).toBeVisible();
+      expect(
+        screen.getByText("Pick a world to show its scenario."),
+      ).toBeVisible();
       first.unmount();
       mountWith(json(sample()));
       await screen.findByRole("tabpanel", { name: "Scenario" });
@@ -1310,9 +1345,9 @@ describe("App", () => {
     });
 
     it("shows the refresh Toast in the current Language", async () => {
-      const clock = fakeClock();
+      const clock = createFakeTimers();
       q.npcs.push(json(sample()), json(sample()));
-      render(<App toastTimers={clock} />);
+      render(<App timers={clock} />);
       await screen.findByRole("tabpanel", { name: "Scénario" });
       press("l");
       fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
@@ -1583,7 +1618,7 @@ describe("App", () => {
       name: "Lecteur de musique",
     });
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
+      within(bar).getByRole("button", { name: "Liste des pistes" }),
     );
     fireEvent.change(
       within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
@@ -1597,9 +1632,12 @@ describe("App", () => {
     pickWorld("eberron");
     expect(within(bar).getByText("Battle")).toBeVisible();
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Ouvrir la liste des pistes" }),
+      within(bar).getByRole("button", { name: "Liste des pistes" }),
     );
-    fireEvent.click(within(bar).getByRole("button", { name: "Effacer" }));
+    fireEvent.keyDown(
+      within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
+      { key: "Escape" },
+    );
     const labels = within(
       within(bar).getByRole("list", { name: "Liste des pistes" }),
     )
@@ -1621,7 +1659,7 @@ describe("App", () => {
       name: "Lecteur de musique",
     });
     const toggle = within(bar).getByRole("button", {
-      name: "Ouvrir la liste des pistes",
+      name: "Liste des pistes",
     });
     fireEvent.click(toggle);
     press("r");

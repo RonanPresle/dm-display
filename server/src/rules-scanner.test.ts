@@ -123,13 +123,17 @@ describe("fixed rule files", () => {
       "magic-effects.json": rf("a"),
       "bad name.json": rf("b"),
       "talents.json": rf("c"),
+      "npcs.json": rf("e"),
+      "illustrations.json": rf("f"),
       "states.json": rf("d"),
     });
     expect(r.states).toEqual(rf("d").entries);
     expect(r.qualities).toEqual([]);
     expect(r.warnings).toEqual([
       w("bad name.json", "unknownRulesFile"),
+      w("illustrations.json", "unknownRulesFile"),
       w("magic-effects.json", "unknownRulesFile"),
+      w("npcs.json", "unknownRulesFile"),
       w("talents.json", "unknownRulesFile"),
     ]);
   });

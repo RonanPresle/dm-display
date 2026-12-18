@@ -2,6 +2,16 @@ import { bothTexts } from "./free-text.ts";
 import type { Npc } from "./npc-schema.ts";
 import type { Talent } from "./talent-schema.ts";
 
+/**
+ * The markup types that name no rule file: Talents, and the Scenario's
+ * references to NPCs and Illustrations (#264). No rule file can take them.
+ */
+export const RESERVED_MARKUP_TYPES = [
+  "talents",
+  "npcs",
+  "illustrations",
+] as const;
+
 export type RuleReference = {
   type: string;
   id: string;

@@ -20,6 +20,8 @@ function renderNavBar(
     combatCount: 0,
     onOpenRules: vi.fn<() => void>(),
     rulesOpen: false,
+    namesOpen: false,
+    onToggleNames: vi.fn<() => void>(),
     translationsOpen: false,
     onToggleTranslations: vi.fn<() => void>(),
     warningCount: 0,

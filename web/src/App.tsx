@@ -12,8 +12,12 @@ import {
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
 import { IllustrationsView } from "./components/IllustrationsView";
+import { ScenarioView } from "./components/ScenarioView";
+import { useScenario } from "./hooks/useScenario";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
+import { NamesDrawer } from "./components/NamesDrawer";
+import { NAME_TYPES } from "./data/names";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
@@ -35,12 +39,8 @@ import {
   useWorlds,
 } from "./hooks/resources";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
-import {
-  browserTimers,
-  ToastContext,
-  useToastState,
-  type ToastTimers,
-} from "./hooks/useToast";
+import { ToastContext, useToastState } from "./hooks/useToast";
+import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
 import {
@@ -53,6 +53,7 @@ import { LanguageContext, useCatalog } from "./i18n/useCatalog";
 import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
+import { initialNameSession } from "./utils/nameSession";
 import {
   createRuleLookup,
   ruleCategories,
@@ -118,10 +119,6 @@ function PagePanel({
       </div>
     </section>
   );
-}
-
-function EmptyPage({ children }: { children: string }) {
-  return <p className="text-neutral-600">{children}</p>;
 }
 
 function scopeToWorld(
@@ -198,7 +195,7 @@ function MarkupAlerts(p: {
   );
 }
 
-type AppProps = { toastTimers?: ToastTimers; themeToggleEnabled?: boolean };
+type AppProps = { timers?: Timers; themeToggleEnabled?: boolean };
 
 /** The GM screen, under the Language every catalog text is read in. */
 export function App(props: AppProps) {
@@ -210,8 +207,39 @@ export function App(props: AppProps) {
   );
 }
 
+/** The drawer each toggle shortcut opens. */
+const DRAWER_OF = { toggleRules: "rules", toggleNames: "names" } as const;
+
+function NamesDrawerSlot({
+  timers,
+  open,
+  onClose,
+}: {
+  timers: Timers;
+  open: boolean;
+  onClose: () => void;
+}) {
+  // Held here, not in the drawer: the batch outlives closing the drawer.
+  const [session, setSession] = useState(() => initialNameSession(NAME_TYPES));
+  return open ? (
+    <NamesDrawer
+      sections={NAME_TYPES}
+      session={session}
+      onSession={setSession}
+      random={Math.random}
+      timers={timers}
+      copy={(text) => navigator.clipboard.writeText(text)}
+      onClose={onClose}
+    />
+  ) : null;
+}
+
+/** The catalog once its first load has ended (a failure leaves it empty). */
+const loadedIllustrations = (r: ReturnType<typeof useIllustrations>) =>
+  r.isLoading ? null : r.illustrations;
+
 function Shell({
-  toastTimers = browserTimers,
+  timers = browserTimers,
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
   language,
 }: AppProps & { language: ReturnType<typeof useLanguage> }) {
@@ -262,6 +290,12 @@ function Shell({
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
+  const { activeWorld, scopedNpcs } = scopeToWorld(
+    selectedWorld,
+    worlds.worlds,
+    npcs,
+  );
+  const scenario = useScenario(activeWorld);
   const goToPage = useCallback((page: Page) => {
     setActivePage(page);
     shellPrefs.savePage(page);
@@ -298,7 +332,7 @@ function Shell({
     [goToPage],
   );
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
-  // One drawer at a time: opening one closes the other (Noms comes in #190).
+  // One drawer at a time: opening one closes the others.
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
   const rulesCloses = useCloseCount(rulesOpen);
@@ -313,13 +347,13 @@ function Shell({
     [],
   );
   const overlays = useOverlayStack();
-  const toast = useToastState(toastTimers);
+  const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
     const message = refreshMessage(
       tx,
-      await Promise.all(loads.map((r) => r.refresh())),
+      await Promise.all([...loads.map((r) => r.refresh()), scenario.refresh()]),
     );
     if (message) toast.show(message);
   };
@@ -337,7 +371,7 @@ function Shell({
         }
         if (action.kind === "toggleLanguage") toggleLanguage();
         else if (action.kind === "page") goToPage(action.page);
-        else toggleDrawer("rules");
+        else toggleDrawer(DRAWER_OF[action.kind]);
         return true;
       },
       [
@@ -356,16 +390,22 @@ function Shell({
     () => resolveCurrentTrack(music.tracks, selectedTrack),
     [music.tracks, selectedTrack],
   );
-  const { activeWorld, scopedNpcs } = scopeToWorld(
-    selectedWorld,
-    worlds.worlds,
-    npcs,
-  );
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   const pages: Record<Page, ReactNode> = {
-    scenario: <EmptyPage>{tx.emptyPages.scenario}</EmptyPage>,
+    scenario: (
+      <ScenarioView
+        timers={timers}
+        world={activeWorld}
+        state={scenario.state}
+        ruleLookup={markupLookup}
+        npcs={npcs}
+        illustrations={loadedIllustrations(illustrations)}
+        onPortraitClick={setZoomedPortrait}
+        onAddToCombat={combat.addCombatants}
+      />
+    ),
     combat: (
       <>
         {npcsAlert}
@@ -468,6 +508,8 @@ function Shell({
                   combatCount={combat.combatants.length}
                   onOpenRules={() => setDrawer("rules")}
                   rulesOpen={rulesOpen}
+                  namesOpen={drawer === "names"}
+                  onToggleNames={() => toggleDrawer("names")}
                   translationsOpen={drawer === "translations"}
                   onToggleTranslations={() => toggleDrawer("translations")}
                   warningCount={warnings.length}
@@ -510,6 +552,11 @@ function Shell({
                       loadError={music.error && loadErrorText(tx, music.error)}
                     />
                   )}
+                  <NamesDrawerSlot
+                    timers={timers}
+                    open={drawer === "names"}
+                    onClose={() => setDrawer(null)}
+                  />
                   {drawer === "translations" && (
                     <TranslationsDrawer
                       report={translations}

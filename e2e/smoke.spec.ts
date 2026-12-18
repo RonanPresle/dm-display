@@ -128,8 +128,13 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
 
   const scenario = await request.get("/api/worlds/eldoria/scenario");
   expect(scenario.status()).toBe(200);
-  expect(scenario.headers()["content-type"]).toContain("text/markdown");
-  expect(await scenario.text()).toContain("# Siege of Eldoria");
+  expect(scenario.headers()["content-type"]).toContain("application/json");
+  const envelope = (await scenario.json()) as {
+    scenario: { markdown: string };
+    warnings: unknown[];
+  };
+  expect(envelope.scenario.markdown).toContain("# Siege of Eldoria");
+  expect(envelope.warnings).toEqual([]);
 
   const image = await request.get(
     "/api/worlds/eldoria/images/pnj/city-guard.png",
@@ -183,6 +188,10 @@ for (const width of [1024, 800]) {
     await page.goto("/");
     const header = page.getByRole("banner");
     await expect(header.getByRole("tab")).toHaveCount(5);
+    // The widest header has the warnings button, which shows once data loads.
+    await expect(
+      header.getByRole("button", { name: /Avertissements|Warnings/ }),
+    ).toBeVisible();
     const rights = await header
       .locator("button, select, h1")
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));

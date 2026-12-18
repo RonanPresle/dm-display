@@ -33,19 +33,26 @@ const STATS: (keyof Npc["characteristics"])[] = [
   "presence",
 ];
 
+// Light colours come from the theme tokens; `dark:` keeps the sheet's slate
+// look. NPC page and Combat panels are dark panels in every theme and mark
+// themselves `data-theme="dark"`, so the sheet reads the same there.
 const H4_BASE = "text-xs font-semibold uppercase tracking-wide";
-const H4 = `${H4_BASE} text-slate-400`;
+const H4 = `${H4_BASE} text-neutral-700 dark:text-slate-400`;
 const GRID = "grid grid-cols-3 gap-2 @md:grid-cols-6";
-const CHIPS = "mt-1 flex flex-wrap gap-1.5 text-xs text-slate-200";
-const STACK = "mt-1 space-y-1 text-xs text-slate-300";
+const CHIPS =
+  "mt-1 flex flex-wrap gap-1.5 text-xs text-text dark:text-slate-200";
+const STACK = "mt-1 space-y-1 text-xs text-neutral-800 dark:text-slate-300";
 const BOX =
-  "rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-center";
-const DT = "text-[11px] font-medium uppercase tracking-wide text-slate-400";
-const DD = "text-base font-semibold text-slate-100";
-const CHIP = "rounded bg-slate-800/80 px-2 py-0.5";
-const WPN = "rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5";
+  "rounded-md border border-divider bg-bg px-2 py-1.5 text-center dark:border-slate-800 dark:bg-slate-950/70";
+const DT =
+  "text-[11px] font-medium uppercase tracking-wide text-neutral-700 dark:text-slate-400";
+const DD = "text-base font-semibold text-text dark:text-slate-100";
+const CHIP = "rounded bg-neutral-100 px-2 py-0.5 dark:bg-slate-800/80";
+const STRONG = "font-semibold text-text dark:text-slate-100";
+const WPN =
+  "rounded border border-divider bg-bg px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-950/60";
 const NOTES =
-  "rounded-md border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-100";
+  "rounded-md border border-accent-300 bg-accent-100 px-3 py-2 text-xs text-accent-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100";
 
 function section<T>(
   title: string,
@@ -82,7 +89,7 @@ const markupChip = (rl: RuleLookup) => (item: FreeText, i: number) => (
 );
 const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
   <li key={i}>
-    <span className="font-semibold text-slate-100">
+    <span className={STRONG}>
       {txt(item.name, rl)}
       {":"}
     </span>{" "}
@@ -97,7 +104,7 @@ const talent =
     const own = known && pickText(known.description, language);
     return (
       <li key={i}>
-        <span className="font-semibold text-slate-100">
+        <span className={STRONG}>
           <RuleReference
             type="talents"
             id={t.id}
@@ -147,13 +154,13 @@ const weapon =
   (rl: RuleLookup, tx: Catalog, language: Language) =>
   (w: NpcWeapon, i: number) => (
     <li key={i} className={WPN}>
-      <span className="font-semibold text-slate-100">{txt(w.name, rl)}</span>
+      <span className={STRONG}>{txt(w.name, rl)}</span>
       {` · ${nameOf(rl.getSkill(w.skill), w.skill, language)}`}
       {` · ${tx.npcSheet.damage(w.damage)}`}
       {w.critical !== undefined && ` · ${tx.npcSheet.critical(w.critical)}`}
       {` · ${tx.ranges[w.range]}`}
       {w.qualities.length > 0 && (
-        <span className="text-slate-400">
+        <span className="text-neutral-700 dark:text-slate-400">
           {" ("}
           <WeaponQualities qualities={w.qualities} ruleLookup={rl} />
           {")"}
@@ -176,7 +183,7 @@ export function NpcSheet(props: NpcSheetProps) {
   const hasNotes =
     notes !== undefined && pickText(notes, language).text.trim() !== "";
   return (
-    <div className="@container space-y-3 text-sm text-slate-200">
+    <div className="@container space-y-3 text-sm text-text dark:text-slate-200">
       <dl aria-label={t.characteristics} className={GRID}>
         {STATS.map((key) => (
           <div key={key} className={BOX}>
@@ -192,7 +199,9 @@ export function NpcSheet(props: NpcSheetProps) {
       {section(t.equipment, npc.equipment, CHIPS, markupChip(ruleLookup))}
       {notes !== undefined && hasNotes && (
         <section aria-label={t.gmNotes} className={NOTES}>
-          <h4 className={`${H4_BASE} text-amber-300`}>{t.gmNotes}</h4>
+          <h4 className={`${H4_BASE} text-accent-700 dark:text-amber-300`}>
+            {t.gmNotes}
+          </h4>
           <p className="mt-1 whitespace-pre-line">{txt(notes, ruleLookup)}</p>
         </section>
       )}

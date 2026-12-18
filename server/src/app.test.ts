@@ -333,8 +333,8 @@ describe("createAppServer", () => {
     expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
     const d = JSON.parse(r.body);
     expect(d.tracks).toEqual([
-      { id: "/0", title: "Tavern", videoId: id, world: null },
-      { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
+      { id: `/${id}`, title: "Tavern", videoId: id, world: null },
+      { id: `eldoria/${id}`, title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toMatchObject([
       { path: "worlds/eldoria/music.json", params: { field: "entries.1.url" } },
@@ -380,7 +380,7 @@ describe("createAppServer", () => {
     expect(asJson(r)).toEqual([404, err("notFound")]);
   });
 
-  it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
+  it("GET /api/worlds/:world/scenario returns the envelope", async () => {
     const root = await mkDir();
     await write(
       join(root, "worlds", "iron vale", "scenario.md"),
@@ -388,9 +388,72 @@ describe("createAppServer", () => {
     );
     const r = await (await serve(root))("/api/worlds/iron%20vale/scenario");
     expect(r.status).toBe(200);
-    expect(r.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+    expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(r.body).toBe("# Session 1\nHi");
+    expect(JSON.parse(r.body)).toEqual({
+      scenario: { markdown: "# Session 1\nHi" },
+      warnings: [],
+    });
+  });
+
+  it("GET /api/worlds/:world/scenario warns on each unresolved npcs reference, own World only", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds", "a", "npcs", "guard.json"), npcJson);
+    await write(join(root, "worlds", "b", "npcs", "ghost.json"), npcJson);
+    await write(
+      join(root, "worlds", "a", "scenario.md"),
+      "[[npcs:guard]] [[npcs:Guard|the guard]] [[npcs:ghost]] [[npcs:ghost]] [[npcs:nobody|X]] [[talents:nope]]",
+    );
+    const r = await (await serve(root))("/api/worlds/a/scenario");
+    const path = "worlds/a/scenario.md";
+    expect(JSON.parse(r.body).warnings).toEqual([
+      { path, code: "unknownNpcReference", params: { ref: "npcs:ghost" } },
+      { path, code: "unknownNpcReference", params: { ref: "npcs:nobody" } },
+    ]);
+  });
+
+  it("GET /api/worlds/:world/scenario warns on unresolved illustrations references only", async () => {
+    const root = await mkDir();
+    const entry = (id: string, file: string) => ({
+      id,
+      file,
+      title: "T",
+      category: "map",
+    });
+    await write(join(root, "common", "images", "a.png"), "x");
+    await write(join(root, "worlds", "b", "images", "b.png"), "x");
+    await write(join(root, "worlds", "b", "images", "d.png"), "x");
+    await write(
+      join(root, "common", "illustrations.json"),
+      JSON.stringify({
+        entries: [
+          entry("common-map", "a.png"),
+          entry("twin", "a.png"),
+          entry("gone", "missing.png"),
+          { id: "BAD-ID", file: "a.png" },
+        ],
+      }),
+    );
+    await write(
+      join(root, "worlds", "b", "illustrations.json"),
+      JSON.stringify({
+        entries: [entry("b-map", "b.png"), entry("twin", "d.png")],
+      }),
+    );
+    await write(
+      join(root, "worlds", "a", "scenario.md"),
+      "[[illustrations:common-map]] [[illustrations:B-Map|x]] [[illustrations:twin]] [[illustrations:gone]] [[illustrations:bad-id]] [[illustrations:nope]] [[illustrations:nope]]",
+    );
+    const r = await (await serve(root))("/api/worlds/a/scenario");
+    const path = "worlds/a/scenario.md";
+    const code = "unknownIllustrationReference";
+    expect(JSON.parse(r.body).warnings).toEqual(
+      ["twin", "gone", "bad-id", "nope"].map((id) => ({
+        path,
+        code,
+        params: { ref: `illustrations:${id}` },
+      })),
+    );
   });
 
   it("GET /api/worlds/:world/scenario returns 404 when missing, dir or outside worlds/", async () => {

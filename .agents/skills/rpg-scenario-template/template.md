@@ -43,10 +43,14 @@
 
 ## Lieux
 
+> _Citer une illustration du catalogue avec `[[illustrations:<id>]]` ou `[[illustrations:<id>|texte]]`._
+
 - **Lieu 1** : _Ambiance, détails sensoriels, points d'intérêt et dangers._
 - **Lieu 2** : _Ambiance, détails sensoriels, points d'intérêt et secrets._
 
 ## PNJ clés
+
+> _Citer un PNJ du monde (`npcs/<nom>.json`) avec `[[npcs:<nom>]]` ou `[[npcs:<nom>|texte]]` : sa fiche apparaît dans la colonne Références._
 
 | PNJ          | Rôle / Faction                  | Motivation              | Secret / Accroche                        |
 | ------------ | ------------------------------- | ----------------------- | ---------------------------------------- |

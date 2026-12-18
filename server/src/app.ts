@@ -1,13 +1,13 @@
 import { createReadStream } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
 import type { ApiError, ErrorCode } from "@dm-display/shared";
 import { apiError } from "./errors.ts";
-import { COMMON, WORLDS, type ScanResult } from "./layout.ts";
+import { COMMON, WORLDS, openDataDir, type ScanResult } from "./layout.ts";
 import { scanIllustrations } from "./illustrations-scanner.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
+import { readScenario } from "./scenario-scanner.ts";
 import { scanNpcs } from "./scanner.ts";
 import { scanSkills } from "./skills-scanner.ts";
 import { scanRules, scanTalents } from "./talents-scanner.ts";
@@ -27,11 +27,12 @@ export const IMAGE_TYPES: Record<string, string> = {
 };
 
 function send(res: ServerResponse, status: number, body: unknown) {
-  const md = typeof body === "string";
-  const ct = `${md ? "text/markdown" : "application/json"}; charset=utf-8`;
   res
-    .writeHead(status, { "Content-Type": ct, "Cache-Control": "no-store" })
-    .end(md ? body : JSON.stringify(body));
+    .writeHead(status, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    })
+    .end(JSON.stringify(body));
 }
 
 /** Every error body is `{ error: { code, params } }` (ADR 0003). */
@@ -97,6 +98,20 @@ async function serveImage(
   res.on("close", () => s.destroy());
 }
 
+/** `GET /api/worlds/<raw World>/scenario`: the envelope, or the file's error. */
+async function serveScenario(
+  res: ServerResponse,
+  dataDir: string | undefined,
+  rawWorld: string,
+) {
+  const r = await resolveSafeFile(dataDir, [WORLDS, rawWorld, "scenario.md"]);
+  if (!r.ok) return sendError(res, r.status, r.error);
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return sendError(res, 503, open.error);
+  const world = decodeSafeSegment(rawWorld) ?? "";
+  send(res, 200, await readScenario(open.data, r.filePath, world));
+}
+
 export function createAppServer(dataDir: string | undefined): Server {
   return createServer((req, res) => {
     void (async () => {
@@ -111,15 +126,7 @@ export function createAppServer(dataDir: string | undefined): Server {
         return r.ok ? send(res, 200, r.data) : sendError(res, 503, r.error);
       }
       const m = SCENARIO_RE.exec(path);
-      if (m) {
-        const r = await resolveSafeFile(dataDir, [
-          WORLDS,
-          m[1] ?? "",
-          "scenario.md",
-        ]);
-        if (!r.ok) return sendError(res, r.status, r.error);
-        return send(res, 200, await readFile(r.filePath, "utf8"));
-      }
+      if (m) return serveScenario(res, dataDir, m[1] ?? "");
       const img = IMAGE_RE.exec(path);
       if (img)
         return serveImage(res, dataDir, [WORLDS, img[1] ?? ""], img[2] ?? "");

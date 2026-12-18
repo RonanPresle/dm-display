@@ -64,8 +64,22 @@ export const fr = {
   filterBar: {
     clear: "Effacer",
   },
-  emptyPages: {
-    scenario: "Aucun scénario pour l’instant.",
+  scenario: {
+    toc: "Sommaire",
+    pickWorld: "Choisissez un monde pour afficher son scénario.",
+    noScenario: "Aucun scenario.md dans ce monde.",
+    loading: "Chargement du scénario…",
+    unavailable: (error: string) => `Scénario indisponible : ${error}`,
+    references: {
+      title: "Références",
+      npcs: "PNJ",
+      illustrations: "Illustrations",
+      zoomOf: (title: string) => `Agrandir ${title}`,
+      toggle: "Références",
+      close: "Fermer les références",
+      mention: "↑ mention",
+      mentionOf: (name: string) => `Aller à la mention de ${name}`,
+    },
   },
   illustrations: {
     unavailable: (error: string) => `Illustrations indisponibles : ${error}`,
@@ -110,6 +124,28 @@ export const fr = {
     summary: (warnings: number, files: number) =>
       `${frCount(warnings, "avertissement", "avertissements")} dans ${frCount(files, "fichier", "fichiers")}`,
     close: "Fermer les avertissements",
+  },
+  names: {
+    title: "Noms",
+    buttonTitle: "Raccourci : N",
+    dialog: "Générateur de noms",
+    type: "Type",
+    gender: "Genre",
+    genderAll: "Tous",
+    generate: "Générer",
+    close: "Fermer les noms",
+    copied: "Copié",
+    copyFailed: "Copie impossible",
+    types: {
+      human: "Humain",
+      elf: "Elfe",
+      dwarf: "Nain",
+      demon: "Démon",
+      angel: "Ange",
+      deity: "Divinité",
+      robot: "Robot",
+      pet: "Animal",
+    },
   },
   translations: {
     title: "Traductions",
@@ -277,9 +313,11 @@ export const fr = {
   },
   music: {
     player: "Lecteur de musique",
-    openList: "Ouvrir la liste des pistes",
-    closeList: "Fermer la liste des pistes",
     noTrack: "Aucune piste",
+    chooseTrack: "Choisissez une piste",
+    tracks: "Pistes",
+    playing: "en lecture",
+    paused: "en pause",
     loop: "Boucle",
     play: "Lecture",
     pause: "Pause",
@@ -290,8 +328,11 @@ export const fr = {
     } satisfies Record<PlayerError, string>,
     search: "Rechercher une piste",
     searchPlaceholder: "Rechercher une piste…",
-    clear: "Effacer",
     list: "Liste des pistes",
+    count: (shown: number, total: number) =>
+      shown === total
+        ? frCount(total, "piste", "pistes")
+        : `${shown} sur ${frCount(total, "piste", "pistes")}`,
     noMatch: (query: string) => `Aucune piste ne correspond à « ${query} ».`,
     noTrackWorld: "Aucune piste pour ce monde.",
     global: "Global",
@@ -447,6 +488,9 @@ export const fr = {
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
     unknownRule: ({ ref }) => `Règle inconnue : ${ref}`,
     unknownTalent: ({ ref }) => `Talent inconnu : ${ref}`,
+    unknownNpcReference: ({ ref }) => `PNJ inconnu dans le monde : ${ref}`,
+    unknownIllustrationReference: ({ ref }) =>
+      `Illustration inconnue ou ambiguë : ${ref}`,
     unknownSkillId: ({ field, id }) =>
       `Compétence inconnue dans « ${field} » : ${id}`,
     unknownTalentId: ({ field, id }) =>
@@ -498,8 +542,22 @@ export const en: Catalog = {
   filterBar: {
     clear: "Clear",
   },
-  emptyPages: {
-    scenario: "No scenario yet.",
+  scenario: {
+    toc: "Contents",
+    pickWorld: "Pick a world to show its scenario.",
+    noScenario: "No scenario.md in this world.",
+    loading: "Loading the scenario…",
+    unavailable: (error) => `Scenario unavailable: ${error}`,
+    references: {
+      title: "References",
+      npcs: "NPCs",
+      illustrations: "Illustrations",
+      zoomOf: (title) => `Enlarge ${title}`,
+      toggle: "References",
+      close: "Close references",
+      mention: "↑ mention",
+      mentionOf: (name) => `Go to the mention of ${name}`,
+    },
   },
   illustrations: {
     unavailable: (error) => `Illustrations unavailable: ${error}`,
@@ -544,6 +602,28 @@ export const en: Catalog = {
     summary: (warnings, files) =>
       `${enCount(warnings, "warning", "warnings")} in ${enCount(files, "file", "files")}`,
     close: "Close warnings",
+  },
+  names: {
+    title: "Names",
+    buttonTitle: "Shortcut: N",
+    dialog: "Name generator",
+    type: "Type",
+    gender: "Gender",
+    genderAll: "All",
+    generate: "Generate",
+    close: "Close names",
+    copied: "Copied",
+    copyFailed: "Copy failed",
+    types: {
+      human: "Human",
+      elf: "Elf",
+      dwarf: "Dwarf",
+      demon: "Demon",
+      angel: "Angel",
+      deity: "Deity",
+      robot: "Robot",
+      pet: "Pet",
+    },
   },
   translations: {
     title: "Translations",
@@ -702,9 +782,11 @@ export const en: Catalog = {
   },
   music: {
     player: "Music player",
-    openList: "Open track list",
-    closeList: "Close track list",
     noTrack: "No track",
+    chooseTrack: "Choose a track",
+    tracks: "Tracks",
+    playing: "playing",
+    paused: "paused",
     loop: "Loop",
     play: "Play",
     pause: "Pause",
@@ -715,8 +797,11 @@ export const en: Catalog = {
     },
     search: "Search a track",
     searchPlaceholder: "Search a track…",
-    clear: "Clear",
     list: "Track list",
+    count: (shown, total) =>
+      shown === total
+        ? enCount(total, "track", "tracks")
+        : `${shown} of ${enCount(total, "track", "tracks")}`,
     noMatch: (query) => `No tracks match "${query}".`,
     noTrackWorld: "No track for this world.",
     global: "Global",
@@ -870,6 +955,9 @@ export const en: Catalog = {
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
     unknownRule: ({ ref }) => `Unknown rule: ${ref}`,
     unknownTalent: ({ ref }) => `Unknown talent: ${ref}`,
+    unknownNpcReference: ({ ref }) => `Unknown NPC in this World: ${ref}`,
+    unknownIllustrationReference: ({ ref }) =>
+      `Unknown or ambiguous Illustration: ${ref}`,
     unknownSkillId: ({ field, id }) => `Unknown skill in “${field}”: ${id}`,
     unknownTalentId: ({ field, id }) => `Unknown talent in “${field}”: ${id}`,
     unknownQualityId: ({ field, id }) => `Unknown quality in “${field}”: ${id}`,

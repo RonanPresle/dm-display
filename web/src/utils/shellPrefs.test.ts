@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  REFERENCES_STORAGE_KEY,
+  loadReferences,
+  saveReferences,
   PAGE_STORAGE_KEY,
   WORLD_STORAGE_KEY,
   loadPage,
@@ -70,5 +73,22 @@ describe("stored Page and World", () => {
     expect(loadWorld(throwingStorage)).toBe("");
     expect(() => savePage("combat", throwingStorage)).not.toThrow();
     expect(() => saveWorld("faerun", throwingStorage)).not.toThrow();
+  });
+});
+
+describe("stored References column choice", () => {
+  it("is unset until the GM toggles it", () => {
+    expect(loadReferences(memoryStorage())).toBeNull();
+  });
+
+  it("round-trips shown and hidden, ignoring garbage", () => {
+    const s = memoryStorage();
+    saveReferences(false, s);
+    expect(loadReferences(s)).toBe(false);
+    saveReferences(true, s);
+    expect(loadReferences(s)).toBe(true);
+    expect(
+      loadReferences(memoryStorage({ [REFERENCES_STORAGE_KEY]: "x" })),
+    ).toBeNull();
   });
 });

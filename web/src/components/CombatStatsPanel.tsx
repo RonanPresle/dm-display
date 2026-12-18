@@ -59,7 +59,7 @@ export function CombatStatsPanel(props: CombatStatsPanelProps) {
   );
   const st = npc?.strainThreshold;
   return (
-    <aside aria-label={tx.combat.sheet} className={PANEL}>
+    <aside data-theme="dark" aria-label={tx.combat.sheet} className={PANEL}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {img && onPortraitClick && npc && src ? (

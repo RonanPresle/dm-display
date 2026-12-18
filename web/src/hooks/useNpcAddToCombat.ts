@@ -23,6 +23,12 @@ export type NpcAddControl = {
  * Returns nothing to add with when the caller cannot add.
  */
 export function useNpcAddToCombat(
+  onAddToCombat: (npc: NpcRecord, count: number) => void,
+): (npc: NpcRecord) => NpcAddControl;
+export function useNpcAddToCombat(
+  onAddToCombat: ((npc: NpcRecord, count: number) => void) | undefined,
+): ((npc: NpcRecord) => NpcAddControl) | undefined;
+export function useNpcAddToCombat(
   onAddToCombat: ((npc: NpcRecord, count: number) => void) | undefined,
 ): ((npc: NpcRecord) => NpcAddControl) | undefined {
   const [quantities, setQuantities] = useState<Record<string, string>>({});

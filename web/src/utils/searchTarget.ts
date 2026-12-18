@@ -1,7 +1,7 @@
 import type { Page } from "./pages";
 
 /** The drawers that can be open over a Page. */
-export type Drawer = "rules" | "translations" | "warnings";
+export type Drawer = "rules" | "names" | "translations" | "warnings";
 
 /** The `data-search` name of the field `/` focuses, or null when none applies. */
 export function searchTargetName(

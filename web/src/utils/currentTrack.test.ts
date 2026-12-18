@@ -8,7 +8,7 @@ const t = (id: string, videoId: string, world: string | null = null) => ({
   videoId,
   world,
 });
-const a: MusicTrack = t("global/0", "aaaaaaaaaaa");
+const a: MusicTrack = t("/aaaaaaaaaaa", "aaaaaaaaaaa");
 
 describe("resolveCurrentTrack", () => {
   it("returns null without a selection", () => {
@@ -18,15 +18,17 @@ describe("resolveCurrentTrack", () => {
     const fresh = { ...a, title: "Renamed" };
     expect(resolveCurrentTrack([fresh], a)).toBe(fresh);
   });
-  it("follows the video when its position changes", () => {
-    const b = t("global/0", "bbbbbbbbbbb");
-    const moved = t("global/1", a.videoId);
+  it("follows the video when its duplicate suffix changes", () => {
+    const b = t("/bbbbbbbbbbb", "bbbbbbbbbbb");
+    const moved = t("/aaaaaaaaaaa~2", a.videoId);
     expect(resolveCurrentTrack([b, moved], a)).toBe(moved);
   });
   it("ignores the same video in another world", () => {
     expect(resolveCurrentTrack([t("w/0", a.videoId, "w")], a)).toBeNull();
   });
   it("returns null when the track was removed", () => {
-    expect(resolveCurrentTrack([t("global/0", "ccccccccccc")], a)).toBeNull();
+    expect(
+      resolveCurrentTrack([t("/ccccccccccc", "ccccccccccc")], a),
+    ).toBeNull();
   });
 });

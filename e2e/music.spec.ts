@@ -54,9 +54,14 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
   expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({
     tracks: [
-      track("/0", "Tavern Ambience", "VIDEO_ID_01", null),
-      track("eldoria/0", "Siege Drums", "VIDEO_ID_02", "eldoria"),
-      track("frostholm/0", "Glacier Wind", "VIDEO_ID_03", "frostholm"),
+      track("/VIDEO_ID_01", "Tavern Ambience", "VIDEO_ID_01", null),
+      track("eldoria/VIDEO_ID_02", "Siege Drums", "VIDEO_ID_02", "eldoria"),
+      track(
+        "frostholm/VIDEO_ID_03",
+        "Glacier Wind",
+        "VIDEO_ID_03",
+        "frostholm",
+      ),
     ],
     warnings: [],
   });
@@ -64,6 +69,7 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
   const bar = await openApp(page);
   await expect(bar).toBeVisible();
   await expect(bar).toContainText("Aucune piste");
+  await expect(bar).toContainText("Choisissez une piste");
   await expect(btn(bar, "Lecture")).toBeDisabled();
   await expect(btn(bar, "Recommencer")).toBeDisabled();
 
@@ -72,10 +78,10 @@ test("serves /api/music, shows bar across tabs, opens and escapes list", async (
     await expect(bar).toBeVisible();
   }
 
-  const openBtn = btn(bar, "Ouvrir la liste des pistes");
+  const openBtn = btn(bar, "Liste des pistes");
   await expect(openBtn).toHaveAttribute("aria-expanded", "false");
   await openBtn.click();
-  await expect(btn(bar, "Fermer la liste des pistes")).toHaveAttribute(
+  await expect(btn(bar, "Liste des pistes")).toHaveAttribute(
     "aria-expanded",
     "true",
   );
@@ -95,19 +101,22 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
 }) => {
   const bar = await openApp(page);
 
-  await btn(bar, "Ouvrir la liste des pistes").click();
+  await btn(bar, "Liste des pistes").click();
   const search = bar.getByLabel("Rechercher une piste");
   await search.fill("siege");
   await expect(trackItems(bar)).toHaveCount(1);
   await expect(trackItems(bar).first()).toContainText("Siege Drums");
-  await btn(bar, "Effacer").click();
+  await expect(btn(bar, "Effacer")).toHaveCount(0);
+  await search.press("Escape");
   await expect(search).toHaveValue("");
   await expect(trackItems(bar)).toHaveCount(3);
+  await expect(trackList(bar)).toBeVisible();
 
   await search.fill("tavern");
   await trackItems(bar).first().getByRole("button").click();
   await expect(trackList(bar)).toBeHidden();
   await expect(bar).toContainText("Tavern Ambience");
+  await expect(bar).toContainText("Global · en lecture");
   await expect(btn(bar, "Pause")).toBeEnabled();
   await expect.poll(() => ytCalls(page)).toEqual([["create", "VIDEO_ID_01"]]);
 
@@ -121,8 +130,8 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
     (window as unknown as { __yt?: YtStub }).__yt?.triggerEnded(),
   );
 
-  await btn(bar, "Ouvrir la liste des pistes").click();
-  await btn(bar, "Effacer").click();
+  await btn(bar, "Liste des pistes").click();
+  await bar.getByLabel("Rechercher une piste").press("Escape");
   await btn(bar, /Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(trackList(bar)).toBeHidden();
@@ -145,7 +154,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   const bar = await openApp(page);
   const worldFilter = page.getByLabel("Monde");
 
-  await btn(bar, "Ouvrir la liste des pistes").click();
+  await btn(bar, "Liste des pistes").click();
   await btn(bar, /Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(btn(bar, "Pause")).toBeEnabled();
@@ -153,7 +162,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   await worldFilter.selectOption("frostholm");
   await expect(bar).toContainText("Siege Drums");
   await expect(btn(bar, "Pause")).toBeVisible();
-  await btn(bar, "Ouvrir la liste des pistes").click();
+  await btn(bar, "Liste des pistes").click();
   await expect(trackItems(bar)).toHaveText([
     /^Tavern Ambience\s*Global$/,
     /^Glacier Wind\s*frostholm$/,
@@ -168,7 +177,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   }
 
   await worldFilter.selectOption("eldoria");
-  await btn(bar, "Ouvrir la liste des pistes").click();
+  await btn(bar, "Liste des pistes").click();
   await expect(trackItems(bar)).toHaveText([
     /^Tavern Ambience\s*Global$/,
     /^Siege Drums\s*eldoria$/,

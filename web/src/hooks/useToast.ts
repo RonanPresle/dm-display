@@ -6,24 +6,14 @@ import {
   useRef,
   useState,
 } from "react";
-
-/** The timer functions the Toast needs, injected so tests drive the clock. */
-export type ToastTimers = {
-  setTimeout: (fn: () => void, ms: number) => number;
-  clearTimeout: (handle: number) => void;
-};
-
-export const browserTimers: ToastTimers = {
-  setTimeout: (fn, ms) => window.setTimeout(fn, ms),
-  clearTimeout: (handle) => window.clearTimeout(handle),
-};
+import type { Timers } from "../utils/timers";
 
 export const TOAST_MS = 3200;
 
 type ShowToast = (message: string) => void;
 
 /** One Toast at a time: a new message replaces the current one and its timer. */
-export function useToastState(timers: ToastTimers) {
+export function useToastState(timers: Timers) {
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
   const stop = useCallback(() => {

@@ -6,7 +6,7 @@ export function NpcStatsLine({ npc }: { npc: NpcRecord }) {
   const { tx } = useCatalog();
   const { melee, ranged } = npc.defense;
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-300">
+    <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-neutral-800 dark:text-slate-300">
       <span>{tx.npcStats.soak(npc.soak)}</span>
       <span>{tx.npcStats.wounds(npc.woundThreshold)}</span>
       {npc.strainThreshold !== undefined && (
@@ -22,7 +22,7 @@ export function NpcShortStats({ npc }: { npc: NpcRecord }) {
   const { tx } = useCatalog();
   const { melee, ranged } = npc.defense;
   return (
-    <span className="text-xs text-slate-300 tabular-nums">
+    <span className="text-xs text-neutral-800 dark:text-slate-300 tabular-nums">
       {tx.npcStats.short(
         npc.soak,
         npc.woundThreshold,

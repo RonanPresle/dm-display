@@ -31,6 +31,12 @@ describe("shortcutFor", () => {
     expect(shortcutFor(press("R"))).toEqual({ kind: "toggleRules" });
   });
 
+  it("maps N, in either case, to toggling Noms, but not while typing", () => {
+    expect(shortcutFor(press("n"))).toEqual({ kind: "toggleNames" });
+    expect(shortcutFor(press("N"))).toEqual({ kind: "toggleNames" });
+    expect(shortcutFor(press("n", { target: "editable" }))).toBeNull();
+  });
+
   it("maps T, in either case, to toggling the theme", () => {
     expect(shortcutFor(press("t"))).toEqual({ kind: "toggleTheme" });
     expect(shortcutFor(press("T"))).toEqual({ kind: "toggleTheme" });
@@ -43,7 +49,7 @@ describe("shortcutFor", () => {
   });
 
   it("ignores other keys", () => {
-    for (const key of ["0", "6", "n", "Enter"])
+    for (const key of ["0", "6", "Enter"])
       expect(shortcutFor(press(key))).toBeNull();
   });
 
