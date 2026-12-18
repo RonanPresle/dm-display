@@ -18,12 +18,14 @@ test("lists every Illustration under all Worlds with its scope tag", async ({
 }) => {
   const panel = await openPage(page);
   await expect(panel).toContainText("4 illustrations");
-  expect(await titles(panel)).toEqual([
-    "Place du marché",
-    "Garde de la ville",
-    "Carte du royaume",
-    "Place du marché (commune)",
-  ]);
+  await expect
+    .poll(() => titles(panel))
+    .toEqual([
+      "Place du marché",
+      "Garde de la ville",
+      "Carte du royaume",
+      "Place du marché (commune)",
+    ]);
   const figures = panel.getByRole("figure");
   await expect(figures.nth(0)).toContainText("eldoria");
   await expect(figures.nth(2)).toContainText("Commun");
@@ -33,20 +35,21 @@ test("lists every Illustration under all Worlds with its scope tag", async ({
 test("scopes to a World then Common, and shows no tag", async ({ page }) => {
   const panel = await openPage(page);
   await page.getByLabel("Monde").selectOption("eldoria");
-  expect(await titles(panel)).toEqual([
-    "Place du marché",
-    "Garde de la ville",
-    "Carte du royaume",
-    "Place du marché (commune)",
-  ]);
+  await expect
+    .poll(() => titles(panel))
+    .toEqual([
+      "Place du marché",
+      "Garde de la ville",
+      "Carte du royaume",
+      "Place du marché (commune)",
+    ]);
   await expect(panel.getByRole("figure").nth(0)).not.toContainText("eldoria");
   await expect(panel.getByRole("figure").nth(2)).not.toContainText("Commun");
   await page.getByLabel("Monde").selectOption("frostholm");
   await expect(panel).toContainText("2 illustrations");
-  expect(await titles(panel)).toEqual([
-    "Carte du royaume",
-    "Place du marché (commune)",
-  ]);
+  await expect
+    .poll(() => titles(panel))
+    .toEqual(["Carte du royaume", "Place du marché (commune)"]);
   await expect(panel).toContainText("2 illustrations");
 });
 
@@ -57,7 +60,7 @@ test("filters by category and says when a category is empty", async ({
   const radio = (name: string) => panel.getByRole("radio", { name });
   await radio("PNJ").check({ force: true });
   await expect(panel).toContainText("1 illustration");
-  expect(await titles(panel)).toEqual(["Garde de la ville"]);
+  await expect.poll(() => titles(panel)).toEqual(["Garde de la ville"]);
   await radio("Lieux").check({ force: true });
   await expect(panel).toContainText("2 illustrations");
   await radio("Univers").check({ force: true });
