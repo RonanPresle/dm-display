@@ -380,7 +380,7 @@ describe("createAppServer", () => {
     expect(asJson(r)).toEqual([404, err("notFound")]);
   });
 
-  it("GET /api/worlds/:world/scenario returns 200 markdown", async () => {
+  it("GET /api/worlds/:world/scenario returns the envelope", async () => {
     const root = await mkDir();
     await write(
       join(root, "worlds", "iron vale", "scenario.md"),
@@ -388,9 +388,28 @@ describe("createAppServer", () => {
     );
     const r = await (await serve(root))("/api/worlds/iron%20vale/scenario");
     expect(r.status).toBe(200);
-    expect(r.headers["content-type"]).toBe("text/markdown; charset=utf-8");
+    expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(r.body).toBe("# Session 1\nHi");
+    expect(JSON.parse(r.body)).toEqual({
+      scenario: { markdown: "# Session 1\nHi" },
+      warnings: [],
+    });
+  });
+
+  it("GET /api/worlds/:world/scenario warns on each unresolved npcs reference, own World only", async () => {
+    const root = await mkDir();
+    await write(join(root, "worlds", "a", "npcs", "guard.json"), npcJson);
+    await write(join(root, "worlds", "b", "npcs", "ghost.json"), npcJson);
+    await write(
+      join(root, "worlds", "a", "scenario.md"),
+      "[[npcs:guard]] [[npcs:Guard|the guard]] [[npcs:ghost]] [[npcs:ghost]] [[npcs:nobody|X]] [[talents:nope]]",
+    );
+    const r = await (await serve(root))("/api/worlds/a/scenario");
+    const path = "worlds/a/scenario.md";
+    expect(JSON.parse(r.body).warnings).toEqual([
+      { path, code: "unknownNpcReference", params: { ref: "npcs:ghost" } },
+      { path, code: "unknownNpcReference", params: { ref: "npcs:nobody" } },
+    ]);
   });
 
   it("GET /api/worlds/:world/scenario returns 404 when missing, dir or outside worlds/", async () => {

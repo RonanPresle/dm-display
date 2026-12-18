@@ -68,6 +68,11 @@ export const apiNpcsResponseSchema = z.object({
   npcs: z.array(npcRecordSchema),
   warnings: z.array(validationWarningSchema),
 });
+/** A World's Scenario: its Markdown, with the warnings of its references. */
+export const apiScenarioResponseSchema = z.object({
+  scenario: z.object({ markdown: str }),
+  warnings: z.array(validationWarningSchema),
+});
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
@@ -83,5 +88,6 @@ export type ApiIllustrationsResponse = z.infer<
   typeof apiIllustrationsResponseSchema
 >;
 export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
+export type ApiScenarioResponse = z.infer<typeof apiScenarioResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;

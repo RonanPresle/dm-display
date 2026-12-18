@@ -20,7 +20,7 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
 - `common/rules/` holds exactly these three files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
-- `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. With `talents` (see [docs/talents.md](talents.md)), these are the only markup types.
+- `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. With `talents` (see [docs/talents.md](talents.md)), `npcs` and `illustrations`, these are the only markup types. `npcs` and `illustrations` are reserved for a Scenario's references (see [below](#scenario-references)), so `rules/npcs.json` and `rules/illustrations.json` are invalid file names, ignored with the same "unknown rules file" warning.
 - `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block.
 - `critical-injuries.json` is not a rule type: it holds the critical injury table (see [below](#critical-injury-table-critical-injuriesjson)) and cannot be cited with `[[…]]`.
 
@@ -197,3 +197,11 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 - **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` to check NPC references.
 - **Failure**: if `GET /api/npcs` fails, the Combat and PNJ Pages show the error; other Pages keep working.
 - After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.
+
+## Scenario references
+
+`GET /api/worlds/<world>/scenario` serves `{ scenario: { markdown }, warnings }`; a missing `scenario.md` is a 404 as before.
+
+- `[[npcs:<stem>]]` and `[[npcs:<stem>|<display>]]` name the NPC `worlds/<world>/npcs/<stem>.json` of the Scenario's own World. A stem from another World is unresolved.
+- `[[illustrations:<id>]]` and `[[illustrations:<id>|<display>]]` name an Illustration of any World or Common by its `illustrations.json` id (see [docs/illustrations.md](illustrations.md)).
+- Each distinct unresolved `[[npcs:…]]` yields a warning `unknownNpcReference` at `worlds/<world>/scenario.md`.
