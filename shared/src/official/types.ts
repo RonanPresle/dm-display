@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { officialBookSchema } from "./books.ts";
+import { criticalInjurySchema } from "../critical-injury-schema.ts";
 import { ruleEntrySchema } from "../rule-schema.ts";
 import { skillEntrySchema } from "../skill-schema.ts";
 import { talentSchema } from "../talent-schema.ts";
@@ -38,3 +39,14 @@ export const officialTalentSchema = talentSchema.extend({
 });
 
 export type OfficialTalent = z.infer<typeof officialTalentSchema>;
+
+/** An Official Critical Injury row: both Languages and its book. */
+export const officialCriticalInjurySchema = criticalInjurySchema.extend({
+  name: bilingualTextSchema,
+  description: bilingualTextSchema,
+  source: officialBookSchema,
+});
+
+export type OfficialCriticalInjury = z.infer<
+  typeof officialCriticalInjurySchema
+>;
