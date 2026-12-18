@@ -8,10 +8,10 @@ const btn = (root: Page | Locator, name: string) =>
 const card = (root: Locator, text: string) =>
   root.locator("article", { hasText: text });
 const dlg = (page: Page, name: string) => page.getByRole("dialog", { name });
-// Core tier 1 talents from the code (24, 12 ranked) plus the 4 Custom fixture ones (1 ranked).
-const OFFICIAL = 24;
+// Core tier 1-3 talents from the code (55, 20 ranked) plus the 4 Custom fixture ones (2 ranked).
+const OFFICIAL = 55;
 const ALL = OFFICIAL + 4;
-const RANKED = 13;
+const RANKED = 22;
 const openTab = async (page: Page, name: string) => {
   await page.getByRole("tab", { name }).click();
   return page.getByRole("tabpanel", { name });
