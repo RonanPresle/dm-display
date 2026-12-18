@@ -29,6 +29,10 @@ Each `music.json` file is an object with an optional `$schema` and an `entries` 
 | `title` | Yes      | Trimmed, non-empty string displayed in the player and list |
 | `url`   | Yes      | YouTube single-video URL or bare 11-character video ID     |
 
+### Track ids
+
+The server gives each track an id built from its World and video: `<world>/<videoId>` (`<videoId>` alone after the slash for Common, e.g. `/VIDEO_ID_01`). Inserting or reordering entries does not change the ids of the others, so the selected track stays selected after a Refresh. When one file lists the same video more than once, later entries get `~2`, `~3`... in file order. Ids never collide between Common and Worlds.
+
 ### Accepted `url` forms
 
 The server normalizes every `url` to its 11-character YouTube video ID (`[A-Za-z0-9_-]{11}`) and rejects any other host, scheme, or format:

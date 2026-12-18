@@ -1,8 +1,9 @@
 import type { MusicTrack } from "@dm-display/shared";
 
 /**
- * Maps the selected track onto the latest scan. Track ids are positional,
- * so a match needs the same video and world; null when it was removed.
+ * Maps the selected track onto the latest scan. Track ids come from
+ * world and video, so they survive reordering; the same video and world still
+ * match when a duplicate's suffix shifts. Null when it was removed.
  */
 export function resolveCurrentTrack(
   tracks: MusicTrack[],

@@ -20,11 +20,22 @@ import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 const FILE = "music.json";
 
+/**
+ * Content-derived id: `<scope>/<videoId>`. A repeat of the same video in one
+ * file gets `~2`, `~3`...; video ids never contain `/` or `~`, so ids stay unique.
+ */
+function trackId(scope: string, videoId: string, seen: Map<string, number>) {
+  const n = (seen.get(videoId) ?? 0) + 1;
+  seen.set(videoId, n);
+  return n === 1 ? `${scope}/${videoId}` : `${scope}/${videoId}~${n}`;
+}
+
 async function scanScope(dir: string, world: string | null) {
   // World names are never empty, so "" keeps global ids ("/0") distinct from
   // a world folder named "global".
   const scope = world ?? "";
   const tracks: MusicTrack[] = [];
+  const seen = new Map<string, number>();
   const warnings: ValidationWarning[] = [];
   const rel =
     world === null ? `${COMMON}/${FILE}` : `${WORLDS}/${world}/${FILE}`;
@@ -46,7 +57,12 @@ async function scanScope(dir: string, world: string | null) {
     const p = musicEntrySchema.safeParse(item);
     if (!p.success)
       warnings.push(...schemaWarnings(rel, p.error, ["entries", i]));
-    else tracks.push({ id: `${scope}/${i}`, ...p.data, world });
+    else
+      tracks.push({
+        id: trackId(scope, p.data.videoId, seen),
+        ...p.data,
+        world,
+      });
   }
   return { tracks, warnings };
 }

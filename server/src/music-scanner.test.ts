@@ -79,11 +79,27 @@ describe("scanMusicDataDir", () => {
     await fs.writeFile(join(root, "worlds"), "x");
     expect(await scanOk(root)).toEqual({ tracks: [], warnings: [] });
   });
-  it("scans global music.json with world null and /<index> ids", async () => {
-    const d = await scanF({ ".": [tr("Tavern"), tr("Boss", ID)] });
-    const t0 = { id: "/0", title: "Tavern", videoId: ID, world: null };
-    const t1 = { id: "/1", title: "Boss", videoId: ID, world: null };
-    expect(d).toEqual({ tracks: [t0, t1], warnings: [] });
+  it("scans global music.json with world null and /<videoId> ids", async () => {
+    const d = await scanF({ ".": [tr("Tavern")] });
+    const t0 = { id: `/${ID}`, title: "Tavern", videoId: ID, world: null };
+    expect(d).toEqual({ tracks: [t0], warnings: [] });
+  });
+  it("gives duplicate videos in one file distinct ids", async () => {
+    const d = await scanF({ ".": [tr("A"), tr("B", ID), tr("C")] });
+    expect(ids(d)).toEqual([`/${ID}`, `/${ID}~2`, `/${ID}~3`]);
+  });
+  it("keeps ids stable when entries are inserted or reordered", async () => {
+    const x = "xxxxxxxxxxx";
+    const before = await scanF({ a: [tr("A", ID), tr("X", x)] });
+    const after = await scanF({
+      a: [tr("X", x), tr("New", "nnnnnnnnnnn"), tr("A", ID)],
+    });
+    const byTitle = (d: typeof before) =>
+      Object.fromEntries(d.tracks.map((t) => [t.title, t.id]));
+    expect(byTitle(after)).toMatchObject({
+      A: byTitle(before).A,
+      X: byTitle(before).X,
+    });
   });
   it("returns empty tracks and warnings when music.json is missing", async () => {
     const root = await mkDir();
@@ -104,7 +120,7 @@ describe("scanMusicDataDir", () => {
     );
     const d = await scanOk(root);
     const got = d.tracks.map((t) => `${t.id}:${t.world}`);
-    const exp = ["/0:null", "a/0:a", "rules/0:rules", "z/0:z"];
+    const exp = [`/${ID}:null`, `a/${ID}:a`, `rules/${ID}:rules`, `z/${ID}:z`];
     expect([got, d.warnings]).toEqual([exp, []]);
   });
   it("warns when music.json is a directory or symlink", async () => {
@@ -118,7 +134,7 @@ describe("scanMusicDataDir", () => {
       ...w("common/music.json", "notAFile"),
       ...w("worlds/alpha/music.json", "notAFile"),
     ];
-    expect([ids(d), d.warnings]).toEqual([["beta/0"], exp]);
+    expect([ids(d), d.warnings]).toEqual([[`beta/${ID}`], exp]);
   });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
@@ -126,7 +142,7 @@ describe("scanMusicDataDir", () => {
       line: 1,
       column: 3,
     });
-    expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
+    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
   });
   it("warns when music.json is unreadable", async () => {
     const root = await mk({ ".": [tr("No")] });
@@ -142,12 +158,12 @@ describe("scanMusicDataDir", () => {
       alpha: [tr("Ok")],
     });
     const exp = w("common/music.json", "musicFileIsArray");
-    expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
+    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
   });
   it("warns when music.json has no entries list", async () => {
     const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
     const exp = w("common/music.json", "invalidType", { field: "entries" });
-    expect([ids(d), d.warnings]).toEqual([["alpha/0"], exp]);
+    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
   });
   it("loads entries whether or not the file names its $schema", async () => {
     const d = await scanF({ ".": { entries: [tr("Bare")] } });
@@ -156,9 +172,9 @@ describe("scanMusicDataDir", () => {
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {
     const bad = { title: "Bad", url: "nope" };
-    const d = await scanF({ alpha: [tr("A"), bad, tr("C")] });
+    const d = await scanF({ alpha: [tr("A"), bad, tr("C", "ccccccccccc")] });
     const got = d.tracks.map((t) => `${t.id}:${t.title}`);
-    const exp = ["alpha/0:A", "alpha/2:C"];
+    const exp = [`alpha/${ID}:A`, "alpha/ccccccccccc:C"];
     const warn = w("worlds/alpha/music.json", "invalidYoutubeUrl", {
       field: "entries.1.url",
     });
@@ -166,6 +182,6 @@ describe("scanMusicDataDir", () => {
   });
   it("keeps global ids distinct from a world named global", async () => {
     const d = await scanF({ ".": [tr("G")], global: [tr("W")] });
-    expect(ids(d)).toEqual(["/0", "global/0"]);
+    expect(ids(d)).toEqual([`/${ID}`, `global/${ID}`]);
   });
 });

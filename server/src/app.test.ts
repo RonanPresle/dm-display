@@ -333,8 +333,8 @@ describe("createAppServer", () => {
     expect(r.headers["content-type"]).toBe("application/json; charset=utf-8");
     const d = JSON.parse(r.body);
     expect(d.tracks).toEqual([
-      { id: "/0", title: "Tavern", videoId: id, world: null },
-      { id: "eldoria/0", title: "Boss", videoId: id, world: "eldoria" },
+      { id: `/${id}`, title: "Tavern", videoId: id, world: null },
+      { id: `eldoria/${id}`, title: "Boss", videoId: id, world: "eldoria" },
     ]);
     expect(d.warnings).toMatchObject([
       { path: "worlds/eldoria/music.json", params: { field: "entries.1.url" } },
