@@ -60,7 +60,7 @@ function useReferencesColumn(hasReferences: boolean) {
     },
     [wide],
   );
-  return { wide, open, setOpen };
+  return useMemo(() => ({ wide, open, setOpen }), [wide, open, setOpen]);
 }
 
 /** The Scenario Page: its table of contents, the Scenario, its References. */
@@ -101,12 +101,13 @@ export function ScenarioView({
   const column = useReferencesColumn(hasReferences);
   const [focus, setFocus] = useState<ReferenceFocus | null>(null);
   const body = useRef<HTMLDivElement>(null);
+  const { setOpen: setColumnOpen } = column;
   const openReference = useCallback(
     (id: string) => {
-      column.setOpen(true);
+      setColumnOpen(true);
       setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 }));
     },
-    [column],
+    [setColumnOpen],
   );
   const scrollToMention = useCallback((id: string) => {
     const link = findByAttribute(
@@ -121,13 +122,14 @@ export function ScenarioView({
     [markdown],
   );
   const scroll = useScenarioScroll(body, world, markdown !== null, entries);
+  const { setActive } = scroll;
   const goTo = useCallback(
     (anchor: string) => {
       const heading = findByAttribute(body.current, ["data-anchor"], anchor);
       heading?.scrollIntoView({ block: "start", behavior: "smooth" });
-      scroll.setActive(anchor);
+      setActive(anchor);
     },
-    [scroll],
+    [setActive],
   );
   const drawerOpen = column.open && !column.wide;
   useOverlay(drawerOpen, () => column.setOpen(false));

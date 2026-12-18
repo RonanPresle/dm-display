@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type RefObject,
@@ -52,15 +53,25 @@ export function useScenarioScroll(
     const scroller = scrollerOf(body.current);
     if (!scroller || !ready) return;
     scroller.scrollTop = positions.current.get(world) ?? 0;
+    // The section is read at most once per frame; the position is kept at once.
+    let frame: number | null = null;
     const onScroll = () => {
       positions.current.set(world, scroller.scrollTop);
-      sync();
+      if (frame !== null) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        sync();
+      });
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
     // Reads the section at the restored position (a no-op move fires nothing).
     scroller.dispatchEvent(new Event("scroll"));
-    return () => scroller.removeEventListener("scroll", onScroll);
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, [body, world, ready, sync]);
 
-  return { active: active ?? entries[0]?.anchor ?? null, setActive };
+  const current = active ?? entries[0]?.anchor ?? null;
+  return useMemo(() => ({ active: current, setActive }), [current]);
 }

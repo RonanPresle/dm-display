@@ -1,5 +1,11 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import {
@@ -46,6 +52,31 @@ const renderView = (
   );
 
 describe("ScenarioView", () => {
+  it("keeps its DOM nodes across a re-render with identical props", () => {
+    const state = ok("## Act\n\nSome text with [[states:staggered]].");
+    const props = {
+      world: "eldoria",
+      state,
+      ruleLookup: EMPTY_RULE_LOOKUP,
+      npcs: [],
+      illustrations: [],
+      onPortraitClick: () => {},
+      onAddToCombat: () => {},
+      timers: createFakeTimers(),
+    };
+    const tree = () => (
+      <LanguageContext value="fr">
+        <ScenarioView {...props} />
+      </LanguageContext>
+    );
+    const { rerender } = render(tree());
+    const paragraph = screen.getByText(/Some text with/);
+    const heading = screen.getByRole("heading", { name: "Act" });
+    rerender(tree());
+    expect(screen.getByText(/Some text with/)).toBe(paragraph);
+    expect(screen.getByRole("heading", { name: "Act" })).toBe(heading);
+  });
+
   it("asks to pick a World on All worlds, beside an empty table of contents", () => {
     renderView("", { kind: "pickWorld" });
     expect(
@@ -202,6 +233,34 @@ describe("ScenarioView References column", () => {
       [],
       timers,
     );
+
+  it("keeps a pinned popover open while the user clicks elsewhere", () => {
+    const lookup = createRuleLookup({
+      state: {
+        type: "state",
+        label: "States",
+        entries: [
+          {
+            id: "stunned",
+            name: { fr: "Étourdi", en: "Stunned" },
+            description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
+          },
+        ],
+      },
+    });
+    renderView(
+      "eldoria",
+      ok("Le garde [[state:stunned]] et [[npcs:city-guard|le mage]]."),
+      "en",
+      lookup,
+      [GUARD, MAGE],
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Stunned" }));
+    const toggle = screen.getByRole("button", { name: "References" });
+    fireEvent.pointerDown(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("dialog", { name: "Stunned" })).toBeVisible();
+  });
 
   it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
     view();
@@ -371,7 +430,7 @@ describe("ScenarioView table of contents", () => {
     expect(within(toc()).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("highlights the first section, then the one the reader reached", () => {
+  it("highlights the first section, then the one the reader reached", async () => {
     tops = { a3: 100, a7: 400, a9: 900 };
     render(mount("eldoria", ok(MD)));
     const current = () =>
@@ -379,7 +438,24 @@ describe("ScenarioView table of contents", () => {
     expect(current()).toBe("Act one");
     tops = { a3: -500, a7: 60, a9: 61 };
     fireEvent.scroll(panel());
-    expect(current()).toBe("Scene");
+    await waitFor(() => expect(current()).toBe("Scene"));
+  });
+
+  it("reads the reached section at most once per frame", async () => {
+    tops = { a3: 100, a7: 400, a9: 900 };
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    render(mount("eldoria", ok(MD)));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    frames.mockClear();
+    tops = { a3: -500, a7: -400, a9: 50 };
+    for (let i = 0; i < 5; i++) fireEvent.scroll(panel());
+    expect(frames).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(
+        within(toc()).getByRole("button", { current: "location" }),
+      ).toHaveTextContent("Act two"),
+    );
+    frames.mockRestore();
   });
 
   it("scrolls smoothly to the section on click and highlights it", () => {
