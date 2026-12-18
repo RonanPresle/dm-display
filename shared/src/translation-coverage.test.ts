@@ -105,15 +105,21 @@ describe("translationReport", () => {
     ]);
   });
 
-  it("counts Skill names, in common/skills.json", () => {
+  it("counts Skill names and descriptions, in common/skills.json", () => {
     const report = translationReport(
       skillTranslatables(
         [
-          { id: "stealth", name: "Discrétion", characteristic: "agility" },
+          {
+            id: "stealth",
+            name: "Discrétion",
+            characteristic: "agility",
+            description: "Passer inaperçu.",
+          },
           {
             id: "cool",
             name: { fr: "Calme", en: "Cool" },
             characteristic: "presence",
+            description: { fr: "Garder son calme.", en: "Stay calm." },
           },
         ],
         "common/skills.json",
@@ -124,13 +130,16 @@ describe("translationReport", () => {
         resource: "skills",
         file: "common/skills.json",
         name: "Discrétion",
-        fields: [{ path: "stealth.name", fr: "Discrétion" }],
+        fields: [
+          { path: "stealth.name", fr: "Discrétion" },
+          { path: "stealth.description", fr: "Passer inaperçu." },
+        ],
       },
     ]);
     expect(report.coverage).toContainEqual({
       resource: "skills",
-      translated: 1,
-      total: 2,
+      translated: 2,
+      total: 4,
     });
   });
 

@@ -20,7 +20,7 @@ import {
 import { readIllustrations } from "./illustrations-scanner.ts";
 import { scanAllNpcs } from "./scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
-import { readSkills } from "./skills-scanner.ts";
+import { readCustomSkills } from "./skills-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 
 /**
@@ -34,7 +34,7 @@ export async function scanTranslations(dataDir: string): Promise<{
   const [rules, talents, skills, npcs, illustrations] = await Promise.all([
     scanRulesDir(dataDir),
     scanTalentsDir(dataDir),
-    readSkills(dataDir),
+    readCustomSkills(dataDir),
     scanAllNpcs(dataDir),
     readIllustrations(dataDir),
   ]);

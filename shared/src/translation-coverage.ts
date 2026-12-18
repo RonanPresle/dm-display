@@ -93,7 +93,7 @@ export const talentTranslatables = (
   fileOf: (id: string) => string,
 ): Translatable[] => talents.map((t) => item("talents", fileOf(t.id), t.id, t));
 
-/** Every Skill's name; `file` is `common/skills.json`. */
+/** Every Custom Skill's name and description; `file` is `common/skills.json`. */
 export const skillTranslatables = (
   skills: readonly SkillEntry[],
   file: string,
@@ -102,7 +102,10 @@ export const skillTranslatables = (
     resource: "skills",
     file,
     name: frOf(s.name) ?? enOf(s.name) ?? s.id,
-    fields: [[`${s.id}.name`, s.name]],
+    fields: [
+      [`${s.id}.name`, s.name],
+      [`${s.id}.description`, s.description],
+    ],
   }));
 
 /** Every Illustration's title; `catalog` is the file it is written in. */

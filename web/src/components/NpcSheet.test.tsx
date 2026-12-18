@@ -61,8 +61,18 @@ const ADV: TalentRecord = {
 };
 const nd = (name: string, description: string) => [{ name, description }];
 const SKILLS = [
-  { id: "melee", name: { fr: "Mêlée", en: "Melee" }, characteristic: "brawn" },
-  { id: "brawl", name: "Bagarre", characteristic: "brawn" },
+  {
+    id: "melee",
+    name: { fr: "Mêlée", en: "Melee" },
+    characteristic: "brawn",
+    description: "Close combat.",
+  },
+  {
+    id: "brawl",
+    name: "Bagarre",
+    characteristic: "brawn",
+    description: "Fists.",
+  },
 ] as const;
 const RULES = createRuleLookup({
   qualities: {

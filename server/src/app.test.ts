@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
+import { OFFICIAL_SKILLS } from "@dm-display/shared";
 import { createAppServer } from "./app.ts";
 
 const dirs: string[] = [];
@@ -244,12 +245,13 @@ describe("createAppServer", () => {
     ]);
   });
 
-  it("GET /api/skills returns the Skills of common/skills.json", async () => {
+  it("GET /api/skills returns Official Skills, then the Custom ones", async () => {
     const root = await mkDir();
     const skill = {
-      id: "stealth",
-      name: "Discrétion",
-      characteristic: "agility",
+      id: "knowledge-limbes",
+      name: "Connaissance (Limbes)",
+      characteristic: "intellect",
+      description: "Les Limbes.",
     };
     await write(
       join(root, "common", "skills.json"),
@@ -257,7 +259,18 @@ describe("createAppServer", () => {
     );
     const r = await (await serve(root))("/api/skills");
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(asJson(r)).toEqual([200, { skills: [skill], warnings: [] }]);
+    expect(asJson(r)).toEqual([
+      200,
+      { skills: [...OFFICIAL_SKILLS, skill], warnings: [] },
+    ]);
+  });
+
+  it("GET /api/skills serves the Official Skills with an empty DATA_DIR", async () => {
+    const r = await (await serve(await mkDir()))("/api/skills");
+    expect(asJson(r)).toEqual([
+      200,
+      { skills: [...OFFICIAL_SKILLS], warnings: [] },
+    ]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {

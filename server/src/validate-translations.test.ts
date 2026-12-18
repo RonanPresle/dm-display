@@ -70,11 +70,17 @@ async function seed() {
   });
   await put("data/common/skills.json", {
     entries: [
-      { id: "stealth", name: "Discrétion", characteristic: "agility" },
       {
-        id: "cool",
-        name: { fr: "Calme", en: "Cool" },
+        id: "snooping",
+        name: "Fouine",
+        characteristic: "cunning",
+        description: "Fouiller.",
+      },
+      {
+        id: "bluffing",
+        name: { fr: "Bluff", en: "Bluffing" },
         characteristic: "presence",
+        description: { fr: "Bluffer.", en: "Bluff." },
       },
     ],
   });
@@ -102,8 +108,9 @@ describe("validate:translations", () => {
         "    dazed.name: Hébété",
         "    dazed.description: Sonné.",
         "common/skills.json",
-        "  Discrétion",
-        "    stealth.name: Discrétion",
+        "  Fouine",
+        "    snooping.name: Fouine",
+        "    snooping.description: Fouiller.",
         "worlds/w/npcs/guard.json",
         "  Garde",
         "    name: Garde",
@@ -114,7 +121,7 @@ describe("validate:translations", () => {
         "",
         "talents: 3 / 4 translated",
         "rules: 2 / 4 translated",
-        "skills: 1 / 2 translated",
+        "skills: 2 / 4 translated",
         "npcs: 2 / 4 translated",
         "illustrations: 0 / 1 translated",
         "",
@@ -132,14 +139,14 @@ describe("validate:translations", () => {
     expect(report.coverage).toEqual([
       { resource: "talents", translated: 3, total: 4 },
       { resource: "rules", translated: 2, total: 4 },
-      { resource: "skills", translated: 1, total: 2 },
+      { resource: "skills", translated: 2, total: 4 },
       { resource: "npcs", translated: 2, total: 4 },
       { resource: "illustrations", translated: 0, total: 1 },
     ]);
     expect(report.missing.map((m) => [m.file, m.name])).toEqual([
       ["common/talents/core.json", "Cran"],
       ["common/rules/states.json", "Hébété"],
-      ["common/skills.json", "Discrétion"],
+      ["common/skills.json", "Fouine"],
       ["worlds/w/npcs/guard.json", "Garde"],
       ["worlds/w/illustrations.json", "La taverne"],
     ]);
