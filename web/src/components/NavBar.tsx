@@ -143,7 +143,7 @@ export function NavBar(p: NavBarProps) {
           );
         })}
       </div>
-      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5 py-2">
+      <div className="ml-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-1.5 py-2">
         <LanguageControl onChange={p.onLanguageChange} />
         <Select
           label={tx.shell.world}
