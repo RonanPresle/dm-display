@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFakeTimers } from "../test/fakeTimers";
 import {
   loadYoutubeApi,
   resetYoutubeApiLoader,
@@ -19,7 +20,6 @@ const fireReady = (yt: YtApi) => {
 };
 
 afterEach(() => {
-  vi.useRealTimers();
   resetYoutubeApiLoader();
   delete window.YT;
   delete window.onYouTubeIframeAPIReady;
@@ -67,11 +67,11 @@ describe("loadYoutubeApi", () => {
   });
 
   it("rejects and allows a retry when the API never becomes ready", async () => {
-    vi.useFakeTimers();
-    const p1 = loadYoutubeApi();
+    const timers = createFakeTimers();
+    const p1 = loadYoutubeApi(timers);
     const stalled = scripts()[0];
     window.YT = { loading: 1 } as unknown as YtApi;
-    vi.advanceTimersByTime(YT_LOAD_TIMEOUT_MS);
+    timers.advance(YT_LOAD_TIMEOUT_MS);
     await expect(p1).rejects.toThrow("Failed to load YouTube player");
     expect(scripts()).toHaveLength(0);
     expect(window.YT).toBeUndefined();
