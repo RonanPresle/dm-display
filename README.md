@@ -71,6 +71,19 @@ server):
 pnpm dev
 ```
 
+### Game session
+
+At the table, run the production build of the web app. React's development
+build is noticeably slower, so `pnpm start` builds `web/` and serves it with
+`vite preview` next to the server; `/api` is proxied exactly as in `pnpm dev`.
+
+```bash
+pnpm start
+```
+
+Use `pnpm dev` while changing code (hot reload); use `pnpm start` to play or to
+measure performance. Rerun `pnpm start` after a code change to rebuild.
+
 ## Quality checks
 
 | Command                                | Description                                                                                                        |

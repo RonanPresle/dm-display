@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.11.2",
   "scripts": {
     "dev": "pnpm --parallel --filter ./server --filter ./web dev",
+    "start": "pnpm --filter ./web build && pnpm --parallel --filter ./server --filter ./web start",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

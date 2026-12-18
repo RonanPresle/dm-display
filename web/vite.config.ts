@@ -19,15 +19,12 @@ const themeBoot: Plugin = {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, "..", "");
   const apiPort = env.PORT?.trim() || "3001";
+  const proxy = { "/api": { target: `http://127.0.0.1:${apiPort}` } };
   return {
     plugins: [themeBoot, react(), tailwindcss()],
-    server: {
-      proxy: {
-        "/api": {
-          target: `http://127.0.0.1:${apiPort}`,
-        },
-      },
-    },
+    server: { proxy },
+    // Explicit so `pnpm start` (vite preview) keeps the same /api proxy.
+    preview: { proxy },
     test: {
       environment: "jsdom",
       setupFiles: "./src/test/setup.ts",
