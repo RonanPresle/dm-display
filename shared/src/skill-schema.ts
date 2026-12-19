@@ -10,13 +10,14 @@ export const characteristicSchema = characteristicsSchema.keyof();
 
 /**
  * A Skill, Official (in the code) or Custom (`common/skills.json`, ADR 0005).
- * Official Skills always name their book in `source`; Custom ones may omit it.
+ * Official Skills always name their book in `source` and carry a bilingual
+ * `description`; Custom ones may omit both.
  */
 export const skillEntrySchema = z.object({
   id: ruleIdSchema,
   name: freeTextSchema,
   characteristic: characteristicSchema,
-  description: freeTextSchema,
+  description: freeTextSchema.optional(),
   source: officialBookSchema.optional(),
 });
 

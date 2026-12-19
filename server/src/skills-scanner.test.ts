@@ -52,6 +52,14 @@ describe("scanSkills", () => {
     ).toEqual({ skills: [...official, limbes, streetMagic], warnings: [] });
   });
 
+  it("loads a Custom Skill without a description", async () => {
+    const { description: _d, ...bare } = limbes;
+    expect(await scan({ entries: [bare] })).toEqual({
+      skills: [...official, bare],
+      warnings: [],
+    });
+  });
+
   it("gives an empty list, not an error, when skills.json is missing", async () => {
     expect(await scan()).toEqual({ skills: official, warnings: [] });
   });

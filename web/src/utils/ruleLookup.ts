@@ -57,7 +57,8 @@ export const ruleCategories = (
             rules[type].map(({ id, name, description, source }) => ({
               id,
               name,
-              description,
+              // A Custom Skill may have none: an empty text, shown as nothing.
+              description: description ?? "",
               source,
             })),
           ] as const,

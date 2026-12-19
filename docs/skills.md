@@ -16,7 +16,7 @@ The file is an object with an optional `$schema` and an `entries` array, describ
 | `id`             | Yes      | Lowercase slug, unique in the file and not an Official Skill id                          |
 | `name`           | Yes      | Free text: a French string, or `{ "fr": ..., "en": ... }` with at least one              |
 | `characteristic` | Yes      | `brawn`, `agility`, `intellect`, `cunning`, `willpower` or `presence`; the app labels it |
-| `description`    | Yes      | Free text, same shape as `name`                                                          |
+| `description`    | No       | Free text, same shape as `name`; a Skill without one shows no description                |
 | `source`         | No       | An Official book id; leave it out on a Custom Skill                                      |
 
 ```json
@@ -41,4 +41,4 @@ The file is an object with an optional `$schema` and an `entries` array, describ
 - An invalid Skill is dropped with a warning on its field (`entries.<i>.<field>`); the others load.
 - A Skill whose id is an Official Skill's, or already used in the file, is dropped with a `duplicateSkillId` warning; the first one is kept.
 - An NPC citing an id that is neither Official nor Custom gets an `unknownSkillId` warning on `/api/npcs`, and its sheet shows the raw id.
-- Custom Skill names and descriptions without English appear in `pnpm validate:translations` and the Translations drawer. Official Skills are complete by test.
+- Custom Skill names and descriptions (when there is one) without English appear in `pnpm validate:translations` and the Translations drawer. Official Skills are complete by test.

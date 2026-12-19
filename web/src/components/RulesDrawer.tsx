@@ -81,7 +81,11 @@ function RuleCard(p: {
         </h3>
         <span className="flex shrink-0 items-center gap-1.5">
           <OnlyBadge
-            picks={[rule.name, rule.description]}
+            picks={
+              rule.description.text
+                ? [rule.name, rule.description]
+                : [rule.name]
+            }
             className={FALLBACK}
           />
           {tag && <Tag variant="accent">{tag}</Tag>}
@@ -89,11 +93,13 @@ function RuleCard(p: {
         </span>
       </div>
       {skill && <SkillMeta skill={skill} />}
-      <SafeMarkdown
-        content={rule.description.text}
-        lang={rule.description.lang}
-        className="text-[13px] leading-normal"
-      />
+      {rule.description.text && (
+        <SafeMarkdown
+          content={rule.description.text}
+          lang={rule.description.lang}
+          className="text-[13px] leading-normal"
+        />
+      )}
     </article>
   );
 }

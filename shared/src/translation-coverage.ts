@@ -91,15 +91,16 @@ export const skillTranslatables = (
   skills: readonly SkillEntry[],
   file: string,
 ): Translatable[] =>
-  skills.map((s) => ({
-    resource: "skills",
-    file,
-    name: frOf(s.name) ?? enOf(s.name) ?? s.id,
-    fields: [
-      [`${s.id}.name`, s.name],
-      [`${s.id}.description`, s.description],
-    ],
-  }));
+  skills.map((s) => {
+    const fields: Translatable["fields"] = [[`${s.id}.name`, s.name]];
+    if (s.description) fields.push([`${s.id}.description`, s.description]);
+    return {
+      resource: "skills",
+      file,
+      name: frOf(s.name) ?? enOf(s.name) ?? s.id,
+      fields,
+    };
+  });
 
 /** Every Illustration's title; `catalog` is the file it is written in. */
 export const illustrationTranslatables = (

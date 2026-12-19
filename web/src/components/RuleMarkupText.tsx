@@ -176,7 +176,7 @@ function TalentTrigger(p: {
   const { tx, language } = useCatalog();
   const goToTalents = useContext(GoToTalentsContext);
   const { name, description } = pickTalentText(talent, language);
-  const source = talentSourceLabel(talent.source, tx.npcSheet.officialBooks);
+  const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
@@ -277,17 +277,22 @@ export function RuleReference(props: RuleReferenceProps) {
             </Tag>
           )}
           {!skill && <RuleBook source={rule.entry.source} />}
-          <OnlyBadge picks={[name, description]} className={ONLY_CLS} />
+          <OnlyBadge
+            picks={description.text ? [name, description] : [name]}
+            className={ONLY_CLS}
+          />
         </>
       }
     >
       {skill && <SkillMeta skill={skill} />}
-      <SafeMarkdown
-        content={description.text}
-        lang={description.lang}
-        className={BODY_CLS}
-        renderText={renderText}
-      />
+      {description.text && (
+        <SafeMarkdown
+          content={description.text}
+          lang={description.lang}
+          className={BODY_CLS}
+          renderText={renderText}
+        />
+      )}
     </PopoverTrigger>
   );
 }
