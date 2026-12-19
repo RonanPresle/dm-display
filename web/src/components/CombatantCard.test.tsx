@@ -1,11 +1,8 @@
 import { npcSchema, type NpcRecord, type RuleEntry } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  COMBATANT_COLORS,
-  type Combatant,
-  type CombatantColor,
-} from "../utils/combatState";
+import type { CombatAction } from "../utils/combat";
+import { COMBATANT_COLORS, type Combatant } from "../utils/combatState";
 import { ruleLookupOf } from "../test/ruleLookup";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 
@@ -26,20 +23,12 @@ const BASE: Combatant = {
 
 function renderCard(
   overrides: Partial<Combatant> = {},
-  handlers: Partial<Omit<CombatantCardProps, "combatant">> = {},
+  extra: Partial<Omit<CombatantCardProps, "combatant">> = {},
 ) {
   const props: CombatantCardProps = {
     combatant: { ...BASE, ...overrides },
-    onWoundsChange: vi.fn<(wounds: number) => void>(),
-    onStrainChange: vi.fn<(strain: number) => void>(),
-    onColorChange: vi.fn<(color: CombatantColor | null) => void>(),
-    onConditionAdd: vi.fn<(condition: string) => void>(),
-    onConditionRemove: vi.fn<(condition: string) => void>(),
-    onRemove: vi.fn<() => void>(),
-    onCritAdd: vi.fn<(total: number) => void>(),
-    onMinionCrit: vi.fn<() => void>(),
-    onCritHeal: vi.fn<(critId: string) => void>(),
-    ...handlers,
+    dispatch: vi.fn<(action: CombatAction) => void>(),
+    ...extra,
   };
   return { ...render(<CombatantCard {...props} />), props };
 }
@@ -89,11 +78,19 @@ describe("CombatantCard", () => {
     expect(dec).toBeDisabled();
     expect(screen.getByText("/ 5")).toBeVisible();
     fireEvent.click(inc);
-    expect(props.onWoundsChange).toHaveBeenCalledWith(1);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "wounds",
+      id: "c1",
+      value: 1,
+    });
     rerender(<CombatantCard {...props} combatant={{ ...BASE, wounds: 3 }} />);
     expect(dec).toBeEnabled();
     fireEvent.click(dec);
-    expect(props.onWoundsChange).toHaveBeenCalledWith(2);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "wounds",
+      id: "c1",
+      value: 2,
+    });
   });
 
   it("turns the number into a field on click; Enter commits, clamped to 0..2x threshold", () => {
@@ -105,7 +102,11 @@ describe("CombatantCard", () => {
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: "99" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(props.onWoundsChange).toHaveBeenLastCalledWith(10);
+    expect(props.dispatch).toHaveBeenLastCalledWith({
+      type: "wounds",
+      id: "c1",
+      value: 10,
+    });
     expect(screen.queryByRole("spinbutton", { name: "Blessures" })).toBeNull();
   });
 
@@ -116,7 +117,11 @@ describe("CombatantCard", () => {
       target: { value: "-4" },
     });
     fireEvent.blur(screen.getByRole("spinbutton", { name: "Blessures" }));
-    expect(props.onWoundsChange).toHaveBeenLastCalledWith(0);
+    expect(props.dispatch).toHaveBeenLastCalledWith({
+      type: "wounds",
+      id: "c1",
+      value: 0,
+    });
   });
 
   it("cancels the edit on Escape and ignores an empty field", () => {
@@ -132,7 +137,7 @@ describe("CombatantCard", () => {
     const again = screen.getByRole("spinbutton", { name: "Blessures" });
     fireEvent.change(again, { target: { value: "" } });
     fireEvent.keyDown(again, { key: "Enter" });
-    expect(props.onWoundsChange).not.toHaveBeenCalled();
+    expect(props.dispatch).not.toHaveBeenCalled();
   });
 
   it("disables + at twice the threshold", () => {
@@ -173,7 +178,11 @@ describe("CombatantCard", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Augmenter le stress" }),
     );
-    expect(props.onStrainChange).toHaveBeenCalledWith(3);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "strain",
+      id: "c1",
+      value: 3,
+    });
   });
 
   it("shows the Token number and opens the colour picker only when it is clicked", () => {
@@ -190,7 +199,7 @@ describe("CombatantCard", () => {
     expect(within(group).getAllByRole("button")).toHaveLength(
       COMBATANT_COLORS.length + 1,
     );
-    expect(props.onColorChange).not.toHaveBeenCalled();
+    expect(props.dispatch).not.toHaveBeenCalled();
   });
 
   it("offers the palette and No colour in the picker and notifies onColorChange", () => {
@@ -219,7 +228,11 @@ describe("CombatantCard", () => {
       within(group).getByRole("button", { name: "Aucune couleur" }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(group).getByRole("button", { name: "Bleu" }));
-    expect(props.onColorChange).toHaveBeenCalledWith("blue");
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "color",
+      id: "c1",
+      color: "blue",
+    });
     expect(
       screen.queryByRole("group", { name: "Couleur du jeton" }),
     ).toBeNull();
@@ -235,7 +248,11 @@ describe("CombatantCard", () => {
     fireEvent.click(
       within(reopened).getByRole("button", { name: "Aucune couleur" }),
     );
-    expect(props.onColorChange).toHaveBeenCalledWith(null);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "color",
+      id: "c1",
+      color: null,
+    });
   });
 
   it("draws the Token disc in its colour, dashed when it has none", () => {
@@ -274,7 +291,11 @@ describe("CombatantCard", () => {
     const dec = screen.getByRole("button", { name: "Diminuer les blessures" });
     expect(dec).toBeEnabled();
     fireEvent.click(dec);
-    expect(props.onWoundsChange).toHaveBeenCalledWith(5);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "wounds",
+      id: "c1",
+      value: 5,
+    });
   });
 
   it("shows incapacitated badge and strikes through title when incapacitated", () => {
@@ -301,17 +322,16 @@ describe("CombatantCard", () => {
     expect(screen.getByRole("heading")).toHaveClass("line-through");
   });
 
-  it("calls onRemove when clicking the remove button", () => {
+  it("removes the Combatant with the remove button", () => {
     const { props } = renderCard();
     fireEvent.click(
       screen.getByRole("button", { name: "Retirer City Guard (2)" }),
     );
-    expect(props.onRemove).toHaveBeenCalledTimes(1);
+    expect(props.dispatch).toHaveBeenCalledWith({ type: "remove", id: "c1" });
   });
 
   it("renders selectable title button and highlights card when selected", () => {
-    const onSelect = vi.fn<() => void>();
-    const { props, rerender } = renderCard({}, { onSelect, selected: false });
+    const { props, rerender } = renderCard({}, { selected: false });
     const article = screen.getByRole("article");
     const heading = screen.getByRole("heading", { name: "City Guard (2)" });
     const titleBtn = within(heading).getByRole("button", {
@@ -320,7 +340,7 @@ describe("CombatantCard", () => {
     expect(titleBtn).toHaveAttribute("aria-pressed", "false");
     expect(article).not.toHaveClass("border-accent");
     fireEvent.click(titleBtn);
-    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(props.dispatch).toHaveBeenCalledWith({ type: "select", id: "c1" });
 
     rerender(<CombatantCard {...props} selected />);
     expect(titleBtn).toHaveAttribute("aria-pressed", "true");
@@ -328,15 +348,17 @@ describe("CombatantCard", () => {
   });
 
   it("selects from a click anywhere on the card, but not from its controls", () => {
-    const onSelect = vi.fn<() => void>();
-    renderCard({}, { onSelect });
+    const dispatch = vi.fn<(action: CombatAction) => void>();
+    renderCard({}, { dispatch });
     fireEvent.click(screen.getByText("Blessures"));
-    expect(onSelect).toHaveBeenCalledTimes(1);
     fireEvent.click(
       screen.getByRole("button", { name: "Augmenter les blessures" }),
     );
     fireEvent.click(screen.getByRole("combobox", { name: "+ État" }));
-    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls).toEqual([
+      [{ type: "select", id: "c1" }],
+      [{ type: "wounds", id: "c1", value: 1 }],
+    ]);
   });
 
   describe("compact summary", () => {
@@ -420,7 +442,11 @@ describe("CombatantCard", () => {
           .map((o) => o.textContent),
       ).toEqual(["+ État", "Chancelant", "Disoriented"]);
       fireEvent.change(select, { target: { value: "staggered" } });
-      expect(props.onConditionAdd).toHaveBeenCalledWith("staggered");
+      expect(props.dispatch).toHaveBeenCalledWith({
+        type: "addCondition",
+        id: "c1",
+        condition: "staggered",
+      });
     });
 
     it("can't add a state already present twice", () => {
@@ -445,7 +471,11 @@ describe("CombatantCard", () => {
       fireEvent.click(
         screen.getByRole("button", { name: "Retirer l’état Chancelant" }),
       );
-      expect(props.onConditionRemove).toHaveBeenCalledWith("staggered");
+      expect(props.dispatch).toHaveBeenCalledWith({
+        type: "removeCondition",
+        id: "c1",
+        condition: "staggered",
+      });
     });
   });
 
@@ -462,11 +492,20 @@ describe("CombatantCard", () => {
   });
 
   it("shows Joue only when the Combatant can fill the slot", () => {
-    const onPlay = vi.fn<() => void>();
-    const { rerender, props } = renderCard({}, { onPlay });
+    const { rerender, props } = renderCard({}, { playable: true });
     fireEvent.click(screen.getByRole("button", { name: /^Joue/ }));
-    expect(onPlay).toHaveBeenCalledTimes(1);
-    rerender(<CombatantCard {...props} onPlay={undefined} />);
+    expect(props.dispatch).toHaveBeenCalledWith({
+      type: "fill",
+      combatantId: "c1",
+    });
+    rerender(<CombatantCard {...props} playable={false} />);
     expect(screen.queryByRole("button", { name: /^Joue/ })).toBeNull();
+  });
+
+  it("highlights Critique only when the Combatant owes a Critical injury", () => {
+    const { rerender, props } = renderCard({ type: "nemesis" });
+    expect(screen.getByRole("button", { name: "Critique" })).toBeVisible();
+    rerender(<CombatantCard {...props} critDue />);
+    expect(screen.getByRole("button", { name: "Critique due" })).toBeVisible();
   });
 });

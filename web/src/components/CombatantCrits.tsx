@@ -7,26 +7,24 @@ import { Dices, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { useToast } from "../hooks/useToast";
-import type { CombatantCrit } from "../utils/combatState";
+import type { CombatDispatch } from "../utils/combat";
+import type { Combatant } from "../utils/combatState";
 import { critForTotal, parseCritTotal } from "../utils/criticalInjuries";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
 import { Button } from "./ui/Button";
 
 export type CombatantCritsProps = {
+  /** Its Critical injuries; a Minion group's Critique drops one member instead. */
+  combatant: Combatant;
   /** Display title of the Combatant, named by the Toast. */
   title: string;
-  crits: CombatantCrit[];
   /** The Critical injury table; empty when missing or invalid. */
   table?: readonly CriticalInjury[];
   ruleLookup?: RuleLookup;
-  /** A Minion group: Critique drops one member, no table or list. */
-  minion?: boolean;
   /** A nemesis over its threshold: Critique is highlighted. */
   due?: boolean;
-  onAdd: (total: number) => void;
-  onMinion?: () => void;
-  onHeal: (critId: string) => void;
+  dispatch: CombatDispatch;
   /** Drawn before the Critique button, on its row (the Conditions). */
   leading?: ReactNode;
 };
@@ -149,30 +147,29 @@ function CritForm(props: {
 }
 
 export function CombatantCrits({
+  combatant,
   title,
-  crits,
   table = NO_TABLE,
   ruleLookup = EMPTY_RULE_LOOKUP,
-  minion = false,
   due = false,
-  onAdd,
-  onMinion,
-  onHeal,
+  dispatch,
   leading,
 }: CombatantCritsProps) {
   const { tx, language } = useCatalog();
+  const { id, crits } = combatant;
+  const minion = combatant.type === "minion";
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const disabled = !minion && table.length === 0;
   const add = (total: number) => {
     const entry = critForTotal(table, total);
     if (!entry) return;
-    onAdd(total);
+    dispatch({ type: "addCrit", id, total });
     toast(tx.combat.crit.added(pickText(entry.name, language).text, title));
     setOpen(false);
   };
   const dropMinion = () => {
-    onMinion?.();
+    dispatch({ type: "dropMinion", id });
     toast(tx.combat.crit.minionDropped(title));
   };
   return (
@@ -212,7 +209,8 @@ export function CombatantCrits({
         >
           {crits.map((crit) => {
             const entry = critForTotal(table, crit.total);
-            const heal = () => onHeal(crit.id);
+            const heal = () =>
+              dispatch({ type: "healCrit", id, critId: crit.id });
             return entry ? (
               <KnownCrit
                 key={crit.id}

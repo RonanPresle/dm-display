@@ -11,12 +11,12 @@ import {
   COMBATANT_COLORS,
   combatantTitle,
   isCombatantIncapacitated,
-  isCritDue,
   pooledWoundThreshold,
   standingMembers,
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
+import type { CombatDispatch } from "../utils/combat";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatantCrits } from "./CombatantCrits";
 import { StatTracker } from "./CombatantTracker";
@@ -33,23 +33,16 @@ export type CombatantCardProps = {
   ruleLookup?: RuleLookup;
   /** The Critical injury table; empty when missing or invalid. */
   criticalInjuries?: readonly CriticalInjury[];
+  /** Every entry of the states rule file, offered by "+ État". */
+  states?: readonly RuleEntry[];
   selected?: boolean;
   /** Has a slot this Round: dims the card and ticks the Token. */
   acted?: boolean;
-  /** Set when the Combatant can fill the current NPC slot (shows "Joue"). */
-  onPlay?: () => void;
-  onSelect?: () => void;
-  onWoundsChange: (wounds: number) => void;
-  onStrainChange: (strain: number) => void;
-  onColorChange: (color: CombatantColor | null) => void;
-  /** Every entry of the states rule file, offered by "+ État". */
-  states?: readonly RuleEntry[];
-  onConditionAdd: (condition: string) => void;
-  onConditionRemove: (condition: string) => void;
-  onRemove: () => void;
-  onCritAdd: (total: number) => void;
-  onMinionCrit: () => void;
-  onCritHeal: (critId: string) => void;
+  /** Can fill the current NPC slot (shows "Joue"). */
+  playable?: boolean;
+  /** Owes a Critical injury: Critique is highlighted. */
+  critDue?: boolean;
+  dispatch: CombatDispatch;
 };
 
 const ICON_BTN =
@@ -253,7 +246,7 @@ function CardHeader(props: {
   selected: boolean;
   incapacitated: boolean;
   onPlay?: () => void;
-  onSelect?: () => void;
+  onSelect: () => void;
   onColorChange: (color: CombatantColor | null) => void;
   onRemove: () => void;
 }) {
@@ -285,18 +278,14 @@ function CardHeader(props: {
         <h3
           className={`m-0 min-w-0 font-heading text-[19px] leading-tight font-semibold wrap-anywhere ${incapacitated ? "line-through" : ""}`}
         >
-          {onSelect ? (
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={onSelect}
-              className="max-w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [text-decoration:inherit]"
-            >
-              {title}
-            </button>
-          ) : (
-            title
-          )}
+          <button
+            type="button"
+            aria-pressed={selected}
+            onClick={onSelect}
+            className="max-w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit [text-decoration:inherit]"
+          >
+            {title}
+          </button>
         </h3>
         <span className={`${BADGE} ${TYPE_BADGE[combatant.type]}`}>
           {tx.adversaryTypes[combatant.type]}
@@ -344,28 +333,22 @@ export function CombatantCard({
   npc,
   ruleLookup = EMPTY_RULE_LOOKUP,
   criticalInjuries,
+  states,
   selected = false,
   acted = false,
-  onPlay,
-  onSelect,
-  onWoundsChange,
-  onStrainChange,
-  onColorChange,
-  states,
-  onConditionAdd,
-  onConditionRemove,
-  onRemove,
-  onCritAdd,
-  onMinionCrit,
-  onCritHeal,
+  playable = false,
+  critDue = false,
+  dispatch,
 }: CombatantCardProps) {
   const { tx, language } = useCatalog();
+  const { id } = combatant;
   const title = combatantTitle(combatant, language);
   const incapacitated = isCombatantIncapacitated(combatant);
   const look = cardLook(combatant, { selected, acted, incapacitated });
+  const select = () => dispatch({ type: "select", id });
   const selectFromCard = (e: MouseEvent) => {
     if (e.target instanceof Element && e.target.closest(OWN_CLICK)) return;
-    onSelect?.();
+    select();
   };
   return (
     // The name button selects for keyboard users; the card is a larger mouse target.
@@ -384,10 +367,14 @@ export function CombatantCard({
         acted={acted}
         selected={selected}
         incapacitated={incapacitated}
-        onPlay={onPlay}
-        onSelect={onSelect}
-        onColorChange={onColorChange}
-        onRemove={onRemove}
+        onPlay={
+          playable
+            ? () => dispatch({ type: "fill", combatantId: id })
+            : undefined
+        }
+        onSelect={select}
+        onColorChange={(color) => dispatch({ type: "color", id, color })}
+        onRemove={() => dispatch({ type: "remove", id })}
       />
       {incapacitated && (
         <span className="self-start rounded-[calc(var(--radius-md)*0.75)] border border-accent-800 px-[7px] py-px text-[11px] text-accent-800">
@@ -401,7 +388,7 @@ export function CombatantCard({
           label={tx.combat.wounds}
           value={combatant.wounds}
           threshold={pooledWoundThreshold(combatant)}
-          onChange={onWoundsChange}
+          onChange={(value) => dispatch({ type: "wounds", id, value })}
         />
         {combatant.type === "nemesis" &&
           combatant.strainThreshold !== undefined && (
@@ -409,27 +396,28 @@ export function CombatantCard({
               label={tx.combat.strain}
               value={combatant.strain}
               threshold={combatant.strainThreshold}
-              onChange={onStrainChange}
+              onChange={(value) => dispatch({ type: "strain", id, value })}
             />
           )}
       </div>
       <CombatantCrits
+        combatant={combatant}
         title={title}
-        crits={combatant.crits}
         table={criticalInjuries}
         ruleLookup={ruleLookup}
-        minion={combatant.type === "minion"}
-        due={isCritDue(combatant)}
-        onAdd={onCritAdd}
-        onMinion={onMinionCrit}
-        onHeal={onCritHeal}
+        due={critDue}
+        dispatch={dispatch}
         leading={
           <Conditions
             conditions={combatant.conditions}
             states={states}
             ruleLookup={ruleLookup}
-            onAdd={onConditionAdd}
-            onRemove={onConditionRemove}
+            onAdd={(condition) =>
+              dispatch({ type: "addCondition", id, condition })
+            }
+            onRemove={(condition) =>
+              dispatch({ type: "removeCondition", id, condition })
+            }
           />
         }
       />

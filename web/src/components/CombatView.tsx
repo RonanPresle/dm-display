@@ -9,7 +9,7 @@ import type { Combatant } from "../utils/combatState";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatStatsPanel } from "./CombatStatsPanel";
-import { CombatantCard } from "./CombatantCard";
+import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 import { InitiativePanel } from "./InitiativePanel";
 import { Button } from "./ui/Button";
 
@@ -33,54 +33,11 @@ const COLUMNS_CLS =
 /** Canvas small buttons: the variant padding and size, overridden. */
 const BTN_SM = "px-2.5 py-1 text-[13px]";
 
-type CombatantItemProps = Pick<
-  CombatViewProps,
-  "ruleLookup" | "criticalInjuries" | "states" | "dispatch"
-> & {
-  combatant: Combatant;
-  npc: NpcRecord | undefined;
-  selected: boolean;
-  acted: boolean;
-  playable: boolean;
-};
-
-/**
- * One Combatant card bound to its id. Memoized on stable props, so a change
- * to one Combatant leaves the others still.
- */
-const CombatantItem = memo(function CombatantItem(p: CombatantItemProps) {
-  const { combatant: c, dispatch } = p;
-  const id = c.id;
+/** Memoized on stable props, so a change to one Combatant leaves the other cards still. */
+const CombatantItem = memo(function CombatantItem(p: CombatantCardProps) {
   return (
     <li>
-      <CombatantCard
-        combatant={c}
-        npc={p.npc}
-        ruleLookup={p.ruleLookup}
-        criticalInjuries={p.criticalInjuries}
-        onCritAdd={(total) => dispatch({ type: "addCrit", id, total })}
-        onMinionCrit={() => dispatch({ type: "dropMinion", id })}
-        onCritHeal={(critId) => dispatch({ type: "healCrit", id, critId })}
-        selected={p.selected}
-        acted={p.acted}
-        onPlay={
-          p.playable
-            ? () => dispatch({ type: "fill", combatantId: id })
-            : undefined
-        }
-        onSelect={() => dispatch({ type: "select", id })}
-        onWoundsChange={(value) => dispatch({ type: "wounds", id, value })}
-        onStrainChange={(value) => dispatch({ type: "strain", id, value })}
-        onColorChange={(color) => dispatch({ type: "color", id, color })}
-        states={p.states}
-        onConditionAdd={(condition) =>
-          dispatch({ type: "addCondition", id, condition })
-        }
-        onConditionRemove={(condition) =>
-          dispatch({ type: "removeCondition", id, condition })
-        }
-        onRemove={() => dispatch({ type: "remove", id })}
-      />
+      <CombatantCard {...p} />
     </li>
   );
 });
@@ -175,6 +132,7 @@ export const CombatView = memo(function CombatView({
                 selected={selectedCombatant?.id === c.id}
                 acted={view.actedIds.has(c.id)}
                 playable={view.playableIds.has(c.id)}
+                critDue={view.critDue.has(c.id)}
                 dispatch={dispatch}
               />
             ))}

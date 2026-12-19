@@ -3,6 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
 import { ruleLookupOf } from "../test/ruleLookup";
+import type { CombatAction } from "../utils/combat";
+import type { Combatant, CombatantCrit } from "../utils/combatState";
 import { CombatantCrits, type CombatantCritsProps } from "./CombatantCrits";
 
 const TABLE: CriticalInjury[] = [
@@ -22,14 +24,39 @@ const TABLE: CriticalInjury[] = [
   },
 ];
 
-function setup(overrides: Partial<CombatantCritsProps> = {}) {
+const BOSS: Combatant = {
+  id: "boss",
+  npcId: "eldoria/boss",
+  name: "Boss",
+  type: "rival",
+  token: 3,
+  wounds: 0,
+  strain: 0,
+  woundThreshold: 12,
+  members: 1,
+  color: null,
+  conditions: [],
+  crits: [],
+};
+
+type Setup = Partial<Omit<CombatantCritsProps, "combatant" | "dispatch">> & {
+  crits?: CombatantCrit[];
+  minion?: boolean;
+};
+
+function setup({ crits = [], minion = false, ...overrides }: Setup = {}) {
   const show = vi.fn<(message: string) => void>();
+  const dispatch = vi.fn<(action: CombatAction) => void>();
+  const combatant: Combatant = {
+    ...BOSS,
+    crits,
+    ...(minion && { type: "minion", members: 3 }),
+  };
   const props: CombatantCritsProps = {
+    combatant,
     title: "Boss (3)",
-    crits: [],
     table: TABLE,
-    onAdd: vi.fn<(total: number) => void>(),
-    onHeal: vi.fn<(id: string) => void>(),
+    dispatch,
     ...overrides,
   };
   render(
@@ -37,7 +64,7 @@ function setup(overrides: Partial<CombatantCritsProps> = {}) {
       <CombatantCrits {...props} />
     </ToastContext>,
   );
-  return { props, show };
+  return { dispatch, show };
 }
 
 const typeTotal = (value: string) => {
@@ -49,27 +76,35 @@ const typeTotal = (value: string) => {
 
 describe("CombatantCrits", () => {
   it("adds the crit for a final total with the button, and Toasts its name", () => {
-    const { props, show } = setup();
+    const { dispatch, show } = setup();
     typeTotal("7");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(props.onAdd).toHaveBeenCalledWith(7);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "addCrit",
+      id: "boss",
+      total: 7,
+    });
     expect(show).toHaveBeenCalledWith("Boss (3) : Slowed Down");
   });
 
   it("adds on Enter and uses the last row past the last range", () => {
-    const { props, show } = setup();
+    const { dispatch, show } = setup();
     typeTotal("250");
     fireEvent.submit(screen.getByRole("textbox", { name: /Total final/ }));
-    expect(props.onAdd).toHaveBeenCalledWith(250);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "addCrit",
+      id: "boss",
+      total: 250,
+    });
     expect(show).toHaveBeenCalledWith("Boss (3) : Slowed Down");
   });
 
   it("refuses a total that is not a positive whole number", () => {
-    const { props } = setup();
+    const { dispatch } = setup();
     typeTotal("abc");
     expect(screen.getByRole("button", { name: "Ajouter" })).toBeDisabled();
     fireEvent.submit(screen.getByRole("textbox", { name: /Total final/ }));
-    expect(props.onAdd).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("hints the unhealed count", () => {
@@ -86,7 +121,7 @@ describe("CombatantCrits", () => {
   });
 
   it("lists each crit with name, severity and text; Soigner heals at once", () => {
-    const { props } = setup({
+    const { dispatch } = setup({
       crits: [
         { id: "a", total: 3 },
         { id: "b", total: 8 },
@@ -102,17 +137,25 @@ describe("CombatantCrits", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Soigner Slowed Down" }),
     );
-    expect(props.onHeal).toHaveBeenCalledWith("b");
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "healCrit",
+      id: "boss",
+      critId: "b",
+    });
   });
 
   it("keeps a crit with no matching table row visible and healable", () => {
-    const { props } = setup({ crits: [{ id: "z", total: 7 }], table: [] });
+    const { dispatch } = setup({ crits: [{ id: "z", total: 7 }], table: [] });
     const item = within(
       screen.getByRole("list", { name: "Blessures critiques" }),
     ).getByRole("listitem");
     expect(item).toHaveTextContent("Critique inconnue (total 7)");
     fireEvent.click(screen.getByRole("button", { name: /^Soigner/ }));
-    expect(props.onHeal).toHaveBeenCalledWith("z");
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "healCrit",
+      id: "boss",
+      critId: "z",
+    });
   });
 
   it("renders a Reference in a crit text as a rule popover", () => {
@@ -138,11 +181,9 @@ describe("CombatantCrits", () => {
   });
 
   it("on a Minion group drops one member with a Toast, with no field or table", () => {
-    const onMinion = vi.fn<() => void>();
-    const { props, show } = setup({ minion: true, table: [], onMinion });
+    const { dispatch, show } = setup({ minion: true, table: [] });
     fireEvent.click(screen.getByRole("button", { name: "Critique" }));
-    expect(onMinion).toHaveBeenCalledTimes(1);
-    expect(props.onAdd).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls).toEqual([[{ type: "dropMinion", id: "boss" }]]);
     expect(show).toHaveBeenCalledWith("Boss (3) : un sbire tombe");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("list")).toBeNull();
