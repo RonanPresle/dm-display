@@ -13,8 +13,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
       en: "Basic Military Training",
     },
     description: {
-      fr: "Athlétisme, Distance (armes lourdes) et Résistance sont maintenant des compétences de carrière pour le personnage.\\n\\nCe talent doit être utilisé dans les univers de guerre uchronique.",
-      en: "Athletics, Ranged (Heavy), and Resilience are now career skills for your character.\\n\\nYou should use this talent in the weird war setting.",
+      fr: "Athlétisme, Distance (armes lourdes) et Résistance sont maintenant des compétences de carrière pour le personnage.\n\nCe talent doit être utilisé dans les univers de guerre uchronique.",
+      en: "Athletics, Ranged (Heavy), and Resilience are now career skills for your character.\n\nYou should use this talent in the weird war setting.",
     },
   },
   {
@@ -25,8 +25,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Berserker", en: "Berserk" },
     description: {
-      fr: "Le personnage peut utiliser ce talent une fois par rencontre. Jusqu’à la fin de la rencontre ou jusqu’à ce qu’il soit neutralisé, il ajoute [succès] [avantage] [avantage] à tous les tests de Corps à corps qu’il effectue. Cependant, ses adversaires ajoutent [succès] à tous les tests de combat qui le prennent pour cible. Tant qu’il agit en Berserker, le personnage ne peut pas effectuer de test de Distance. Après la rencontre (ou dès qu’il est neutralisé), le personnage subit 6 points de stress.\\n\\nCe talent doit être utilisé dans les univers de fantasy et de guerre uchronique.",
-      en: "Once per encounter, your character may use this talent. Until the end of the encounter or until they are incapacitated, your character adds [success] [advantage] [advantage] to all melee combat checks they make. However, opponents add [success] to all combat checks targeting your character. While berserk, your character cannot make ranged combat checks. At the end of the encounter (or when they are incapacitated), your character suffers 6 strain.\\n\\nYou should use this talent in the fantasy and weird war settings.",
+      fr: "Le personnage peut utiliser ce talent une fois par rencontre. Jusqu’à la fin de la rencontre ou jusqu’à ce qu’il soit neutralisé, il ajoute [succès] [avantage] [avantage] à tous les tests de Corps à corps qu’il effectue. Cependant, ses adversaires ajoutent [succès] à tous les tests de combat qui le prennent pour cible. Tant qu’il agit en Berserker, le personnage ne peut pas effectuer de test de Distance. Après la rencontre (ou dès qu’il est neutralisé), le personnage subit 6 points de stress.\n\nCe talent doit être utilisé dans les univers de fantasy et de guerre uchronique.",
+      en: "Once per encounter, your character may use this talent. Until the end of the encounter or until they are incapacitated, your character adds [success] [advantage] [advantage] to all melee combat checks they make. However, opponents add [success] to all combat checks targeting your character. While berserk, your character cannot make ranged combat checks. At the end of the encounter (or when they are incapacitated), your character suffers 6 strain.\n\nYou should use this talent in the fantasy and weird war settings.",
     },
   },
   {
@@ -37,8 +37,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Assaut coordonné", en: "Coordinated Assault" },
     description: {
-      fr: "Une fois par tour, le personnage peut utiliser ce talent pour qu’un nombre d’alliés, au contact avec lui, égal à son niveau de Commandement ajoutent [avantage] à tous les tests de combat qu’ils effectuent, jusqu’à la fin du prochain tour du personnage. La portée de ce talent augmente d’un niveau par rang d’Assaut coordonné après le premier assaut.\\n\\nCe talent convient à tous les univers.",
-      en: "Once per turn, your character may use this talent to have a number of allies engaged with your character equal to your ranks in Leadership add [advantage] to all combat checks they make until the end of your character’s next turn. The range of this talent increases by one band per rank of Coordinated Assault beyond the first.\\n\\nYou should use this talent in all settings.",
+      fr: "Une fois par tour, le personnage peut utiliser ce talent pour qu’un nombre d’alliés, au contact avec lui, égal à son niveau de Commandement ajoutent [avantage] à tous les tests de combat qu’ils effectuent, jusqu’à la fin du prochain tour du personnage. La portée de ce talent augmente d’un niveau par rang d’Assaut coordonné après le premier assaut.\n\nCe talent convient à tous les univers.",
+      en: "Once per turn, your character may use this talent to have a number of allies engaged with your character equal to your ranks in Leadership add [advantage] to all combat checks they make until the end of your character’s next turn. The range of this talent increases by one band per rank of Coordinated Assault beyond the first.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -49,8 +49,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Contre-offre", en: "Counteroffer" },
     description: {
-      fr: "Une fois par session, le personnage peut utiliser ce talent pour choisir un adversaire (un sbire ou un rival, pas une Némésis) qui se trouve à portée moyenne et effectuer un test opposé de Négociation contre Sang-froid. En cas de succès, la cible est sonnée jusqu’à la fin de son prochain tour.\\n\\nSi le MJ l’autorise, le personnage peut dépenser les [triomphe] de ce test pour que son ennemi devienne un allié jusqu’à la fin de la rencontre. Cependant, le MJ peut augmenter ou diminuer cette durée en fonction de l’intérêt que l’adversaire porte à cette offre et du fait que le personnage tienne parole ou non.\\n\\nCe talent convient à tous les univers.",
-      en: "Once per session, your character may use this talent to choose one non-nemesis adversary within medium range and make an opposed Negotiation versus Discipline check. If successful, the target becomes staggered until the end of their next turn.\\n\\nAt your GM’s discretion, you may spend [triumph] on this check to have the adversary become an ally until the end of the encounter. However, the duration of this may be shortened or extended depending on whether your GM feels your offer is appealing to the adversary and whether your character follows through on their offer!\\n\\nYou should use this talent in all settings.",
+      fr: "Une fois par session, le personnage peut utiliser ce talent pour choisir un adversaire (un sbire ou un rival, pas une Némésis) qui se trouve à portée moyenne et effectuer un test opposé de Négociation contre Sang-froid. En cas de succès, la cible est sonnée jusqu’à la fin de son prochain tour.\n\nSi le MJ l’autorise, le personnage peut dépenser les [triomphe] de ce test pour que son ennemi devienne un allié jusqu’à la fin de la rencontre. Cependant, le MJ peut augmenter ou diminuer cette durée en fonction de l’intérêt que l’adversaire porte à cette offre et du fait que le personnage tienne parole ou non.\n\nCe talent convient à tous les univers.",
+      en: "Once per session, your character may use this talent to choose one non-nemesis adversary within medium range and make an opposed Negotiation versus Discipline check. If successful, the target becomes staggered until the end of their next turn.\n\nAt your GM’s discretion, you may spend [triumph] on this check to have the adversary become an ally until the end of the encounter. However, the duration of this may be shortened or extended depending on whether your GM feels your offer is appealing to the adversary and whether your character follows through on their offer!\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -61,8 +61,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Pilote casse-cou", en: "Daring Aviator" },
     description: {
-      fr: "Avant d’effectuer un test de Conduite ou de Pilotage, le personnage peut ajouter un certain nombre de [menace] au résultat pour obtenir le même nombre de [succès]. Ce nombre ne peut pas excéder son niveau de Pilote Casse-cou.\\n\\nCe talent doit être utilisé dans les univers steampunk, guerre uchronique, monde contemporain, science-fiction et space opera.",
-      en: "Before your character makes a Driving or Piloting check, they may add a number of [threat] to the results to use this talent to add an equal number of [success]. The number may not exceed your character’s ranks in Daring Aviator.\\n\\nYou should use this talent in the steampunk, weird war, modern day, science fiction, and space opera settings.",
+      fr: "Avant d’effectuer un test de Conduite ou de Pilotage, le personnage peut ajouter un certain nombre de [menace] au résultat pour obtenir le même nombre de [succès]. Ce nombre ne peut pas excéder son niveau de Pilote Casse-cou.\n\nCe talent doit être utilisé dans les univers steampunk, guerre uchronique, monde contemporain, science-fiction et space opera.",
+      en: "Before your character makes a Driving or Piloting check, they may add a number of [threat] to the results to use this talent to add an equal number of [success]. The number may not exceed your character’s ranks in Daring Aviator.\n\nYou should use this talent in the steampunk, weird war, modern day, science fiction, and space opera settings.",
     },
   },
   {
@@ -73,8 +73,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Garde stratégique", en: "Defensive Stance" },
     description: {
-      fr: "Une fois par round, le personnage peut subir un nombre de points de stress inférieur ou égal à son rang de Garde stratégique pour utiliser ce talent. Jusqu’à la fin du prochain tour du personnage, le joueur améliore autant de dés de difficulté de tous les tests de combat le prenant pour cible que de points de stress subis.\\n\\nCe talent convient à tous les univers.",
-      en: "Once per round, your character may suffer a number of strain no greater than their ranks in Defensive Stance to use this talent. Then, until the end of your character’s next turn, upgrade the difficulty of all melee combat checks targeting your character a number of times equal to the strain suffered.\\n\\nYou should use this talent in all settings.",
+      fr: "Une fois par round, le personnage peut subir un nombre de points de stress inférieur ou égal à son rang de Garde stratégique pour utiliser ce talent. Jusqu’à la fin du prochain tour du personnage, le joueur améliore autant de dés de difficulté de tous les tests de combat le prenant pour cible que de points de stress subis.\n\nCe talent convient à tous les univers.",
+      en: "Once per round, your character may suffer a number of strain no greater than their ranks in Defensive Stance to use this talent. Then, until the end of your character’s next turn, upgrade the difficulty of all melee combat checks targeting your character a number of times equal to the strain suffered.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -88,8 +88,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
       en: "Defensive Sysops (Improved)",
     },
     description: {
-      fr: "Le personnage doit avoir acheté le talent Techniques informatiques défensives au préalable. Au lieu d’ajouter les [infortune] [infortune] de Techniques informatiques défensives à un test, le personnage utilise ce talent pour ajouter [échec] et [menace] aux résultats à la place.\\n\\nCe talent doit être utilisé dans les univers monde contemporain, science-fiction et space opera.",
-      en: "Your character must have purchased the Defensive Sysops talent to benefit from this talent. Before adding [setback] [setback] from Defensive Sysops to a check, use this talent to add [failure] [threat] to the results of the check instead.\\n\\nYou should use this talent in the modern day, science fiction, and space opera settings.",
+      fr: "Le personnage doit avoir acheté le talent Techniques informatiques défensives au préalable. Au lieu d’ajouter les [infortune] [infortune] de Techniques informatiques défensives à un test, le personnage utilise ce talent pour ajouter [échec] et [menace] aux résultats à la place.\n\nCe talent doit être utilisé dans les univers monde contemporain, science-fiction et space opera.",
+      en: "Your character must have purchased the Defensive Sysops talent to benefit from this talent. Before adding [setback] [setback] from Defensive Sysops to a check, use this talent to add [failure] [threat] to the results of the check instead.\n\nYou should use this talent in the modern day, science fiction, and space opera settings.",
     },
   },
   {
@@ -100,8 +100,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Deux armes", en: "Dual Wielder" },
     description: {
-      fr: "Une fois par round, le personnage peut utiliser ce talent pour retirer 1 dé de difficulté du prochain test de combat combiné (voir Combat à Deux Armes, page 108).\\n\\nCe talent convient à tous les univers.",
-      en: "Your character may use this talent to decrease the difficulty of the next combined combat check (see Two-Weapon Combat, on page 108) they make during the same turn by one.\\n\\nYou should use this talent in all settings.",
+      fr: "Une fois par round, le personnage peut utiliser ce talent pour retirer 1 dé de difficulté du prochain test de combat combiné (voir Combat à Deux Armes, page 108).\n\nCe talent convient à tous les univers.",
+      en: "Your character may use this talent to decrease the difficulty of the next combined combat check (see Two-Weapon Combat, on page 108) they make during the same turn by one.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -112,8 +112,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Pas besoin du percuteur", en: "Fan the Hammer" },
     description: {
-      fr: "Une fois par rencontre, avant d’effectuer un test de combat avec un pistolet (il appartient au MJ de trancher si l’arme utilisée convient ou non à cette description), le personnage peut utiliser ce talent pour ajouter l’attribut Automatique au pistolet avant de résoudre le test. Dans ce cas, l’arme se décharge exactement comme si le personnage avait eu un résultat À court de munitions (voir page 104).\\n\\nCe talent doit être utilisé dans les univers steampunk, guerre uchronique et monde contemporain.",
-      en: "Once per encounter before making a combat check with a pistol (your GM has the final say on whether a weapon is a pistol or not), your character may use this talent to add the Auto-fire quality to the pistol when resolving the check. If your character does, the weapon runs out of ammo exactly as with an Out of Ammo result (see page 104).\\n\\nYou should use this talent in the steampunk, weird war, and modern day settings.",
+      fr: "Une fois par rencontre, avant d’effectuer un test de combat avec un pistolet (il appartient au MJ de trancher si l’arme utilisée convient ou non à cette description), le personnage peut utiliser ce talent pour ajouter l’attribut Automatique au pistolet avant de résoudre le test. Dans ce cas, l’arme se décharge exactement comme si le personnage avait eu un résultat À court de munitions (voir page 104).\n\nCe talent doit être utilisé dans les univers steampunk, guerre uchronique et monde contemporain.",
+      en: "Once per encounter before making a combat check with a pistol (your GM has the final say on whether a weapon is a pistol or not), your character may use this talent to add the Auto-fire quality to the pistol when resolving the check. If your character does, the weapon runs out of ammo exactly as with an Out of Ammo result (see page 104).\n\nYou should use this talent in the steampunk, weird war, and modern day settings.",
     },
   },
   {
@@ -124,8 +124,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Vigilance accrue", en: "Heightened Awareness" },
     description: {
-      fr: "Les alliés qui se trouvent à portée courte du personnage ajoutent [fortune] à leurs tests de Perception et de Vigilance. Ceux qui sont au contact ajoutent [fortune] [fortune] à la place.\\n\\nCe talent convient à tous les univers.",
-      en: "Allies within short range of your character add [boost] to their Perception and Vigilance checks. Allies engaged with your character add [boost] [boost] instead.\\n\\nYou should use this talent in all settings.",
+      fr: "Les alliés qui se trouvent à portée courte du personnage ajoutent [fortune] à leurs tests de Perception et de Vigilance. Ceux qui sont au contact ajoutent [fortune] [fortune] à la place.\n\nCe talent convient à tous les univers.",
+      en: "Allies within short range of your character add [boost] to their Perception and Vigilance checks. Allies engaged with your character add [boost] [boost] instead.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -136,8 +136,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Sens de la rhétorique", en: "Inspiring Rhetoric" },
     description: {
-      fr: "Le personnage peut utiliser ce talent pour effectuer un test de Commandement Moyen ([difficulté] [difficulté]). Pour chaque [succès], un allié à portée courte récupère un point de stress. Pour chaque [avantage], un allié bénéficiant de Sens de la rhétorique se défait d’un point de stress supplémentaire.\\n\\nCe talent convient à tous les univers.",
-      en: "Your character may use this talent to make an Average ([difficulty] [difficulty]) Leadership check. For each [success] the check generates, one ally within short range heals one strain. For each [advantage], one ally benefiting from Inspiring Rhetoric heals one additional strain.\\n\\nYou should use this talent in all settings.",
+      fr: "Le personnage peut utiliser ce talent pour effectuer un test de Commandement Moyen ([difficulté] [difficulté]). Pour chaque [succès], un allié à portée courte récupère un point de stress. Pour chaque [avantage], un allié bénéficiant de Sens de la rhétorique se défait d’un point de stress supplémentaire.\n\nCe talent convient à tous les univers.",
+      en: "Your character may use this talent to make an Average ([difficulty] [difficulty]) Leadership check. For each [success] the check generates, one ally within short range heals one strain. For each [advantage], one ally benefiting from Inspiring Rhetoric heals one additional strain.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -148,8 +148,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Inventeur", en: "Inventor" },
     description: {
-      fr: "Lorsque le personnage effectue un test pour construire de nouveaux objets ou modifier des objets existants, il utilise ce talent pour ajouter autant de [fortune] que son rang d’Inventeur. De plus, il peut essayer de reconstituer des choses qu’on lui a décrites, mais qu’il n’a jamais vues et pour lesquelles il n’a pas de plans.\\n\\nCe talent convient à tous les univers.",
-      en: "When your character makes a check to construct new items or modify existing ones, use this talent to add a number of [boost] to the check equal to ranks of Inventor. In addition, your character may attempt to reconstruct devices that they have heard described but have not seen and do not have any kinds of plans or schematics for.\\n\\nYou should use this talent in all settings.",
+      fr: "Lorsque le personnage effectue un test pour construire de nouveaux objets ou modifier des objets existants, il utilise ce talent pour ajouter autant de [fortune] que son rang d’Inventeur. De plus, il peut essayer de reconstituer des choses qu’on lui a décrites, mais qu’il n’a jamais vues et pour lesquelles il n’a pas de plans.\n\nCe talent convient à tous les univers.",
+      en: "When your character makes a check to construct new items or modify existing ones, use this talent to add a number of [boost] to the check equal to ranks of Inventor. In addition, your character may attempt to reconstruct devices that they have heard described but have not seen and do not have any kinds of plans or schematics for.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -160,8 +160,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Coup chanceux", en: "Lucky Strike" },
     description: {
-      fr: "Quand le personnage achète ce talent, le joueur choisit une caractéristique. Après que son personnage a réussi un test de combat, le joueur peut dépenser un Point Narratif pour ajouter un nombre de points de dégâts égal au rang de cette caractéristique à l’un des coups de ce test de combat.\\n\\nCe talent convient à tous les univers.",
-      en: "When your character purchases this talent, choose one characteristic. After your character makes a successful combat check, you may spend one Story Point to use this talent to add damage equal to your character’s ranks in that characteristic to one hit of the combat check.\\n\\nYou should use this talent in all settings.",
+      fr: "Quand le personnage achète ce talent, le joueur choisit une caractéristique. Après que son personnage a réussi un test de combat, le joueur peut dépenser un Point Narratif pour ajouter un nombre de points de dégâts égal au rang de cette caractéristique à l’un des coups de ce test de combat.\n\nCe talent convient à tous les univers.",
+      en: "When your character purchases this talent, choose one characteristic. After your character makes a successful combat check, you may spend one Story Point to use this talent to add damage equal to your character’s ranks in that characteristic to one hit of the combat check.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -172,8 +172,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Répartie caustique", en: "Scathing Tirade" },
     description: {
-      fr: "Le personnage peut utiliser ce talent pour effectuer un test de Coercition Moyen ([difficulté] [difficulté]). Pour chaque [succès] généré, un ennemi à portée courte subit 1 point de stress. Pour chaque [avantage], un ennemi affecté par Répartie caustique subit 1 point de stress supplémentaire.\\n\\nCe talent convient à tous les univers.",
-      en: "Your character may use this talent to make an Average ([difficulty] [difficulty]) Coercion check. For each [success] the check generates, one enemy within short range suffers 1 strain. For each [advantage], one enemy affected by Scathing Tirade suffers 1 additional strain.\\n\\nYou should use this talent in all settings.",
+      fr: "Le personnage peut utiliser ce talent pour effectuer un test de Coercition Moyen ([difficulté] [difficulté]). Pour chaque [succès] généré, un ennemi à portée courte subit 1 point de stress. Pour chaque [avantage], un ennemi affecté par Répartie caustique subit 1 point de stress supplémentaire.\n\nCe talent convient à tous les univers.",
+      en: "Your character may use this talent to make an Average ([difficulty] [difficulty]) Coercion check. For each [success] the check generates, one enemy within short range suffers 1 strain. For each [advantage], one enemy affected by Scathing Tirade suffers 1 additional strain.\n\nYou should use this talent in all settings.",
     },
   },
   {
@@ -184,8 +184,8 @@ export const CORE_TIER_2_TALENTS: readonly OfficialTalent[] = [
     source: "core",
     name: { fr: "Esquive instinctive", en: "Side Step" },
     description: {
-      fr: "Une fois par round, le personnage peut subir un nombre de points de stress inférieur ou égal à son rang en Esquive instinctive. Ensuite, jusqu’à la fin de son prochain tour, le joueur améliore autant de dés de difficulté de tous les tests de combat le prenant pour cible que de points de stress subis.\\n\\nCe talent convient à tous les univers.",
-      en: "Once per round, your character may suffer a number of strain no greater than their ranks in Side Step to use this talent. Until the end of your character’s next turn, upgrade the difficulty of all ranged combat checks targeting your character a number of times equal to the strain suffered.\\n\\nYou should use this talent in all settings.",
+      fr: "Une fois par round, le personnage peut subir un nombre de points de stress inférieur ou égal à son rang en Esquive instinctive. Ensuite, jusqu’à la fin de son prochain tour, le joueur améliore autant de dés de difficulté de tous les tests de combat le prenant pour cible que de points de stress subis.\n\nCe talent convient à tous les univers.",
+      en: "Once per round, your character may suffer a number of strain no greater than their ranks in Side Step to use this talent. Until the end of your character’s next turn, upgrade the difficulty of all ranged combat checks targeting your character a number of times equal to the strain suffered.\n\nYou should use this talent in all settings.",
     },
   },
 ];
