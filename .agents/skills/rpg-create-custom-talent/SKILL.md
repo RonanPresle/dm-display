@@ -11,8 +11,8 @@ Interactively author a custom Genesys talent in `<DATA_DIR>/common/talents/<file
 
 1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
 2. Inspect existing optional folders (missing or empty directories are normal and must not block creation):
-   - **Official talents (`GET /api/talents`, `isCustom: false`)** and **Custom talents (`<DATA_DIR>/common/talents/*.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions, and list existing regular `.json` files in `talents/` so the user can choose to append to an existing file or create a new one.
-   - **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, list their entry IDs: the only `states` and `qualities` ids a Reference may cite.
+   - **Official talents (`GET /api/talents`, `isCustom: false`)** and **Custom talents (`<DATA_DIR>/common/talents/*.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions, and list existing regular `.json` files in `<DATA_DIR>/common/talents/` (Custom talents only) so the user can choose to append to an existing file or create a new one.
+   - **Rules**: the Official states and qualities (`GET /api/rules`) and the Custom ones of `<DATA_DIR>/common/rules/states.json` and `qualities.json`: list their ids, the only `states` and `qualities` ids a Reference may cite.
 
 ## 2. Interactive Q&A
 
@@ -31,7 +31,7 @@ Ask concise questions (French by default) to fill every field of a talent entry 
 3. Show the full JSON entry preview, the exact target path, and whether the file will be created or appended to. Ask for explicit confirmation before writing.
 4. Check filesystem safety without following symlinks (`lstat`):
    - **Never delete existing files** and **never silently overwrite** an existing file or talent entry.
-   - Ensure `<DATA_DIR>/common`, `<DATA_DIR>/common/talents` and `<DATA_DIR>/common/talents` exist as regular directories (create if missing; stop and warn if any is a file or symlink).
+   - Ensure `<DATA_DIR>`, `<DATA_DIR>/common` and `<DATA_DIR>/common/talents` exist as regular directories (create if missing; stop and warn if any is a file or symlink).
    - If the target file already exists: stop and warn if it is a directory, symlink, invalid JSON, or not an object with an `entries` array (a top-level array is the old shape: tell the user it is no longer loaded and offer to wrap it as `{ "$schema": ..., "entries": [...] }`); verify the new `id` does not duplicate any entry in `entries` before appending.
 
 ## 4. Write and validate

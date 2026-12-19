@@ -42,3 +42,44 @@ ships this layout. Paths below are relative to DATA_DIR.
       see [data-formats-migration.md](data-formats-migration.md).
 - [ ] Start `pnpm dev`: every World is listed, NPC portraits show, the warnings
       banner has no new entries, and the music bar lists the Common tracks.
+
+## Custom-only content (ADR 0005)
+
+Official content ships with the app: the Official Skills, talents, states, qualities and the critical injury table are no longer read from DATA_DIR. A DATA_DIR written before that holds copies of them. Remove those copies once, by hand, after the layout move above. Do it on the real DATA_DIR only after the backup.
+
+### Remove the Official copies
+
+- [ ] `common/skills.json`: delete every entry whose `id` is an Official Skill (see `shared/src/official/skills/`). Keep the Custom ones, such as `knowledge-limbes`.
+- [ ] `common/talents/*.json`: delete every entry whose `id` is an Official talent. Keep the homebrew talents. Delete a file that is left with no entry.
+- [ ] `common/talents/custom/`: move its files up into `common/talents/`, then delete the empty `custom/` folder (it is ignored). If two files share a name, merge them.
+- [ ] `common/rules/states.json` and `qualities.json`: delete the Official entries (the states `staggered`, `immobilized`, `disoriented` and the Core Rulebook qualities). Keep the Custom ones. Delete a file that is left with no entry.
+- [ ] Delete `common/rules/critical-injuries.json`: the table is Official only.
+- [ ] Before deleting an entry, compare its hand-written text with the Official one. If you changed the wording on purpose, make it a Custom entry with a new id and point the NPCs at it.
+
+### List what is left to delete
+
+Each leftover shows up as a warning. Start the server on the DATA_DIR and list them:
+
+```bash
+DATA_DIR="<DATA_DIR>" PORT=3999 pnpm --filter @dm-display/server start &
+for r in skills talents rules; do
+  curl -s localhost:3999/api/$r |
+    jq -r '.warnings[] | select(.code | test("^duplicate(Skill|Talent|Rule)Id$|^unknownRulesFile$")) | "\(.code)\t\(.path)\t\(.params)"'
+done
+kill %1
+```
+
+| Warning             | Meaning                                                                                                               | Fix              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `duplicateSkillId`  | `skills.json` has an Official Skill id                                                                                | delete the entry |
+| `duplicateTalentId` | a talent has an Official id, or an id already used in another file                                                    | delete the entry |
+| `duplicateRuleId`   | `states.json` or `qualities.json` has an Official id                                                                  | delete the entry |
+| `unknownRulesFile`  | a file other than `states.json` and `qualities.json` is in `common/rules/` (`critical-injuries.json`, `talents.json`) | delete the file  |
+
+A duplicate is only a warning: the Official entry wins and the copy is dropped, so nothing breaks while you migrate. The warnings banner of the GM screen shows the same list.
+
+### Check
+
+- [ ] The command above prints nothing.
+- [ ] `common/talents/` has no subfolder.
+- [ ] The GM screen shows no duplicate or unknown-file warning; the Rules drawer and the talent list still show the Official entries, plus your Custom ones.

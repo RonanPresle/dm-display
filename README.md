@@ -26,9 +26,7 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
       qualities.json
       states.json
     talents/
-      *.json
-      custom/
-        *.json
+      *.json            # Custom talents only
     images/
   worlds/
     <world>/
