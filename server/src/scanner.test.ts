@@ -1,10 +1,10 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
 import type { RuleEntry } from "@dm-display/shared";
+import { afterEach, describe, expect, it } from "vitest";
 import { openContent } from "./content.ts";
-import { scanNpcs } from "./scanner.ts";
+import { npcsView } from "./views.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const tempDirs: string[] = [];
@@ -56,12 +56,8 @@ async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
     );
   return root;
 }
-async function scanOk(root: string) {
-  const res = await scanNpcs(root);
-  expect(res.ok).toBe(true);
-  if (!res.ok) throw new Error(res.error.code);
-  return res.data;
-}
+/** `GET /api/npcs` over the DATA_DIR at `root`. */
+const scanOk = (root: string) => npcsView(openContent(root));
 /** The Custom Rules of the DATA_DIR at `root`, with the rule file warnings. */
 async function scanRulesDir(root: string) {
   const r = await openContent(root).rules();
@@ -72,10 +68,6 @@ async function scanRulesDir(root: string) {
     warnings: r.warnings,
   };
 }
-const dataDirErr = (code: string) => ({
-  ok: false,
-  error: { code, params: {} },
-});
 const warn = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -113,25 +105,7 @@ async function mkRefs(rules: Record<string, unknown> = {}) {
   return root;
 }
 
-describe("scanNpcs", () => {
-  it("returns an error when DATA_DIR is undefined or blank", async () => {
-    const expected = dataDirErr("dataDirNotConfigured");
-    expect(await scanNpcs(undefined)).toEqual(expected);
-    expect(await scanNpcs("")).toEqual(expected);
-    expect(await scanNpcs("   ")).toEqual(expected);
-  });
-
-  it("returns an error when DATA_DIR does not exist", async () => {
-    const missing = join(await makeTempDir(), "missing");
-    expect(await scanNpcs(missing)).toEqual(dataDirErr("dataDirMissing"));
-  });
-
-  it("returns an error when DATA_DIR is not a directory", async () => {
-    const filePath = join(await makeTempDir(), "not-a-dir.txt");
-    await writeFile(filePath, "hello");
-    expect(await scanNpcs(filePath)).toEqual(dataDirErr("dataDirNotDirectory"));
-  });
-
+describe("GET /api/npcs", () => {
   it("reads an NPC file with $schema, leaving it out of the record", async () => {
     const root = await makeTempDir();
     const $schema = "../../../schemas/npc.schema.json";
@@ -157,10 +131,7 @@ describe("scanNpcs", () => {
   it("leaves the warning on a worlds/ file to /api/worlds", async () => {
     const root = await makeTempDir();
     await writeFile(join(root, "worlds"), "not a dir");
-    expect(await scanNpcs(root)).toEqual({
-      ok: true,
-      data: { npcs: [], warnings: [] },
-    });
+    expect(await scanOk(root)).toEqual({ npcs: [], warnings: [] });
   });
 
   it("discovers sorted world directories and ignores files and hidden entries", async () => {

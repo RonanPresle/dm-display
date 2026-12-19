@@ -3,25 +3,16 @@ import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   npcSchema,
-  type ApiNpcsResponse,
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { cmp, isJsonFile as isNpcFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import {
-  listWorlds,
-  npcsDir as npcsPathOf,
-  openDataDir,
-  WORLDS,
-  type ScanResult,
-} from "./layout.ts";
-import { validateNpcIds } from "./npc-refs.ts";
-import { openContent } from "./content.ts";
-import { validateNpcRuleRefs } from "./rules-scanner.ts";
+import { npcsDir as npcsPathOf } from "./layout.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
+/** The NPCs of `worldDir/npcs/`, with the warnings of the files that failed. */
 export async function scanWorldNpcs(worldDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
@@ -66,50 +57,4 @@ export async function scanWorldNpcs(worldDir: string, world: string) {
     });
   }
   return { npcs, warnings };
-}
-
-/** Every World's NPCs, with the warnings of the files that failed. */
-export async function scanAllNpcs(dir: string) {
-  const worlds = await listWorlds(dir);
-  const scanned = await Promise.all(
-    worlds.names.map((name) => scanWorldNpcs(join(dir, WORLDS, name), name)),
-  );
-  return {
-    npcs: scanned.flatMap((w) => w.npcs),
-    warnings: scanned.flatMap((w) => w.warnings),
-  };
-}
-
-/**
- * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
- * to unknown Rules, talents, Skills or qualities. Rule, talent and Skill file
- * warnings belong to their own endpoints.
- */
-export async function scanNpcs(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiNpcsResponse>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  const dir = open.data;
-  const content = openContent(dir);
-  const [{ npcs, warnings }, rules, talents, skills] = await Promise.all([
-    scanAllNpcs(dir),
-    content.rules(),
-    content.talents(),
-    content.skills(),
-  ]);
-  const refs = validateNpcRuleRefs(
-    npcs,
-    { states: rules.states, qualities: rules.qualities, skills: skills.items },
-    talents.items,
-  );
-  const ids = validateNpcIds(npcs, {
-    skills: skills.items,
-    talents: talents.items,
-    qualities: rules.qualities,
-  });
-  return {
-    ok: true,
-    data: { npcs, warnings: [...warnings, ...refs, ...ids] },
-  };
 }

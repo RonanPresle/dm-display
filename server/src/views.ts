@@ -1,11 +1,17 @@
 import type {
+  ApiNpcsResponse,
   ApiRulesResponse,
   ApiSkillsResponse,
   ApiTalentsResponse,
   SkillEntry,
 } from "@dm-display/shared";
 import type { Content, MergedPart, RulesPart } from "./content.ts";
-import { validateTalentRuleRefs, type Rules } from "./rules-scanner.ts";
+import { validateNpcIds } from "./npc-refs.ts";
+import {
+  validateNpcRuleRefs,
+  validateTalentRuleRefs,
+  type Rules,
+} from "./rules-scanner.ts";
 
 /** What NPCs and talents can cite: Rules and Skills, Official plus Custom. */
 const citable = (rules: RulesPart, skills: MergedPart<SkillEntry>): Rules => ({
@@ -42,4 +48,28 @@ export async function talentsView(
   const cited = citable(rules, skills);
   const refs = validateTalentRuleRefs(talents.items, cited, talents.fileOf);
   return { talents: talents.items, warnings: [...talents.warnings, ...refs] };
+}
+
+/**
+ * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
+ * to unknown Rules, talents, Skills or qualities. Rule, talent and Skill file
+ * warnings belong to their own endpoints.
+ */
+export async function npcsView(content: Content): Promise<ApiNpcsResponse> {
+  const [npcs, rules, skills, talents] = await Promise.all([
+    content.npcs(),
+    content.rules(),
+    content.skills(),
+    content.talents(),
+  ]);
+  const { items, fileOf } = npcs;
+  const cited = citable(rules, skills);
+  const refs = validateNpcRuleRefs(items, cited, talents.items, fileOf);
+  const vocab = {
+    skills: skills.items,
+    talents: talents.items,
+    qualities: rules.qualities,
+  };
+  const ids = validateNpcIds(items, vocab, fileOf);
+  return { npcs: items, warnings: [...npcs.warnings, ...refs, ...ids] };
 }

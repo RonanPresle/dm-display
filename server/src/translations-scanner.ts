@@ -11,14 +11,13 @@ import {
 import {
   openDataDir,
   illustrationsCatalog,
-  npcsDir,
   RULES_DIR,
   SKILLS_FILE,
   TALENTS_DIR,
   type ScanResult,
 } from "./layout.ts";
+import { openContent } from "./content.ts";
 import { readIllustrations } from "./illustrations-scanner.ts";
-import { scanAllNpcs } from "./scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { readCustomSkills } from "./skills-scanner.ts";
 import { scanCustomTalents } from "./talents-scanner.ts";
@@ -31,11 +30,12 @@ export async function scanTranslations(dataDir: string): Promise<{
   report: TranslationReport;
   warnings: ValidationWarning[];
 }> {
+  const content = openContent(dataDir);
   const [rules, talents, skills, npcs, illustrations] = await Promise.all([
     scanRulesDir(dataDir),
     scanCustomTalents(dataDir),
     readCustomSkills(dataDir),
-    scanAllNpcs(dataDir),
+    content.npcs(),
     readIllustrations(dataDir),
   ]);
   const values = <T>(l: { value: T }[]) => l.map((e) => e.value);
@@ -48,7 +48,7 @@ export async function scanTranslations(dataDir: string): Promise<{
       RULES_DIR,
     ),
     ...skillTranslatables(values(skills.entries), SKILLS_FILE),
-    ...npcTranslatables(npcs.npcs, (n) => `${npcsDir(n.world)}/${n.filename}`),
+    ...npcTranslatables(npcs.items, npcs.fileOf),
     ...illustrationTranslatables(
       illustrations.illustrations.map((i) => ({
         ...i,

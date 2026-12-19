@@ -4,7 +4,6 @@ import type {
   TalentRecord,
   ValidationWarning,
 } from "@dm-display/shared";
-import { npcsDir } from "./layout.ts";
 import { warning } from "./warnings.ts";
 
 /** What an NPC's ids can refer to (ADR 0003). */
@@ -15,18 +14,19 @@ export type NpcVocabulary = {
 };
 
 /**
- * An unknown Skill, talent or quality id is a warning, as is a rank that does
- * not match the talent's `ranked`. The NPC still loads.
+ * An unknown Skill, talent or quality id is a warning on `fileOf(npc)`, as is
+ * a rank that does not match the talent's `ranked`. The NPC still loads.
  */
 export function validateNpcIds(
   npcs: readonly NpcRecord[],
   vocab: NpcVocabulary,
+  fileOf: (npc: NpcRecord) => string,
 ): ValidationWarning[] {
   const skills = new Set(vocab.skills.map((s) => s.id));
   const qualities = new Set(vocab.qualities.map((q) => q.id));
   const talents = new Map(vocab.talents.map((t) => [t.id, t]));
   return npcs.flatMap((npc) => {
-    const path = `${npcsDir(npc.world)}/${npc.filename}`;
+    const path = fileOf(npc);
     const out: ValidationWarning[] = [];
     npc.skills.forEach(({ id }, i) => {
       if (!skills.has(id))

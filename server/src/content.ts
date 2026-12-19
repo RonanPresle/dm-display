@@ -1,16 +1,20 @@
+import { join } from "node:path";
 import {
   OFFICIAL_CRITICAL_INJURIES,
   OFFICIAL_RULES,
   OFFICIAL_SKILLS,
   OFFICIAL_TALENTS,
   type CriticalInjury,
+  type NpcRecord,
   type RuleEntry,
   type SkillEntry,
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { cmp } from "./dir-entries.ts";
+import { listWorlds, npcsDir, WORLDS } from "./layout.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
+import { scanWorldNpcs } from "./scanner.ts";
 import { readCustomSkills } from "./skills-scanner.ts";
 import { scanCustomTalents } from "./talents-scanner.ts";
 
@@ -43,6 +47,8 @@ export type Content = {
   skills(): Promise<MergedPart<SkillEntry>>;
   rules(): Promise<RulesPart>;
   talents(): Promise<MergedPart<TalentRecord>>;
+  /** Every World's NPCs; the warnings are those of the NPC files only. */
+  npcs(): Promise<Part<NpcRecord>>;
 };
 
 /** `read`, called at most once. */
@@ -111,9 +117,21 @@ async function readTalents(dataDir: string): Promise<MergedPart<TalentRecord>> {
 
 /** The content of the DATA_DIR at `dataDir`, a real path checked by `openDataDir`. */
 export function openContent(dataDir: string): Content {
+  const listed = once(() => listWorlds(dataDir));
   return {
     skills: once(() => readSkills(dataDir)),
     rules: once(() => readRules(dataDir)),
     talents: once(() => readTalents(dataDir)),
+    npcs: once(async () => {
+      const { names } = await listed();
+      const read = await Promise.all(
+        names.map((n) => scanWorldNpcs(join(dataDir, WORLDS, n), n)),
+      );
+      return {
+        items: read.flatMap((w) => w.npcs),
+        warnings: read.flatMap((w) => w.warnings),
+        fileOf: (n) => `${npcsDir(n.world)}/${n.filename}`,
+      };
+    }),
   };
 }

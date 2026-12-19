@@ -16,7 +16,7 @@ import {
 import { readCatalogFile } from "./catalog-file.ts";
 import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { npcsDir, RULES_DIR as RULES } from "./layout.ts";
+import { RULES_DIR as RULES } from "./layout.ts";
 import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
 import { fileWarning, warning } from "./warnings.ts";
 
@@ -115,15 +115,15 @@ const checkRefs = (
   });
 };
 
+/** Each NPC's references to unknown Rules or talents, on `fileOf(npc)`. */
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
   rules: Rules,
   talents: TalentRecord[],
+  fileOf: (npc: NpcRecord) => string,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
-  return npcs.flatMap((n) =>
-    checkRefs(extractNpcRuleRefs(n), lu, `${npcsDir(n.world)}/${n.filename}`),
-  );
+  return npcs.flatMap((n) => checkRefs(extractNpcRuleRefs(n), lu, fileOf(n)));
 }
 
 /**
