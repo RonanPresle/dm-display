@@ -19,10 +19,7 @@ import {
   validateTalentRuleRefs,
   type Rules,
 } from "./rules-scanner.ts";
-import {
-  unresolvedIllustrationWarnings,
-  unresolvedNpcWarnings,
-} from "./scenario-scanner.ts";
+import { unresolvedScenarioWarnings } from "./scenario-scanner.ts";
 
 /**
  * An endpoint's body without its warnings: `app.ts` decides which warnings
@@ -163,14 +160,10 @@ export async function scenarioWarnings(
     content.npcs(),
     content.illustrations(),
   ]);
-  const stems = npcs.items
-    .filter((n) => n.world === world)
-    .map((n) => n.filename.slice(0, -".json".length));
-  const ids = illustrations.items
-    .filter((i) => !i.unresolvable)
-    .map((i) => i.id);
-  return [
-    ...unresolvedNpcWarnings(markdown, world, stems),
-    ...unresolvedIllustrationWarnings(markdown, world, ids),
-  ];
+  return unresolvedScenarioWarnings(
+    markdown,
+    world,
+    npcs.items,
+    illustrations.items,
+  );
 }
