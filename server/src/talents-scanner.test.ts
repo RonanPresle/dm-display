@@ -31,8 +31,8 @@ const rf = (id: string) => ({ entries: [{ id, name: id, description: "D" }] });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
-const dupId = (path: string, id: string) =>
-  w(path, "duplicateTalentId", { id });
+const dupId = (path: string, i: number, id: string) =>
+  w(path, "duplicateTalentId", { field: `entries.${i}.id`, id });
 const ids = (r: { talents: { id: string }[] }) => r.talents.map((t) => t.id);
 async function mk(files: Files, sub = "talents", r?: string) {
   const root = r ?? (await mkDir());
@@ -96,32 +96,13 @@ describe("talents scanner", () => {
     });
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
-  it("warns when a talent file is an array, the old shape", async () => {
-    const r = await scanT({ "old.json": "[]", "ok.json": [tal("ok")] });
-    const exp = w("common/talents/old.json", "catalogFileIsArray");
-    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
-  });
-  it("warns when a talent file has no entries list", async () => {
-    const r = await scanT({ "obj.json": {}, "ok.json": [tal("ok")] });
-    const exp = w("common/talents/obj.json", "invalidType", {
-      field: "entries",
-    });
-    expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
-  });
-  it("warns with entry index on schema errors keeping valid siblings", async () => {
-    const r = await scanT({ "m.json": [tal("a"), tal("b", 9), tal("c")] });
-    const exp = w("common/talents/m.json", "tooBig", {
-      field: "entries.1.tier",
-    });
-    expect([ids(r), r.warnings]).toEqual([["a", "c"], exp]);
-  });
   it("keeps first entry and warns on duplicate ids within and across files", async () => {
     const a = [tal("g", 1, "1"), tal("G", 2, "2")];
     const r = await scanT({ "a.json": a, "b.json": [tal("G", 3, "3")] });
     expect(r.talents.map((t) => [t.id, t.name])).toEqual([["g", "1"]]);
     expect(r.warnings).toEqual([
-      ...dupId("common/talents/a.json", "g"),
-      ...dupId("common/talents/b.json", "g"),
+      ...dupId("common/talents/a.json", 1, "g"),
+      ...dupId("common/talents/b.json", 0, "g"),
     ]);
   });
   it("tags every file talent isCustom: true", async () => {
@@ -155,8 +136,8 @@ describe("talents scanner", () => {
     expect([ids(r), r.warnings]).toEqual([
       ["hb"],
       [
-        ...dupId("common/talents/a.json", "grit"),
-        ...dupId("common/talents/b.json", "hb"),
+        ...dupId("common/talents/a.json", 0, "grit"),
+        ...dupId("common/talents/b.json", 0, "hb"),
       ],
     ]);
   });

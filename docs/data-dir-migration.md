@@ -72,7 +72,7 @@ kill %1
 | Warning             | Meaning                                                                                                               | Fix              |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `duplicateSkillId`  | `skills.json` has an Official Skill id                                                                                | delete the entry |
-| `duplicateTalentId` | a talent has an Official id, or an id already used in another file                                                    | delete the entry |
+| `duplicateTalentId` | a talent (its `field`) has an Official id, or an id already used earlier in the same or another file                  | delete the entry |
 | `duplicateRuleId`   | `states.json` or `qualities.json` has an Official id                                                                  | delete the entry |
 | `unknownRulesFile`  | a file other than `states.json` and `qualities.json` is in `common/rules/` (`critical-injuries.json`, `talents.json`) | delete the file  |
 

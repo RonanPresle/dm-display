@@ -318,7 +318,7 @@ describe("createAppServer", () => {
       {
         path: "common/talents/hb.json",
         code: "duplicateTalentId",
-        params: { id: "grit" },
+        params: { field: "entries.1.id", id: "grit" },
       },
     ]);
     await write(file, JSON.stringify({ entries: body("HB2") }));

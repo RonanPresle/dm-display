@@ -2,12 +2,10 @@ import {
   OFFICIAL_SKILLS,
   skillEntrySchema,
   type ApiSkillsResponse,
-  type SkillEntry,
-  type ValidationWarning,
 } from "@dm-display/shared";
 import { readCatalogFile } from "./catalog-file.ts";
 import { openDataDir, SKILLS_FILE, type ScanResult } from "./layout.ts";
-import { warning } from "./warnings.ts";
+import { mergeOfficial } from "./merge-official.ts";
 
 /**
  * Reads the Custom Skills of `common/skills.json`; a missing file means none.
@@ -18,18 +16,10 @@ export async function readCustomSkills(
   dataDir: string,
 ): Promise<ApiSkillsResponse> {
   const file = await readCatalogFile(dataDir, SKILLS_FILE, skillEntrySchema);
-  const skills: SkillEntry[] = [];
-  const warnings: ValidationWarning[] = [...file.warnings];
-  const seen = new Set<string>(OFFICIAL_SKILLS.map((s) => s.id));
-  for (const { value, index } of file.entries) {
-    if (seen.has(value.id)) {
-      const params = { field: `entries.${index}.id`, id: value.id };
-      warnings.push(warning(SKILLS_FILE, "duplicateSkillId", params));
-    } else {
-      seen.add(value.id);
-      skills.push(value);
-    }
-  }
+  const custom = file.entries.map((e) => ({ ...e, path: SKILLS_FILE }));
+  const merged = mergeOfficial(OFFICIAL_SKILLS, custom, "duplicateSkillId");
+  const skills = merged.entries.map((e) => e.value);
+  const warnings = [...file.warnings, ...merged.warnings];
   return { skills, warnings };
 }
 

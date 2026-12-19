@@ -489,7 +489,8 @@ export const fr = {
     duplicateRuleType: ({ type }) => `Type de règle en double : ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Identifiant de règle en double dans « ${field} » : ${id}`,
-    duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
+    duplicateTalentId: ({ field, id }) =>
+      `Identifiant de talent en double dans « ${field} » : ${id}`,
     duplicateSkillId: ({ field, id }) =>
       `Identifiant de compétence en double dans « ${field} » : ${id}`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
@@ -961,7 +962,8 @@ export const en: Catalog = {
     duplicateRuleType: ({ type }) => `Duplicate rule type: ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Duplicate rule id in “${field}”: ${id}`,
-    duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
+    duplicateTalentId: ({ field, id }) =>
+      `Duplicate talent id in “${field}”: ${id}`,
     duplicateSkillId: ({ field, id }) =>
       `Duplicate skill id in “${field}”: ${id}`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,

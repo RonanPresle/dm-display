@@ -3,13 +3,14 @@ import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   OFFICIAL_TALENTS,
-  catalogFileShellSchema,
   talentSchema,
   type ApiRulesResponse,
   type ApiTalentsResponse,
+  type Talent,
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { readCatalogFile } from "./catalog-file.ts";
 import { cmp, isJsonFile as isJson } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
 import {
@@ -18,17 +19,17 @@ import {
   type ScanResult,
 } from "./layout.ts";
 import { readRules, validateTalentRuleRefs } from "./rules-scanner.ts";
-import { readJsonFile } from "./json-file.ts";
+import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
 import { readSkills } from "./skills-scanner.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
+import { fileWarning, warning } from "./warnings.ts";
 
 const byTier = (a: TalentRecord, b: TalentRecord) =>
   a.tier - b.tier || cmp(a.id, b.id);
 
 /**
- * The Custom talents of `common/talents/*.json`, sorted. A talent reusing an
- * Official id, or an id already used by an earlier file, is dropped with
- * `duplicateTalentId`. Subfolders are ignored.
+ * The Custom talents of `common/talents/*.json`, sorted. Files are read in
+ * name order; a talent reusing an Official id, or an earlier Custom id, is
+ * dropped with `duplicateTalentId`. Subfolders are ignored.
  */
 export async function scanCustomTalents(dataDir: string): Promise<{
   talents: TalentRecord[];
@@ -38,7 +39,6 @@ export async function scanCustomTalents(dataDir: string): Promise<{
   const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const sources = new Map<string, string>();
-  const official = new Set<string>(OFFICIAL_TALENTS.map((t) => t.id));
   const dir = join(dataDir, TALENTS);
   let entries: Dirent[];
   try {
@@ -55,36 +55,19 @@ export async function scanCustomTalents(dataDir: string): Promise<{
     warnings.push(
       warning(`${TALENTS}/${e.name}`, "talentSubfolderIgnored", {}),
     );
-  const scanFile = async (f: string) => {
-    const wf = `${TALENTS}/${f}`;
-    let raw: unknown;
-    try {
-      raw = await readJsonFile(join(dir, f));
-    } catch (e) {
-      return warnings.push(fileWarning(wf, e));
-    }
-    if (Array.isArray(raw))
-      return warnings.push(warning(wf, "catalogFileIsArray", {}));
-    const file = catalogFileShellSchema.safeParse(raw);
-    if (!file.success)
-      return warnings.push(...schemaWarnings(wf, file.error, []));
-    for (const [i, item] of file.data.entries.entries()) {
-      const p = talentSchema.safeParse(item);
-      if (!p.success)
-        warnings.push(...schemaWarnings(wf, p.error, ["entries", i]));
-      else if (official.has(p.data.id) || sources.has(p.data.id))
-        warnings.push(warning(wf, "duplicateTalentId", { id: p.data.id }));
-      else {
-        sources.set(p.data.id, wf);
-        talents.push({ ...p.data, isCustom: true });
-      }
-    }
-  };
-  for (const f of entries
-    .filter(isJson)
-    .map((e) => e.name)
-    .sort(cmp))
-    await scanFile(f);
+  const custom: CustomEntry<Talent>[] = [];
+  const files = entries.filter(isJson).map((e) => `${TALENTS}/${e.name}`);
+  for (const path of files.sort(cmp)) {
+    const file = await readCatalogFile(dataDir, path, talentSchema);
+    warnings.push(...file.warnings);
+    custom.push(...file.entries.map((e) => ({ ...e, path })));
+  }
+  const merged = mergeOfficial(OFFICIAL_TALENTS, custom, "duplicateTalentId");
+  warnings.push(...merged.warnings);
+  for (const { value, path } of merged.entries) {
+    sources.set(value.id, path);
+    talents.push({ ...value, isCustom: true });
+  }
   talents.sort(byTier);
   return { talents, warnings, sources };
 }
