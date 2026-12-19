@@ -1,4 +1,9 @@
 import { bothTexts } from "./free-text.ts";
+import {
+  npcTextFields,
+  talentTextFields,
+  type FreeTextField,
+} from "./free-text-fields.ts";
 import type { Npc } from "./npc-schema.ts";
 import type { Talent } from "./talent-schema.ts";
 
@@ -61,18 +66,18 @@ export function extractRuleRefs(input: string): RuleReference[] {
   return refs;
 }
 
-export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
-  [
-    ...npc.talents.flatMap((t) => (t.note === undefined ? [] : [t.note])),
-    ...npc.abilities.flatMap((a) => [a.name, a.description]),
-    ...npc.equipment,
-    ...(npc.notes === undefined ? [] : [npc.notes]),
-  ].flatMap((t) => bothTexts(t).flatMap(extractRuleRefs));
+/** The References in the fields written in Rule markup, every language. */
+const markupRefs = (fields: FreeTextField[]): RuleReference[] =>
+  fields
+    .filter((f) => f.markup)
+    .flatMap((f) => bothTexts(f.text).flatMap(extractRuleRefs));
 
-export const extractTalentRuleRefs = ({
-  description,
-}: Pick<Talent, "description">) =>
-  bothTexts(description).flatMap(extractRuleRefs);
+export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
+  markupRefs(npcTextFields(npc));
+
+export const extractTalentRuleRefs = (
+  talent: Pick<Talent, "name" | "description">,
+): RuleReference[] => markupRefs(talentTextFields(talent));
 
 export const renderRuleMarkupPlainText = (
   input: string,

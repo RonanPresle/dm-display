@@ -181,11 +181,11 @@ describe("translationReport", () => {
         name: "Garde",
         fields: [
           { path: "name", fr: "Garde" },
+          { path: "talents.0.note", fr: "Oui" },
           { path: "abilities.0.description", fr: "Boucliers" },
           { path: "weapons.0.name", fr: "Épée" },
           { path: "equipment.0", fr: "Cor" },
           { path: "notes", fr: "Fuit" },
-          { path: "talents.0.note", fr: "Oui" },
         ],
       },
     ]);

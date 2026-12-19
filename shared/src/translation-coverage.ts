@@ -1,7 +1,15 @@
 import { z } from "zod";
 import type { ApiRulesResponse } from "./api-types.ts";
-import type { FreeText } from "./free-text.ts";
-import type { Npc } from "./npc-schema.ts";
+import {
+  illustrationTextFields,
+  npcTextFields,
+  ruleTextFields,
+  skillTextFields,
+  talentTextFields,
+  type FreeTextField,
+  type NpcText,
+} from "./free-text-fields.ts";
+import { englishText, frenchText, type FreeText } from "./free-text.ts";
 import type { RuleEntry } from "./rule-schema.ts";
 import type { SkillEntry } from "./skill-schema.ts";
 import type { Talent } from "./talent-schema.ts";
@@ -48,24 +56,19 @@ export type Translatable = {
   fields: [path: string, text: FreeText][];
 };
 
-const frOf = (t: FreeText) => (typeof t === "string" ? t : t.fr);
-const enOf = (t: FreeText) => (typeof t === "string" ? undefined : t.en);
+/** The name shown for an item: its French text, else English, else `fallback`. */
+const nameOf = (t: FreeText, fallback: string) =>
+  frenchText(t) ?? englishText(t) ?? fallback;
 
-type Named = { name: FreeText; description: FreeText };
-const item = (
-  resource: TranslatedResource,
-  file: string,
-  key: string,
-  e: Named,
-): Translatable => ({
-  resource,
-  file,
-  name: frOf(e.name) ?? enOf(e.name) ?? key,
-  fields: [
-    [`${key}.name`, e.name],
-    [`${key}.description`, e.description],
-  ],
-});
+/** The item's fields, each path prefixed with `prefix` when given. */
+const fieldsOf = (
+  fields: FreeTextField[],
+  prefix?: string,
+): Translatable["fields"] =>
+  fields.map((f) => [
+    prefix === undefined ? f.path : `${prefix}.${f.path}`,
+    f.text,
+  ]);
 
 /** The fixed rule files' entries; `dir` is the rules folder, e.g. `common/rules`. */
 export function ruleTranslatables(
@@ -73,7 +76,12 @@ export function ruleTranslatables(
   dir: string,
 ): Translatable[] {
   const fixed = (stem: string, entries: RuleEntry[]) =>
-    entries.map((e) => item("rules", `${dir}/${stem}.json`, e.id, e));
+    entries.map((e): Translatable => ({
+      resource: "rules",
+      file: `${dir}/${stem}.json`,
+      name: nameOf(e.name, e.id),
+      fields: fieldsOf(ruleTextFields(e), e.id),
+    }));
   return [
     ...fixed("states", rules.states),
     ...fixed("qualities", rules.qualities),
@@ -84,23 +92,25 @@ export function ruleTranslatables(
 export const talentTranslatables = (
   talents: readonly Talent[],
   fileOf: (id: string) => string,
-): Translatable[] => talents.map((t) => item("talents", fileOf(t.id), t.id, t));
+): Translatable[] =>
+  talents.map((t) => ({
+    resource: "talents",
+    file: fileOf(t.id),
+    name: nameOf(t.name, t.id),
+    fields: fieldsOf(talentTextFields(t), t.id),
+  }));
 
 /** Every Custom Skill's name and description; `file` is `common/skills.json`. */
 export const skillTranslatables = (
   skills: readonly SkillEntry[],
   file: string,
 ): Translatable[] =>
-  skills.map((s) => {
-    const fields: Translatable["fields"] = [[`${s.id}.name`, s.name]];
-    if (s.description) fields.push([`${s.id}.description`, s.description]);
-    return {
-      resource: "skills",
-      file,
-      name: frOf(s.name) ?? enOf(s.name) ?? s.id,
-      fields,
-    };
-  });
+  skills.map((s) => ({
+    resource: "skills",
+    file,
+    name: nameOf(s.name, s.id),
+    fields: fieldsOf(skillTextFields(s), s.id),
+  }));
 
 /** Every Illustration's title; `catalog` is the file it is written in. */
 export const illustrationTranslatables = (
@@ -109,29 +119,9 @@ export const illustrationTranslatables = (
   illustrations.map((i) => ({
     resource: "illustrations",
     file: i.catalog,
-    name: frOf(i.title) ?? enOf(i.title) ?? i.id,
-    fields: [[`${i.id}.title`, i.title]],
+    name: nameOf(i.title, i.id),
+    fields: fieldsOf(illustrationTextFields(i), i.id),
   }));
-
-type Field = Translatable["fields"][number];
-type NpcText = Pick<Npc, "name" | "abilities" | "equipment" | "notes"> & {
-  weapons: readonly Pick<Npc["weapons"][number], "name">[];
-  talents: readonly Pick<Npc["talents"][number], "note">[];
-};
-
-const npcFields = (npc: NpcText): Field[] => [
-  ["name", npc.name],
-  ...npc.abilities.flatMap((a, i): Field[] => [
-    [`abilities.${i}.name`, a.name],
-    [`abilities.${i}.description`, a.description],
-  ]),
-  ...npc.weapons.map((w, i): Field => [`weapons.${i}.name`, w.name]),
-  ...npc.equipment.map((e, i): Field => [`equipment.${i}`, e]),
-  ...(npc.notes === undefined ? [] : [["notes", npc.notes] satisfies Field]),
-  ...npc.talents.flatMap((t, i): Field[] =>
-    t.note === undefined ? [] : [[`talents.${i}.note`, t.note]],
-  ),
-];
 
 /** Every NPC's free text; `fileOf` says which file the NPC comes from. */
 export const npcTranslatables = <N extends NpcText>(
@@ -141,8 +131,8 @@ export const npcTranslatables = <N extends NpcText>(
   npcs.map((npc) => ({
     resource: "npcs",
     file: fileOf(npc),
-    name: frOf(npc.name) ?? enOf(npc.name) ?? "",
-    fields: npcFields(npc),
+    name: nameOf(npc.name, ""),
+    fields: fieldsOf(npcTextFields(npc)),
   }));
 
 /**
@@ -163,10 +153,10 @@ export function translationReport(
     if (!counts) continue;
     const untranslated: MissingTranslation["fields"] = [];
     for (const [path, text] of fields) {
-      const fr = frOf(text);
+      const fr = frenchText(text);
       if (fr === undefined) continue;
       counts.total++;
-      if (enOf(text) === undefined) untranslated.push({ path, fr });
+      if (englishText(text) === undefined) untranslated.push({ path, fr });
       else counts.translated++;
     }
     if (untranslated.length) missing.push({ ...it, fields: untranslated });
