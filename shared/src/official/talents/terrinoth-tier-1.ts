@@ -1,0 +1,161 @@
+import type { OfficialTalent } from "../types.ts";
+
+/** Realms of Terrinoth tier 1 talents (French edition, printed pp. 84 and 87; the English text follows the Genesys Talents Expanded wording). */
+export const TERRINOTH_TIER_1_TALENTS: readonly OfficialTalent[] = [
+  {
+    id: "apothecary",
+    tier: 1,
+    activation: "passive",
+    ranked: true,
+    source: "realms-of-terrinoth",
+    name: { fr: "Apothicaire", en: "Apothecary" },
+    description: {
+      fr: "Quand un patient soigné par votre personnage élimine des blessures grâce au repos, il élimine un nombre de blessures supplémentaires égal à deux fois le nombre de rangs que possède votre personnage dans le talent Apothicaire.",
+      en: "When a patient under your character’s care heals wounds from natural rest, they heal additional wounds equal to twice your character’s ranks in Apothecary.",
+    },
+  },
+  {
+    id: "tavern-brawler",
+    tier: 1,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Castagneur de taverne", en: "Tavern Brawler" },
+    description: {
+      fr: "Votre personnage ajoute [fortune] aux tests de Pugilat et aux tests de combat utilisant des armes improvisées.",
+      en: "Your character adds [boost] to Brawl checks and combat checks using improvised weapons.",
+    },
+  },
+  {
+    id: "shapeshifter",
+    tier: 1,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Changeforme", en: "Shapeshifter" },
+    description: {
+      fr: "Quand votre personnage est neutralisé car il a dépassé son seuil de stress tant qu’il est sous sa forme normale, il subit les change- ments suivants au prix d’une broutille hors tour : il élimine tout son stress, augmente ses compétences Pugilat et Agilité de 1 jusqu’à un maximum de 5, et réduit ses compétences d’Intelligence et de Volonté de 1 jusqu’à un minimum de 1. Il inflige des dégâts +1 quand il effectue des attaques à mains nues, celles-ci ont un cri- tique de 3 ; mais il ne peut pas utiliser de compétence magique ou effectuer d’attaque à Distance.\n\nLe MJ doit s’assurer que les PNJ réagissent de manière appropriée à la situation (au minimum, en améliorant 2 dés de difficulté des tests de compétences sociales). Votre personnage reprend sa forme normale après huit heures ou s’il est neutralisé (par exemple, en dépassant son seuil de blessure ou de stress).",
+      en: "When your character is incapacitated due to having exceeded their strain threshold while in their normal form, they undergo the following change as an out-of-turn incidental: they heal all strain, increase their Brawn and Agility by one to a maximum of 5 and reduce their Intellect and Willpower by one to a minimum of 1. They deal +1 damage when making unarmed attacks and their unarmed attacks have a Critical rating of 3, but they cannot use magic skills or make ranged attacks. \n\nYour GM should ensure that NPCs react appropriately to this (at the very least, upgrading the difficulty of social skill checks twice). Your character reverts to their normal form after eight hours or if they become incapacitated (for instance, by exceeding their wound or strain threshold).",
+    },
+  },
+  {
+    id: "bullrush",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Charge de taureau", en: "Bullrush" },
+    description: {
+      fr: "Quand votre personnage effectue un test de Pugilat, de Corps à corps (armes légères) ou de Corps à corps (armes lourdes) après avoir uti- lisé une manœuvre pour entrer au contact d’une cible, vous pouvez dépenser [avantage] [avantage] [avantage] ou [triomphe] pour utiliser ce talent afin de jeter la cible à terre, et l’éloigner de votre personnage d’un niveau de portée.",
+      en: "When your character makes a Brawl, Melee (Light), or Melee (Heavy) combat check after using a maneuver to engage a target, you may spend [advantage][advantage][advantage] or [triumph] to use this talent to knock the target prone and move them up to one range band away from your character.",
+    },
+  },
+  {
+    id: "shield-slam",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Coup de bouclier", en: "Shield Slam" },
+    description: {
+      fr: "Quand votre personnage utilise un bouclier pour attaquer un sbire ou un rival, vous pouvez dépenser [avantage] [avantage] [avantage] [avantage] ou [triomphe] pour sonner la cible jusqu’à la fin du prochain tour de celle-ci.",
+      en: "When your character uses a shield to attack a minion or rival, you may spend [advantage][advantage][advantage][advantage] or [triumph] to stagger the target until the end of the target’s next turn.",
+    },
+  },
+  {
+    id: "painful-blow",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Coup douloureux", en: "Painful Blow" },
+    description: {
+      fr: "Quand votre personnage effectue un test de combat, vous pouvez volontairement améliorer 1 dé de difficulté pour utiliser ce talent. Si la cible subit une ou plusieurs blessures à cause de ce test de combat, elle subit 2 points de stress chaque fois qu’elle effectue une manœuvre jusqu’à la fin de la rencontre.",
+      en: "When your character makes a combat check, you may voluntarily increase the difficulty by one to use this talent. If the target suffers one or more wounds from the combat check, the target suffers 2 strain each time they perform a maneuver until the end of the encounter.",
+    },
+  },
+  {
+    id: "challenge",
+    tier: 1,
+    activation: "active-maneuver",
+    ranked: true,
+    source: "realms-of-terrinoth",
+    name: { fr: "Défi !", en: "Challenge!" },
+    description: {
+      fr: "Une fois par rencontre, votre personnage peut utiliser ce talent pour choisir un nombre d’adversaires à portée courte inférieur ou égal au nombre de rangs qu’il a en Défi ! (dans ce cas-là, un groupe de sbires est considéré comme un seul adversaire). Jusqu’à ce que la rencontre se termine ou que votre personnage soit neutralisé, ces adversaires ajoutent [infortune] aux tests de combat visant votre personnage et ajoutent [infortune] [infortune] aux tests de combat visant d’autres personnages.",
+      en: "Once per encounter, your character may use this talent to choose a number of adversaries within short range no greater than your character’s ranks in Challenge! (a minion group counts as a single adversary for this purpose). Until the encounter ends or your character is incapacitated, these adversaries add [setback] to combat checks targeting your character and [setback][setback] to combat checks targeting other characters.",
+    },
+  },
+  {
+    id: "finesse",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Finesse", en: "Finesse" },
+    description: {
+      fr: "Quand il effectue un test de Pugilat ou de Corps à corps (armes légères), votre personnage peut utiliser Agilité à la place de Vigueur.",
+      en: "When making a Brawl or Melee (Light) check, your character may use Agility instead of Brawn.",
+    },
+  },
+  {
+    id: "precision",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Précision", en: "Precision" },
+    description: {
+      fr: "Quand il effectue un test de Pugilat ou de Distance, votre personnage peut utiliser Ruse à la place de Vigueur ou d’Agilité.",
+      en: "When making a Brawl or Ranged check, your character may use Cunning instead of Brawn and Agility.",
+    },
+  },
+  {
+    id: "dungeoneer",
+    tier: 1,
+    activation: "passive",
+    ranked: true,
+    source: "realms-of-terrinoth",
+    name: { fr: "Pro des donjons", en: "Dungeoneer" },
+    description: {
+      fr: "Après que votre personnage a effectué un test de Perception, de Vigilance ou de Connaissance (Aventures) pour remarquer, identifier ou éviter une menace dans une grotte, des ruines souterraines ou autre lieu de ce type, il annule un nombre de [menace] nets inférieur ou égal à son nombre de rangs dans Pro des donjons.",
+      en: "After your character makes a Perception, Vigilance, or Knowledge (Adventuring) check to notice, identify, or avoid a threat in a cavern, subterranean ruin, or similar location, your character cancels a number of uncanceled [threat] no greater than your character’s ranks in Dungeoneer.",
+    },
+  },
+  {
+    id: "tumble",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Roulade", en: "Tumble" },
+    description: {
+      fr: "Une fois par round, au tour de votre personnage, celui-ci peut subir 2 points de stress pour s’écarter de tous les adversaires au contact.",
+      en: "Once per round on your character’s turn, they may suffer 2 strain to disengage from all engaged adversaries.",
+    },
+  },
+  {
+    id: "dark-insight",
+    tier: 1,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Sombre clairvoyance", en: "Dark Insight" },
+    description: {
+      fr: "Quand un sort ajoute un attribut à un sort de votre personnage dont la valeur est déterminée par ses rangs en Connaissance (Savoir), votre personnage peut utiliser ses rangs en Connaissance (Interdit) à la place.",
+      en: "When a spell adds a quality to your character’s spell with a rating determined by your character’s ranks in Knowledge (Lore), your character may use their ranks in Knowledge (Forbidden) instead.",
+    },
+  },
+  {
+    id: "templar",
+    tier: 1,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Templier", en: "Templar" },
+    description: {
+      fr: "Divin est maintenant une compétence de carrière de votre person- nage. Celui-ci ne peut lancer qu’un sort utilisant cette compétence par rencontre.",
+      en: "Divine is now a career skill for your character. They can only cast one spell using this skill per encounter.",
+    },
+  },
+];
