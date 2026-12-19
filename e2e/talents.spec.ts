@@ -8,10 +8,10 @@ const btn = (root: Page | Locator, name: string) =>
 const card = (root: Locator, text: string) =>
   root.locator("article", { hasText: text });
 const dlg = (page: Page, name: string) => page.getByRole("dialog", { name });
-// Core talents from the code (72, 25 ranked), 20 Expanded Player's Guide ones (1 ranked), and the 3 Custom fixture ones (1 ranked).
-const OFFICIAL = 92;
+// Core talents from the code (72, 25 ranked), 20 Expanded Player's Guide ones (1 ranked), 63 Realms of Terrinoth ones (7 ranked), and the 3 Custom fixture ones (1 ranked).
+const OFFICIAL = 155;
 const ALL = OFFICIAL + 3;
-const RANKED = 27;
+const RANKED = 34;
 const openTab = async (page: Page, name: string) => {
   await page.getByRole("tab", { name }).click();
   return page.getByRole("tabpanel", { name });
@@ -61,7 +61,7 @@ test("searches cross-language and filters metadata", async ({ page }) => {
     ["Origine", "official", OFFICIAL, "Culture à la carte", "Égide de garde"],
     ["Origine", "custom", ALL - OFFICIAL, "Égide de garde", "Culture"],
     ["Origine", "all", ALL, "Posture de fer", ""],
-    ["Rang", "2", 19, "Quick Step", "Posture de fer"],
+    ["Rang", "2", 45, "Quick Step", "Posture de fer"],
     ["Activation", "active-maneuver", 5, "Quick Step", ""],
     ["Cumulable", "ranked", 2, "", ""],
   ] as const) {
