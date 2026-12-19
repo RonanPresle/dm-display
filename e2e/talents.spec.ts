@@ -8,10 +8,10 @@ const btn = (root: Page | Locator, name: string) =>
 const card = (root: Locator, text: string) =>
   root.locator("article", { hasText: text });
 const dlg = (page: Page, name: string) => page.getByRole("dialog", { name });
-// Core talents from the code (72, 25 ranked), 20 Expanded Player's Guide ones (1 ranked), 63 Realms of Terrinoth ones (7 ranked), 59 Shadow of the Beanstalk ones (9 ranked), and the 3 Custom fixture ones (1 ranked).
-const OFFICIAL = 214;
+// Official talents from the code (520, 137 ranked): 72 Core (25 ranked), 20 Expanded Player's Guide (1), 63 Realms of Terrinoth (7), 59 Shadow of the Beanstalk (9), 306 Genesys Talents Expanded (95); plus the 3 Custom fixture ones (1 ranked).
+const OFFICIAL = 520;
 const ALL = OFFICIAL + 3;
-const RANKED = 43;
+const RANKED = 138;
 const openTab = async (page: Page, name: string) => {
   await page.getByRole("tab", { name }).click();
   return page.getByRole("tabpanel", { name });
@@ -61,9 +61,9 @@ test("searches cross-language and filters metadata", async ({ page }) => {
     ["Origine", "official", OFFICIAL, "Culture à la carte", "Égide de garde"],
     ["Origine", "custom", ALL - OFFICIAL, "Égide de garde", "Culture"],
     ["Origine", "all", ALL, "Posture de fer", ""],
-    ["Rang", "2", 60, "Quick Step", "Posture de fer"],
-    ["Activation", "active-maneuver", 7, "Quick Step", ""],
-    ["Cumulable", "ranked", 2, "", ""],
+    ["Rang", "2", 123, "Quick Step", "Posture de fer"],
+    ["Activation", "active-maneuver", 10, "Quick Step", ""],
+    ["Cumulable", "ranked", 3, "", ""],
   ] as const) {
     await panel.getByLabel(label).selectOption(val);
     await expect(cards).toHaveCount(count);
