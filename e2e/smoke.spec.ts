@@ -24,7 +24,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   expect(rules.warnings).toEqual([]);
   const talents = await (await request.get("/api/talents")).json();
   const talentIds = talents.talents.map((t: { id: string }) => t.id);
-  expect(talentIds).toHaveLength(59);
+  expect(talentIds).toHaveLength(75);
   expect(talentIds).toEqual(
     expect.arrayContaining(["grit", "iron-stance", "shield-ward"]),
   );
