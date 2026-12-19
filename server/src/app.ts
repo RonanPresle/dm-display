@@ -74,6 +74,28 @@ const withWarnings =
     return { ...body, warnings };
   };
 
+/** The warnings each endpoint returns: each warning belongs to one endpoint. */
+const WARNINGS = {
+  "/api/worlds": warningsOf((c) => c.worlds()),
+  "/api/skills": warningsOf((c) => c.skills()),
+  "/api/rules": warningsOf((c) => c.rules()),
+  "/api/talents": talentWarnings,
+  "/api/npcs": npcWarnings,
+  "/api/music": warningsOf((c) => c.music()),
+  "/api/illustrations": warningsOf((c) => c.illustrations()),
+} satisfies Record<string, Warnings>;
+
+/**
+ * Every warning of DATA_DIR, each once: what the endpoints return, the
+ * Scenarios' References aside. The `validate:*` commands print these.
+ */
+export async function contentWarnings(
+  content: Content,
+): Promise<ValidationWarning[]> {
+  const all = Object.values(WARNINGS).map((own) => own(content));
+  return (await Promise.all(all)).flat();
+}
+
 /**
  * Every endpoint read from the request's {@link Content}, and the warnings it
  * returns. A warning is returned by one endpoint only, so the warnings drawer
@@ -83,27 +105,15 @@ const withWarnings =
  * ({@link scenarioWarnings}).
  */
 export const ENDPOINTS = {
-  "/api/worlds": withWarnings(
-    worldsView,
-    warningsOf((c) => c.worlds()),
-  ),
-  "/api/skills": withWarnings(
-    skillsView,
-    warningsOf((c) => c.skills()),
-  ),
-  "/api/rules": withWarnings(
-    rulesView,
-    warningsOf((c) => c.rules()),
-  ),
-  "/api/talents": withWarnings(talentsView, talentWarnings),
-  "/api/npcs": withWarnings(npcsView, npcWarnings),
-  "/api/music": withWarnings(
-    musicView,
-    warningsOf((c) => c.music()),
-  ),
+  "/api/worlds": withWarnings(worldsView, WARNINGS["/api/worlds"]),
+  "/api/skills": withWarnings(skillsView, WARNINGS["/api/skills"]),
+  "/api/rules": withWarnings(rulesView, WARNINGS["/api/rules"]),
+  "/api/talents": withWarnings(talentsView, WARNINGS["/api/talents"]),
+  "/api/npcs": withWarnings(npcsView, WARNINGS["/api/npcs"]),
+  "/api/music": withWarnings(musicView, WARNINGS["/api/music"]),
   "/api/illustrations": withWarnings(
     illustrationsView,
-    warningsOf((c) => c.illustrations()),
+    WARNINGS["/api/illustrations"],
   ),
   "/api/translations": translationsView,
 };

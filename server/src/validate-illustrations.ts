@@ -4,18 +4,13 @@ import {
   illustrationTranslatables,
   illustrationReportSchema,
   translationReport,
-  type ValidationWarning,
 } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
 import { openContent } from "./content.ts";
 import { openDataDir } from "./layout.ts";
+import { formatWarning } from "./warnings.ts";
 
 const USAGE = "Usage: pnpm validate:illustrations [--json]";
-
-const formatWarning = ({ path, code, params }: ValidationWarning) => {
-  const details = Object.entries(params).map(([k, v]) => `${k}=${v}`);
-  return `${path}: ${code}${details.length ? ` (${details.join(", ")})` : ""}`;
-};
 
 /**
  * Prints the catalogs' warnings, or a JSON report with `--json`. The exit

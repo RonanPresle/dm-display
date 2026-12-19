@@ -86,3 +86,9 @@ export const fileWarning = (path: string, err: unknown): ValidationWarning => {
     ? warning(path, "readDenied", {})
     : warning(path, "readError", { errno });
 };
+
+/** A warning on one line, as the `validate:*` commands print it: `<path>: <code> (<k>=<v>, …)`. */
+export const formatWarning = ({ path, code, params }: ValidationWarning) => {
+  const details = Object.entries(params).map(([k, v]) => `${k}=${v}`);
+  return `${path}: ${code}${details.length ? ` (${details.join(", ")})` : ""}`;
+};
