@@ -70,7 +70,7 @@ describe("translationReport", () => {
           { ...talent, id: "iron-stance", name: "Posture de fer" },
           { ...talent, id: "quick-step", name: { en: "Quick Step" } },
         ],
-        (id) => `common/talents/${id === "quick-step" ? "custom/" : ""}a.json`,
+        (t) => `common/talents/${t.id === "quick-step" ? "custom/" : ""}a.json`,
       ),
     ]);
     expect(report.missing).toEqual([

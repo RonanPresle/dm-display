@@ -8,7 +8,7 @@ import {
 } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
 import { readIllustrations } from "./illustrations-scanner.ts";
-import { illustrationsCatalog, openDataDir } from "./layout.ts";
+import { illustrationsCatalog, listScopes, openDataDir } from "./layout.ts";
 
 const USAGE = "Usage: pnpm validate:illustrations [--json]";
 
@@ -36,7 +36,10 @@ export async function runCli(
     console.error(`DATA_DIR is not usable: ${open.error.code}`);
     return 1;
   }
-  const { illustrations, warnings } = await readIllustrations(open.data);
+  const { illustrations, warnings } = await readIllustrations(
+    open.data,
+    await listScopes(open.data),
+  );
   if (json) {
     const report = illustrationReportSchema.parse({
       valid: warnings.length === 0,

@@ -7,6 +7,7 @@ import {
   readIllustrations,
   scanIllustrations,
 } from "./illustrations-scanner.ts";
+import { listScopes } from "./layout.ts";
 import { ILLUSTRATION_EXTENSIONS } from "@dm-display/shared";
 
 const dirs: string[] = [];
@@ -46,8 +47,9 @@ async function dataDir(files: Record<string, unknown> = {}) {
 }
 const img = (...paths: string[]) =>
   Object.fromEntries(paths.map((p) => [p, "x"]));
-const load = (files?: Record<string, unknown>) =>
-  dataDir(files).then(readIllustrations);
+const read = async (root: string) =>
+  readIllustrations(root, await listScopes(root));
+const load = (files?: Record<string, unknown>) => dataDir(files).then(read);
 
 describe("readIllustrations", () => {
   it("gives nothing, and no warning, when no scope has a catalog", async () => {
@@ -157,7 +159,7 @@ describe("readIllustrations", () => {
       join(root, "secret.png"),
       join(root, "common/images/tavern.png"),
     );
-    const res = await readIllustrations(root);
+    const res = await read(root);
     expect(res.illustrations).toEqual([]);
     expect(res.warnings.map((w) => w.code)).toEqual(["unsafeIllustrationFile"]);
   });

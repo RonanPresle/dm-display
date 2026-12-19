@@ -5,18 +5,37 @@ import {
   OFFICIAL_SKILLS,
   OFFICIAL_TALENTS,
   type CriticalInjury,
+  type MusicTrack,
   type NpcRecord,
   type RuleEntry,
   type SkillEntry,
   type TalentRecord,
+  type TranslationReport,
   type ValidationWarning,
+  type WorldSummary,
 } from "@dm-display/shared";
 import { cmp } from "./dir-entries.ts";
-import { listWorlds, npcsDir, WORLDS } from "./layout.ts";
+import {
+  readIllustrations,
+  type Illustration,
+} from "./illustrations-scanner.ts";
+import {
+  COMMON_SCOPE,
+  illustrationsCatalog,
+  listWorlds,
+  MUSIC_FILE,
+  npcsDir,
+  scopeOf,
+  scopePath,
+  WORLDS,
+} from "./layout.ts";
+import { readMusic } from "./music-scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { scanWorldNpcs } from "./scanner.ts";
 import { readCustomSkills } from "./skills-scanner.ts";
 import { scanCustomTalents } from "./talents-scanner.ts";
+import { readTranslations } from "./translations-scanner.ts";
+import { hasScenarioFile } from "./worlds-scanner.ts";
 
 /**
  * What one getter read: its items, the warnings of the files behind them,
@@ -44,11 +63,25 @@ export type RulesPart = MergedPart<RuleEntry> & {
  * requests, so a file the GM edits shows on the next request.
  */
 export type Content = {
+  /** Each World's folder; the warnings are those of `worlds/`. */
+  worlds(): Promise<Part<WorldSummary>>;
   skills(): Promise<MergedPart<SkillEntry>>;
   rules(): Promise<RulesPart>;
   talents(): Promise<MergedPart<TalentRecord>>;
   /** Every World's NPCs; the warnings are those of the NPC files only. */
   npcs(): Promise<Part<NpcRecord>>;
+  /** Common's tracks, then each World's. */
+  music(): Promise<Part<MusicTrack>>;
+  /** Common's Illustrations, then each World's; the file is the catalog. */
+  illustrations(): Promise<Part<Illustration>>;
+  /**
+   * The Translation coverage of the Custom free text. Items that fail
+   * validation are left out; the warnings of the files read come with it.
+   */
+  translations(): Promise<{
+    report: TranslationReport;
+    warnings: ValidationWarning[];
+  }>;
 };
 
 /** `read`, called at most once. */
@@ -118,7 +151,24 @@ async function readTalents(dataDir: string): Promise<MergedPart<TalentRecord>> {
 /** The content of the DATA_DIR at `dataDir`, a real path checked by `openDataDir`. */
 export function openContent(dataDir: string): Content {
   const listed = once(() => listWorlds(dataDir));
-  return {
+  const scopes = once(async () => {
+    const worlds = await listed();
+    return {
+      scopes: [COMMON_SCOPE, ...worlds.names.map(scopeOf)],
+      warnings: worlds.warnings,
+    };
+  });
+  const content: Content = {
+    worlds: once(async () => {
+      const { names, warnings } = await listed();
+      const items = await Promise.all(
+        names.map(async (name) => ({
+          name,
+          hasScenario: await hasScenarioFile(join(dataDir, WORLDS, name)),
+        })),
+      );
+      return { items, warnings, fileOf: (w) => `${WORLDS}/${w.name}` };
+    }),
     skills: once(() => readSkills(dataDir)),
     rules: once(() => readRules(dataDir)),
     talents: once(() => readTalents(dataDir)),
@@ -133,5 +183,25 @@ export function openContent(dataDir: string): Content {
         fileOf: (n) => `${npcsDir(n.world)}/${n.filename}`,
       };
     }),
+    music: once(async () => {
+      const read = await Promise.all(
+        (await scopes()).scopes.map((s) => readMusic(dataDir, s)),
+      );
+      return {
+        items: read.flatMap((s) => s.tracks),
+        warnings: read.flatMap((s) => s.warnings),
+        fileOf: (t) => scopePath(scopeOf(t.world), MUSIC_FILE),
+      };
+    }),
+    illustrations: once(async () => {
+      const read = await readIllustrations(dataDir, await scopes());
+      return {
+        items: read.illustrations,
+        warnings: read.warnings,
+        fileOf: (i) => illustrationsCatalog(i.world),
+      };
+    }),
+    translations: once(() => readTranslations(content)),
   };
+  return content;
 }

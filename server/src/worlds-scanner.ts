@@ -4,7 +4,7 @@ import type { ApiWorldsResponse } from "@dm-display/shared";
 import { listWorlds, openDataDir, WORLDS, type ScanResult } from "./layout.ts";
 
 /** A World has a scenario when its `scenario.md` is a regular file. */
-async function hasScenarioFile(worldDir: string): Promise<boolean> {
+export async function hasScenarioFile(worldDir: string): Promise<boolean> {
   try {
     return (await lstat(join(worldDir, "scenario.md"))).isFile();
   } catch {

@@ -81,14 +81,15 @@ async function readCatalog(
 }
 
 /**
- * Every Illustration of DATA_DIR: Common first, then each World. A scope with
- * no catalog has none and no warning. Ids are unique across all scopes: an id
- * used twice keeps both entries, flags them `unresolvable` and warns on each.
+ * Every Illustration of the `listed` scopes (see {@link listScopes}): Common
+ * first, then each World. A scope with no catalog has none and no warning.
+ * Ids are unique across all scopes: an id used twice keeps both entries,
+ * flags them `unresolvable` and warns on each.
  */
 export async function readIllustrations(
   dataDir: string,
+  listed: { scopes: Scope[]; warnings: ValidationWarning[] },
 ): Promise<IllustrationsResult> {
-  const listed = await listScopes(dataDir);
   const catalogs = await Promise.all(
     listed.scopes.map((scope) => readCatalog(dataDir, scope)),
   );
@@ -136,7 +137,10 @@ export async function scanIllustrations(
 ): Promise<ScanResult<ApiIllustrationsResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  const { illustrations, warnings } = await readIllustrations(open.data);
+  const { illustrations, warnings } = await readIllustrations(
+    open.data,
+    await listScopes(open.data),
+  );
   return {
     ok: true,
     data: {

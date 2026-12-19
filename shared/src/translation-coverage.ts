@@ -89,13 +89,13 @@ export function ruleTranslatables(
 }
 
 /** Every talent, with the file `fileOf` says it comes from. */
-export const talentTranslatables = (
-  talents: readonly Talent[],
-  fileOf: (id: string) => string,
+export const talentTranslatables = <T extends Talent>(
+  talents: readonly T[],
+  fileOf: (talent: T) => string,
 ): Translatable[] =>
   talents.map((t) => ({
     resource: "talents",
-    file: fileOf(t.id),
+    file: fileOf(t),
     name: nameOf(t.name, t.id),
     fields: fieldsOf(talentTextFields(t), t.id),
   }));

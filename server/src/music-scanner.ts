@@ -24,7 +24,8 @@ function trackId(scope: string, videoId: string, seen: Map<string, number>) {
   return n === 1 ? `${scope}/${videoId}` : `${scope}/${videoId}~${n}`;
 }
 
-async function scanScope(dataDir: string, scope: Scope) {
+/** The tracks of one scope's `music.json`, with that file's warnings. */
+export async function readMusic(dataDir: string, scope: Scope) {
   const world = scopeWorld(scope);
   const file = await readCatalogFile(
     dataDir,
@@ -50,7 +51,7 @@ export async function scanMusicDataDir(
   if (!open.ok) return open;
   const dir = open.data;
   const { scopes } = await listScopes(dir);
-  const read = await Promise.all(scopes.map((s) => scanScope(dir, s)));
+  const read = await Promise.all(scopes.map((s) => readMusic(dir, s)));
   const tracks = read.flatMap((s) => s.tracks);
   const warnings = read.flatMap((s) => s.warnings);
   return { ok: true, data: { tracks, warnings } };

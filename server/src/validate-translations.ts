@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { TranslationReport } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
 import { openDataDir } from "./layout.ts";
-import { scanTranslations } from "./translations-scanner.ts";
+import { openContent } from "./content.ts";
 
 const USAGE = "Usage: pnpm validate:translations [--json]";
 
@@ -41,7 +41,7 @@ export async function runCli(
     console.error(`DATA_DIR is not usable: ${open.error.code}`);
     return 1;
   }
-  const { report, warnings } = await scanTranslations(open.data);
+  const { report, warnings } = await openContent(open.data).translations();
   if (warnings.length)
     console.error(
       `${warnings.length} validation warning(s): invalid entries are not counted; run pnpm validate:* first.`,

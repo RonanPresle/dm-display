@@ -15,8 +15,13 @@ import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { readScenario } from "./scenario-scanner.ts";
 import { openContent, type Content } from "./content.ts";
-import { scanTranslationReport } from "./translations-scanner.ts";
-import { npcsView, rulesView, skillsView, talentsView } from "./views.ts";
+import {
+  npcsView,
+  rulesView,
+  skillsView,
+  talentsView,
+  translationsView,
+} from "./views.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
@@ -58,7 +63,6 @@ const fail = (res: ServerResponse, status: number, code: HttpCode) =>
 type Scan = (dataDir: string | undefined) => Promise<ScanResult<unknown>>;
 const SCANS = new Map<string, Scan>([
   ["/api/worlds", scanWorlds],
-  ["/api/translations", scanTranslationReport],
   ["/api/music", scanMusicDataDir],
   ["/api/illustrations", scanIllustrations],
 ]);
@@ -69,6 +73,7 @@ const VIEWS = new Map<string, View>([
   ["/api/rules", rulesView],
   ["/api/talents", talentsView],
   ["/api/npcs", npcsView],
+  ["/api/translations", translationsView],
   ["/api/skills", skillsView],
 ]);
 

@@ -33,6 +33,20 @@ const talent = (id: string, tier: number) => ({
   ranked: false,
 });
 
+const map = (id: string) => ({ id, file: "m.png", title: id, category: "map" });
+const npc = {
+  name: "Guard",
+  type: "rival",
+  characteristics: Object.fromEntries(
+    "brawn,agility,intellect,cunning,willpower,presence"
+      .split(",")
+      .map((k) => [k, 2]),
+  ),
+  soak: 3,
+  woundThreshold: 10,
+  defense: { melee: 1, ranged: 0 },
+};
+
 describe("openContent", () => {
   it("gives each Custom Skill its file, and Official ones none", async () => {
     const root = await dataDir({
@@ -79,6 +93,30 @@ describe("openContent", () => {
     expect(rules.items).toEqual([...rules.states, ...rules.qualities]);
     const staggered = rules.states.find((r) => r.id === "staggered");
     expect(staggered && rules.fileOf(staggered)).toBeUndefined();
+  });
+
+  it("gives each NPC its file and each Illustration its catalog", async () => {
+    const root = await dataDir({
+      "worlds/alpha/npcs/guard.json": npc,
+      "worlds/alpha/illustrations.json": { entries: [map("gate")] },
+      "worlds/alpha/images/m.png": "",
+      "common/illustrations.json": { entries: [map("world")] },
+      "common/images/m.png": "",
+    });
+    const content = openContent(root);
+    const [npcs, illustrations] = await Promise.all([
+      content.npcs(),
+      content.illustrations(),
+    ]);
+    expect(npcs.items.map((n) => [n.id, npcs.fileOf(n)])).toEqual([
+      ["alpha/guard", "worlds/alpha/npcs/guard.json"],
+    ]);
+    expect(
+      illustrations.items.map((i) => [i.id, illustrations.fileOf(i)]),
+    ).toEqual([
+      ["world", "common/illustrations.json"],
+      ["gate", "worlds/alpha/illustrations.json"],
+    ]);
   });
 
   it("reads DATA_DIR once: a later edit shows only in a new Content", async () => {

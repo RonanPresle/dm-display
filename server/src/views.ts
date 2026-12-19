@@ -4,6 +4,7 @@ import type {
   ApiSkillsResponse,
   ApiTalentsResponse,
   SkillEntry,
+  TranslationReport,
 } from "@dm-display/shared";
 import type { Content, MergedPart, RulesPart } from "./content.ts";
 import { validateNpcIds } from "./npc-refs.ts";
@@ -72,4 +73,14 @@ export async function npcsView(content: Content): Promise<ApiNpcsResponse> {
   };
   const ids = validateNpcIds(items, vocab, fileOf);
   return { npcs: items, warnings: [...npcs.warnings, ...refs, ...ids] };
+}
+
+/**
+ * `GET /api/translations`: the report alone. Its warnings already come with
+ * the other endpoints.
+ */
+export async function translationsView(
+  content: Content,
+): Promise<TranslationReport> {
+  return (await content.translations()).report;
 }

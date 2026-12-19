@@ -6,7 +6,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { scanWorldNpcs } from "./scanner.ts";
-import { scopeOf, scopePath } from "./layout.ts";
+import { listScopes, scopeOf, scopePath } from "./layout.ts";
 import { readIllustrations } from "./illustrations-scanner.ts";
 import { warning } from "./warnings.ts";
 
@@ -81,7 +81,7 @@ export async function readScenario(
   const markdown = await readFile(file, "utf8");
   const [{ npcs }, { illustrations }] = await Promise.all([
     scanWorldNpcs(dirname(file), world),
-    readIllustrations(dataDir),
+    listScopes(dataDir).then((l) => readIllustrations(dataDir, l)),
   ]);
   const stems = npcs.map((n) => n.filename.slice(0, -".json".length));
   const ids = illustrations.filter((i) => !i.unresolvable).map((i) => i.id);
