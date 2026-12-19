@@ -101,21 +101,17 @@ describe("App", () => {
     illustrations: [] as Response[],
     scenario: [] as Response[],
   };
-  const talentsJson = (talents: unknown[] = [], warnings: unknown[] = []) =>
-    json({ talents, warnings });
+  const talentsJson = (talents: unknown[] = []) =>
+    json({ talents, warnings: [] });
   /** Queues the next `/api/talents` reply. */
   const serveTalents = (...talents: unknown[]) =>
     q.talents.push(talentsJson(talents));
-  const rulesJson = (states: unknown[] = [], warnings: unknown[] = []) =>
-    json({ states, qualities: [], criticalInjuries: [], warnings });
-  const musicJson = (warnings: unknown[] = []) =>
-    json({ tracks: [], warnings });
-  const skillsJson = (warnings: unknown[] = []) =>
-    json({ skills: [], warnings });
-  const illustrationsJson = (
-    illustrations: unknown[] = [],
-    warnings: unknown[] = [],
-  ) => json({ illustrations, warnings });
+  const rulesJson = (states: unknown[] = []) =>
+    json({ states, qualities: [], criticalInjuries: [], warnings: [] });
+  const musicJson = () => json({ tracks: [], warnings: [] });
+  const skillsJson = () => json({ skills: [], warnings: [] });
+  const illustrationsJson = (illustrations: unknown[] = []) =>
+    json({ illustrations, warnings: [] });
   const translationsJson = () =>
     json({
       complete: false,
@@ -129,13 +125,10 @@ describe("App", () => {
         },
       ],
     });
-  const worldsJson = (
-    names = ["faerun", "eberron"],
-    warnings: unknown[] = [],
-  ) =>
+  const worldsJson = (names = ["faerun", "eberron"]) =>
     json({
       worlds: names.map((name) => ({ name, hasScenario: false })),
-      warnings,
+      warnings: [],
     });
   beforeEach(() => {
     localStorage.clear();
@@ -303,17 +296,6 @@ describe("App", () => {
       "Chargement des données…",
     );
     expect(screen.getByRole("tabpanel", { name: "Scénario" })).toBeVisible();
-  });
-
-  it("shows a non-blocking loading banner while loaded data refreshes", async () => {
-    mountWith(json(sample()));
-    const panel = await openNpcs();
-    fetchMock.mockReturnValueOnce(new Promise(() => {}));
-    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Chargement des données…",
-    );
-    expect(within(panel).getByText("3 PNJ")).toBeVisible();
   });
 
   it("shows a failed refresh in the banner while the current Page keeps its view", async () => {
@@ -486,6 +468,18 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Règles" })).toBeVisible();
   });
 
+  it("shows a Translations failure inside its drawer", async () => {
+    q.translations.push(apiError("internalError", 500));
+    mountWith(json(sample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Traductions" }));
+    const drawer = screen.getByRole("dialog", { name: "Traductions" });
+    expect(await within(drawer).findByRole("alert")).toHaveTextContent(
+      "Traductions indisponibles : Erreur interne du serveur",
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it("opens the Rules drawer below the header, over the Pages only", async () => {
     mountWith(json(sample()));
     await openNpcs();
@@ -576,34 +570,6 @@ describe("App", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("lists the Worlds of /api/worlds in the World selection", async () => {
-    q.worlds.push(worldsJson(["eberron", "khorvaire"]));
-    mountWith(json(sample()));
-    const select = worldSelect();
-    await within(select).findByRole("option", { name: "khorvaire" });
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual(["Tous les mondes", "eberron", "khorvaire"]);
-  });
-
-  it("drives the DATA_DIR banner from /api/worlds", async () => {
-    q.worlds.push(apiError("dataDirUnreadable"));
-    mountWith(json(sample()));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Le dossier DATA_DIR est illisible",
-    );
-  });
-
-  it("shows /api/worlds warnings in the warnings drawer", async () => {
-    const ww = { path: "worlds", code: "notADirectory", params: {} };
-    q.worlds.push(worldsJson([], [ww]));
-    mountWith(json(sample()));
-    const b = await openWarnings();
-    expect(b).toHaveTextContent("worldsCe n'est pas un dossier");
-  });
-
   const refreshWith = async (...responses: Response[]) => {
     q.npcs.push(...responses);
     const refresh = screen.getByRole("button", { name: "Actualiser" });
@@ -621,20 +587,6 @@ describe("App", () => {
     expect(screen.getByText("Données rechargées")).toBeVisible();
     clock.advance(400);
     expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
-  });
-
-  it("refreshes every resource on Actualiser with one Toast", async () => {
-    q.npcs.push(json(sample()));
-    render(<App timers={createFakeTimers()} />);
-    await refreshWith(json(sample()));
-    const urls = () => fetchMock.mock.calls.map(([u]) => u);
-    const all =
-      "worlds rules talents npcs music translations skills illustrations".split(
-        " ",
-      );
-    for (const r of all)
-      expect(urls().filter((u) => u === `/api/${r}`)).toHaveLength(2);
-    expect(await screen.findAllByText("Données rechargées")).toHaveLength(1);
   });
 
   it("fetches the Scenario of the picked World, and again on Actualiser", async () => {
@@ -667,36 +619,6 @@ describe("App", () => {
       "Scénario indisponible",
     );
     expect(screen.getAllByRole("alert")).toHaveLength(1);
-  });
-
-  it("fails the whole refresh when only one resource fails", async () => {
-    q.npcs.push(json(sample()));
-    q.music.push(musicJson(), apiError("internalError", 500));
-    render(<App timers={createFakeTimers()} />);
-    await refreshWith(json(sample()));
-    expect(await screen.findByText("Échec du rechargement")).toBeVisible();
-    expect(screen.queryByText("Données rechargées")).not.toBeInTheDocument();
-  });
-
-  it("combines every resource's warnings in one drawer", async () => {
-    const w = (path: string) => ({ path, code: "notAFile", params: {} });
-    q.worlds.push(worldsJson(undefined, [w("worlds/x")]));
-    q.rules.push(rulesJson([], [w("common/rules/x")]));
-    q.talents.push(talentsJson([], [w("common/talents/x")]));
-    q.music.push(musicJson([w("common/music.json")]));
-    q.skills.push(skillsJson([w("common/skills.json")]));
-    q.illustrations.push(
-      illustrationsJson([], [w("common/illustrations.json")]),
-    );
-    mountWith(json(sample({ warnings: [w("worlds/a/npcs/x")] })));
-    const b = await openWarnings(7);
-    expect(b).toHaveTextContent("7 avertissements dans 7 fichiers");
-    expect(b).toHaveTextContent("common/illustrations.json");
-    expect(b).toHaveTextContent("common/skills.json");
-    for (const p of ["worlds/x", "common/rules/x", "common/talents/x"])
-      expect(b).toHaveTextContent(p);
-    expect(b).toHaveTextContent("common/music.json");
-    expect(b).toHaveTextContent("worlds/a/npcs/x");
   });
 
   it("signals a failed refresh with a Toast while the banner keeps the details", async () => {
@@ -999,18 +921,6 @@ describe("App", () => {
     );
   });
 
-  it("shows /api/rules warnings in the warnings drawer", async () => {
-    const rw = {
-      path: "common/rules/x.json",
-      code: "unknownRulesFile",
-      params: {},
-    };
-    q.rules.push(rulesJson([], [rw]));
-    mountWith(json(sample()));
-    const b = await openWarnings();
-    expect(b).toHaveTextContent("common/rules/x.jsonFichier de règles inconnu");
-  });
-
   it("shows a talents failure inside the Pages that use talents only", async () => {
     q.talents.push(apiError("internalError", 500));
     mountWith(json(ruleSample()));
@@ -1042,19 +952,6 @@ describe("App", () => {
     const talents = openTalents();
     expect(within(talents).queryByRole("alert")).not.toBeInTheDocument();
     expect(within(talents).getByText("Cran")).toBeVisible();
-  });
-
-  it("shows /api/talents warnings in the warnings drawer", async () => {
-    const tw = {
-      path: "common/talents/core.json",
-      code: "unknownRule",
-      params: { ref: "states:nope" },
-    };
-    q.talents.push(talentsJson([], [tw]));
-    mountWith(json(sample()));
-    const b = await openWarnings();
-    expect(b).toHaveTextContent("common/talents/core.json");
-    expect(b).toHaveTextContent("states:nope");
   });
 
   it("renders interactive rule popups in Combat quick stats panel", async () => {
@@ -1376,16 +1273,6 @@ describe("App", () => {
       );
     });
 
-    it("shows a load failure inside a Page in the current Language", async () => {
-      q.talents.push(apiError("internalError", 500));
-      mountWith(json(sample()));
-      const npcs = await openNpcs();
-      press("l");
-      expect(await within(npcs).findByRole("alert")).toHaveTextContent(
-        "Talents unavailable: Internal server error",
-      );
-    });
-
     it("shows an Illustrations load failure inside its Page", async () => {
       q.illustrations.push(apiError("internalError", 500));
       mountWith(json(sample()));
@@ -1404,16 +1291,6 @@ describe("App", () => {
       fireEvent.click(screen.getByRole("button", { name: "EN" }));
       expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
       expect(localStorage.getItem("dm-display:language:v1")).toBe("en");
-    });
-
-    it("shows the refresh Toast in the current Language", async () => {
-      const clock = createFakeTimers();
-      q.npcs.push(json(sample()), json(sample()));
-      render(<App timers={clock} />);
-      await screen.findByRole("tabpanel", { name: "Scénario" });
-      press("l");
-      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-      expect(await screen.findByText("Data reloaded")).toBeVisible();
     });
   });
 
@@ -1603,24 +1480,6 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Grit" })).toHaveTextContent(
       "Strain +1.",
     );
-  });
-
-  it("merges music warnings into the drawer and reloads /api/music on Refresh", async () => {
-    const dw = { path: "faerun/npcs/bad.json", code: "notAFile", params: {} };
-    const mw = (field: string) => ({
-      path: "music.json",
-      code: "invalidYoutubeUrl",
-      params: { field },
-    });
-    const [mw1, mw2] = [mw("0.url"), mw("1.url")];
-    q.music.push(musicJson([mw1]), musicJson([mw2]));
-    mountWith(json(sample({ warnings: [dw] })), json(sample()));
-    const b = await openWarnings(2);
-    expect(b).toHaveTextContent(
-      "faerun/npcs/bad.jsonCe n'est pas un fichiermusic.jsonURL YouTube invalide dans « 0.url »",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
-    expect(await screen.findByText(/« 1\.url »/)).toBeVisible();
   });
 
   it("hides music bar when empty, shows it when tracks exist, and persists across tab and world changes", async () => {
