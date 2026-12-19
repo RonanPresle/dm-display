@@ -1,6 +1,12 @@
 import { apiErrorResponseSchema } from "@dm-display/shared";
 import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 
+/**
+ * The `fetch` the API loads go through: the browser's by default, a fake in
+ * tests. Pass one with a stable identity; a new one reloads the resource.
+ */
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
 /** The code of an error body, else a fallback naming the HTTP status. */
 export async function readApiError(res: Response): Promise<LoadError> {
   const body = apiErrorResponseSchema.safeParse(

@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import type { Fetch } from "../utils/apiResponse";
 import { useApiResource } from "./useApiResource";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -25,12 +26,11 @@ const startRefresh = (refresh: () => Promise<unknown>) => {
   return promise;
 };
 
-const useItems = () => useApiResource("/api/items", itemsSchema, EMPTY);
-
 describe("useApiResource", () => {
-  const fetchMock = vi.fn<typeof fetch>();
-  beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
-  afterEach(() => vi.unstubAllGlobals());
+  const fetchMock = vi.fn<Fetch>();
+  beforeEach(() => fetchMock.mockReset());
+  const useItems = () =>
+    useApiResource("/api/items", itemsSchema, EMPTY, fetchMock);
 
   const renderLoaded = async () => {
     const hook = renderHook(useItems);

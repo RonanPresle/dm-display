@@ -1,6 +1,7 @@
 import type { ApiMusicResponse } from "@dm-display/shared";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Fetch } from "../utils/apiResponse";
 import { useMusic } from "./resources";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -15,13 +16,12 @@ const deferred = () => {
 };
 
 describe("useMusic", () => {
-  const fetchMock = vi.fn<typeof fetch>();
-  beforeEach(() => vi.stubGlobal("fetch", fetchMock.mockReset()));
-  afterEach(() => vi.unstubAllGlobals());
+  const fetchMock = vi.fn<Fetch>();
+  beforeEach(() => fetchMock.mockReset());
   const mock = (...rs: (Response | Promise<Response>)[]) =>
     rs.forEach((r) => fetchMock.mockReturnValueOnce(Promise.resolve(r)));
   const load = async () => {
-    const h = renderHook(() => useMusic());
+    const h = renderHook(() => useMusic(fetchMock));
     await waitFor(() => expect(h.result.current.isLoading).toBe(false));
     return h;
   };
@@ -96,7 +96,7 @@ describe("useMusic", () => {
   it("aborts earlier request and ignores stale response on overlapping refresh", async () => {
     const [p1, p2, fresh] = [deferred(), deferred(), payload("Fresh")];
     mock(p1.promise, p2.promise);
-    const { result: r } = renderHook(() => useMusic());
+    const { result: r } = renderHook(() => useMusic(fetchMock));
     const sig1 = fetchMock.mock.calls[0]?.[1]?.signal;
     const r2 = start(r.current.refresh);
     expect(sig1?.aborted).toBe(true);
@@ -108,7 +108,7 @@ describe("useMusic", () => {
   it("aborts in-flight request on unmount", () => {
     const pending = deferred();
     mock(pending.promise);
-    const { unmount } = renderHook(() => useMusic());
+    const { unmount } = renderHook(() => useMusic(fetchMock));
     const sig = fetchMock.mock.calls[0]?.[1]?.signal;
     expect(sig?.aborted).toBe(false);
     unmount();
