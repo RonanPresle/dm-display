@@ -51,7 +51,7 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await btn(panel, "Effacer").first().click();
   await expect(cards).toHaveCount(ALL);
   await page.keyboard.press("l");
-  await panel.getByLabel("Search talents").fill("posture");
+  await panel.getByLabel("Search talents").fill("posture de fer");
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Iron Stance");
   await btn(panel, "Clear").first().click();
