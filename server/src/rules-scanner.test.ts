@@ -128,15 +128,30 @@ describe("fixed rule files", () => {
   it("empties only the block of a bad file", async () => {
     const r = await scanRules({
       "states.json": "{",
-      "qualities.json": rf("a", "a"),
+      "qualities.json": rf("a"),
     });
-    expect([r.states, r.qualities]).toEqual([[], []]);
+    expect([r.states, r.qualities]).toEqual([[], rf("a").entries]);
     expect(r.warnings).toEqual([
-      w("qualities.json", "duplicateRuleId", {
-        field: "entries.1.id",
-        id: "a",
-      }),
       w("states.json", "invalidJson", { line: 1, column: 2 }),
+    ]);
+  });
+
+  it("warns on a rule file that is a list, the old shape", async () => {
+    const r = await scanRules({ "states.json": "[]" });
+    expect(r.warnings).toEqual([w("states.json", "catalogFileIsArray")]);
+  });
+
+  it("drops a Rule reusing an Official id or an earlier id of its file", async () => {
+    const r = await scanRules({
+      "states.json": rf("a", "staggered", "a", "b"),
+    });
+    expect(r.states).toEqual(rf("a", "b").entries);
+    expect(r.warnings).toEqual([
+      w("states.json", "duplicateRuleId", {
+        field: "entries.1.id",
+        id: "staggered",
+      }),
+      w("states.json", "duplicateRuleId", { field: "entries.2.id", id: "a" }),
     ]);
   });
 

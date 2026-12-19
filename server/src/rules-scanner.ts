@@ -6,18 +6,19 @@ import {
   extractTalentRuleRefs,
   OFFICIAL_CRITICAL_INJURIES,
   OFFICIAL_RULES,
-  ruleFileSchema,
+  ruleEntrySchema,
   type ApiRulesResponse,
   type NpcRecord,
   type RuleReference,
   type TalentRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { readCatalogFile } from "./catalog-file.ts";
 import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
 import { npcsDir, RULES_DIR as RULES, TALENTS_DIR } from "./layout.ts";
-import { readJsonFile } from "./json-file.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
+import { mergeOfficial } from "./merge-official.ts";
+import { fileWarning, warning } from "./warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
 const RULE_FILES = ["states", "qualities"] as const;
@@ -32,8 +33,9 @@ export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
 
 /**
  * Reads the Custom Rules of the two fixed rule files. A bad file empties
- * only its own block; any other visible file, JSON or not, is ignored with a
- * warning. A Rule reusing an Official id is dropped with `duplicateRuleId`.
+ * only its own block, a bad entry costs only itself; any other visible file,
+ * JSON or not, is ignored with a warning. A Rule reusing an Official id, or
+ * an earlier id of its file, is dropped with `duplicateRuleId`.
  */
 export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   const r: ApiRulesResponse = {
@@ -66,21 +68,15 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
         warning(path, "duplicateRuleType", { type: stem }),
       );
     seen.add(stem);
-    let raw: unknown;
-    try {
-      raw = await readJsonFile(join(rulesDir, filename));
-    } catch (err) {
-      return r.warnings.push(fileWarning(path, err));
-    }
-    const file = ruleFileSchema.safeParse(raw);
-    if (!file.success)
-      return r.warnings.push(...schemaWarnings(path, file.error, []));
-    const official = new Set(OFFICIAL_RULES[stem].map((e) => e.id));
-    file.data.entries.forEach((e, i) => {
-      if (!official.has(e.id)) return r[stem].push(e);
-      const params = { field: `entries.${i}.id`, id: e.id };
-      r.warnings.push(warning(path, "duplicateRuleId", params));
-    });
+    const file = await readCatalogFile(dataDir, path, ruleEntrySchema);
+    const custom = file.entries.map((e) => ({ ...e, path }));
+    const merged = mergeOfficial(
+      OFFICIAL_RULES[stem],
+      custom,
+      "duplicateRuleId",
+    );
+    r[stem].push(...merged.entries.map((e) => e.value));
+    r.warnings.push(...file.warnings, ...merged.warnings);
   };
 
   const names = entries.filter(isVisibleFile).map((e) => e.name);

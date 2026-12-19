@@ -22,7 +22,7 @@ The **Official** states and qualities (Core Rulebook, `shared/src/official/rules
 - `common/rules/` holds exactly these two files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
 - `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. `skills` is a Rule markup type with no rule file: `[[skills:<id>]]` cites an Official or Custom Skill (see [docs/skills.md](skills.md)); an unknown id is an `unknownRule` warning. With `talents` (see [docs/talents.md](talents.md)), `npcs` and `illustrations`, these are the only markup types. `npcs` and `illustrations` are reserved for a Scenario's references (see [below](#scenario-references)), so `rules/npcs.json` and `rules/illustrations.json` are invalid file names, ignored with the same "unknown rules file" warning.
 - Never write an Official Rule in these files: it is dropped with a "duplicate rule id" warning. A missing file is valid.
-- `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block.
+- `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block, a bad entry costs only itself.
 - The critical injury table is not a rule type and has no file: it is Official only (see [below](#critical-injury-table)) and cannot be cited with `[[…]]`. A leftover `critical-injuries.json` is ignored with an "unknown rules file" warning.
 
 ## Rule file JSON schema
@@ -31,7 +31,7 @@ The **Official** states and qualities (Core Rulebook, `shared/src/official/rules
 
 | Field                   | Required | Rules                                                                   |
 | ----------------------- | -------- | ----------------------------------------------------------------------- |
-| `entries`               | Yes      | Array of rule entries (duplicate case-insensitive `id`s are invalid)    |
+| `entries`               | Yes      | Array of rule entries (a repeated case-insensitive `id` is dropped)     |
 | `entries[].id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed and normalized lowercase)         |
 | `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one |
 | `entries[].description` | Yes      | Free text, like `name`; GFM Markdown (raw HTML is escaped)              |
@@ -151,7 +151,7 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 
 ## Warnings and Refresh
 
-- Malformed JSON, schema violations, duplicate entry `id`s inside a file, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
+- Malformed JSON, an old top-level array (`catalogFileIsArray`), a root that is not `{ "entries": [...] }`, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner. An invalid entry, or one repeating an earlier `id` of its file (`duplicateRuleId`), is skipped alone with a warning on its field.
 - If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
 - **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` (plus the Official content) to check NPC references.
