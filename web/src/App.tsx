@@ -54,19 +54,13 @@ import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import { initialNameSession } from "./utils/nameSession";
-import {
-  createRuleLookup,
-  ruleCategories,
-  withSkills,
-  withTalentLookup,
-} from "./utils/ruleLookup";
+import { createRuleLookup, ruleCategories } from "./utils/ruleLookup";
 import {
   focusSearch,
   searchTargetName,
   type Drawer,
 } from "./utils/searchTarget";
 import * as shellPrefs from "./utils/shellPrefs";
-import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
@@ -291,12 +285,7 @@ function Shell({
       ),
     [ruleStates, ruleQualities, skills.skills, tx],
   );
-  const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
   const rulesError = loadError(rules);
-  const talentLookup = useMemo(
-    () => createTalentLookup(talents.talents),
-    [talents.talents],
-  );
   const markupAlerts = (
     <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
   );
@@ -308,8 +297,14 @@ function Shell({
   );
   const combat = useCombat(npcs);
   const markupLookup = useMemo(
-    () => withSkills(withTalentLookup(ruleLookup, talentLookup), skills.skills),
-    [ruleLookup, talentLookup, skills.skills],
+    () =>
+      createRuleLookup({
+        states: ruleStates,
+        qualities: ruleQualities,
+        skills: skills.skills,
+        talents: talents.talents,
+      }),
+    [ruleStates, ruleQualities, skills.skills, talents.talents],
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);

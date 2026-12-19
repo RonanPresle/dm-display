@@ -6,7 +6,7 @@ import {
   type Combatant,
   type CombatantColor,
 } from "../utils/combatState";
-import { createRuleLookup } from "../utils/ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 import { CombatantCard, type CombatantCardProps } from "./CombatantCard";
 
 const BASE: Combatant = {
@@ -369,12 +369,8 @@ describe("CombatantCard", () => {
       world: "eldoria",
       filename: "guard.json",
     };
-    const rules = createRuleLookup({
-      qualities: {
-        type: "qualities",
-        label: "Qualities",
-        entries: [{ id: "pierce", name: "Pierce", description: "No soak." }],
-      },
+    const rules = ruleLookupOf({
+      qualities: [{ id: "pierce", name: "Pierce", description: "No soak." }],
     });
 
     it("shows the type and the quick stats", () => {
@@ -412,9 +408,7 @@ describe("CombatantCard", () => {
       },
       { id: "disoriented", name: "Disoriented", description: "Setback." },
     ];
-    const ruleLookup = createRuleLookup({
-      states: { type: "states", label: "États", entries: states },
-    });
+    const ruleLookup = ruleLookupOf({ states });
     const conditionProps = { states, ruleLookup };
 
     it("lists every state in the current Language and adds the chosen one", () => {

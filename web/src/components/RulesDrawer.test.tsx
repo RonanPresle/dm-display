@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
-import { EMPTY_RULE_LOOKUP, createRuleLookup } from "../utils/ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
+import { EMPTY_RULE_LOOKUP } from "../utils/ruleLookup";
 import { RulesDrawer } from "./RulesDrawer";
 
 const category = (type: string, label: string, items: [string, string][]) => ({
@@ -240,7 +241,10 @@ describe("RulesDrawer", () => {
       },
       { min: 151, name: "Dead", description: "Dies" },
     ];
-    const lookup = createRuleLookup(RULES);
+    const lookup = ruleLookupOf({
+      states: STATES.entries,
+      qualities: QUALITIES.entries,
+    });
     const open = () => {
       fireEvent.click(chip("Blessures critiques"));
     };

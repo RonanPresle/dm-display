@@ -1,43 +1,57 @@
-import type {
-  ApiRulesResponse,
-  RuleEntry,
-  SharedRules,
-  SkillEntry,
-  TalentRecord,
+import {
+  createReferenceResolver,
+  type ApiRulesResponse,
+  type ReferenceSources,
+  type Resolution,
+  type RuleEntry,
+  type SharedRules,
+  type SkillEntry,
+  type TalentRecord,
 } from "@dm-display/shared";
 import type { Catalog } from "../i18n/catalog";
-import type { TalentLookup } from "./talentLookup";
 
 export type ResolvedRule = {
   type: string;
   entry: RuleEntry;
 };
 
+/** The Rules, Skills and talents References resolve against. */
+export type RuleSources = Omit<
+  ReferenceSources<TalentRecord, never, never>,
+  "npcs" | "illustrations"
+>;
+
 export type RuleLookup = {
+  /** What `[[<type>:<id>]]` names: a Rule, a talent, or nothing. */
+  resolve: (type: string, id: string) => Resolution<TalentRecord>;
   get: (type: string, id: string) => ResolvedRule | undefined;
   getTalent: (id: string) => TalentRecord | undefined;
   /** The Skills of Common, by id. */
   getSkill: (id: string) => SkillEntry | undefined;
+  /** What it resolves against, for a Scenario resolver that adds NPCs and Illustrations. */
+  sources: RuleSources;
 };
 
-const normalize = (value: string): string => value.trim().toLowerCase();
-
-export function createRuleLookup(rules: SharedRules): RuleLookup {
-  const byType = new Map<string, Map<string, ResolvedRule>>();
-  for (const [typeKey, category] of Object.entries(rules)) {
-    const entries = new Map<string, ResolvedRule>();
-    for (const entry of category.entries) {
-      entries.set(normalize(entry.id), {
-        type: category.type,
-        entry,
-      });
-    }
-    byType.set(normalize(typeKey), entries);
-  }
+/** The read API over the shared Reference resolver. */
+export function createRuleLookup(sources: RuleSources): RuleLookup {
+  const { resolve } = createReferenceResolver(sources);
   return {
-    get: (type, id) => byType.get(normalize(type))?.get(normalize(id)),
-    getTalent: () => undefined,
-    getSkill: () => undefined,
+    resolve,
+    get: (type, id) => {
+      const r = resolve(type, id);
+      return r.kind === "rule"
+        ? { type: r.ruleType, entry: r.entry }
+        : undefined;
+    },
+    getTalent: (id) => {
+      const r = resolve("talents", id);
+      return r.kind === "talent" ? r.talent : undefined;
+    },
+    getSkill: (id) => {
+      const r = resolve("skills", id);
+      return r.kind === "rule" ? r.skill : undefined;
+    },
+    sources,
   };
 }
 
@@ -70,19 +84,9 @@ export const ruleCategories = (
       ]),
   );
 
-export const EMPTY_RULE_LOOKUP: RuleLookup = createRuleLookup({});
-
-export function withTalentLookup(
-  ruleLookup: RuleLookup,
-  talentLookup: TalentLookup,
-): RuleLookup {
-  return { ...ruleLookup, getTalent: (id) => talentLookup.get(id) };
-}
-
-export function withSkills(
-  ruleLookup: RuleLookup,
-  skills: readonly SkillEntry[],
-): RuleLookup {
-  const byId = new Map(skills.map((s) => [normalize(s.id), s]));
-  return { ...ruleLookup, getSkill: (id) => byId.get(normalize(id)) };
-}
+export const EMPTY_RULE_LOOKUP: RuleLookup = createRuleLookup({
+  states: [],
+  qualities: [],
+  skills: [],
+  talents: [],
+});

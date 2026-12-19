@@ -12,13 +12,8 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  createRuleLookup,
-  withSkills,
-  withTalentLookup,
-  type RuleLookup,
-} from "../utils/ruleLookup";
-import { createTalentLookup } from "../utils/talentLookup";
+import type { RuleLookup } from "../utils/ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 import { LanguageContext } from "../i18n/useCatalog";
 import { NpcSheet } from "./NpcSheet";
 
@@ -74,34 +69,16 @@ const SKILLS = [
     description: "Fists.",
   },
 ] as const;
-const RULES = createRuleLookup({
-  qualities: {
-    type: "qualities",
-    label: "Qualities",
-    entries: [
-      { id: "pierce", name: "Pierce", description: "No soak." },
-      { id: "vicious", name: "Vicious", description: "Crits." },
-    ],
-  },
-  states: {
-    type: "states",
-    label: "States",
-    entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
-  },
-});
-const SKILL_RULES = createRuleLookup({
-  skills: {
-    type: "skills",
-    label: "Compétences",
-    entries: SKILLS.map(({ id, name, description }) => ({
-      id,
-      name,
-      description,
-    })),
-  },
-});
-const LOOKUP = withSkills(RULES, SKILLS);
-const SKILL_LOOKUP = withSkills(SKILL_RULES, SKILLS);
+const RULES = {
+  qualities: [
+    { id: "pierce", name: "Pierce", description: "No soak." },
+    { id: "vicious", name: "Vicious", description: "Crits." },
+  ],
+  states: [{ id: "staggered", name: "Staggered", description: "No act." }],
+  skills: SKILLS,
+};
+const LOOKUP = ruleLookupOf(RULES);
+const SKILL_LOOKUP = ruleLookupOf({ skills: SKILLS });
 const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
   render(<NpcSheet npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
 const btn = (name: string) => screen.getByRole("button", { name });
@@ -170,7 +147,7 @@ describe("NpcSheet", () => {
   });
 
   it("renders a talent as a reference with its rank, then the note", () => {
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    const rl = ruleLookupOf({ ...RULES, talents: [ADV] });
     renderDetails(
       { talents: [{ id: "adversary", rank: 2, note: "Vs. les PJ." }] },
       rl,
@@ -181,7 +158,7 @@ describe("NpcSheet", () => {
   });
 
   it("renders the talent's own description when the NPC gives no note", () => {
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    const rl = ruleLookupOf({ ...RULES, talents: [ADV] });
     renderDetails({ talents: [{ id: "adversary", rank: 1 }] }, rl);
     expect(regionItems("Talents")).toEqual([
       "Adversaire 1Augmente la difficulté.",
@@ -189,7 +166,7 @@ describe("NpcSheet", () => {
   });
 
   it("keeps the talent's description nodes across a re-render", () => {
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    const rl = ruleLookupOf({ ...RULES, talents: [ADV] });
     const tree = () => (
       <LanguageContext value="fr">
         <NpcSheet
@@ -322,7 +299,7 @@ describe("NpcSheet", () => {
   });
 
   it("hovers, focuses, and pins talent popups with badges", async () => {
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([ADV]));
+    const rl = ruleLookupOf({ ...RULES, talents: [ADV] });
     renderDetails({ talents: [{ id: "adversary", rank: 2 }] }, rl);
     const trigger = btn("Adversaire 2");
     fireEvent.focus(trigger);

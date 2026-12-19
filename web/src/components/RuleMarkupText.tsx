@@ -247,18 +247,21 @@ export function RuleReference(props: RuleReferenceProps) {
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
   );
-  if (type === "talents") {
-    const talent = lookup.getTalent(id);
-    if (!talent) return display ?? id;
-    return <TalentTrigger talent={talent} display={display} lookup={lookup} />;
-  }
-  const rule = lookup.get(type, id);
-  if (!rule) return display ?? id;
+  const resolved = lookup.resolve(type, id);
+  if (resolved.kind === "talent")
+    return (
+      <TalentTrigger
+        talent={resolved.talent}
+        display={display}
+        lookup={lookup}
+      />
+    );
+  if (resolved.kind !== "rule") return display ?? id;
+  const { ruleType, entry, skill } = resolved;
   const tags: Record<string, string | undefined> = tx.rules.tag;
-  const typeTag = tags[rule.type];
-  const name = pickText(rule.entry.name, language);
-  const description = pickText(rule.entry.description, language);
-  const skill = type === "skills" ? lookup.getSkill(id) : undefined;
+  const typeTag = tags[ruleType];
+  const name = pickText(entry.name, language);
+  const description = pickText(entry.description, language);
   return (
     <PopoverTrigger
       label={display ?? name.text}
@@ -276,7 +279,7 @@ export function RuleReference(props: RuleReferenceProps) {
               {typeTag}
             </Tag>
           )}
-          {!skill && <RuleBook source={rule.entry.source} />}
+          {!skill && <RuleBook source={entry.source} />}
           <OnlyBadge
             picks={description.text ? [name, description] : [name]}
             className={ONLY_CLS}
