@@ -35,9 +35,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 ## Check
 
 - [ ] DATA_DIR now holds only `common/` and `worlds/` (hidden files aside).
-- [ ] `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each NPC that has a portrait.
-- [ ] `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"` passes for each
-      Custom talent file.
+- [ ] `pnpm validate:data` passes: no warning on any NPC (portraits included), Custom talent file or other file of DATA_DIR.
 - [ ] Talent files, rules, music and NPC files follow the new data formats:
       see [data-formats-migration.md](data-formats-migration.md).
 - [ ] Start `pnpm dev`: every World is listed, NPC portraits show, the warnings

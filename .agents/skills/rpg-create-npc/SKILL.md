@@ -53,20 +53,17 @@ Before drafting stats, inspect the data available (missing or empty files are no
 ## 5. Write and validate
 
 1. Write the confirmed NPC as formatted UTF-8 JSON (2-space indent, trailing newline) to `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`. Its first key is `"$schema"`: the path from the NPC file's folder to `schemas/npc.schema.json` in this repository (`path.relative`).
-2. Run validation from the repository root (checks JSON syntax, the schema, and that `portrait` resolves in `worlds/<world>/images/`):
+2. Run validation from the repository root. It runs the app's checks on the file: JSON syntax, the schema, that every Skill, talent and quality id exists, talent `rank` against `ranked`, References in the text, and that `portrait` is a supported image in `worlds/<world>/images/`. It prints one line per warning (`<path>: <code> (<params>)`):
 
    ```sh
    pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<slug>.json"
    ```
 
-   It does not check ids: a Skill, talent or quality id missing from the data, or a talent `rank` that does not match `ranked`, shows as a warning on the NPC in dm-display (Avertissements drawer) or in `GET /api/npcs`.
-
 3. Run the Translation coverage report (`.agents/skills/data-writing-rules.md`) and look at its `missing` items whose `file` is `worlds/<world>/npcs/<slug>.json`.
 4. Done means:
-   - `pnpm validate:npc` exits `0`;
-   - no id warning on the NPC;
+   - `pnpm validate:npc` exits `0` (no warning on the NPC);
    - if English was added, no `missing` item for the file; without English, its `missing` fields are exactly the French free text.
 
-   On a schema error, an id warning or a field missing English, fix it (confirming stat or content changes with the user) and re-run steps 2 and 3.
+   On a warning or a field missing English, fix it (confirming stat or content changes with the user) and re-run steps 2 and 3.
 
 5. Reply concisely with the saved path, confirm validation passed, say whether the NPC has English, and remind the user to click **Actualiser** (**Refresh**) in `dm-display` to load the new NPC.

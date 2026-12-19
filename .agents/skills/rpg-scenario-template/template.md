@@ -64,7 +64,7 @@
 
 ## TODOs
 
-- [ ] Compléter les fiches PNJ dans `npcs/` et valider avec `pnpm validate:npc`
+- [ ] Compléter les fiches PNJ dans `npcs/` et valider avec `pnpm validate:data "<DATA_DIR>/worlds/<monde>/npcs"`
 - [ ] Ajouter les portraits et illustrations dans `images/`
 - [ ] Finaliser les indices clés et aides de jeu
 - [ ] Relire le rythme des scènes et le compte à rebours

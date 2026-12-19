@@ -1,6 +1,6 @@
 # Writing game data
 
-Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/0003-translation-model.md`). The file's fields, types and limits live in its JSON Schema, `schemas/<kind>.schema.json`; the `validate:*` scripts check them. This file holds what no schema can check, how to find `DATA_DIR`, and how to read the Translation coverage report.
+Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/0003-translation-model.md`). The file's fields, types and limits live in its JSON Schema, `schemas/<kind>.schema.json`; `pnpm validate:data` checks them, and every check the app makes (ids, References, duplicates). This file holds what no schema can check, how to find `DATA_DIR`, and how to read the Translation coverage report.
 
 ## Resolve `DATA_DIR`
 
