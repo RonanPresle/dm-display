@@ -1,16 +1,25 @@
 import type { NpcRecord } from "@dm-display/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import * as combat from "../utils/combatState";
-import * as turns from "../utils/initiativeSlots";
-import type {
-  Combatant,
-  CombatantColor,
-  CombatState,
-  InitiativeSlot,
-  SlotSide,
+import {
+  combatReducer,
+  combatView,
+  type CombatAction,
+  type CombatView,
+} from "../utils/combat";
+import {
+  loadCombatState,
+  saveCombatState,
+  type Combatant,
+  type CombatantColor,
+  type InitiativeSlot,
+  type SlotSide,
 } from "../utils/combatState";
 
-export type CombatStore = {
+/**
+ * The callback props the combat components still take. Temporary: it goes
+ * once they read `view` and call `dispatch` themselves (#471).
+ */
+type LegacyCombatStore = {
   combatants: Combatant[];
   selectedCombatantId: string | null;
   selectCombatant: (id: string | null) => void;
@@ -39,173 +48,101 @@ export type CombatStore = {
   clearCombat: () => void;
 };
 
+export type CombatStore = LegacyCombatStore & {
+  view: CombatView;
+  dispatch: (action: CombatAction) => void;
+};
+
+type LegacyHandlers = Omit<
+  LegacyCombatStore,
+  | "combatants"
+  | "selectedCombatantId"
+  | "slots"
+  | "currentSlot"
+  | "round"
+  | "playableIds"
+>;
+
+const legacyHandlers = (
+  dispatch: (action: CombatAction) => void,
+): LegacyHandlers => ({
+  selectCombatant: (id) => dispatch({ type: "select", id }),
+  addSlot: (side) => dispatch({ type: "addSlot", side }),
+  switchSlotSide: (id) => dispatch({ type: "switchSlot", id }),
+  removeSlot: (id) => dispatch({ type: "removeSlot", id }),
+  nextSlot: () => dispatch({ type: "next" }),
+  fillSlot: (combatantId) => dispatch({ type: "fill", combatantId }),
+  undoSlot: (slotId) => dispatch({ type: "undo", slotId }),
+  resetTurnOrder: () => dispatch({ type: "reset" }),
+  addCombatants: (npc, count = 1) => dispatch({ type: "add", npc, count }),
+  setWounds: (id, value) => dispatch({ type: "wounds", id, value }),
+  setStrain: (id, value) => dispatch({ type: "strain", id, value }),
+  setColor: (id, color) => dispatch({ type: "color", id, color }),
+  addCondition: (id, condition) =>
+    dispatch({ type: "addCondition", id, condition }),
+  removeCondition: (id, condition) =>
+    dispatch({ type: "removeCondition", id, condition }),
+  addCrit: (id, total) => dispatch({ type: "addCrit", id, total }),
+  dropMinion: (id) => dispatch({ type: "dropMinion", id }),
+  healCrit: (id, critId) => dispatch({ type: "healCrit", id, critId }),
+  removeCombatant: (id) => dispatch({ type: "remove", id }),
+  clearCombat: () => dispatch({ type: "clear" }),
+});
+
 /** Joins ids into one comparable key; no id contains it. */
 const ID_SEPARATOR = "\u0000";
 
 /**
- * A Combatant keeps its identity while neither it nor its NPC changed, so a
- * wound on one card leaves the others' props equal.
+ * Keyed by the ids themselves: a wound does not change who can play, so the
+ * set keeps its identity and memoized cards skip.
  */
-const resolvedCache = new WeakMap<
-  Combatant,
-  { npc: NpcRecord | undefined; out: Combatant }
->();
-function resolveCached(c: Combatant, npc: NpcRecord | undefined): Combatant {
-  const hit = resolvedCache.get(c);
-  if (hit && hit.npc === npc) return hit.out;
-  const out = combat.resolveCombatant(c, npc);
-  resolvedCache.set(c, { npc, out });
-  return out;
+function useStableIds(ids: ReadonlySet<string>): ReadonlySet<string> {
+  const key = [...ids].join(ID_SEPARATOR);
+  return useMemo(
+    () => new Set(key === "" ? [] : key.split(ID_SEPARATOR)),
+    [key],
+  );
 }
 
 const EMPTY_NPCS: NpcRecord[] = [];
 
+/** The fight, kept in localStorage: its view and the one way to change it. */
 export function useCombat(npcs: NpcRecord[] = EMPTY_NPCS): CombatStore {
-  const [raw, setRaw] = useState<CombatState>(combat.loadCombatState);
+  const [state, setState] = useState(loadCombatState);
 
-  useEffect(() => combat.saveCombatState(raw), [raw]);
+  useEffect(() => saveCombatState(state), [state]);
 
   const npcMap = useMemo(
     () => new Map(npcs.map((npc) => [npc.id, npc])),
     [npcs],
   );
-
-  const combatants = useMemo(
-    () => raw.combatants.map((c) => resolveCached(c, npcMap.get(c.npcId))),
-    [raw, npcMap],
+  const dispatch = useCallback(
+    (action: CombatAction) =>
+      setState((prev) => combatReducer(prev, action, npcMap)),
+    [npcMap],
   );
 
-  const mapCombatants = useCallback(
-    (fn: (list: Combatant[]) => Combatant[]) =>
-      setRaw((prev) => ({ ...prev, combatants: fn(prev.combatants) })),
-    [],
+  const fresh = useMemo(() => combatView(state, npcMap), [state, npcMap]);
+  const playableIds = useStableIds(fresh.playableIds);
+  const actedIds = useStableIds(fresh.actedIds);
+  const critDue = useStableIds(fresh.critDue);
+  const view = useMemo(
+    () => ({ ...fresh, playableIds, actedIds, critDue }),
+    [fresh, playableIds, actedIds, critDue],
   );
-  const addCombatants = useCallback(
-    (npc: NpcRecord, count = 1) =>
-      setRaw((prev) => combat.addCombatants(prev, npc, count)),
-    [],
-  );
-  const setWounds = useCallback(
-    (id: string, wounds: number) =>
-      mapCombatants((prev) =>
-        combat.updateTrackerResolved(prev, npcMap, id, "wounds", (list) =>
-          combat.updateCombatantWounds(list, id, wounds),
-        ),
-      ),
-    [mapCombatants, npcMap],
-  );
-  const setStrain = useCallback(
-    (id: string, strain: number) =>
-      mapCombatants((prev) =>
-        combat.updateTrackerResolved(prev, npcMap, id, "strain", (list) =>
-          combat.updateCombatantStrain(list, id, strain),
-        ),
-      ),
-    [mapCombatants, npcMap],
-  );
-  const setColor = useCallback(
-    (id: string, color: CombatantColor | null) =>
-      mapCombatants((prev) => combat.setCombatantColor(prev, id, color)),
-    [mapCombatants],
-  );
-  const addCondition = useCallback(
-    (id: string, condition: string) =>
-      mapCombatants((prev) => combat.addCondition(prev, id, condition)),
-    [mapCombatants],
-  );
-  const removeCondition = useCallback(
-    (id: string, condition: string) =>
-      mapCombatants((prev) => combat.removeCondition(prev, id, condition)),
-    [mapCombatants],
-  );
-  const addCrit = useCallback(
-    (id: string, total: number) =>
-      mapCombatants((prev) => combat.addCombatantCrit(prev, id, total)),
-    [mapCombatants],
-  );
-  const dropMinion = useCallback(
-    (id: string) =>
-      mapCombatants((prev) =>
-        combat.updateTrackerResolved(prev, npcMap, id, "wounds", (list) =>
-          combat.dropMinion(list, id),
-        ),
-      ),
-    [mapCombatants, npcMap],
-  );
-  const healCrit = useCallback(
-    (id: string, critId: string) =>
-      mapCombatants((prev) => combat.healCombatantCrit(prev, id, critId)),
-    [mapCombatants],
-  );
-  const removeCombatant = useCallback(
-    (id: string) => setRaw((prev) => combat.removeFromState(prev, id)),
-    [],
-  );
-  const selectCombatant = useCallback(
-    (id: string | null) =>
-      setRaw((prev) => ({ ...prev, selectedCombatantId: id })),
-    [],
-  );
-  const clearCombat = useCallback(() => setRaw(combat.EMPTY_COMBAT), []);
 
-  const addSlot = useCallback(
-    (side: SlotSide) => setRaw((prev) => turns.addSlot(prev, side)),
-    [],
-  );
-  const switchSlotSide = useCallback(
-    (id: string) => setRaw((prev) => turns.switchSlotSide(prev, id)),
-    [],
-  );
-  const removeSlot = useCallback(
-    (id: string) => setRaw((prev) => turns.removeSlot(prev, id)),
-    [],
-  );
-  const nextSlot = useCallback(() => setRaw(turns.nextSlot), []);
-  const fillSlot = useCallback(
-    (id: string) => setRaw((prev) => turns.fillSlot(prev, id)),
-    [],
-  );
-  const undoSlot = useCallback(
-    (id: string) => setRaw((prev) => turns.undoSlot(prev, id)),
-    [],
-  );
-  // Keyed by the ids themselves: a wound does not change who can play, so the
-  // array keeps its identity and memoized cards skip.
-  const playableKey = combatants
-    .filter((c) => turns.canFillCurrentSlot({ ...raw, combatants }, c.id))
-    .map((c) => c.id)
-    .join(ID_SEPARATOR);
-  const playableIds = useMemo(
-    () => (playableKey === "" ? [] : playableKey.split(ID_SEPARATOR)),
-    [playableKey],
-  );
-  const resetTurnOrder = useCallback(() => setRaw(turns.resetTurnOrder), []);
+  const handlers = useMemo(() => legacyHandlers(dispatch), [dispatch]);
+  const playableList = useMemo(() => [...playableIds], [playableIds]);
 
   return {
-    combatants,
-    selectedCombatantId: raw.selectedCombatantId,
-    selectCombatant,
-    slots: raw.slots,
-    currentSlot: raw.currentSlot,
-    round: raw.round,
-    addSlot,
-    switchSlotSide,
-    removeSlot,
-    nextSlot,
-    playableIds,
-    fillSlot,
-    undoSlot,
-    resetTurnOrder,
-    addCombatants,
-    setWounds,
-    setStrain,
-    setColor,
-    addCondition,
-    removeCondition,
-    addCrit,
-    dropMinion,
-    healCrit,
-    removeCombatant,
-    clearCombat,
+    view,
+    dispatch,
+    ...handlers,
+    combatants: view.combatants,
+    selectedCombatantId: view.selectedCombatantId,
+    slots: view.slots,
+    currentSlot: view.currentSlot,
+    round: view.round,
+    playableIds: playableList,
   };
 }

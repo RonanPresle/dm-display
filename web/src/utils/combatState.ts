@@ -199,25 +199,6 @@ export function dropMinion(combatants: Combatant[], id: string): Combatant[] {
   );
 }
 
-/**
- * Runs a tracker update against the live-NPC-resolved thresholds the UI shows,
- * and stores only the changed tracker (the snapshot stays untouched).
- */
-export function updateTrackerResolved(
-  combatants: Combatant[],
-  npcs: ReadonlyMap<string, NpcRecord>,
-  id: string,
-  field: "wounds" | "strain",
-  update: (resolved: Combatant[]) => Combatant[],
-): Combatant[] {
-  const resolved = combatants.map((c) =>
-    resolveCombatant(c, npcs.get(c.npcId)),
-  );
-  const next = update(resolved).find((c) => c.id === id)?.[field];
-  if (next === undefined) return combatants;
-  return combatants.map((c) => (c.id === id ? { ...c, [field]: next } : c));
-}
-
 /** A nemesis over its wound threshold owes a Critique until one is added. Derived, never stored. */
 export function isCritDue(
   c: Pick<
