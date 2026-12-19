@@ -499,6 +499,10 @@ export const fr = {
       `Fichier d'illustration non sûr dans « ${field} »`,
     illustrationFileMissing: ({ field, file }) =>
       `Fichier d'illustration introuvable dans « ${field} » : ${file}`,
+    portraitFileMissing: ({ field, file }) =>
+      `Portrait introuvable dans « ${field} » : ${file}`,
+    unsupportedPortraitType: ({ field, ext }) =>
+      `Type d'image de portrait non pris en charge dans « ${field} » : ${ext || "(aucune extension)"}`,
     duplicateIllustrationId: ({ field, id }) =>
       `Identifiant d'illustration en double dans « ${field} » : ${id}`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
@@ -972,6 +976,10 @@ export const en: Catalog = {
       `Unsafe illustration file in “${field}”`,
     illustrationFileMissing: ({ field, file }) =>
       `Illustration file not found in “${field}”: ${file}`,
+    portraitFileMissing: ({ field, file }) =>
+      `Portrait file not found in “${field}”: ${file}`,
+    unsupportedPortraitType: ({ field, ext }) =>
+      `Unsupported portrait image type in “${field}”: ${ext || "(no extension)"}`,
     duplicateIllustrationId: ({ field, id }) =>
       `Duplicate illustration id in “${field}”: ${id}`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
@@ -1003,6 +1011,7 @@ const fillParams = (
     type: value("type"),
     id: value("id"),
     ref: value("ref"),
+    ext: value("ext"),
     errno: value("errno"),
     line: value("line"),
     column: value("column"),

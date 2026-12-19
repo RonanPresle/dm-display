@@ -1,22 +1,54 @@
 import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import {
+  IMAGE_TYPES,
   npcSchema,
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { cmp, isJsonFile as isNpcFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { npcsDir as npcsPathOf } from "./layout.ts";
+import {
+  WORLDS,
+  imageExists,
+  npcsDir as npcsPathOf,
+  scopeOf,
+} from "./layout.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-/** The NPCs of `worldDir/npcs/`, with the warnings of the files that failed. */
-export async function scanWorldNpcs(worldDir: string, world: string) {
+/**
+ * A portrait that is not an image, or not a file in the World's `images/`.
+ * Non-fatal: the NPC still loads and shows its initials (as ADR 0004 does for
+ * Illustrations).
+ */
+async function portraitWarnings(
+  dataDir: string,
+  world: string,
+  path: string,
+  portrait: string | undefined,
+): Promise<ValidationWarning[]> {
+  if (portrait === undefined) return [];
+  const field = "portrait";
+  const ext = extname(portrait).toLowerCase();
+  if (!IMAGE_TYPES[ext])
+    return [warning(path, "unsupportedPortraitType", { field, ext })];
+  const image = await imageExists(dataDir, scopeOf(world), portrait);
+  if (image.escapes) return [warning(path, "unsafePortrait", { field })];
+  if (!image.found)
+    return [warning(path, "portraitFileMissing", { field, file: portrait })];
+  return [];
+}
+
+/**
+ * The NPCs of `worlds/<world>/npcs/`, with the warnings of the files that
+ * failed and of portraits that cannot be shown.
+ */
+export async function scanWorldNpcs(dataDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
-  const npcsDir = join(worldDir, "npcs");
+  const npcsDir = join(dataDir, WORLDS, world, "npcs");
   const npcsPath = npcsPathOf(world);
   let entries: Dirent[];
   try {
@@ -49,6 +81,8 @@ export async function scanWorldNpcs(worldDir: string, world: string) {
       warnings.push(...schemaWarnings(path, parsed.error, []));
       continue;
     }
+    const { portrait } = parsed.data;
+    warnings.push(...(await portraitWarnings(dataDir, world, path, portrait)));
     npcs.push({
       ...parsed.data,
       id: `${world}/${filename.slice(0, -5)}`,

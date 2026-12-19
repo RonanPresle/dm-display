@@ -513,3 +513,71 @@ describe("GET /api/npcs", () => {
     );
   });
 });
+
+describe("NPC portraits on GET /api/npcs", () => {
+  const guard = (portrait: string) => ({ ...npc("Guard"), portrait });
+  const portraitWarn = (code: string, params: object) =>
+    warn("worlds/alpha/npcs/guard.json", code, {
+      field: "portrait",
+      ...params,
+    });
+  async function withImage(file: string) {
+    const root = await makeTempDir();
+    const path = join(root, "worlds", "alpha", "images", file);
+    await mkdir(join(path, ".."), { recursive: true });
+    await writeFile(path, "img");
+    return root;
+  }
+
+  it("keeps an NPC whose portrait exists, without warning", async () => {
+    const root = await withImage("pnj/Guard.PNG");
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/Guard.PNG"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.portrait)).toEqual(["pnj/Guard.PNG"]);
+    expect(data.warnings).toEqual([]);
+  });
+
+  it("warns on a missing portrait file and keeps the NPC", async () => {
+    const root = await withImage("pnj/other.png");
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/guard.png"));
+    await writeNpc(root, "beta", "guard.json", guard("pnj/other.png"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard", "beta/guard"]);
+    expect(data.warnings).toEqual([
+      ...portraitWarn("portraitFileMissing", { file: "pnj/guard.png" }),
+      ...warn("worlds/beta/npcs/guard.json", "portraitFileMissing", {
+        field: "portrait",
+        file: "pnj/other.png",
+      }),
+    ]);
+  });
+
+  it("warns on a portrait that is not an image, even if the file exists", async () => {
+    const root = await withImage("guard.svg");
+    await writeNpc(root, "alpha", "guard.json", guard("guard.svg"));
+    await writeNpc(root, "alpha", "mage.json", {
+      ...npc("Mage"),
+      portrait: "mage",
+    });
+    const data = await scanOk(root);
+    expect(data.npcs).toHaveLength(2);
+    expect(data.warnings).toEqual([
+      ...portraitWarn("unsupportedPortraitType", { ext: ".svg" }),
+      ...warn("worlds/alpha/npcs/mage.json", "unsupportedPortraitType", {
+        field: "portrait",
+        ext: "",
+      }),
+    ]);
+  });
+
+  it("warns on a portrait that links out of images/", async () => {
+    const root = await withImage("pnj/keep.png");
+    const outside = join(await makeTempDir(), "guard.png");
+    await writeFile(outside, "img");
+    await symlink(outside, join(root, "worlds/alpha/images/pnj/guard.png"));
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/guard.png"));
+    const data = await scanOk(root);
+    expect(data.npcs).toHaveLength(1);
+    expect(data.warnings).toEqual(portraitWarn("unsafePortrait", {}));
+  });
+});

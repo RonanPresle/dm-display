@@ -46,6 +46,8 @@ export const ERROR_CODES = {
   unsafePortrait: ["field"],
   unsafeIllustrationFile: ["field"],
   illustrationFileMissing: ["field", "file"],
+  portraitFileMissing: ["field", "file"],
+  unsupportedPortraitType: ["field", "ext"],
   unknownRuleType: ["ref"],
   unknownRule: ["ref"],
   unknownTalent: ["ref"],

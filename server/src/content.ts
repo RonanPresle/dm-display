@@ -175,7 +175,7 @@ export function openContent(dataDir: string): Content {
     npcs: once(async () => {
       const { names } = await listed();
       const read = await Promise.all(
-        names.map((n) => scanWorldNpcs(join(dataDir, WORLDS, n), n)),
+        names.map((n) => scanWorldNpcs(dataDir, n)),
       );
       return {
         items: read.flatMap((w) => w.npcs),

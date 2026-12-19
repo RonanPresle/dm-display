@@ -37,6 +37,16 @@ describe("translateError", () => {
     );
   });
 
+  it("names a portrait type, or its lack of extension", () => {
+    const at = (ext: string) => ({ field: "portrait", ext });
+    expect(translateError(en, "unsupportedPortraitType", at(".svg"))).toBe(
+      "Unsupported portrait image type in “portrait”: .svg",
+    );
+    expect(translateError(fr, "unsupportedPortraitType", at(""))).toBe(
+      "Type d'image de portrait non pris en charge dans « portrait » : (aucune extension)",
+    );
+  });
+
   it("marks a param the server left out", () => {
     expect(translateError(en, "unknownRule", {})).toBe("Unknown rule: ?");
   });
