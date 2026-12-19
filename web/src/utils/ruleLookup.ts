@@ -54,10 +54,11 @@ export const ruleCategories = (
         (type) =>
           [
             type,
-            rules[type].map(({ id, name, description }) => ({
+            rules[type].map(({ id, name, description, source }) => ({
               id,
               name,
               description,
+              source,
             })),
           ] as const,
       )

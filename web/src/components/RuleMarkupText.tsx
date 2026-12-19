@@ -29,6 +29,7 @@ import * as RL from "../utils/ruleLookup";
 import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { RuleBook } from "./RuleBook";
 import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
@@ -275,6 +276,7 @@ export function RuleReference(props: RuleReferenceProps) {
               {typeTag}
             </Tag>
           )}
+          {!skill && <RuleBook source={rule.entry.source} />}
           <OnlyBadge picks={[name, description]} className={ONLY_CLS} />
         </>
       }

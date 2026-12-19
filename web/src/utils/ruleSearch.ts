@@ -1,6 +1,7 @@
 import {
   pickText,
   type FreeText,
+  type OfficialBook,
   type PickedText,
   type RuleCategory,
   type SharedRules,
@@ -14,6 +15,8 @@ export type ListedRule = {
   type: string;
   name: PickedText;
   description: PickedText;
+  /** The Official book, none for a Custom Rule. */
+  source?: OfficialBook;
   /** Searched in both languages: the GM may know either name. */
   texts: readonly FreeText[];
 };
@@ -27,9 +30,10 @@ export function listRules(
   const categories = Object.values(rules);
   const listed = categories.flatMap((cat) =>
     cat.entries
-      .map(({ id, name, description }) => ({
+      .map(({ id, name, description, source }) => ({
         id,
         type: cat.type,
+        source,
         name: pickText(name, language),
         description: pickText(description, language),
         texts: [name, description],
