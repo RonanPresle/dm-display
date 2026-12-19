@@ -13,6 +13,7 @@ import { TERRINOTH_TIER_2_TALENTS } from "./terrinoth-tier-2.ts";
 import { TERRINOTH_TIER_3_TALENTS } from "./terrinoth-tier-3.ts";
 import { TERRINOTH_TIER_4_5_TALENTS } from "./terrinoth-tier-4-5.ts";
 import { SHADOW_OF_THE_BEANSTALK_TIER_1_TALENTS } from "./shadow-of-the-beanstalk-tier-1.ts";
+import { SHADOW_OF_THE_BEANSTALK_TIER_2_TALENTS } from "./shadow-of-the-beanstalk-tier-2.ts";
 
 /** Every Official talent, in display order: one file per book and tier. */
 export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
@@ -30,4 +31,5 @@ export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
   ...TERRINOTH_TIER_3_TALENTS,
   ...TERRINOTH_TIER_4_5_TALENTS,
   ...SHADOW_OF_THE_BEANSTALK_TIER_1_TALENTS,
+  ...SHADOW_OF_THE_BEANSTALK_TIER_2_TALENTS,
 ];
