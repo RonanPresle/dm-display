@@ -115,7 +115,7 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 
 ## Validation, warnings, and Refresh
 
-- **Per-entry isolation**: invalid JSON, an old top-level array (`talentFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` warning.
+- **Per-entry isolation**: invalid JSON, an old top-level array (`catalogFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` warning.
 - **Duplicate IDs**: a Custom talent with an Official id is dropped; files are scanned alphabetically, the first entry wins and later case-insensitive duplicates emit a non-blocking `duplicateTalentId` warning (Custom talents never override Official ones).
 - **Broken links**: unresolved `[[talents:<id>]]` tokens in NPC free text, an unknown talent `id` in an NPC (`unknownTalentId`) and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: validate any talent file (schema + intra/cross-file duplicate IDs) locally with `pnpm validate:talent <path>`.

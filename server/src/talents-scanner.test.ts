@@ -98,7 +98,7 @@ describe("talents scanner", () => {
   });
   it("warns when a talent file is an array, the old shape", async () => {
     const r = await scanT({ "old.json": "[]", "ok.json": [tal("ok")] });
-    const exp = w("common/talents/old.json", "talentFileIsArray");
+    const exp = w("common/talents/old.json", "catalogFileIsArray");
     expect([ids(r), r.warnings]).toEqual([["ok"], exp]);
   });
   it("warns when a talent file has no entries list", async () => {

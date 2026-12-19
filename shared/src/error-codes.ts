@@ -22,8 +22,8 @@ export const ERROR_CODES = {
   // `errno` is the Node error code, e.g. EIO
   readError: ["errno"],
   invalidJson: ["line", "column"],
-  musicFileIsArray: [],
-  talentFileIsArray: [],
+  // A `{ entries }` catalog file written as a top-level array (the old shape)
+  catalogFileIsArray: [],
   // A subfolder of `common/talents/` (`custom/` before ADR 0005): never read
   talentSubfolderIgnored: [],
   fileNotObject: [],

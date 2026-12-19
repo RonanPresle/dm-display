@@ -1,24 +1,18 @@
-import { lstat } from "node:fs/promises";
-import { join } from "node:path";
 import {
   musicEntrySchema,
-  musicFileShellSchema,
   type ApiMusicResponse,
   type MusicTrack,
-  type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode } from "./errors.ts";
+import { readCatalogFile } from "./catalog-file.ts";
 import {
-  COMMON,
-  listWorlds,
+  listScopes,
+  MUSIC_FILE,
   openDataDir,
-  WORLDS,
+  scopePath,
+  scopeWorld,
+  type Scope,
   type ScanResult,
 } from "./layout.ts";
-import { readJsonFile } from "./json-file.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
-
-const FILE = "music.json";
 
 /**
  * Content-derived id: `<scope>/<videoId>`. A repeat of the same video in one
@@ -30,41 +24,23 @@ function trackId(scope: string, videoId: string, seen: Map<string, number>) {
   return n === 1 ? `${scope}/${videoId}` : `${scope}/${videoId}~${n}`;
 }
 
-async function scanScope(dir: string, world: string | null) {
-  // World names are never empty, so "" keeps global ids ("/0") distinct from
-  // a world folder named "global".
-  const scope = world ?? "";
-  const tracks: MusicTrack[] = [];
+async function scanScope(dataDir: string, scope: Scope) {
+  const world = scopeWorld(scope);
+  const file = await readCatalogFile(
+    dataDir,
+    scopePath(scope, MUSIC_FILE),
+    musicEntrySchema,
+  );
+  // World names are never empty, so "" keeps Common ids ("/<videoId>")
+  // distinct from a World folder named "global".
+  const prefix = world ?? "";
   const seen = new Map<string, number>();
-  const warnings: ValidationWarning[] = [];
-  const rel =
-    world === null ? `${COMMON}/${FILE}` : `${WORLDS}/${world}/${FILE}`;
-  const fail = (...w: ValidationWarning[]) => ({ tracks, warnings: w });
-  const path = join(dir, FILE);
-  let raw: unknown;
-  try {
-    if (!(await lstat(path)).isFile())
-      return fail(warning(rel, "notAFile", {}));
-    raw = await readJsonFile(path);
-  } catch (err) {
-    if (errCode(err) === "ENOENT") return { tracks, warnings };
-    return fail(fileWarning(rel, err));
-  }
-  if (Array.isArray(raw)) return fail(warning(rel, "musicFileIsArray", {}));
-  const file = musicFileShellSchema.safeParse(raw);
-  if (!file.success) return fail(...schemaWarnings(rel, file.error, []));
-  for (const [i, item] of file.data.entries.entries()) {
-    const p = musicEntrySchema.safeParse(item);
-    if (!p.success)
-      warnings.push(...schemaWarnings(rel, p.error, ["entries", i]));
-    else
-      tracks.push({
-        id: trackId(scope, p.data.videoId, seen),
-        ...p.data,
-        world,
-      });
-  }
-  return { tracks, warnings };
+  const tracks: MusicTrack[] = file.entries.map(({ value }) => ({
+    id: trackId(prefix, value.videoId, seen),
+    ...value,
+    world,
+  }));
+  return { tracks, warnings: file.warnings };
 }
 
 export async function scanMusicDataDir(
@@ -73,12 +49,9 @@ export async function scanMusicDataDir(
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
   const dir = open.data;
-  const worlds = await listWorlds(dir);
-  const scopes = await Promise.all([
-    scanScope(join(dir, COMMON), null),
-    ...worlds.names.map((w) => scanScope(join(dir, WORLDS, w), w)),
-  ]);
-  const tracks = scopes.flatMap((s) => s.tracks);
-  const warnings = scopes.flatMap((s) => s.warnings);
+  const { scopes } = await listScopes(dir);
+  const read = await Promise.all(scopes.map((s) => scanScope(dir, s)));
+  const tracks = read.flatMap((s) => s.tracks);
+  const warnings = read.flatMap((s) => s.warnings);
   return { ok: true, data: { tracks, warnings } };
 }

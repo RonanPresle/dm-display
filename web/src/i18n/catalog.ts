@@ -471,9 +471,7 @@ export const fr = {
     readError: ({ errno }) => `Lecture impossible (${errno})`,
     invalidJson: ({ line, column }) =>
       `JSON invalide (ligne ${line}, colonne ${column})`,
-    musicFileIsArray: () =>
-      'Le fichier doit être un objet { "entries": [...] }, pas une liste',
-    talentFileIsArray: () =>
+    catalogFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
     talentSubfolderIgnored: () =>
       "Sous-dossier ignoré : placez les fichiers de talents directement dans common/talents/",
@@ -945,9 +943,7 @@ export const en: Catalog = {
     readError: ({ errno }) => `Cannot read the file (${errno})`,
     invalidJson: ({ line, column }) =>
       `Invalid JSON (line ${line}, column ${column})`,
-    musicFileIsArray: () =>
-      'The file must be an object { "entries": [...] }, not a list',
-    talentFileIsArray: () =>
+    catalogFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
     talentSubfolderIgnored: () =>
       "Subfolder ignored: put talent files directly in common/talents/",

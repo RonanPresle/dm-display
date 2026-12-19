@@ -84,24 +84,6 @@ describe("readIllustrations", () => {
     expect(res.illustrations.map((i) => i.id)).toEqual(["old-tale"]);
   });
 
-  it("warns on a top-level array and on a folder named illustrations.json", async () => {
-    const root = await dataDir({
-      [COMMON_CATALOG]: [map],
-      "worlds/w/illustrations.json/keep": "x",
-    });
-    const res = await readIllustrations(root);
-    expect(res.illustrations).toEqual([]);
-    expect(res.warnings.map((w) => w.path).sort()).toEqual([
-      COMMON_CATALOG,
-      "worlds/w/illustrations.json",
-    ]);
-    expect(res.warnings).toContainEqual({
-      path: "worlds/w/illustrations.json",
-      code: "notAFile",
-      params: {},
-    });
-  });
-
   it.each([
     ["a missing field", { ...map, title: undefined }, "entries.0.title"],
     [

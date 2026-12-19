@@ -101,11 +101,6 @@ describe("scanMusicDataDir", () => {
       X: byTitle(before).X,
     });
   });
-  it("returns empty tracks and warnings when music.json is missing", async () => {
-    const root = await mkDir();
-    await fs.mkdir(join(root, "worlds", "alpha"), { recursive: true });
-    expect(await scanOk(root)).toEqual({ tracks: [], warnings: [] });
-  });
   it("scans sorted worlds, whatever their names, and skips hidden dirs", async () => {
     const f = {
       ".git": [tr("S")],
@@ -123,19 +118,6 @@ describe("scanMusicDataDir", () => {
     const exp = [`/${ID}:null`, `a/${ID}:a`, `rules/${ID}:rules`, `z/${ID}:z`];
     expect([got, d.warnings]).toEqual([exp, []]);
   });
-  it("warns when music.json is a directory or symlink", async () => {
-    const root = await mk({ beta: [tr("Ok")] });
-    const ext = join(await mk({ ".": [tr("Ext")] }), "common", "music.json");
-    await fs.mkdir(join(root, "common", "music.json"), { recursive: true });
-    await fs.mkdir(join(root, "worlds", "alpha"));
-    await fs.symlink(ext, join(root, "worlds", "alpha", "music.json"));
-    const d = await scanOk(root);
-    const exp = [
-      ...w("common/music.json", "notAFile"),
-      ...w("worlds/alpha/music.json", "notAFile"),
-    ];
-    expect([ids(d), d.warnings]).toEqual([[`beta/${ID}`], exp]);
-  });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
     const exp = w("common/music.json", "invalidJson", {
@@ -143,32 +125,6 @@ describe("scanMusicDataDir", () => {
       column: 3,
     });
     expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("warns when music.json is unreadable", async () => {
-    const root = await mk({ ".": [tr("No")] });
-    await locked(join(root, "common", "music.json"), async () => {
-      const d = await scanOk(root);
-      const exp = w("common/music.json", "readDenied");
-      expect([d.tracks, d.warnings]).toEqual([[], exp]);
-    });
-  });
-  it("warns with its own code when music.json is a top-level array", async () => {
-    const d = await scanF({
-      ".": JSON.stringify([tr("Old")]),
-      alpha: [tr("Ok")],
-    });
-    const exp = w("common/music.json", "musicFileIsArray");
-    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("warns when music.json has no entries list", async () => {
-    const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
-    const exp = w("common/music.json", "invalidType", { field: "entries" });
-    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("loads entries whether or not the file names its $schema", async () => {
-    const d = await scanF({ ".": { entries: [tr("Bare")] } });
-    expect(d.tracks.map((t) => t.title)).toEqual(["Bare"]);
-    expect(d.warnings).toEqual([]);
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {
     const bad = { title: "Bad", url: "nope" };

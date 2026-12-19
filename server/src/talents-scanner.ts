@@ -3,7 +3,7 @@ import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
   OFFICIAL_TALENTS,
-  talentFileShellSchema,
+  catalogFileShellSchema,
   talentSchema,
   type ApiRulesResponse,
   type ApiTalentsResponse,
@@ -64,8 +64,8 @@ export async function scanCustomTalents(dataDir: string): Promise<{
       return warnings.push(fileWarning(wf, e));
     }
     if (Array.isArray(raw))
-      return warnings.push(warning(wf, "talentFileIsArray", {}));
-    const file = talentFileShellSchema.safeParse(raw);
+      return warnings.push(warning(wf, "catalogFileIsArray", {}));
+    const file = catalogFileShellSchema.safeParse(raw);
     if (!file.success)
       return warnings.push(...schemaWarnings(wf, file.error, []));
     for (const [i, item] of file.data.entries.entries()) {

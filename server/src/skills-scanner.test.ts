@@ -90,24 +90,6 @@ describe("scanSkills", () => {
     ]);
   });
 
-  it("warns on bad JSON, on a top-level array and on a folder", async () => {
-    expect((await scan("{")).warnings).toEqual([
-      expect.objectContaining({ path: FILE, code: "invalidJson" }),
-    ]);
-    const array = await scan([limbes]);
-    expect(array.skills).toEqual(official);
-    expect(array.warnings).toHaveLength(1);
-    const root = await dataDir();
-    await fs.mkdir(join(root, FILE));
-    expect(await scanSkills(root)).toEqual({
-      ok: true,
-      data: {
-        skills: official,
-        warnings: [{ path: FILE, code: "notAFile", params: {} }],
-      },
-    });
-  });
-
   it("drops a Custom Skill reusing an Official id with duplicateSkillId", async () => {
     const reuse = { ...streetMagic, id: "athletics" };
     expect(await scan({ entries: [reuse, streetMagic] })).toEqual({

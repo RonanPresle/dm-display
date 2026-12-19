@@ -1,23 +1,23 @@
-import { lstat, realpath, stat } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import {
   illustrationEntrySchema,
   type ApiIllustrationsResponse,
-  illustrationFileShellSchema,
   type IllustrationEntry,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { errCode } from "./errors.ts";
-import { readJsonFile } from "./json-file.ts";
+import { readCatalogFile } from "./catalog-file.ts";
 import {
-  COMMON,
-  illustrationsCatalog,
-  listWorlds,
+  ILLUSTRATIONS_FILE,
+  listScopes,
   openDataDir,
-  worldScope,
+  scopeDir,
+  scopePath,
+  scopeWorld,
+  type Scope,
   type ScanResult,
 } from "./layout.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
+import { warning } from "./warnings.ts";
 
 /**
  * An Illustration of a catalog. `world` is null for Common. `unresolvable`
@@ -39,10 +39,10 @@ type Candidate = Illustration & { catalog: string; index: number };
 /** True when `file` is a regular file inside the scope's `images/` folder. */
 async function imageExists(
   dataDir: string,
-  scope: string,
+  scope: Scope,
   file: string,
 ): Promise<{ found: boolean; escapes: boolean }> {
-  const dir = join(dataDir, scope, "images");
+  const dir = join(dataDir, scopeDir(scope), "images");
   try {
     const target = await realpath(join(dir, file));
     const root = `${await realpath(dir)}${sep}`;
@@ -56,34 +56,15 @@ async function imageExists(
 /** The entries of one catalog that are valid and whose image exists. */
 async function readCatalog(
   dataDir: string,
-  scope: string,
-  world: string | null,
+  scope: Scope,
 ): Promise<{ entries: Candidate[]; warnings: ValidationWarning[] }> {
-  const catalog = illustrationsCatalog(world);
-  const none = (...warnings: ValidationWarning[]) => ({
-    entries: [],
-    warnings,
-  });
-  let raw: unknown;
-  try {
-    const path = join(dataDir, catalog);
-    if (!(await lstat(path)).isFile())
-      return none(warning(catalog, "notAFile", {}));
-    raw = await readJsonFile(path);
-  } catch (err) {
-    return errCode(err) === "ENOENT" ? none() : none(fileWarning(catalog, err));
-  }
-  const file = illustrationFileShellSchema.safeParse(raw);
-  if (!file.success) return none(...schemaWarnings(catalog, file.error, []));
+  const catalog = scopePath(scope, ILLUSTRATIONS_FILE);
+  const world = scopeWorld(scope);
+  const file = await readCatalogFile(dataDir, catalog, illustrationEntrySchema);
   const entries: Candidate[] = [];
-  const warnings: ValidationWarning[] = [];
-  for (const [index, item] of file.data.entries.entries()) {
-    const p = illustrationEntrySchema.safeParse(item);
-    if (!p.success) {
-      warnings.push(...schemaWarnings(catalog, p.error, ["entries", index]));
-      continue;
-    }
-    const image = await imageExists(dataDir, scope, p.data.file);
+  const warnings: ValidationWarning[] = [...file.warnings];
+  for (const { value, index } of file.entries) {
+    const image = await imageExists(dataDir, scope, value.file);
     const field = `entries.${index}.file`;
     if (image.escapes)
       warnings.push(warning(catalog, "unsafeIllustrationFile", { field }));
@@ -91,11 +72,10 @@ async function readCatalog(
       warnings.push(
         warning(catalog, "illustrationFileMissing", {
           field,
-          file: p.data.file,
+          file: value.file,
         }),
       );
-    else
-      entries.push({ ...p.data, world, unresolvable: false, catalog, index });
+    else entries.push({ ...value, world, unresolvable: false, catalog, index });
   }
   return { entries, warnings };
 }
@@ -108,13 +88,9 @@ async function readCatalog(
 export async function readIllustrations(
   dataDir: string,
 ): Promise<IllustrationsResult> {
-  const worlds = await listWorlds(dataDir);
-  const scopes: [string, string | null][] = [
-    [COMMON, null],
-    ...worlds.names.map((w): [string, string] => [worldScope(w), w]),
-  ];
+  const listed = await listScopes(dataDir);
   const catalogs = await Promise.all(
-    scopes.map(([scope, world]) => readCatalog(dataDir, scope, world)),
+    listed.scopes.map((scope) => readCatalog(dataDir, scope)),
   );
   const entries = catalogs.flatMap((c) => c.entries);
   const uses = new Map<string, number>();
@@ -136,7 +112,7 @@ export async function readIllustrations(
       unresolvable: isTwin(e),
     })),
     warnings: [
-      ...worlds.warnings,
+      ...listed.warnings,
       ...catalogs.flatMap((c) => c.warnings),
       ...duplicates,
     ],

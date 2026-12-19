@@ -9,7 +9,7 @@ import { errCode } from "./errors.ts";
 import { InvalidJsonError } from "./json-file.ts";
 
 /** The part of a zod issue the mapping reads. */
-type SchemaIssue = {
+export type SchemaIssue = {
   readonly code: string;
   readonly path: readonly PropertyKey[];
   readonly keys?: readonly string[];

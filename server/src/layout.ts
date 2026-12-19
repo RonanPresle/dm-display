@@ -12,8 +12,6 @@ export const WORLDS = "worlds";
 export const RULES_DIR = `${COMMON}/rules`;
 export const TALENTS_DIR = `${COMMON}/talents`;
 export const SKILLS_FILE = `${COMMON}/skills.json`;
-/** A scope is Common or a World: `common` or `worlds/<world>`. */
-export const worldScope = (world: string) => `${WORLDS}/${world}`;
 export const ILLUSTRATIONS_FILE = "illustrations.json";
 export const MUSIC_FILE = "music.json";
 
