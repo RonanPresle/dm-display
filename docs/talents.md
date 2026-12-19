@@ -1,6 +1,6 @@
 # Genesys Talents & Bilingual Markup
 
-The **Official** talents ship with the app (ADR 0005), in the books' own wording, in French and English; each names its book. The **Custom** talents are the ones you add, in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). Both power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
+The **Official** talents ship with the app (ADR 0005), in the books' own wording, in French and English; each names its book (the Core Rulebook, the other Genesys books, or the fan compilation Genesys Talents Expanded). The **Custom** talents are the ones you add, in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). Both power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
 
 ## Folder layout
 
