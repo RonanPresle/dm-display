@@ -1,0 +1,161 @@
+import type { OfficialTalent } from "../types.ts";
+
+/** Realms of Terrinoth tier 3 talents (French edition, printed pp. 89-90; the English text follows the Genesys Talents Expanded wording). */
+export const TERRINOTH_TIER_3_TALENTS: readonly OfficialTalent[] = [
+  {
+    id: "cavalier",
+    tier: 3,
+    activation: "active-maneuver",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Cavalier", en: "Cavalier" },
+    description: {
+      fr: "Tant qu’il chevauche une monture entraînée pour le combat, par exemple une monture de guerre ou une monture volante (voir page 104), une fois par round, votre personnage peut utiliser ce talent pour faire effectuer une action à sa monture.",
+      en: "While riding a mount trained for battle (typically a war mount or flying mount, see page 104), once per round your character may use this talent to direct the mount to perform an action.",
+    },
+  },
+  {
+    id: "counterattack",
+    tier: 3,
+    activation: "active-incidental-out-of-turn",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Contre-attaque", en: "Counterattack" },
+    description: {
+      fr: "Votre personnage doit avoir acheté le talent Parer (amélioré) au préalable pour bénéficier de ce talent. Quand votre personnage utilise le talent Parer (amélioré) pour frapper un attaquant, il peut également activer un attribut de l’arme qu’il utilise comme s’il avait généré [avantage] [avantage] lors d’un test de combat utilisant cette arme.",
+      en: "Your character must have purchased the Parry (Improved) talent to benefit from this talent. When your character uses the Parry (Improved) talent to hit an attacker, they may also activate an item quality of the weapon they used as if they had generated [advantage][advantage] on a combat check using that weapon.",
+    },
+  },
+  {
+    id: "dissonance",
+    tier: 3,
+    activation: "active-action",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Dissonance", en: "Dissonance" },
+    description: {
+      fr: "Tant qu’il joue d’un instrument de musique, votre personnage peut utiliser ce talent pour effectuer un test de Charme ou de Virtuosité Moyen ([difficulté] [difficulté]) Pour chaque [succès] généré par le test, un ennemi à portée moyenne au choix du joueur subit 1 blessure. Pour chaque [avantage], un ennemi affecté par Dissonance subit 1 blessure supplémentaire.",
+      en: "While wielding a musical instrument, your character may use this talent to make an Average ([difficulty][difficulty]) Charm or Verse check. For each [success] the check generates, one enemy of the player’s choosing within medium range suffers 1 wound. For each [advantage], one enemy affected by Dissonance suffers 1 additional wound.",
+    },
+  },
+  {
+    id: "dual-strike",
+    tier: 3,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Frappe double", en: "Dual Strike" },
+    description: {
+      fr: "Quand il résout un test combiné pour attaquer avec deux armes dans un combat au Corps à corps, votre personnage peut subir 2 points de stress pour utiliser ce talent et frapper avec l’arme secondaire au lieu de dépenser [avantage] [avantage].",
+      en: "When resolving a combined check to attack with two weapons in a melee combat, your character may suffer 2 strain to use this talent to hit with the secondary weapon (instead of spending [advantage][advantage]).",
+    },
+  },
+  {
+    id: "bodyguard",
+    tier: 3,
+    activation: "active-maneuver",
+    ranked: true,
+    source: "realms-of-terrinoth",
+    name: { fr: "Garde du corps", en: "Bodyguard" },
+    description: {
+      fr: "Une fois par round, pour utiliser ce talent, votre personnage peut subir un nombre de points de stress inférieur ou égal au nombre de rangs qu’il possède en Garde du corps. Choisissez un allié au contact avec votre personnage ; jusqu’à la fin du prochain tour de votre per- sonnage, pour tous les tests de combat visant cet allié, améliorez un nombre de dés de difficulté égal au nombre de points de stress subis.",
+      en: "Once per round, your character may suffer a number of strain no greater than their ranks in Bodyguard to use this talent. Choose one ally engaged with your character, until the end of your character’s next turn, upgrade the difficulty of all combat checks targeting that ally a number of times equal to the strain suffered.",
+    },
+  },
+  {
+    id: "justice-of-the-citadel",
+    tier: 3,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Justice de la Citadelle", en: "Justice of the Citadel" },
+    description: {
+      fr: "Une fois par round, au tour de votre personnage, ce dernier peut subir 3 points de stress pour utiliser ce talent et ajouter un nombre de dégâts égal à son nombre de rangs en Sang-froid à un coup d’une attaque de Corps à corps réussie.",
+      en: "Once per round on your character’s turn, your character may suffer 3 strain to use this talent to add damage equal to their ranks in Discipline to one hit of a successful melee attack.",
+    },
+  },
+  {
+    id: "shockwave",
+    tier: 3,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Onde de choc", en: "Shockwave" },
+    description: {
+      fr: "Votre personnage traite les armes de Corps à corps (armes lourdes) comme si elles étaient dotées de l’attribut Souffle avec une valeur égale aux rangs de votre personnage en Corps à corps (armes lourdes). Votre personnage ne subit pas de dégâts dus à l’attribut Souffle de l’arme (mais les alliés si !).",
+      en: "Your character treats Melee (Heavy) weapons as possessing the Blast item quality with a rating equal to your character’s ranks in Melee (Heavy). Your character does not suffer damage from their weapon’s Blast quality (but allies do!).",
+    },
+  },
+  {
+    id: "backstab",
+    tier: 3,
+    activation: "active-action",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Poignarder dans le dos", en: "Backstab" },
+    description: {
+      fr: "Votre personnage peut utiliser ce talent pour attaquer un adversaire inattentif en utilisant une arme de Corps à corps (armes légères). Poignarder dans le dos constitue une attaque de Corps à corps et suit les règles normales d’un test de combat (voir page 101 du livre de base Genesys), mais en utilisant la compétence Magouilles du personnage à la place de la compétence Corps à corps (armes légères). Si le test est réussi, chaque [succès] net ajoute +2 dégâts (à la place du +1 normal).",
+      en: "Your character may use this talent to attack an unaware adversary using a Melee (Light) weapon. A Backstab is a melee attack and follows the normal rules for performing a combat check (see page 101 of the Genesys Core Rulebook), using the character’s Skullduggery skill instead of Melee (Light). If the check succeeds, each uncanceled [success] adds +2 damage (instead of the normal +1).",
+    },
+  },
+  {
+    id: "pressure-point",
+    tier: 3,
+    activation: "active-incidental",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Points de pression", en: "Pressure Point" },
+    description: {
+      fr: "Quand votre personnage effectue un test de Pugilat à mains nues visant un opposant vivant, il peut utiliser ce talent pour infliger des points de stress à la place de blessures, et infliger un nombre de points de stress supplémentaires égal à son nombre de rangs en Médecine.",
+      en: "When your character makes an unarmed Brawl check targeting a living opponent, they may use this talent to deal strain damage instead of wound damage and inflict additional strain damage equal to their ranks in Medicine.",
+    },
+  },
+  {
+    id: "potent-concoctions",
+    tier: 3,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Potions puissantes", en: "Potent Concoctions" },
+    description: {
+      fr: "Quand votre personnage effectue un test d’Alchimie qui génère [triomphe], lancez un [maîtrise] supplémentaire et ajoutez ses résultats à la réserve, en plus de dépenser le [triomphe] comme d’habitude. Quand votre personnage effectue un test d’Alchimie qui génère [désespoir], lancez un [maîtrise] supplémen- taire et ajoutez ses résultats à la réserve, en plus de dépenser le [désespoir] comme d’habitude. Chacun de ces effets ne peut se produire qu’une seule fois par test.",
+      en: "When your character makes an Alchemy check that generates [triumph], roll an additional [proficiency] and add its results to the pool, in addition to spending the [triumph] normally. When your character makes an Alchemy check that generates [despair], roll an additional [challenge] and add its results to the pool, in addition to spending the [despair] normally. Each of these effects can occur only once per check.",
+    },
+  },
+  {
+    id: "easy-prey",
+    tier: 3,
+    activation: "active-maneuver",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Proie facile", en: "Easy Prey" },
+    description: {
+      fr: "Votre personnage peut subir 3 points de stress pour utiliser ce talent. Jusqu’au début de son prochain tour, votre personnage et ses alliés à portée courte ajoutent [fortune] [fortune] aux tests de combat contre des cibles immobilisées.",
+      en: "Your character may suffer 3 strain to use this talent. Until the start of your character’s next turn, your character and allies within short range add [boost][boost] to combat checks against immobilized targets.",
+    },
+  },
+  {
+    id: "battle-casting",
+    tier: 3,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Se jeter dans la bataille", en: "Battle Casting" },
+    description: {
+      fr: "Votre personnage n’ajoute pas aux tests de compétence magique le [infortune] dû au port d’une armure lourde (armure avec encaissement +2 ou supérieur), à l’utilisation d’un bouclier ou au fait de ne pas avoir au moins une main de libre (voir Tableau III.2-3 : Malus pour lancer des sorts, page 210 du livre de base Genesys).",
+      en: "Your character does not add [setback] to magic skill checks for wearing heavy armor (armor with +2 soak or higher), using a shield, or not having at least one hand free (see Table III.2–3: Penalties When Casting Spells, on page 210 of the Genesys Core Rulebook).",
+    },
+  },
+  {
+    id: "precise-archery",
+    tier: 3,
+    activation: "passive",
+    ranked: false,
+    source: "realms-of-terrinoth",
+    name: { fr: "Tir de précision", en: "Precise Archery" },
+    description: {
+      fr: "Quand vous effectuez un test de combat à Distance visant un person- nage au contact avec l’un des alliés de votre personnage, dégradez 1 dé de difficulté du test (vous réduisez ainsi le malus dû au fait de tirer sur des cibles au contact).",
+      en: "When making a Ranged combat check targeting a character engaged with one of your character’s allies, downgrade the difficulty of the check once (thus negating the penalty for shooting at engaged targets).",
+    },
+  },
+];

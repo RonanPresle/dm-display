@@ -10,6 +10,7 @@ import { EXPANDED_PLAYERS_GUIDE_TIER_3_TALENTS } from "./expanded-players-guide-
 import { EXPANDED_PLAYERS_GUIDE_TIER_4_5_TALENTS } from "./expanded-players-guide-tier-4-5.ts";
 import { TERRINOTH_TIER_1_TALENTS } from "./terrinoth-tier-1.ts";
 import { TERRINOTH_TIER_2_TALENTS } from "./terrinoth-tier-2.ts";
+import { TERRINOTH_TIER_3_TALENTS } from "./terrinoth-tier-3.ts";
 
 /** Every Official talent, in display order: one file per book and tier. */
 export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
@@ -24,4 +25,5 @@ export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
   ...EXPANDED_PLAYERS_GUIDE_TIER_4_5_TALENTS,
   ...TERRINOTH_TIER_1_TALENTS,
   ...TERRINOTH_TIER_2_TALENTS,
+  ...TERRINOTH_TIER_3_TALENTS,
 ];
