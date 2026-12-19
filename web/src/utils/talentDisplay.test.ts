@@ -34,6 +34,7 @@ describe("talentDisplay", () => {
       "realms-of-terrinoth": "RoT",
       "lesser-evils": "LE",
       "shadow-of-the-beanstalk": "SotB",
+      "talents-expanded": "TE",
     } satisfies Record<OfficialBook, string>;
     const label = (source: string, isCustom: boolean) =>
       talentSourceLabel({ source, isCustom }, books);
