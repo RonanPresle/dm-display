@@ -8,9 +8,9 @@ export { OFFICIAL_SKILLS, OFFICIAL_TALENTS };
 export * from "./rules/index.ts";
 
 /**
- * Every kind of Official content, by Rule markup type. Later kinds (talents,
- * states, qualities, critical injuries) join here; the integrity test walks
- * this object.
+ * Every kind of Official content that has a Rule markup type (Skills, states,
+ * talents, qualities). The integrity test walks this object; the critical
+ * injury table has its own test file.
  */
 export const OFFICIAL_CONTENT = {
   skills: OFFICIAL_SKILLS,

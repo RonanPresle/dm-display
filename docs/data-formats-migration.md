@@ -33,7 +33,7 @@ Format: [talents.md](talents.md).
 
 Rule files keep loading as plain strings, so nothing breaks if you skip the English for now.
 
-- [ ] In `common/rules/states.json`, `qualities.json` and `critical-injuries.json`, add `$schema` (see [rules-and-markup.md](rules-and-markup.md)) and, where you want it, an English text as `{ "fr", "en" }`.
+- [ ] In `common/rules/states.json` and `qualities.json`, add `$schema` (see [rules-and-markup.md](rules-and-markup.md)) and, where you want it, an English text as `{ "fr", "en" }`.
 - [ ] Check that every quality id your weapons will use exists in `qualities.json`; NPC quality ids refer to it (step 4).
 - [ ] Convert `common/music.json` and each `worlds/<world>/music.json` from a top-level array to `{ "$schema", "entries": [...] }` ([music.md](music.md)).
 - [ ] Check: start `pnpm dev`; no `common/rules/*` or `music.json` warning in the banner, the Rules drawer shows the entries, and the music bar lists the tracks of Common and of each World.

@@ -30,7 +30,7 @@ export const TalentCard = memo(function TalentCard({
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
-  const source = talentSourceLabel(talent.source, tx.npcSheet.officialBooks);
+  const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={ruleLookup} />,
     [ruleLookup],
