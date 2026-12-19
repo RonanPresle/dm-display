@@ -1,12 +1,3 @@
-import { bothTexts } from "./free-text.ts";
-import {
-  npcTextFields,
-  talentTextFields,
-  type FreeTextField,
-} from "./free-text-fields.ts";
-import type { Npc } from "./npc-schema.ts";
-import type { Talent } from "./talent-schema.ts";
-
 /**
  * The markup types that name no rule file: Talents, and the Scenario's
  * references to NPCs and Illustrations (#264). No rule file can take them.
@@ -65,19 +56,6 @@ export function extractRuleRefs(input: string): RuleReference[] {
   }
   return refs;
 }
-
-/** The References in the fields written in Rule markup, every language. */
-const markupRefs = (fields: FreeTextField[]): RuleReference[] =>
-  fields
-    .filter((f) => f.markup)
-    .flatMap((f) => bothTexts(f.text).flatMap(extractRuleRefs));
-
-export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
-  markupRefs(npcTextFields(npc));
-
-export const extractTalentRuleRefs = (
-  talent: Pick<Talent, "name" | "description">,
-): RuleReference[] => markupRefs(talentTextFields(talent));
 
 export const renderRuleMarkupPlainText = (
   input: string,

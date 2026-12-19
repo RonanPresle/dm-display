@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   illustrationTextFields,
+  markupTexts,
   npcTextFields,
   ruleTextFields,
   skillTextFields,
@@ -76,5 +77,15 @@ describe("free-text fields", () => {
   it("lists an Illustration's title", () => {
     const fields = illustrationTextFields({ title: "Carte" });
     expect(fields).toEqual([{ path: "title", text: "Carte", markup: false }]);
+  });
+  it("reads both languages of the markup fields only", () => {
+    const fields = talentTextFields({
+      name: { fr: "[[ignore:fr]]", en: "[[ignore:en]]" },
+      description: { fr: "[[states:prone]]", en: "[[talents:grit|Grit]]" },
+    });
+    expect(markupTexts(fields)).toEqual([
+      "[[states:prone]]",
+      "[[talents:grit|Grit]]",
+    ]);
   });
 });

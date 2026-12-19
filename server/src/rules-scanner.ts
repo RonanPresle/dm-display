@@ -2,15 +2,18 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  extractNpcRuleRefs,
-  extractTalentRuleRefs,
+  createReferenceResolver,
+  markupTexts,
+  npcTextFields,
   OFFICIAL_RULES,
   ruleEntrySchema,
+  talentTextFields,
   type ApiRulesResponse,
   type NpcRecord,
   type RuleEntry,
-  type RuleReference,
+  type SkillEntry,
   type TalentRecord,
+  type UnresolvedReference,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { readCatalogFile } from "./catalog-file.ts";
@@ -28,7 +31,7 @@ const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
 /** The Rules NPCs and talents can cite, by markup type. */
 export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
   /** Official plus Custom Skills (#445): citable as `[[skills:<id>]]`. */
-  skills: readonly { id: string }[];
+  skills: readonly SkillEntry[];
 };
 
 /** The Custom Rules of the fixed rule files, each with the file it comes from. */
@@ -86,33 +89,22 @@ export async function scanRulesDir(dataDir: string): Promise<CustomRules> {
   return r;
 }
 
-const idSet = (entries: readonly { id: string }[]) =>
-  new Set(entries.map((e) => e.id));
-/** The markup types are a fixed set: `states`, `qualities`, `skills`, `talents` (#189, #445). */
-const buildRefLookup = (rules: Rules, talents: TalentRecord[]) =>
-  new Map<string, Set<string>>([
-    ["states", idSet(rules.states)],
-    ["qualities", idSet(rules.qualities)],
-    ["skills", idSet(rules.skills)],
-    ["talents", idSet(talents)],
-  ]);
+/** The warning for a Reference that does not resolve. */
+const refWarning = (path: string, { type, id, kind }: UnresolvedReference) => {
+  const ref = `${type}:${id}`;
+  if (kind === "unknownType") return warning(path, "unknownRuleType", { ref });
+  const code = type === "talents" ? "unknownTalent" : "unknownRule";
+  return warning(path, code, { ref });
+};
 
-const checkRefs = (
-  refs: RuleReference[],
-  lu: Map<string, Set<string>>,
-  path: string,
-): ValidationWarning[] => {
-  const seen = new Set<string>();
-  return refs.flatMap(({ type, id }) => {
-    const k = `${type}:${id}`;
-    if (seen.has(k)) return [];
-    seen.add(k);
-    const ids = lu.get(type);
-    if (!ids) return [warning(path, "unknownRuleType", { ref: k })];
-    if (ids.has(id)) return [];
-    const code = type === "talents" ? "unknownTalent" : "unknownRule";
-    return [warning(path, code, { ref: k })];
-  });
+/** The warnings of the distinct References of `texts` that do not resolve. */
+const refWarnings = (
+  rules: Rules,
+  talents: readonly TalentRecord[],
+): ((texts: string[], path: string) => ValidationWarning[]) => {
+  const resolver = createReferenceResolver({ ...rules, talents });
+  return (texts, path) =>
+    resolver.unresolved(texts).map((r) => refWarning(path, r));
 };
 
 /** Each NPC's references to unknown Rules or talents, on `fileOf(npc)`. */
@@ -122,8 +114,8 @@ export function validateNpcRuleRefs(
   talents: TalentRecord[],
   fileOf: (npc: NpcRecord) => string,
 ): ValidationWarning[] {
-  const lu = buildRefLookup(rules, talents);
-  return npcs.flatMap((n) => checkRefs(extractNpcRuleRefs(n), lu, fileOf(n)));
+  const check = refWarnings(rules, talents);
+  return npcs.flatMap((n) => check(markupTexts(npcTextFields(n)), fileOf(n)));
 }
 
 /**
@@ -135,11 +127,11 @@ export function validateTalentRuleRefs(
   rules: Rules,
   fileOf: (talent: TalentRecord) => string | undefined,
 ): ValidationWarning[] {
-  const lu = buildRefLookup(rules, talents);
+  const check = refWarnings(rules, talents);
   return talents.flatMap((t) => {
     const path = fileOf(t);
     return path === undefined
       ? []
-      : checkRefs(extractTalentRuleRefs(t), lu, path);
+      : check(markupTexts(talentTextFields(t)), path);
   });
 }

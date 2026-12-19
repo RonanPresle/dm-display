@@ -1,4 +1,4 @@
-import type { FreeText } from "./free-text.ts";
+import { bothTexts, type FreeText } from "./free-text.ts";
 import type { Npc } from "./npc-schema.ts";
 
 /**
@@ -68,3 +68,7 @@ export const skillTextFields = (s: {
 export const illustrationTextFields = (i: {
   title: FreeText;
 }): FreeTextField[] => [field("title", i.title, false)];
+
+/** The texts of the fields written in Rule markup, every language. */
+export const markupTexts = (fields: readonly FreeTextField[]): string[] =>
+  fields.filter((f) => f.markup).flatMap((f) => bothTexts(f.text));
