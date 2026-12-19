@@ -1,18 +1,34 @@
 import type {
+  ApiIllustrationsResponse,
+  ApiMusicResponse,
   ApiNpcsResponse,
   ApiRulesResponse,
+  ApiScenarioResponse,
   ApiSkillsResponse,
   ApiTalentsResponse,
+  ApiWorldsResponse,
   SkillEntry,
   TranslationReport,
+  ValidationWarning,
 } from "@dm-display/shared";
 import type { Content, MergedPart, RulesPart } from "./content.ts";
+import { illustrationUrl } from "./illustrations-scanner.ts";
 import { validateNpcIds } from "./npc-refs.ts";
 import {
   validateNpcRuleRefs,
   validateTalentRuleRefs,
   type Rules,
 } from "./rules-scanner.ts";
+import {
+  unresolvedIllustrationWarnings,
+  unresolvedNpcWarnings,
+} from "./scenario-scanner.ts";
+
+/**
+ * An endpoint's body without its warnings: `app.ts` decides which warnings
+ * each endpoint returns.
+ */
+type Body<T> = Omit<T, "warnings">;
 
 /** What NPCs and talents can cite: Rules and Skills, Official plus Custom. */
 const citable = (rules: RulesPart, skills: MergedPart<SkillEntry>): Rules => ({
@@ -21,26 +37,39 @@ const citable = (rules: RulesPart, skills: MergedPart<SkillEntry>): Rules => ({
   skills: skills.items,
 });
 
+/** `GET /api/worlds`: each World, and whether it has a Scenario. */
+export async function worldsView(
+  content: Content,
+): Promise<Body<ApiWorldsResponse>> {
+  return { worlds: (await content.worlds()).items };
+}
+
 /** `GET /api/skills`: Official Skills, then Custom ones from Common. */
-export async function skillsView(content: Content): Promise<ApiSkillsResponse> {
-  const { items, warnings } = await content.skills();
-  return { skills: items, warnings };
+export async function skillsView(
+  content: Content,
+): Promise<Body<ApiSkillsResponse>> {
+  return { skills: (await content.skills()).items };
 }
 
 /** `GET /api/rules`: Official Rules plus the fixed rule files. */
-export async function rulesView(content: Content): Promise<ApiRulesResponse> {
-  const { states, qualities, criticalInjuries, warnings } =
-    await content.rules();
-  return { states, qualities, criticalInjuries, warnings };
+export async function rulesView(
+  content: Content,
+): Promise<Body<ApiRulesResponse>> {
+  const { states, qualities, criticalInjuries } = await content.rules();
+  return { states, qualities, criticalInjuries };
 }
 
-/**
- * `GET /api/talents`: every talent, warning on bad files and on references to
- * unknown Rules or talents. Rule file warnings belong to `/api/rules`.
- */
+/** `GET /api/talents`: every talent, Official and Custom, by tier. */
 export async function talentsView(
   content: Content,
-): Promise<ApiTalentsResponse> {
+): Promise<Body<ApiTalentsResponse>> {
+  return { talents: (await content.talents()).items };
+}
+
+/** The talent files' warnings, and references to unknown Rules or talents. */
+export async function talentWarnings(
+  content: Content,
+): Promise<ValidationWarning[]> {
   const [talents, rules, skills] = await Promise.all([
     content.talents(),
     content.rules(),
@@ -48,15 +77,23 @@ export async function talentsView(
   ]);
   const cited = citable(rules, skills);
   const refs = validateTalentRuleRefs(talents.items, cited, talents.fileOf);
-  return { talents: talents.items, warnings: [...talents.warnings, ...refs] };
+  return [...talents.warnings, ...refs];
+}
+
+/** `GET /api/npcs`: every World's NPCs. */
+export async function npcsView(
+  content: Content,
+): Promise<Body<ApiNpcsResponse>> {
+  return { npcs: (await content.npcs()).items };
 }
 
 /**
- * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
- * to unknown Rules, talents, Skills or qualities. Rule, talent and Skill file
- * warnings belong to their own endpoints.
+ * The NPC files' warnings, and references to unknown Rules, talents, Skills
+ * or qualities.
  */
-export async function npcsView(content: Content): Promise<ApiNpcsResponse> {
+export async function npcWarnings(
+  content: Content,
+): Promise<ValidationWarning[]> {
   const [npcs, rules, skills, talents] = await Promise.all([
     content.npcs(),
     content.rules(),
@@ -72,15 +109,68 @@ export async function npcsView(content: Content): Promise<ApiNpcsResponse> {
     qualities: rules.qualities,
   };
   const ids = validateNpcIds(items, vocab, fileOf);
-  return { npcs: items, warnings: [...npcs.warnings, ...refs, ...ids] };
+  return [...npcs.warnings, ...refs, ...ids];
+}
+
+/** `GET /api/music`: Common's tracks, then each World's. */
+export async function musicView(
+  content: Content,
+): Promise<Body<ApiMusicResponse>> {
+  return { tracks: (await content.music()).items };
 }
 
 /**
- * `GET /api/translations`: the report alone. Its warnings already come with
- * the other endpoints.
+ * `GET /api/illustrations`: every Illustration, flat across scopes, with a
+ * server-built `url` instead of `file` and no `unresolvable` flag.
  */
+export async function illustrationsView(
+  content: Content,
+): Promise<Body<ApiIllustrationsResponse>> {
+  const { items } = await content.illustrations();
+  return {
+    illustrations: items.map((i) => ({
+      id: i.id,
+      world: i.world,
+      url: illustrationUrl(i.world, i.file),
+      title: i.title,
+      category: i.category,
+    })),
+  };
+}
+
+/** `GET /api/translations`: the report alone. */
 export async function translationsView(
   content: Content,
 ): Promise<TranslationReport> {
   return (await content.translations()).report;
+}
+
+/** `GET /api/worlds/<World>/scenario`: the Scenario's text. */
+export const scenarioView = (markdown: string): Body<ApiScenarioResponse> => ({
+  scenario: { markdown },
+});
+
+/**
+ * The Scenario's References to no NPC of its own World, or to no resolvable
+ * Illustration (unknown or duplicate id).
+ */
+export async function scenarioWarnings(
+  content: Content,
+  world: string,
+  markdown: string,
+): Promise<ValidationWarning[]> {
+  const [npcs, illustrations] = await Promise.all([
+    content.npcs(),
+    content.illustrations(),
+  ]);
+  const stems = npcs.items
+    .filter((n) => n.world === world)
+    .map((n) => n.filename.slice(0, -".json".length));
+  const ids = illustrations.items
+    .filter((i) => !i.unresolvable)
+    .map((i) => i.id);
+  return [
+    ...unresolvedNpcWarnings(markdown, world, stems),
+    ...unresolvedIllustrationWarnings(markdown, world, ids),
+  ];
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateTalentRuleRefs } from "./rules-scanner.ts";
 import { openContent } from "./content.ts";
-import { talentsView } from "./views.ts";
+import { ENDPOINTS } from "./app.ts";
 
 type Files = Record<string, unknown>;
 const dirs: string[] = [];
@@ -47,7 +47,8 @@ async function scanCustomTalents(root: string) {
   const t = await openContent(root).talents();
   return { talents: t.items.filter((x) => x.isCustom), warnings: t.warnings };
 }
-const scanTalents = (root: string) => talentsView(openContent(root));
+const scanTalents = (root: string) =>
+  ENDPOINTS["/api/talents"](openContent(root));
 const scanT = async (f: Files) => scanCustomTalents(await mk(f));
 
 describe("talents scanner", () => {

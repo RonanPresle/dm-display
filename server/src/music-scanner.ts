@@ -1,18 +1,6 @@
-import {
-  musicEntrySchema,
-  type ApiMusicResponse,
-  type MusicTrack,
-} from "@dm-display/shared";
+import { musicEntrySchema, type MusicTrack } from "@dm-display/shared";
 import { readCatalogFile } from "./catalog-file.ts";
-import {
-  listScopes,
-  MUSIC_FILE,
-  openDataDir,
-  scopePath,
-  scopeWorld,
-  type Scope,
-  type ScanResult,
-} from "./layout.ts";
+import { MUSIC_FILE, scopePath, scopeWorld, type Scope } from "./layout.ts";
 
 /**
  * Content-derived id: `<scope>/<videoId>`. A repeat of the same video in one
@@ -42,17 +30,4 @@ export async function readMusic(dataDir: string, scope: Scope) {
     world,
   }));
   return { tracks, warnings: file.warnings };
-}
-
-export async function scanMusicDataDir(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiMusicResponse>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  const dir = open.data;
-  const { scopes } = await listScopes(dir);
-  const read = await Promise.all(scopes.map((s) => readMusic(dir, s)));
-  const tracks = read.flatMap((s) => s.tracks);
-  const warnings = read.flatMap((s) => s.warnings);
-  return { ok: true, data: { tracks, warnings } };
 }

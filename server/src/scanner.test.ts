@@ -4,8 +4,7 @@ import { join } from "node:path";
 import type { RuleEntry } from "@dm-display/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { openContent } from "./content.ts";
-import { npcsView } from "./views.ts";
-import { scanWorlds } from "./worlds-scanner.ts";
+import { ENDPOINTS } from "./app.ts";
 
 const tempDirs: string[] = [];
 
@@ -57,7 +56,9 @@ async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
   return root;
 }
 /** `GET /api/npcs` over the DATA_DIR at `root`. */
-const scanOk = (root: string) => npcsView(openContent(root));
+const scanOk = (root: string) => ENDPOINTS["/api/npcs"](openContent(root));
+const scanWorlds = (root: string) =>
+  ENDPOINTS["/api/worlds"](openContent(root));
 /** The Custom Rules of the DATA_DIR at `root`, with the rule file warnings. */
 async function scanRulesDir(root: string) {
   const r = await openContent(root).rules();
@@ -143,14 +144,11 @@ describe("GET /api/npcs", () => {
     await writeFile(join(root, "worlds", ".DS_Store"), "");
 
     expect(await scanWorlds(root)).toEqual({
-      ok: true,
-      data: {
-        worlds: [
-          { name: "alder", hasScenario: false },
-          { name: "zephyr", hasScenario: false },
-        ],
-        warnings: [],
-      },
+      worlds: [
+        { name: "alder", hasScenario: false },
+        { name: "zephyr", hasScenario: false },
+      ],
+      warnings: [],
     });
   });
 
@@ -168,16 +166,13 @@ describe("GET /api/npcs", () => {
     await symlink(outside, join(root, "worlds", "delta", "scenario.md"));
 
     expect(await scanWorlds(root)).toEqual({
-      ok: true,
-      data: {
-        worlds: [
-          { name: "alpha", hasScenario: true },
-          { name: "beta", hasScenario: false },
-          { name: "delta", hasScenario: false },
-          { name: "gamma", hasScenario: false },
-        ],
-        warnings: [],
-      },
+      worlds: [
+        { name: "alpha", hasScenario: true },
+        { name: "beta", hasScenario: false },
+        { name: "delta", hasScenario: false },
+        { name: "gamma", hasScenario: false },
+      ],
+      warnings: [],
     });
   });
 

@@ -88,14 +88,3 @@ export async function listWorlds(
     return { names: [], warnings };
   }
 }
-
-/** Common, then each World in name order (see {@link listWorlds}). */
-export async function listScopes(
-  dataDir: string,
-): Promise<{ scopes: Scope[]; warnings: ValidationWarning[] }> {
-  const worlds = await listWorlds(dataDir);
-  return {
-    scopes: [COMMON_SCOPE, ...worlds.names.map(scopeOf)],
-    warnings: worlds.warnings,
-  };
-}

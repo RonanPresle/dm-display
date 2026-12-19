@@ -3,11 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { IMAGE_TYPES } from "./app.ts";
-import {
-  readIllustrations,
-  scanIllustrations,
-} from "./illustrations-scanner.ts";
-import { listScopes } from "./layout.ts";
+import { openContent } from "./content.ts";
 import { ILLUSTRATION_EXTENSIONS } from "@dm-display/shared";
 
 const dirs: string[] = [];
@@ -47,11 +43,13 @@ async function dataDir(files: Record<string, unknown> = {}) {
 }
 const img = (...paths: string[]) =>
   Object.fromEntries(paths.map((p) => [p, "x"]));
-const read = async (root: string) =>
-  readIllustrations(root, await listScopes(root));
+const read = async (root: string) => {
+  const { items, warnings } = await openContent(root).illustrations();
+  return { illustrations: items, warnings };
+};
 const load = (files?: Record<string, unknown>) => dataDir(files).then(read);
 
-describe("readIllustrations", () => {
+describe("openContent().illustrations()", () => {
   it("gives nothing, and no warning, when no scope has a catalog", async () => {
     expect(await load()).toEqual({ illustrations: [], warnings: [] });
     expect(await load({ "worlds/eldoria/scenario.md": "x" })).toEqual({
@@ -203,15 +201,6 @@ describe("readIllustrations", () => {
       ...img("common/images/tavern.png"),
     });
     expect(res.illustrations.map((i) => i.unresolvable)).toEqual([false]);
-  });
-});
-
-describe("scanIllustrations", () => {
-  it("fails like every endpoint when DATA_DIR is not set", async () => {
-    expect(await scanIllustrations(undefined)).toEqual({
-      ok: false,
-      error: { code: "dataDirNotConfigured", params: {} },
-    });
   });
 });
 

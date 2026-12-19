@@ -2,20 +2,16 @@ import { realpath, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import {
   illustrationEntrySchema,
-  type ApiIllustrationsResponse,
   type IllustrationEntry,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { readCatalogFile } from "./catalog-file.ts";
 import {
   ILLUSTRATIONS_FILE,
-  listScopes,
-  openDataDir,
   scopeDir,
   scopePath,
   scopeWorld,
   type Scope,
-  type ScanResult,
 } from "./layout.ts";
 import { warning } from "./warnings.ts";
 
@@ -81,17 +77,17 @@ async function readCatalog(
 }
 
 /**
- * Every Illustration of the `listed` scopes (see {@link listScopes}): Common
- * first, then each World. A scope with no catalog has none and no warning.
+ * Every Illustration of `scopes`, in their order. A scope with no catalog has
+ * none and no warning.
  * Ids are unique across all scopes: an id used twice keeps both entries,
  * flags them `unresolvable` and warns on each.
  */
 export async function readIllustrations(
   dataDir: string,
-  listed: { scopes: Scope[]; warnings: ValidationWarning[] },
+  scopes: readonly Scope[],
 ): Promise<IllustrationsResult> {
   const catalogs = await Promise.all(
-    listed.scopes.map((scope) => readCatalog(dataDir, scope)),
+    scopes.map((scope) => readCatalog(dataDir, scope)),
   );
   const entries = catalogs.flatMap((c) => c.entries);
   const uses = new Map<string, number>();
@@ -112,11 +108,7 @@ export async function readIllustrations(
       world: e.world,
       unresolvable: isTwin(e),
     })),
-    warnings: [
-      ...listed.warnings,
-      ...catalogs.flatMap((c) => c.warnings),
-      ...duplicates,
-    ],
+    warnings: [...catalogs.flatMap((c) => c.warnings), ...duplicates],
   };
 }
 
@@ -126,32 +118,4 @@ export function illustrationUrl(world: string | null, file: string): string {
   const base =
     world === null ? "/api/common" : `/api/worlds/${encodeURIComponent(world)}`;
   return `${base}/images/${path}`;
-}
-
-/**
- * `GET /api/illustrations`: every Illustration, flat across scopes, with a
- * server-built `url` instead of `file` and no `unresolvable` flag.
- */
-export async function scanIllustrations(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiIllustrationsResponse>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  const { illustrations, warnings } = await readIllustrations(
-    open.data,
-    await listScopes(open.data),
-  );
-  return {
-    ok: true,
-    data: {
-      illustrations: illustrations.map((i) => ({
-        id: i.id,
-        world: i.world,
-        url: illustrationUrl(i.world, i.file),
-        title: i.title,
-        category: i.category,
-      })),
-      warnings,
-    },
-  };
 }

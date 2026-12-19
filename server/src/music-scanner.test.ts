@@ -2,7 +2,8 @@ import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanMusicDataDir as scan } from "./music-scanner.ts";
+import { ENDPOINTS } from "./app.ts";
+import { openContent } from "./content.ts";
 
 const dirs: string[] = [];
 const mkDir = async () => {
@@ -18,7 +19,6 @@ afterEach(async () => {
 const ID = "dQw4w9WgXcQ";
 const SCHEMA = "../../schemas/music.schema.json";
 const tr = (title: string, url = `https://youtu.be/${ID}`) => ({ title, url });
-const err = (code: string) => ({ ok: false, error: { code, params: {} } });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -38,42 +38,9 @@ async function mk(files: Record<string, unknown>) {
   }
   return root;
 }
-async function scanOk(root: string) {
-  const res = await scan(root);
-  if (!res.ok) throw new Error(res.error.code);
-  return res.data;
-}
+const scanOk = (root: string) => ENDPOINTS["/api/music"](openContent(root));
 const scanF = async (f: Record<string, unknown>) => scanOk(await mk(f));
-async function locked(path: string, fn: () => Promise<void>) {
-  await fs.chmod(path, 0o000);
-  try {
-    await fn();
-  } finally {
-    await fs.chmod(path, 0o700);
-  }
-}
-
-describe("scanMusicDataDir", () => {
-  it("returns error when DATA_DIR is undefined or blank", async () => {
-    const exp = err("dataDirNotConfigured");
-    for (const v of [undefined, "", "   "]) expect(await scan(v)).toEqual(exp);
-  });
-  it("returns error when DATA_DIR does not exist", async () => {
-    expect(await scan(join(await mkDir(), "no"))).toEqual(
-      err("dataDirMissing"),
-    );
-  });
-  it("returns error when DATA_DIR is not a directory", async () => {
-    const p = join(await mkDir(), "f.txt");
-    await fs.writeFile(p, "x");
-    expect(await scan(p)).toEqual(err("dataDirNotDirectory"));
-  });
-  it("returns error when DATA_DIR is not readable", async () => {
-    const d = await mkDir();
-    await locked(d, async () => {
-      expect(await scan(d)).toEqual(err("dataDirUnreadable"));
-    });
-  });
+describe("GET /api/music", () => {
   it("leaves the warning on a worlds/ file to /api/worlds", async () => {
     const root = await mkDir();
     await fs.writeFile(join(root, "worlds"), "x");

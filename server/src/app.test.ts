@@ -437,6 +437,66 @@ describe("createAppServer", () => {
     ]);
   });
 
+  it("returns each warning from one endpoint only", async () => {
+    // worlds/ as a file is the only way to get a worlds/ warning, so the
+    // World warnings come from a second DATA_DIR.
+    const flat = await mkDir();
+    await write(join(flat, "worlds"), "not a folder");
+    for (const f of [
+      "skills",
+      "music",
+      "illustrations",
+      "talents/t",
+      "rules/x",
+    ])
+      await write(join(flat, "common", `${f}.json`), "{");
+    const worlds = await mkDir();
+    const talent = {
+      id: "t",
+      name: "T",
+      description: "[[talents:nope]]",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+    };
+    await write(
+      join(worlds, "common", "talents", "t.json"),
+      JSON.stringify({ entries: [talent] }),
+    );
+    for (const f of ["npcs/bad", "music", "illustrations"])
+      await write(join(worlds, "worlds", "a", `${f}.json`), "{");
+    await write(
+      join(worlds, "worlds", "a", "scenario.md"),
+      "[[npcs:nobody]] [[illustrations:nope]]",
+    );
+    const urls = [
+      "/api/worlds",
+      "/api/skills",
+      "/api/rules",
+      "/api/talents",
+      "/api/npcs",
+      "/api/music",
+      "/api/illustrations",
+      "/api/worlds/a/scenario",
+    ];
+    const warned = new Set<string>();
+    for (const root of [flat, worlds]) {
+      const get = await serve(root);
+      const owners = new Map<string, string[]>();
+      for (const url of urls) {
+        const r = await get(url);
+        if (r.status !== 200) continue;
+        for (const w of JSON.parse(r.body).warnings) {
+          const key = JSON.stringify(w);
+          owners.set(key, [...(owners.get(key) ?? []), url]);
+          warned.add(url);
+        }
+      }
+      expect([...owners].filter(([, by]) => by.length > 1)).toEqual([]);
+    }
+    expect([...warned].sort()).toEqual([...urls].sort());
+  });
+
   it("every endpoint answers 503 with the same coded error when DATA_DIR is bad", async () => {
     const file = join(await mkDir(), "file");
     await write(file, "x");

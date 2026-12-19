@@ -1,13 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import {
-  extractRuleRefs,
-  type ApiScenarioResponse,
-  type ValidationWarning,
-} from "@dm-display/shared";
-import { scanWorldNpcs } from "./scanner.ts";
-import { listScopes, scopeOf, scopePath } from "./layout.ts";
-import { readIllustrations } from "./illustrations-scanner.ts";
+import { extractRuleRefs, type ValidationWarning } from "@dm-display/shared";
+import { scopeOf, scopePath } from "./layout.ts";
 import { warning } from "./warnings.ts";
 
 const NPCS = "npcs";
@@ -66,30 +58,4 @@ export function unresolvedIllustrationWarnings(
     new Set(resolvable),
     "unknownIllustrationReference",
   );
-}
-
-/**
- * Reads `scenario.md` at `file` and checks its references: NPCs against
- * `world`, Illustrations against the catalogs of `dataDir`. Catalog warnings
- * are not repeated here: `/api/illustrations` reports them.
- */
-export async function readScenario(
-  dataDir: string,
-  file: string,
-  world: string,
-): Promise<ApiScenarioResponse> {
-  const markdown = await readFile(file, "utf8");
-  const [{ npcs }, { illustrations }] = await Promise.all([
-    scanWorldNpcs(dirname(file), world),
-    listScopes(dataDir).then((l) => readIllustrations(dataDir, l)),
-  ]);
-  const stems = npcs.map((n) => n.filename.slice(0, -".json".length));
-  const ids = illustrations.filter((i) => !i.unresolvable).map((i) => i.id);
-  return {
-    scenario: { markdown },
-    warnings: [
-      ...unresolvedNpcWarnings(markdown, world, stems),
-      ...unresolvedIllustrationWarnings(markdown, world, ids),
-    ],
-  };
 }

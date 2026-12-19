@@ -70,9 +70,12 @@ export type Content = {
   talents(): Promise<MergedPart<TalentRecord>>;
   /** Every World's NPCs; the warnings are those of the NPC files only. */
   npcs(): Promise<Part<NpcRecord>>;
-  /** Common's tracks, then each World's. */
+  /** Common's tracks, then each World's; the warnings are those of `music.json`. */
   music(): Promise<Part<MusicTrack>>;
-  /** Common's Illustrations, then each World's; the file is the catalog. */
+  /**
+   * Common's Illustrations, then each World's; the file is the catalog. The
+   * warnings are those of the catalogs only.
+   */
   illustrations(): Promise<Part<Illustration>>;
   /**
    * The Translation coverage of the Custom free text. Items that fail
@@ -151,13 +154,10 @@ async function readTalents(dataDir: string): Promise<MergedPart<TalentRecord>> {
 /** The content of the DATA_DIR at `dataDir`, a real path checked by `openDataDir`. */
 export function openContent(dataDir: string): Content {
   const listed = once(() => listWorlds(dataDir));
-  const scopes = once(async () => {
-    const worlds = await listed();
-    return {
-      scopes: [COMMON_SCOPE, ...worlds.names.map(scopeOf)],
-      warnings: worlds.warnings,
-    };
-  });
+  const scopes = once(async () => [
+    COMMON_SCOPE,
+    ...(await listed()).names.map(scopeOf),
+  ]);
   const content: Content = {
     worlds: once(async () => {
       const { names, warnings } = await listed();
@@ -185,7 +185,7 @@ export function openContent(dataDir: string): Content {
     }),
     music: once(async () => {
       const read = await Promise.all(
-        (await scopes()).scopes.map((s) => readMusic(dataDir, s)),
+        (await scopes()).map((s) => readMusic(dataDir, s)),
       );
       return {
         items: read.flatMap((s) => s.tracks),
