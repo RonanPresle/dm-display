@@ -2,6 +2,7 @@ import type { ValidationWarning } from "@dm-display/shared";
 import { useMemo } from "react";
 import { loadErrorText, type Catalog, type LoadError } from "../i18n/catalog";
 import type { Fetch, LoadOutcome } from "../utils/apiResponse";
+import { ALL_WORLDS } from "../utils/pages";
 import { createRuleLookup, type RuleLookup } from "../utils/ruleLookup";
 import {
   useIllustrations,
@@ -13,9 +14,7 @@ import {
   useTranslations,
   useWorlds,
 } from "./resources";
-
-/** A load that `refreshAll` runs with the others, such as the Scenario's. */
-export type Refresh = () => Promise<LoadOutcome>;
+import { useScenario, type ScenarioResource } from "./useScenario";
 
 /** The refresh Toast; none when a newer refresh superseded this one. */
 function refreshMessage(tx: Catalog, outcomes: LoadOutcome[]) {
@@ -44,28 +43,36 @@ export type GameData = {
   translations: ReturnType<typeof useTranslations>;
   skills: ReturnType<typeof useSkills>;
   illustrations: ReturnType<typeof useIllustrations>;
+  /** The selected World, or All worlds when DATA_DIR has no such World. */
+  activeWorld: string;
+  /** The Scenario of `activeWorld`; its errors show inside the Scenario Page. */
+  scenario: ScenarioResource;
   /** What References resolve against: the loaded Rules, Skills and talents. */
   ruleLookup: RuleLookup;
   errors: ResourceErrors;
-  /** Every resource's warnings, for the warnings drawer. */
+  /**
+   * Every resource's warnings and the Scenario's unresolved References, for
+   * the warnings drawer.
+   */
   warnings: ValidationWarning[];
   /** True while any load or refresh runs. */
   isLoading: boolean;
   /**
-   * Reloads every resource and the `extra` loads; resolves to the Toast text,
-   * or null when a newer refresh superseded this one.
+   * Reloads every resource and the Scenario; resolves to the Toast text, or
+   * null when a newer refresh superseded this one.
    */
-  refreshAll: (...extra: Refresh[]) => Promise<string | null>;
+  refreshAll: () => Promise<string | null>;
 };
 
 /**
- * The game data of DATA_DIR the GM screen shows: every `/api/*` resource,
- * loaded on mount and on `refreshAll`, with the texts of their errors in
- * the Language of `tx`. `fetchFn` is injected for tests and defaults to the
- * browser's `fetch`.
+ * The game data of DATA_DIR the GM screen shows: every `/api/*` resource
+ * and the Scenario of `selectedWorld`, loaded on mount and on `refreshAll`,
+ * with the texts of their errors in the Language of `tx`. `fetchFn` is
+ * injected for tests and defaults to the browser's `fetch`.
  */
 export function useGameData(
   tx: Catalog,
+  selectedWorld: string,
   fetchFn: Fetch = globalThis.fetch,
 ): GameData {
   const worlds = useWorlds(fetchFn);
@@ -76,6 +83,9 @@ export function useGameData(
   const translations = useTranslations(fetchFn);
   const skills = useSkills(fetchFn);
   const illustrations = useIllustrations(fetchFn);
+  const known = worlds.worlds.some((w) => w.name === selectedWorld);
+  const activeWorld = known ? selectedWorld : ALL_WORLDS;
+  const scenario = useScenario(activeWorld, fetchFn);
   const resources = [
     worlds,
     rules,
@@ -111,13 +121,10 @@ export function useGameData(
     translations: loadError(translations),
     music: text(music.error),
   };
-  const refreshAll = async (...extra: Refresh[]) =>
+  const refreshAll = async () =>
     refreshMessage(
       tx,
-      await Promise.all([
-        ...loads.map((r) => r.refresh()),
-        ...extra.map((load) => load()),
-      ]),
+      await Promise.all([...loads, scenario].map((r) => r.refresh())),
     );
   return {
     refreshAll,
@@ -131,7 +138,12 @@ export function useGameData(
     translations,
     skills,
     illustrations,
-    warnings: resources.flatMap((r) => r.warnings),
+    activeWorld,
+    scenario,
+    warnings: [
+      ...resources.flatMap((r) => r.warnings),
+      ...(scenario.state.kind === "ok" ? scenario.state.warnings : []),
+    ],
     isLoading: loads.some((r) => r.isLoading),
   };
 }

@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOGS } from "../i18n/catalog";
 import { fakeApi } from "../test/fakeApi";
-import { useGameData, type Refresh } from "./useGameData";
+import { ALL_WORLDS } from "../utils/pages";
+import { useGameData } from "./useGameData";
 
 const ENDPOINTS = [
   "/api/worlds",
@@ -21,12 +22,12 @@ describe("useGameData", () => {
   beforeEach(() => {
     api = fakeApi();
   });
-  const mount = () =>
-    renderHook(() => useGameData(CATALOGS.fr, api.fetch), {
+  const mount = (world = ALL_WORLDS) =>
+    renderHook(() => useGameData(CATALOGS.fr, world, api.fetch), {
       wrapper: StrictMode,
     });
-  const mountLoaded = async () => {
-    const hook = mount();
+  const mountLoaded = async (world = ALL_WORLDS) => {
+    const hook = mount(world);
     await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
     return hook;
   };
@@ -69,6 +70,86 @@ describe("useGameData", () => {
     ]);
   });
 
+  describe("the Scenario", () => {
+    const SCENARIO = "/api/worlds/eldoria/scenario";
+    const unknownNpc = {
+      path: "worlds/eldoria/scenario.md",
+      code: "unknownNpcReference",
+      params: { ref: "npcs:ghost" },
+    };
+    const eldoria = (warnings: unknown[] = []) => {
+      api.serve("/api/worlds", {
+        worlds: [{ name: "eldoria", hasScenario: true }],
+        warnings: [],
+      });
+      api.serve(SCENARIO, { scenario: { markdown: "# Siege" }, warnings });
+    };
+
+    it("loads the Scenario of the selected World once DATA_DIR has it", async () => {
+      eldoria();
+      const { result } = mount("eldoria");
+      await waitFor(() =>
+        expect(result.current.scenario.state.kind).toBe("ok"),
+      );
+      expect(result.current.activeWorld).toBe("eldoria");
+      expect(api.calls).toContain(SCENARIO);
+    });
+
+    it("falls back to All worlds for a World DATA_DIR does not have", async () => {
+      const { result } = await mountLoaded("atlantis");
+      expect(result.current.activeWorld).toBe(ALL_WORLDS);
+      expect(result.current.scenario.state.kind).toBe("pickWorld");
+    });
+
+    it("adds its unresolved References to the warnings", async () => {
+      eldoria([unknownNpc]);
+      api.serve("/api/npcs", {
+        npcs: [],
+        warnings: [{ path: "npcs.json", code: "invalidJson", params: {} }],
+      });
+      const { result } = mount("eldoria");
+      await waitFor(() =>
+        expect(result.current.scenario.state.kind).toBe("ok"),
+      );
+      expect(result.current.warnings.map((w) => w.path).toSorted()).toEqual([
+        "npcs.json",
+        "worlds/eldoria/scenario.md",
+      ]);
+    });
+
+    it("reloads with the others on refreshAll", async () => {
+      eldoria();
+      const hook = mount("eldoria");
+      await waitFor(() =>
+        expect(hook.result.current.scenario.state.kind).toBe("ok"),
+      );
+      api.calls.length = 0;
+      api.serve(SCENARIO, {
+        scenario: { markdown: "# Siege" },
+        warnings: [unknownNpc],
+      });
+      await act(async () => {
+        await hook.result.current.refreshAll();
+      });
+      expect(api.calls).toContain(SCENARIO);
+      expect(hook.result.current.warnings).toEqual([unknownNpc]);
+    });
+
+    it("says the reload failed when the Scenario fails", async () => {
+      eldoria();
+      const hook = mount("eldoria");
+      await waitFor(() =>
+        expect(hook.result.current.scenario.state.kind).toBe("ok"),
+      );
+      api.fail(SCENARIO, "dataDirUnreadable");
+      let message: string | null = null;
+      await act(async () => {
+        message = await hook.result.current.refreshAll();
+      });
+      expect(message).toBe("Échec du rechargement");
+    });
+  });
+
   it("words each resource's error in the given Language", async () => {
     api.fail("/api/npcs", "dataDirUnreadable");
     api.unreachable("/api/music");
@@ -77,7 +158,9 @@ describe("useGameData", () => {
       "Le dossier DATA_DIR est illisible",
     );
     expect(fr.result.current.errors.rules).toBeNull();
-    const en = renderHook(() => useGameData(CATALOGS.en, api.fetch));
+    const en = renderHook(() =>
+      useGameData(CATALOGS.en, ALL_WORLDS, api.fetch),
+    );
     await waitFor(() => expect(en.result.current.isLoading).toBe(false));
     expect(en.result.current.errors.npcs).toBe(
       "The DATA_DIR folder cannot be read",
@@ -134,28 +217,23 @@ describe("useGameData", () => {
   });
 
   describe("refreshAll", () => {
-    const refresh = async (
-      hook: Awaited<ReturnType<typeof mountLoaded>>,
-      ...extra: Refresh[]
-    ) => {
+    const refresh = async (hook: Awaited<ReturnType<typeof mountLoaded>>) => {
       let message: string | null = null;
       await act(async () => {
-        message = await hook.result.current.refreshAll(...extra);
+        message = await hook.result.current.refreshAll();
       });
       return message;
     };
 
-    it("reloads every endpoint and the extra loads, then says the data reloaded", async () => {
+    it("reloads every endpoint, then says the data reloaded", async () => {
       const hook = await mountLoaded();
       api.calls.length = 0;
       api.serve("/api/npcs", {
         npcs: [],
         warnings: [{ path: "a", code: "x", params: {} }],
       });
-      const scenario = vi.fn<Refresh>(async () => "ok");
-      expect(await refresh(hook, scenario)).toBe("Données rechargées");
+      expect(await refresh(hook)).toBe("Données rechargées");
       expect(api.calls.toSorted()).toEqual(ENDPOINTS.toSorted());
-      expect(scenario).toHaveBeenCalledOnce();
       expect(hook.result.current.warnings).toHaveLength(1);
     });
 
@@ -163,13 +241,6 @@ describe("useGameData", () => {
       const hook = await mountLoaded();
       api.fail("/api/translations", "dataDirUnreadable");
       expect(await refresh(hook)).toBe("Échec du rechargement");
-    });
-
-    it("says the reload failed when an extra load fails", async () => {
-      const hook = await mountLoaded();
-      expect(await refresh(hook, async () => "failed")).toBe(
-        "Échec du rechargement",
-      );
     });
 
     it("says nothing for a refresh that a newer one superseded", async () => {

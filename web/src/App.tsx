@@ -1,4 +1,4 @@
-import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
+import type { MusicTrack, NpcRecord } from "@dm-display/shared";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
@@ -13,7 +13,6 @@ import {
 import { filtersForTalent } from "./utils/talentGoTo";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
-import { useScenario } from "./hooks/useScenario";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
@@ -99,19 +98,10 @@ function PagePanel({
   );
 }
 
-function scopeToWorld(
-  selected: string,
-  worlds: WorldSummary[],
-  npcs: NpcRecord[],
-) {
-  const known = worlds.some((w) => w.name === selected);
-  const activeWorld = selected !== ALL_WORLDS && known ? selected : ALL_WORLDS;
-  const scopedNpcs =
-    activeWorld === ALL_WORLDS
-      ? npcs
-      : npcs.filter((n) => n.world === activeWorld);
-  return { activeWorld, scopedNpcs };
-}
+const scopeToWorld = (activeWorld: string, npcs: NpcRecord[]) =>
+  activeWorld === ALL_WORLDS
+    ? npcs
+    : npcs.filter((n) => n.world === activeWorld);
 
 type StatusInput = {
   error: LoadError | null;
@@ -214,7 +204,8 @@ function Shell({
   language,
 }: AppProps & { language: ReturnType<typeof useLanguage> }) {
   const tx = CATALOGS[language.language];
-  const data = useGameData(tx);
+  const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
+  const data = useGameData(tx, selectedWorld);
   const { worlds, rules, talents, music, skills, illustrations, errors } = data;
   const markupLookup = data.ruleLookup;
   // `rules` is a new object each render; its lists only change on a load.
@@ -246,12 +237,11 @@ function Shell({
     [combatDispatch],
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
-  const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
-  const { activeWorld, scopedNpcs } = useMemo(
-    () => scopeToWorld(selectedWorld, worlds.worlds, npcs),
-    [selectedWorld, worlds.worlds, npcs],
+  const { activeWorld, scenario } = data;
+  const scopedNpcs = useMemo(
+    () => scopeToWorld(activeWorld, npcs),
+    [activeWorld, npcs],
   );
-  const scenario = useScenario(activeWorld);
   const popovers = usePopoverStore(timers);
   // No popover outlives its Page.
   const goToPage = useCallback(
@@ -340,7 +330,7 @@ function Shell({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
-    const message = await data.refreshAll(scenario.refresh);
+    const message = await data.refreshAll();
     if (message) toast.show(message);
   };
   useShellShortcuts(

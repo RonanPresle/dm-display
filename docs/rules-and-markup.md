@@ -166,4 +166,5 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 - `[[illustrations:<id>]]` and `[[illustrations:<id>|<display>]]` name an Illustration of any World or Common by its `illustrations.json` id (see [docs/illustrations.md](illustrations.md)).
 - Each distinct unresolved `[[npcs:…]]` yields a warning `unknownNpcReference` at `worlds/<world>/scenario.md`.
 - Each distinct `[[illustrations:…]]` that names no resolvable Illustration yields `unknownIllustrationReference` at the same path. Unknown, invalid, missing-file and duplicate ids are all unresolved. The catalog's own warnings are not repeated: they come through `GET /api/illustrations` only.
+- The warnings drawer lists both under `worlds/<world>/scenario.md` once the selected World's Scenario has loaded; it shows only that World's.
 - The Scenario page lists the resolved Illustrations in its References column after the PNJ, in order of first mention, built from `GET /api/illustrations`. Until that list has loaded the section is hidden and `[[illustrations:…]]` reads as plain text. An Illustration of another World than the Scenario's carries a World-name tag.

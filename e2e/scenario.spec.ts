@@ -193,7 +193,7 @@ test("below 1200px the column starts hidden and opens as a drawer", async ({
   await expect(refs(page)).toBeHidden();
 });
 
-test("unresolved references render as plain text and the endpoint warns", async ({
+test("unresolved references render as plain text and show in the warnings drawer", async ({
   page,
 }) => {
   await withTempServer(page, "dm-display-scen-e2e-", async (dir) => {
@@ -215,17 +215,17 @@ test("unresolved references render as plain text and the endpoint warns", async 
     await expect(panel.locator("[data-illustration-mention]")).toHaveCount(0);
     await expect(refs(page)).toHaveCount(0);
 
-    const body = await page.evaluate(async () => {
-      const res = await fetch("/api/worlds/eldoria/scenario");
-      return (await res.json()) as { warnings: { code: string }[] };
+    await page.getByRole("button", { name: /^Avertissements/ }).click();
+    const warnings = page.getByRole("dialog", { name: "Avertissements" });
+    const file = warnings.getByRole("region", {
+      name: "worlds/eldoria/scenario.md",
     });
-    expect(body.warnings.map((w) => w.code).sort()).toEqual([
-      "unknownIllustrationReference",
-      "unknownIllustrationReference",
-      "unknownIllustrationReference",
-      "unknownNpcReference",
-      "unknownNpcReference",
-    ]);
+    await expect(file.getByRole("listitem")).toHaveCount(5);
+    await expect(file).toContainText("PNJ inconnu dans le monde : npcs:ghost");
+    await expect(file).toContainText(
+      "PNJ inconnu dans le monde : npcs:frost-mage",
+    );
+    await expect(file).toContainText("illustrations:lost-handout");
   });
 });
 
