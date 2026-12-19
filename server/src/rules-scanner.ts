@@ -4,11 +4,11 @@ import { join } from "node:path";
 import {
   extractNpcRuleRefs,
   extractTalentRuleRefs,
-  OFFICIAL_CRITICAL_INJURIES,
   OFFICIAL_RULES,
   ruleEntrySchema,
   type ApiRulesResponse,
   type NpcRecord,
+  type RuleEntry,
   type RuleReference,
   type TalentRecord,
   type ValidationWarning,
@@ -16,8 +16,8 @@ import {
 import { readCatalogFile } from "./catalog-file.ts";
 import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { npcsDir, RULES_DIR as RULES, TALENTS_DIR } from "./layout.ts";
-import { mergeOfficial } from "./merge-official.ts";
+import { npcsDir, RULES_DIR as RULES } from "./layout.ts";
+import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
 import { fileWarning, warning } from "./warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
@@ -31,19 +31,21 @@ export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
   skills: readonly { id: string }[];
 };
 
+/** The Custom Rules of the fixed rule files, each with the file it comes from. */
+export type CustomRules = {
+  states: CustomEntry<RuleEntry>[];
+  qualities: CustomEntry<RuleEntry>[];
+  warnings: ValidationWarning[];
+};
+
 /**
  * Reads the Custom Rules of the two fixed rule files. A bad file empties
  * only its own block, a bad entry costs only itself; any other visible file,
  * JSON or not, is ignored with a warning. A Rule reusing an Official id, or
  * an earlier id of its file, is dropped with `duplicateRuleId`.
  */
-export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
-  const r: ApiRulesResponse = {
-    states: [],
-    qualities: [],
-    criticalInjuries: [],
-    warnings: [],
-  };
+export async function scanRulesDir(dataDir: string): Promise<CustomRules> {
+  const r: CustomRules = { states: [], qualities: [], warnings: [] };
   const rulesDir = join(dataDir, RULES);
   let entries: Dirent[];
   try {
@@ -75,27 +77,13 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
       custom,
       "duplicateRuleId",
     );
-    r[stem].push(...merged.entries.map((e) => e.value));
+    r[stem].push(...merged.entries);
     r.warnings.push(...file.warnings, ...merged.warnings);
   };
 
   const names = entries.filter(isVisibleFile).map((e) => e.name);
   for (const filename of names.sort(cmp)) await scanFile(filename);
   return r;
-}
-
-/**
- * Official Rules, then the Custom ones of Common (ADR 0005); the Critical
- * Injury table is Official only.
- */
-export async function readRules(dataDir: string): Promise<ApiRulesResponse> {
-  const custom = await scanRulesDir(dataDir);
-  return {
-    ...custom,
-    states: [...OFFICIAL_RULES.states, ...custom.states],
-    qualities: [...OFFICIAL_RULES.qualities, ...custom.qualities],
-    criticalInjuries: [...OFFICIAL_CRITICAL_INJURIES],
-  };
 }
 
 const idSet = (entries: readonly { id: string }[]) =>
@@ -138,17 +126,20 @@ export function validateNpcRuleRefs(
   );
 }
 
+/**
+ * Each Custom talent's references to unknown Rules or talents. A talent
+ * with no file is Official: the shared integrity test checks those texts.
+ */
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
   rules: Rules,
-  sources: ReadonlyMap<string, string>,
+  fileOf: (talent: TalentRecord) => string | undefined,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
-  // Official texts are checked by the shared integrity test.
-  return talents
-    .filter((t) => t.isCustom)
-    .flatMap((t) => {
-      const path = sources.get(t.id) ?? TALENTS_DIR;
-      return checkRefs(extractTalentRuleRefs(t), lu, path);
-    });
+  return talents.flatMap((t) => {
+    const path = fileOf(t);
+    return path === undefined
+      ? []
+      : checkRefs(extractTalentRuleRefs(t), lu, path);
+  });
 }

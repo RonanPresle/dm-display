@@ -3,11 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateTalentRuleRefs } from "./rules-scanner.ts";
-import {
-  scanCustomTalents,
-  scanTalents,
-  scanTalentsDir,
-} from "./talents-scanner.ts";
+import { openContent } from "./content.ts";
+import { talentsView } from "./views.ts";
 
 type Files = Record<string, unknown>;
 const dirs: string[] = [];
@@ -45,12 +42,18 @@ async function mk(files: Files, sub = "talents", r?: string) {
   }
   return root;
 }
+/** The Custom talents of the DATA_DIR at `root`, with the talent file warnings. */
+async function scanCustomTalents(root: string) {
+  const t = await openContent(root).talents();
+  return { talents: t.items.filter((x) => x.isCustom), warnings: t.warnings };
+}
+const scanTalents = (root: string) => talentsView(openContent(root));
 const scanT = async (f: Files) => scanCustomTalents(await mk(f));
 
 describe("talents scanner", () => {
   it("returns empty talents and warnings when talents folder is missing", async () => {
     const r = await scanCustomTalents(await mkDir());
-    expect(r).toEqual({ talents: [], warnings: [], sources: new Map() });
+    expect(r).toEqual({ talents: [], warnings: [] });
   });
   it("loads multiple files sorted by tier ascending then id ascending", async () => {
     const f = { "z.json": [tal("a", 3), tal("z", 1)], "a.json": [tal("b", 1)] };
@@ -142,16 +145,16 @@ describe("talents scanner", () => {
     ]);
   });
   it("merges Official talents with an empty DATA_DIR", async () => {
-    const r = await scanTalentsDir(await mkDir());
+    const r = await scanTalents(await mkDir());
     expect(r.talents.map((t) => t.id)).toEqual(
       expect.arrayContaining(["grit", "parry"]),
     );
     expect(r.talents.every((t) => !t.isCustom)).toBe(true);
-    expect([r.warnings, r.sources]).toEqual([[], new Map()]);
+    expect(r.warnings).toEqual([]);
   });
   it("lists Official then Custom talents by tier and id, with isCustom", async () => {
     const root = await mk({ "hb.json": [tal("hb", 1), tal("hb2", 2)] });
-    const r = await scanTalentsDir(root);
+    const r = await scanTalents(root);
     const rows = r.talents.map((t) => `${t.tier}:${t.id}:${t.isCustom}`);
     const at = (id: string) => rows.indexOf(id);
     expect(at("1:hamstring-shot:false")).toBeLessThan(at("1:hb:true"));
@@ -159,17 +162,12 @@ describe("talents scanner", () => {
     expect(at("2:fan-the-hammer:false")).toBeLessThan(at("2:hb2:true"));
     expect(at("2:hb2:true")).toBeLessThan(at("2:heightened-awareness:false"));
   });
-  it("returns the sources of Custom talents only", async () => {
-    const root = await mk({ "hb.json": [tal("HB")] });
-    const got = Object.fromEntries((await scanTalentsDir(root)).sources);
-    expect(got).toEqual({ hb: "common/talents/hb.json" });
-  });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
     const d = td("hb", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
     const rules = { states: [], qualities: [], skills: [] };
-    const src = new Map([["hb", "common/talents/hb.json"]]);
     const talents = [{ ...d, isCustom: true }];
-    expect(validateTalentRuleRefs(talents, rules, src)).toEqual([
+    const fileOf = () => "common/talents/hb.json";
+    expect(validateTalentRuleRefs(talents, rules, fileOf)).toEqual([
       ...w("common/talents/hb.json", "unknownRuleType", { ref: "bogus:x" }),
       ...w("common/talents/hb.json", "unknownRule", { ref: "states:bad" }),
     ]);
@@ -179,7 +177,7 @@ describe("talents scanner", () => {
     const cus = td("hb", "[[bogus:x]] [[talents:nope]]", "[[states:bad]]");
     await mk({ "hb.json": [cus] }, "talents", root);
     const r = await scanTalents(root);
-    expect(r.ok && r.data.warnings).toEqual([
+    expect(r.warnings).toEqual([
       ...w("common/talents/hb.json", "unknownRuleType", { ref: "bogus:x" }),
       ...w("common/talents/hb.json", "unknownTalent", { ref: "talents:nope" }),
       ...w("common/talents/hb.json", "unknownRule", { ref: "states:bad" }),
@@ -199,6 +197,6 @@ describe("talents scanner", () => {
       root,
     );
     const r = await scanTalents(root);
-    expect(r.ok && r.data.warnings).toEqual([]);
+    expect(r.warnings).toEqual([]);
   });
 });

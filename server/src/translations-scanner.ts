@@ -38,11 +38,16 @@ export async function scanTranslations(dataDir: string): Promise<{
     scanAllNpcs(dataDir),
     readIllustrations(dataDir),
   ]);
-  const fileOf = (id: string) => talents.sources.get(id) ?? TALENTS_DIR;
+  const values = <T>(l: { value: T }[]) => l.map((e) => e.value);
+  const files = new Map(talents.entries.map((e) => [e.value.id, e.path]));
+  const fileOf = (id: string) => files.get(id) ?? TALENTS_DIR;
   const report = translationReport([
-    ...talentTranslatables(talents.talents, fileOf),
-    ...ruleTranslatables(rules, RULES_DIR),
-    ...skillTranslatables(skills.skills, SKILLS_FILE),
+    ...talentTranslatables(values(talents.entries), fileOf),
+    ...ruleTranslatables(
+      { states: values(rules.states), qualities: values(rules.qualities) },
+      RULES_DIR,
+    ),
+    ...skillTranslatables(values(skills.entries), SKILLS_FILE),
     ...npcTranslatables(npcs.npcs, (n) => `${npcsDir(n.world)}/${n.filename}`),
     ...illustrationTranslatables(
       illustrations.illustrations.map((i) => ({

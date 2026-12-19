@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRulesDir } from "./rules-scanner.ts";
+import type { RuleEntry } from "@dm-display/shared";
+import { openContent } from "./content.ts";
 import { scanNpcs } from "./scanner.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
@@ -60,6 +61,16 @@ async function scanOk(root: string) {
   expect(res.ok).toBe(true);
   if (!res.ok) throw new Error(res.error.code);
   return res.data;
+}
+/** The Custom Rules of the DATA_DIR at `root`, with the rule file warnings. */
+async function scanRulesDir(root: string) {
+  const r = await openContent(root).rules();
+  const custom = (l: RuleEntry[]) => l.filter((e) => r.fileOf(e) !== undefined);
+  return {
+    states: custom(r.states),
+    qualities: custom(r.qualities),
+    warnings: r.warnings,
+  };
 }
 const dataDirErr = (code: string) => ({
   ok: false,
@@ -327,12 +338,7 @@ describe("scanNpcs", () => {
   });
 
   it("returns empty rules and warnings when rules folder is missing", async () => {
-    const empty = {
-      states: [],
-      qualities: [],
-      criticalInjuries: [],
-      warnings: [],
-    };
+    const empty = { states: [], qualities: [], warnings: [] };
     expect(await scanRulesDir(await makeTempDir())).toEqual(empty);
   });
 

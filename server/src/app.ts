@@ -14,10 +14,10 @@ import { scanIllustrations } from "./illustrations-scanner.ts";
 import { scanMusicDataDir } from "./music-scanner.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
 import { readScenario } from "./scenario-scanner.ts";
+import { openContent, type Content } from "./content.ts";
 import { scanNpcs } from "./scanner.ts";
-import { scanSkills } from "./skills-scanner.ts";
-import { scanRules, scanTalents } from "./talents-scanner.ts";
 import { scanTranslationReport } from "./translations-scanner.ts";
+import { rulesView, skillsView, talentsView } from "./views.ts";
 import { scanWorlds } from "./worlds-scanner.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
@@ -59,13 +59,18 @@ const fail = (res: ServerResponse, status: number, code: HttpCode) =>
 type Scan = (dataDir: string | undefined) => Promise<ScanResult<unknown>>;
 const SCANS = new Map<string, Scan>([
   ["/api/worlds", scanWorlds],
-  ["/api/rules", scanRules],
-  ["/api/talents", scanTalents],
   ["/api/npcs", scanNpcs],
-  ["/api/music", scanMusicDataDir],
   ["/api/translations", scanTranslationReport],
-  ["/api/skills", scanSkills],
+  ["/api/music", scanMusicDataDir],
   ["/api/illustrations", scanIllustrations],
+]);
+
+/** An endpoint read from the request's {@link Content}. */
+type View = (content: Content) => Promise<unknown>;
+const VIEWS = new Map<string, View>([
+  ["/api/rules", rulesView],
+  ["/api/talents", talentsView],
+  ["/api/skills", skillsView],
 ]);
 
 /** Whether the request's validators match: `If-None-Match` wins over `If-Modified-Since`. */
@@ -159,6 +164,12 @@ export function createAppServer(dataDir: string | undefined): Server {
         return fail(res, 405, "methodNotAllowed");
       }
       const path = (req.url ?? "/").split("?")[0] ?? "/";
+      const view = VIEWS.get(path);
+      if (view) {
+        const open = await openDataDir(dataDir);
+        if (!open.ok) return sendError(res, 503, open.error);
+        return send(res, 200, await view(openContent(open.data)));
+      }
       const scan = SCANS.get(path);
       if (scan) {
         const r = await scan(dataDir);

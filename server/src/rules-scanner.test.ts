@@ -1,9 +1,10 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RuleEntry } from "@dm-display/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { OFFICIAL_CRITICAL_INJURIES } from "@dm-display/shared";
-import { readRules, scanRulesDir } from "./rules-scanner.ts";
+import { openContent } from "./content.ts";
 
 const tempDirs: string[] = [];
 afterEach(async () => {
@@ -12,6 +13,7 @@ afterEach(async () => {
   );
 });
 
+/** The Custom Rules of `common/rules/` holding `files`, with the warnings. */
 async function scanRules(files: Record<string, unknown>) {
   const root = await mkdtemp(join(tmpdir(), "dm-display-rules-"));
   tempDirs.push(root);
@@ -22,7 +24,14 @@ async function scanRules(files: Record<string, unknown>) {
       join(dir, f),
       typeof v === "string" ? v : JSON.stringify(v),
     );
-  return scanRulesDir(root);
+  const rules = await openContent(root).rules();
+  const custom = (l: RuleEntry[]) =>
+    l.filter((e) => rules.fileOf(e) !== undefined);
+  return {
+    states: custom(rules.states),
+    qualities: custom(rules.qualities),
+    warnings: rules.warnings,
+  };
 }
 
 const states = { entries: [{ id: "a", name: "A", description: "D" }] };
@@ -38,7 +47,6 @@ describe("critical injury table scan", () => {
     expect(r).toEqual({
       states: states.entries,
       qualities: [],
-      criticalInjuries: [],
       warnings: [
         {
           path: "common/rules/critical-injuries.json",
@@ -52,7 +60,7 @@ describe("critical injury table scan", () => {
   it("serves the Official table with no rules file at all", async () => {
     const root = await mkdtemp(join(tmpdir(), "dm-display-rules-"));
     tempDirs.push(root);
-    const r = await readRules(root);
+    const r = await openContent(root).rules();
     expect(r.criticalInjuries).toEqual(OFFICIAL_CRITICAL_INJURIES);
     expect(r.criticalInjuries.at(-1)).toMatchObject({ min: 151 });
     expect(r.warnings).toEqual([]);
@@ -77,7 +85,6 @@ describe("fixed rule files", () => {
     expect(r).toEqual({
       states: rf("prone").entries,
       qualities: rf("keen").entries,
-      criticalInjuries: [],
       warnings: [],
     });
   });
