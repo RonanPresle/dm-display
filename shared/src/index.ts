@@ -5,6 +5,7 @@ export * from "./free-text.ts";
 export * from "./free-text-fields.ts";
 export * from "./illustration-report.ts";
 export * from "./illustration-schema.ts";
+export * from "./image-types.ts";
 export * from "./json-schemas.ts";
 export * from "./music-schema.ts";
 export * from "./official/index.ts";

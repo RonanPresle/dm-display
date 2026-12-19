@@ -1,8 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { npcSchema, pickText, type Npc } from "@dm-display/shared";
-import { IMAGE_TYPES } from "./app.ts";
+import { IMAGE_TYPES, npcSchema, pickText, type Npc } from "@dm-display/shared";
 import { errCode, errMsg } from "./errors.ts";
 import { resolveSafeFile } from "./paths.ts";
 

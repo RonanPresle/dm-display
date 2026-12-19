@@ -2,9 +2,7 @@ import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { IMAGE_TYPES } from "./app.ts";
 import { openContent } from "./content.ts";
-import { ILLUSTRATION_EXTENSIONS } from "@dm-display/shared";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -202,10 +200,4 @@ describe("openContent().illustrations()", () => {
     });
     expect(res.illustrations.map((i) => i.unresolvable)).toEqual([false]);
   });
-});
-
-it("allows the extensions the image route serves", () => {
-  expect([...ILLUSTRATION_EXTENSIONS].sort()).toEqual(
-    Object.keys(IMAGE_TYPES).sort(),
-  );
 });

@@ -1,5 +1,3 @@
-import { realpath, stat } from "node:fs/promises";
-import { join, sep } from "node:path";
 import {
   duplicateIds,
   illustrationEntrySchema,
@@ -9,7 +7,7 @@ import {
 import { readCatalogFile } from "./catalog-file.ts";
 import {
   ILLUSTRATIONS_FILE,
-  scopeDir,
+  imageExists,
   scopePath,
   scopeWorld,
   type Scope,
@@ -32,23 +30,6 @@ export type IllustrationsResult = {
 };
 
 type Candidate = Illustration & { catalog: string; index: number };
-
-/** True when `file` is a regular file inside the scope's `images/` folder. */
-async function imageExists(
-  dataDir: string,
-  scope: Scope,
-  file: string,
-): Promise<{ found: boolean; escapes: boolean }> {
-  const dir = join(dataDir, scopeDir(scope), "images");
-  try {
-    const target = await realpath(join(dir, file));
-    const root = `${await realpath(dir)}${sep}`;
-    if (!target.startsWith(root)) return { found: false, escapes: true };
-    return { found: (await stat(target)).isFile(), escapes: false };
-  } catch {
-    return { found: false, escapes: false };
-  }
-}
 
 /** The entries of one catalog that are valid and whose image exists. */
 async function readCatalog(

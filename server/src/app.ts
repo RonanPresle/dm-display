@@ -7,10 +7,11 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname } from "node:path";
-import type {
-  ApiError,
-  ErrorCode,
-  ValidationWarning,
+import {
+  IMAGE_TYPES,
+  type ApiError,
+  type ErrorCode,
+  type ValidationWarning,
 } from "@dm-display/shared";
 import { apiError } from "./errors.ts";
 import { COMMON, WORLDS, openDataDir } from "./layout.ts";
@@ -34,14 +35,6 @@ import {
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
 const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
-export const IMAGE_TYPES: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".gif": "image/gif",
-  ".avif": "image/avif",
-};
 
 function send(res: ServerResponse, status: number, body: unknown) {
   res

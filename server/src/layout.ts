@@ -1,5 +1,5 @@
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import type { ApiError, ValidationWarning } from "@dm-display/shared";
 import { apiError, errCode } from "./errors.ts";
 import { fileWarning, warning } from "./warnings.ts";
@@ -34,6 +34,23 @@ export const scopePath = (scope: Scope, file: string) =>
 export const illustrationsCatalog = (world: string | null) =>
   scopePath(scopeOf(world), ILLUSTRATIONS_FILE);
 export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
+
+/** True when `file` is a regular file inside the scope's `images/` folder. */
+export async function imageExists(
+  dataDir: string,
+  scope: Scope,
+  file: string,
+): Promise<{ found: boolean; escapes: boolean }> {
+  const dir = join(dataDir, scopeDir(scope), "images");
+  try {
+    const target = await realpath(join(dir, file));
+    const root = `${await realpath(dir)}${sep}`;
+    if (!target.startsWith(root)) return { found: false, escapes: true };
+    return { found: (await stat(target)).isFile(), escapes: false };
+  } catch {
+    return { found: false, escapes: false };
+  }
+}
 
 /** A resource read from DATA_DIR, or the error that stopped it (a 503). */
 export type ScanResult<T> =
