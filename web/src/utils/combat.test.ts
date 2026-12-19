@@ -6,7 +6,12 @@ import {
   type CombatAction,
   type NpcsById,
 } from "./combat";
-import { EMPTY_COMBAT, standingMembers, type CombatState } from "./combatState";
+import {
+  EMPTY_COMBAT,
+  standingMembers,
+  type Combatant,
+  type CombatState,
+} from "./combatState";
 
 function makeNpc(
   overrides: Partial<NpcRecord> & { id: string; name: string },
@@ -394,5 +399,184 @@ describe("colour, Conditions, selection and removal", () => {
   it("clears the whole fight", () => {
     const picked = run([{ type: "select", id: a! }], NO_NPCS, two);
     expect(run([{ type: "clear" }], NO_NPCS, picked)).toEqual(EMPTY_COMBAT);
+  });
+});
+
+const slot = (id: string, side: "pc" | "npc", combatantId: string | null) => ({
+  id,
+  side,
+  combatantId,
+});
+const fighter = (id: string, wounds = 0): Combatant => ({
+  id,
+  npcId: "n",
+  token: 1,
+  name: "Garde",
+  type: "rival",
+  wounds,
+  strain: 0,
+  woundThreshold: 5,
+  members: 1,
+  color: null,
+  conditions: [],
+  crits: [],
+});
+const fight = (
+  slots: CombatState["slots"],
+  currentSlot = 0,
+  round = 1,
+  combatants = [fighter("c1"), fighter("c2"), fighter("c3")],
+): CombatState => ({ ...EMPTY_COMBAT, combatants, slots, currentSlot, round });
+const step = (state: CombatState, action: CombatAction) =>
+  combatReducer(state, action, NO_NPCS);
+
+describe("Initiative slots", () => {
+  const three = [
+    slot("a", "pc", null),
+    slot("b", "npc", null),
+    slot("c", "pc", null),
+  ];
+  const removed = (current: number, id: string) =>
+    step(fight(three, current), { type: "removeSlot", id }).currentSlot;
+
+  it("appends empty slots of the requested side", () => {
+    const state = run([
+      { type: "addSlot", side: "pc" },
+      { type: "addSlot", side: "npc" },
+    ]);
+    expect(state.slots.map((s) => [s.side, s.combatantId])).toEqual([
+      ["pc", null],
+      ["npc", null],
+    ]);
+    expect(state.slots[0]!.id).not.toBe(state.slots[1]!.id);
+  });
+
+  it("switching a slot's side flips it and empties that slot only", () => {
+    const state = fight([slot("a", "npc", "c1"), slot("b", "npc", "c2")]);
+    const once = step(state, { type: "switchSlot", id: "a" });
+    expect(once.slots).toEqual([slot("a", "pc", null), slot("b", "npc", "c2")]);
+    const twice = step(once, { type: "switchSlot", id: "a" });
+    expect(twice.slots[0]).toEqual(slot("a", "npc", null));
+  });
+
+  it("keeps the current slot on the same slot, or the nearest one left, on removal", () => {
+    expect(removed(2, "a")).toBe(1);
+    expect(removed(1, "c")).toBe(1);
+    expect(removed(2, "c")).toBe(1);
+    const last = step(fight([slot("a", "pc", null)]), {
+      type: "removeSlot",
+      id: "a",
+    });
+    expect([last.slots, last.currentSlot]).toEqual([[], 0]);
+    const state = fight(three, 1);
+    expect(step(state, { type: "removeSlot", id: "zzz" })).toBe(state);
+  });
+
+  it("removing a filled slot makes its Combatant not acted", () => {
+    const state = step(fight([slot("a", "npc", "c1")]), {
+      type: "removeSlot",
+      id: "a",
+    });
+    expect(view(state).actedIds.has("c1")).toBe(false);
+  });
+});
+
+describe("Rounds", () => {
+  it("does nothing without slots", () => {
+    expect(step(EMPTY_COMBAT, { type: "next" })).toBe(EMPTY_COMBAT);
+  });
+
+  it("moves to the next slot in the same Round", () => {
+    const state = step(fight([slot("a", "pc", null), slot("b", "npc", null)]), {
+      type: "next",
+    });
+    expect([state.currentSlot, state.round]).toEqual([1, 1]);
+  });
+
+  it("starts a new Round and empties every slot when wrapping, even on one slot", () => {
+    const full = fight([slot("a", "npc", "c1"), slot("b", "npc", "c2")], 1, 3);
+    const state = step(full, { type: "next" });
+    expect([state.currentSlot, state.round]).toEqual([0, 4]);
+    expect(state.slots.map((s) => s.combatantId)).toEqual([null, null]);
+    const single = step(fight([slot("a", "pc", null)]), { type: "next" });
+    expect(single.round).toBe(2);
+  });
+
+  it("reset keeps the slots but empties them, back to Round 1 on the first slot", () => {
+    const state = step(
+      {
+        ...fight([slot("a", "npc", "c1"), slot("b", "pc", null)], 1, 5),
+        nextToken: 4,
+      },
+      { type: "reset" },
+    );
+    expect(state.slots).toEqual([
+      slot("a", "npc", null),
+      slot("b", "pc", null),
+    ]);
+    expect([state.currentSlot, state.round, state.nextToken]).toEqual([
+      0, 1, 4,
+    ]);
+  });
+});
+
+describe("playing in a slot", () => {
+  it("fills the current NPC slot and moves to the next one", () => {
+    const state = step(
+      fight([slot("a", "npc", null), slot("b", "npc", null)]),
+      {
+        type: "fill",
+        combatantId: "c1",
+      },
+    );
+    expect([state.slots[0]!.combatantId, state.currentSlot]).toEqual(["c1", 1]);
+    expect([...view(state).actedIds]).toEqual(["c1"]);
+  });
+
+  it("stays on the last slot when it is filled", () => {
+    const state = step(fight([slot("a", "npc", null)]), {
+      type: "fill",
+      combatantId: "c1",
+    });
+    expect([
+      state.slots[0]!.combatantId,
+      state.currentSlot,
+      state.round,
+    ]).toEqual(["c1", 0, 1]);
+  });
+
+  it("only offers the current empty NPC slot to Combatants that are up and have not acted", () => {
+    const open = fight([slot("a", "npc", "c1"), slot("b", "npc", null)], 1, 1, [
+      fighter("c1"),
+      fighter("c2"),
+      fighter("c3", 6),
+    ]);
+    expect([...view(open).playableIds]).toEqual(["c2"]);
+    for (const id of ["c1", "c3"]) {
+      expect(step(open, { type: "fill", combatantId: id })).toBe(open);
+    }
+    const pc = fight([slot("a", "pc", null)]);
+    expect(view(pc).playableIds.size).toBe(0);
+    expect(step(pc, { type: "fill", combatantId: "c1" })).toBe(pc);
+  });
+
+  it("undo empties the slot and makes it current, so the Combatant has not acted", () => {
+    const full = fight(
+      [slot("a", "npc", "c1"), slot("b", "npc", "c2"), slot("c", "npc", null)],
+      2,
+    );
+    const state = step(full, { type: "undo", slotId: "a" });
+    expect(state.slots.map((s) => s.combatantId)).toEqual([null, "c2", null]);
+    expect(state.currentSlot).toBe(0);
+    expect(view(state).actedIds.has("c1")).toBe(false);
+  });
+
+  it("removing a Combatant empties the slots it filled, keeping the slots", () => {
+    const full = fight([slot("a", "npc", "c1"), slot("b", "npc", "c2")], 1);
+    const state = step(full, { type: "remove", id: "c1" });
+    expect(state.slots).toEqual([
+      slot("a", "npc", null),
+      slot("b", "npc", "c2"),
+    ]);
   });
 });
