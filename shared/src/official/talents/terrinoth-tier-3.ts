@@ -118,7 +118,7 @@ export const TERRINOTH_TIER_3_TALENTS: readonly OfficialTalent[] = [
     source: "realms-of-terrinoth",
     name: { fr: "Potions puissantes", en: "Potent Concoctions" },
     description: {
-      fr: "Quand votre personnage effectue un test d’Alchimie qui génère [triomphe], lancez un [maîtrise] supplémentaire et ajoutez ses résultats à la réserve, en plus de dépenser le [triomphe] comme d’habitude. Quand votre personnage effectue un test d’Alchimie qui génère [désespoir], lancez un [maîtrise] supplémen- taire et ajoutez ses résultats à la réserve, en plus de dépenser le [désespoir] comme d’habitude. Chacun de ces effets ne peut se produire qu’une seule fois par test.",
+      fr: "Quand votre personnage effectue un test d’Alchimie qui génère [triomphe], lancez un [maîtrise] supplémentaire et ajoutez ses résultats à la réserve, en plus de dépenser le [triomphe] comme d’habitude. Quand votre personnage effectue un test d’Alchimie qui génère [désespoir], lancez un [défi] supplémen- taire et ajoutez ses résultats à la réserve, en plus de dépenser le [désespoir] comme d’habitude. Chacun de ces effets ne peut se produire qu’une seule fois par test.",
       en: "When your character makes an Alchemy check that generates [triumph], roll an additional [proficiency] and add its results to the pool, in addition to spending the [triumph] normally. When your character makes an Alchemy check that generates [despair], roll an additional [challenge] and add its results to the pool, in addition to spending the [despair] normally. Each of these effects can occur only once per check.",
     },
   },
