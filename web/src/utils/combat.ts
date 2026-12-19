@@ -40,6 +40,9 @@ type SlotAction =
 
 export type CombatAction = CombatantAction | SlotAction;
 
+/** The one way the Combat page changes the fight. */
+export type CombatDispatch = (action: CombatAction) => void;
+
 /** What the Combat page shows: Combatants with live thresholds, and who can act. */
 export type CombatView = {
   combatants: Combatant[];

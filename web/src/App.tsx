@@ -296,6 +296,12 @@ function Shell({
     <ResourceError message={tx.npcs.unavailable(npcsError)} />
   );
   const combat = useCombat(npcs);
+  const { dispatch: combatDispatch } = combat;
+  const addToCombat = useCallback(
+    (npc: NpcRecord, count: number) =>
+      combatDispatch({ type: "add", npc, count }),
+    [combatDispatch],
+  );
   const markupLookup = useMemo(
     () =>
       createRuleLookup({
@@ -429,51 +435,6 @@ function Shell({
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
-  const {
-    slots,
-    currentSlot,
-    round,
-    addSlot,
-    switchSlotSide,
-    removeSlot,
-    combatants,
-    playableIds,
-    fillSlot,
-    undoSlot,
-    nextSlot,
-    resetTurnOrder,
-  } = combat;
-  const initiative = useMemo(
-    () => ({
-      slots,
-      currentSlot,
-      round,
-      onAddSlot: addSlot,
-      onSwitchSlot: switchSlotSide,
-      onRemoveSlot: removeSlot,
-      combatants,
-      playableIds,
-      onFill: fillSlot,
-      onUndo: undoSlot,
-      onNext: nextSlot,
-      onReset: resetTurnOrder,
-    }),
-    [
-      slots,
-      currentSlot,
-      round,
-      addSlot,
-      switchSlotSide,
-      removeSlot,
-      combatants,
-      playableIds,
-      fillSlot,
-      undoSlot,
-      nextSlot,
-      resetTurnOrder,
-    ],
-  );
-
   const pages: Record<Page, ReactNode> = {
     scenario: (
       <ScenarioView
@@ -484,7 +445,7 @@ function Shell({
         npcs={npcs}
         illustrations={loadedIllustrations(illustrations)}
         onPortraitClick={setZoomedPortrait}
-        onAddToCombat={combat.addCombatants}
+        onAddToCombat={addToCombat}
       />
     ),
     combat: (
@@ -499,23 +460,10 @@ function Shell({
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
           criticalInjuries={rules.criticalInjuries}
-          combatants={combat.combatants}
-          selectedCombatantId={combat.selectedCombatantId}
-          onSelect={combat.selectCombatant}
-          onOpenInNpc={openInNpc}
-          initiative={initiative}
-          onAdd={combat.addCombatants}
-          onWoundsChange={combat.setWounds}
-          onStrainChange={combat.setStrain}
-          onColorChange={combat.setColor}
           states={rules.states}
-          onConditionAdd={combat.addCondition}
-          onConditionRemove={combat.removeCondition}
-          onCritAdd={combat.addCrit}
-          onMinionCrit={combat.dropMinion}
-          onCritHeal={combat.healCrit}
-          onRemove={combat.removeCombatant}
-          onClear={combat.clearCombat}
+          view={combat.view}
+          dispatch={combat.dispatch}
+          onOpenInNpc={openInNpc}
           onPortraitClick={setZoomedPortrait}
         />
       </>
@@ -534,7 +482,7 @@ function Shell({
           onSelect={selectNpc}
           selectedNpc={selectedNpc}
           onPortraitClick={setZoomedPortrait}
-          onAddToCombat={combat.addCombatants}
+          onAddToCombat={addToCombat}
         />
       </>
     ),
@@ -578,7 +526,7 @@ function Shell({
                   onWorldChange={pickWorld}
                   onRefresh={() => void refreshAll()}
                   isLoading={loads.some((r) => r.isLoading)}
-                  combatCount={combat.combatants.length}
+                  combatCount={combat.view.combatants.length}
                   onOpenRules={() => setDrawer("rules")}
                   rulesOpen={rulesOpen}
                   namesOpen={drawer === "names"}

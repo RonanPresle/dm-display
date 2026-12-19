@@ -1,12 +1,16 @@
 import type { CriticalInjury, NpcRecord, RuleEntry } from "@dm-display/shared";
 import { memo, useMemo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
-import type { Combatant, CombatantColor } from "../utils/combatState";
+import type {
+  CombatDispatch,
+  CombatView as CombatViewState,
+} from "../utils/combat";
+import type { Combatant } from "../utils/combatState";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatNpcPicker } from "./CombatNpcPicker";
 import { CombatStatsPanel } from "./CombatStatsPanel";
 import { CombatantCard } from "./CombatantCard";
-import { InitiativePanel, type InitiativeProps } from "./InitiativePanel";
+import { InitiativePanel } from "./InitiativePanel";
 import { Button } from "./ui/Button";
 
 export type CombatViewProps = {
@@ -17,22 +21,9 @@ export type CombatViewProps = {
   /** Every entry of the states rule file. */
   states?: readonly RuleEntry[];
   criticalInjuries?: readonly CriticalInjury[];
-  combatants: Combatant[];
-  selectedCombatantId: string | null;
-  onSelect: (id: string | null) => void;
+  view: CombatViewState;
+  dispatch: CombatDispatch;
   onOpenInNpc: (npcId: string) => void;
-  initiative: InitiativeProps;
-  onAdd: (npc: NpcRecord, count: number) => void;
-  onWoundsChange: (id: string, wounds: number) => void;
-  onStrainChange: (id: string, strain: number) => void;
-  onColorChange: (id: string, color: CombatantColor | null) => void;
-  onConditionAdd: (id: string, condition: string) => void;
-  onConditionRemove: (id: string, condition: string) => void;
-  onRemove: (id: string) => void;
-  onCritAdd: (id: string, total: number) => void;
-  onMinionCrit: (id: string) => void;
-  onCritHeal: (id: string, critId: string) => void;
-  onClear: () => void;
   onPortraitClick?: (src: string) => void;
 };
 
@@ -44,34 +35,22 @@ const BTN_SM = "px-2.5 py-1 text-[13px]";
 
 type CombatantItemProps = Pick<
   CombatViewProps,
-  | "ruleLookup"
-  | "criticalInjuries"
-  | "states"
-  | "onSelect"
-  | "onWoundsChange"
-  | "onStrainChange"
-  | "onColorChange"
-  | "onConditionAdd"
-  | "onConditionRemove"
-  | "onRemove"
-  | "onCritAdd"
-  | "onMinionCrit"
-  | "onCritHeal"
+  "ruleLookup" | "criticalInjuries" | "states" | "dispatch"
 > & {
   combatant: Combatant;
   npc: NpcRecord | undefined;
   selected: boolean;
   acted: boolean;
   playable: boolean;
-  onFill: (id: string) => void;
 };
 
 /**
- * One Combatant card with its id-bound handlers. Memoized on stable props, so
- * a change to one Combatant leaves the others still.
+ * One Combatant card bound to its id. Memoized on stable props, so a change
+ * to one Combatant leaves the others still.
  */
 const CombatantItem = memo(function CombatantItem(p: CombatantItemProps) {
-  const { combatant: c, onFill, onSelect } = p;
+  const { combatant: c, dispatch } = p;
+  const id = c.id;
   return (
     <li>
       <CombatantCard
@@ -79,20 +58,28 @@ const CombatantItem = memo(function CombatantItem(p: CombatantItemProps) {
         npc={p.npc}
         ruleLookup={p.ruleLookup}
         criticalInjuries={p.criticalInjuries}
-        onCritAdd={(t) => p.onCritAdd(c.id, t)}
-        onMinionCrit={() => p.onMinionCrit(c.id)}
-        onCritHeal={(k) => p.onCritHeal(c.id, k)}
+        onCritAdd={(total) => dispatch({ type: "addCrit", id, total })}
+        onMinionCrit={() => dispatch({ type: "dropMinion", id })}
+        onCritHeal={(critId) => dispatch({ type: "healCrit", id, critId })}
         selected={p.selected}
         acted={p.acted}
-        onPlay={p.playable ? () => onFill(c.id) : undefined}
-        onSelect={() => onSelect(c.id)}
-        onWoundsChange={(w) => p.onWoundsChange(c.id, w)}
-        onStrainChange={(s) => p.onStrainChange(c.id, s)}
-        onColorChange={(col) => p.onColorChange(c.id, col)}
+        onPlay={
+          p.playable
+            ? () => dispatch({ type: "fill", combatantId: id })
+            : undefined
+        }
+        onSelect={() => dispatch({ type: "select", id })}
+        onWoundsChange={(value) => dispatch({ type: "wounds", id, value })}
+        onStrainChange={(value) => dispatch({ type: "strain", id, value })}
+        onColorChange={(color) => dispatch({ type: "color", id, color })}
         states={p.states}
-        onConditionAdd={(k) => p.onConditionAdd(c.id, k)}
-        onConditionRemove={(k) => p.onConditionRemove(c.id, k)}
-        onRemove={() => p.onRemove(c.id)}
+        onConditionAdd={(condition) =>
+          dispatch({ type: "addCondition", id, condition })
+        }
+        onConditionRemove={(condition) =>
+          dispatch({ type: "removeCondition", id, condition })
+        }
+        onRemove={() => dispatch({ type: "remove", id })}
       />
     </li>
   );
@@ -102,41 +89,34 @@ export const CombatView = memo(function CombatView({
   npcs,
   allNpcs,
   showWorld,
-  combatants,
-  selectedCombatantId,
-  onSelect,
-  initiative,
-  onAdd,
+  view,
+  dispatch,
   ruleLookup = EMPTY_RULE_LOOKUP,
   states,
   criticalInjuries,
-  ...handlers
+  onOpenInNpc,
+  onPortraitClick,
 }: CombatViewProps) {
   const { tx } = useCatalog();
   const [confirming, setConfirming] = useState(false);
+  const { combatants } = view;
   if (combatants.length === 0 && confirming) setConfirming(false);
   const selectedCombatant =
-    combatants.find((c) => c.id === selectedCombatantId) ?? null;
+    combatants.find((c) => c.id === view.selectedCombatantId) ?? null;
   const confirm = () => {
     setConfirming(false);
-    handlers.onClear();
+    dispatch({ type: "clear" });
   };
   const ask = () => setConfirming(true);
   const cancel = () => setConfirming(false);
+  const add = (npc: NpcRecord, count: number) =>
+    dispatch({ type: "add", npc, count });
 
   const npcById = useMemo(
     () => new Map((allNpcs ?? npcs).map((n) => [n.id, n])),
     [allNpcs, npcs],
   );
   const npcOf = (c: Combatant) => npcById.get(c.npcId);
-  const actedIds = useMemo(
-    () => new Set(initiative.slots.map((s) => s.combatantId)),
-    [initiative.slots],
-  );
-  const playableIds = useMemo(
-    () => new Set(initiative.playableIds),
-    [initiative.playableIds],
-  );
 
   return (
     <div className={COLUMNS_CLS}>
@@ -144,8 +124,8 @@ export const CombatView = memo(function CombatView({
         aria-label={tx.combat.adversariesColumn}
         className={`${COL} gap-3.5 border-divider lg:border-r`}
       >
-        <InitiativePanel {...initiative} />
-        <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={onAdd} />
+        <InitiativePanel view={view} dispatch={dispatch} />
+        <CombatNpcPicker npcs={npcs} showWorld={showWorld} onAdd={add} />
       </section>
       <section
         aria-label={tx.combat.fightColumn}
@@ -193,19 +173,9 @@ export const CombatView = memo(function CombatView({
                 criticalInjuries={criticalInjuries}
                 states={states}
                 selected={selectedCombatant?.id === c.id}
-                acted={actedIds.has(c.id)}
-                playable={playableIds.has(c.id)}
-                onFill={initiative.onFill}
-                onSelect={onSelect}
-                onWoundsChange={handlers.onWoundsChange}
-                onStrainChange={handlers.onStrainChange}
-                onColorChange={handlers.onColorChange}
-                onConditionAdd={handlers.onConditionAdd}
-                onConditionRemove={handlers.onConditionRemove}
-                onRemove={handlers.onRemove}
-                onCritAdd={handlers.onCritAdd}
-                onMinionCrit={handlers.onMinionCrit}
-                onCritHeal={handlers.onCritHeal}
+                acted={view.actedIds.has(c.id)}
+                playable={view.playableIds.has(c.id)}
+                dispatch={dispatch}
               />
             ))}
           </ul>
@@ -220,8 +190,8 @@ export const CombatView = memo(function CombatView({
             combatant={selectedCombatant}
             npc={npcOf(selectedCombatant)}
             ruleLookup={ruleLookup}
-            onOpenInNpc={handlers.onOpenInNpc}
-            onPortraitClick={handlers.onPortraitClick}
+            onOpenInNpc={onOpenInNpc}
+            onPortraitClick={onPortraitClick}
           />
         ) : (
           <p className="m-0 text-[13.5px] text-neutral-700 italic">
