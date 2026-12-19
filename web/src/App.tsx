@@ -28,33 +28,18 @@ import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
 import { PopoverTreeProvider } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
-import {
-  useIllustrations,
-  useMusic,
-  useNpcs,
-  useRules,
-  useSkills,
-  useTranslations,
-  useTalents,
-  useWorlds,
-} from "./hooks/resources";
+import { useGameData, type GameData } from "./hooks/useGameData";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { ToastContext, useToastState } from "./hooks/useToast";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
-import {
-  CATALOGS,
-  loadErrorText,
-  type Catalog,
-  type LoadError,
-} from "./i18n/catalog";
+import { CATALOGS, loadErrorText, type LoadError } from "./i18n/catalog";
 import { LanguageContext, useCatalog } from "./i18n/useCatalog";
-import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import { initialNameSession } from "./utils/nameSession";
-import { createRuleLookup, ruleCategories } from "./utils/ruleLookup";
+import { ruleCategories } from "./utils/ruleLookup";
 import {
   focusSearch,
   searchTargetName,
@@ -175,14 +160,6 @@ function StatusBanner(d: StatusInput) {
   );
 }
 
-/** The refresh Toast; none when a newer refresh superseded this one. */
-function refreshMessage(tx: Catalog, outcomes: LoadOutcome[]) {
-  if (outcomes.includes("superseded")) return null;
-  return outcomes.every((o) => o === "ok")
-    ? tx.refresh.done
-    : tx.refresh.failed;
-}
-
 /** Rules and talents both resolve the markup of the Pages that show these. */
 function MarkupAlerts(p: {
   rulesError: string | null;
@@ -239,7 +216,7 @@ function NamesDrawerSlot({
 }
 
 /** The catalog once its first load has ended (a failure leaves it empty). */
-const loadedIllustrations = (r: ReturnType<typeof useIllustrations>) =>
+const loadedIllustrations = (r: GameData["illustrations"]) =>
   r.isLoading ? null : r.illustrations;
 
 function Shell({
@@ -247,30 +224,10 @@ function Shell({
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
   language,
 }: AppProps & { language: ReturnType<typeof useLanguage> }) {
-  const worlds = useWorlds();
-  const rules = useRules();
-  const talents = useTalents();
-  const npcLoad = useNpcs();
-  const music = useMusic();
-  const translations = useTranslations();
-  // NPC sheets show Skill names.
-  const skills = useSkills();
-  const illustrations = useIllustrations();
-  const resources = [
-    worlds,
-    rules,
-    talents,
-    npcLoad,
-    music,
-    skills,
-    illustrations,
-  ];
-  // Loads and refreshes with the others; it has no warnings of its own.
-  const loads = [...resources, translations];
-  // A DATA_DIR error already shows in the one banner, so no other load error.
   const tx = CATALOGS[language.language];
-  const loadError = (r: { error: LoadError | null }) =>
-    worlds.error || !r.error ? null : loadErrorText(tx, r.error);
+  const data = useGameData(tx);
+  const { worlds, rules, talents, music, skills, illustrations, errors } = data;
+  const markupLookup = data.ruleLookup;
   // `rules` is a new object each render; its lists only change on a load.
   const { states: ruleStates, qualities: ruleQualities } = rules;
   const ruleCats = useMemo(
@@ -285,15 +242,12 @@ function Shell({
       ),
     [ruleStates, ruleQualities, skills.skills, tx],
   );
-  const rulesError = loadError(rules);
   const markupAlerts = (
-    <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
+    <MarkupAlerts rulesError={errors.rules} talentsError={errors.talents} />
   );
-  const illustrationsError = loadError(illustrations);
-  const { npcs } = npcLoad;
-  const npcsError = loadError(npcLoad);
-  const npcsAlert = npcsError && (
-    <ResourceError message={tx.npcs.unavailable(npcsError)} />
+  const { npcs } = data.npcs;
+  const npcsAlert = errors.npcs && (
+    <ResourceError message={tx.npcs.unavailable(errors.npcs)} />
   );
   const combat = useCombat(npcs);
   const { dispatch: combatDispatch } = combat;
@@ -301,16 +255,6 @@ function Shell({
     (npc: NpcRecord, count: number) =>
       combatDispatch({ type: "add", npc, count }),
     [combatDispatch],
-  );
-  const markupLookup = useMemo(
-    () =>
-      createRuleLookup({
-        states: ruleStates,
-        qualities: ruleQualities,
-        skills: skills.skills,
-        talents: talents.talents,
-      }),
-    [ruleStates, ruleQualities, skills.skills, talents.talents],
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
   const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
@@ -381,7 +325,7 @@ function Shell({
   const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
     setDrawer("rules"),
   );
-  const warnings = resources.flatMap((r) => r.warnings);
+  const { warnings } = data;
   // A refresh that clears every warning also closes their drawer.
   if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
   const toggleDrawer = useCallback(
@@ -393,10 +337,7 @@ function Shell({
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
-    const message = refreshMessage(
-      tx,
-      await Promise.all([...loads.map((r) => r.refresh()), scenario.refresh()]),
-    );
+    const message = await data.refreshAll(scenario.refresh);
     if (message) toast.show(message);
   };
   useShellShortcuts(
@@ -503,7 +444,7 @@ function Shell({
       <IllustrationsView
         illustrations={illustrations.illustrations}
         world={activeWorld}
-        error={illustrationsError}
+        error={errors.illustrations}
       />
     ),
   };
@@ -525,7 +466,7 @@ function Shell({
                   selectedWorld={activeWorld}
                   onWorldChange={pickWorld}
                   onRefresh={() => void refreshAll()}
-                  isLoading={loads.some((r) => r.isLoading)}
+                  isLoading={data.isLoading}
                   combatCount={combat.view.combatants.length}
                   onOpenRules={() => setDrawer("rules")}
                   rulesOpen={rulesOpen}
@@ -571,7 +512,7 @@ function Shell({
                       activeWorld={activeWorld}
                       currentTrack={currentTrack}
                       onSelectTrack={setSelectedTrack}
-                      loadError={music.error && loadErrorText(tx, music.error)}
+                      loadError={errors.music}
                     />
                   )}
                   <NamesDrawerSlot
@@ -581,8 +522,8 @@ function Shell({
                   />
                   {drawer === "translations" && (
                     <TranslationsDrawer
-                      report={translations}
-                      error={loadError(translations)}
+                      report={data.translations}
+                      error={errors.translations}
                       onClose={() => setDrawer(null)}
                     />
                   )}
@@ -599,7 +540,7 @@ function Shell({
                       rules={ruleCats}
                       criticalInjuries={rules.criticalInjuries}
                       ruleLookup={markupLookup}
-                      error={rulesError}
+                      error={errors.rules}
                       onClose={() => setDrawer(null)}
                     />
                   )}
