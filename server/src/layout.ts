@@ -15,9 +15,26 @@ export const SKILLS_FILE = `${COMMON}/skills.json`;
 /** A scope is Common or a World: `common` or `worlds/<world>`. */
 export const worldScope = (world: string) => `${WORLDS}/${world}`;
 export const ILLUSTRATIONS_FILE = "illustrations.json";
+export const MUSIC_FILE = "music.json";
+
+/** Common or one World: where a catalog, a Scenario or images live. */
+export type Scope = { kind: "common" } | { kind: "world"; name: string };
+export const COMMON_SCOPE: Scope = { kind: "common" };
+/** The scope of a world name, Common being `null` (as in the API). */
+export const scopeOf = (world: string | null): Scope =>
+  world === null ? COMMON_SCOPE : { kind: "world", name: world };
+/** The world name of a scope, `null` for Common (as in the API). */
+export const scopeWorld = (scope: Scope): string | null =>
+  scope.kind === "world" ? scope.name : null;
+/** A scope's folder relative to DATA_DIR: `common` or `worlds/<world>`. */
+export const scopeDir = (scope: Scope) =>
+  scope.kind === "common" ? COMMON : `${WORLDS}/${scope.name}`;
+/** A file of a scope, relative to DATA_DIR, as warnings name it. */
+export const scopePath = (scope: Scope, file: string) =>
+  `${scopeDir(scope)}/${file}`;
 /** A catalog's path relative to DATA_DIR; `world` is null for Common. */
 export const illustrationsCatalog = (world: string | null) =>
-  `${world === null ? COMMON : worldScope(world)}/${ILLUSTRATIONS_FILE}`;
+  scopePath(scopeOf(world), ILLUSTRATIONS_FILE);
 export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
 
 /** A resource read from DATA_DIR, or the error that stopped it (a 503). */
@@ -72,4 +89,15 @@ export async function listWorlds(
       errCode(err) === "ENOENT" ? [] : [fileWarning(WORLDS, err)];
     return { names: [], warnings };
   }
+}
+
+/** Common, then each World in name order (see {@link listWorlds}). */
+export async function listScopes(
+  dataDir: string,
+): Promise<{ scopes: Scope[]; warnings: ValidationWarning[] }> {
+  const worlds = await listWorlds(dataDir);
+  return {
+    scopes: [COMMON_SCOPE, ...worlds.names.map(scopeOf)],
+    warnings: worlds.warnings,
+  };
 }

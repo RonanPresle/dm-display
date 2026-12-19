@@ -6,7 +6,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { scanWorldNpcs } from "./scanner.ts";
-import { worldScope } from "./layout.ts";
+import { scopeOf, scopePath } from "./layout.ts";
 import { readIllustrations } from "./illustrations-scanner.ts";
 import { warning } from "./warnings.ts";
 
@@ -24,7 +24,7 @@ function unresolvedRefWarnings(
   const unresolved = new Set<string>();
   for (const ref of extractRuleRefs(markdown))
     if (ref.type === type && !known.has(ref.id)) unresolved.add(ref.id);
-  const path = `${worldScope(world)}/scenario.md`;
+  const path = scopePath(scopeOf(world), "scenario.md");
   return [...unresolved].map((id) =>
     warning(path, code, { ref: `${type}:${id}` }),
   );
