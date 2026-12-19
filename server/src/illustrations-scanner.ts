@@ -1,6 +1,7 @@
 import { realpath, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import {
+  duplicateIds,
   illustrationEntrySchema,
   type IllustrationEntry,
   type ValidationWarning,
@@ -90,9 +91,8 @@ export async function readIllustrations(
     scopes.map((scope) => readCatalog(dataDir, scope)),
   );
   const entries = catalogs.flatMap((c) => c.entries);
-  const uses = new Map<string, number>();
-  for (const e of entries) uses.set(e.id, (uses.get(e.id) ?? 0) + 1);
-  const isTwin = (e: Candidate) => (uses.get(e.id) ?? 0) > 1;
+  const twice = duplicateIds(entries);
+  const isTwin = (e: Candidate) => twice.has(e.id);
   const duplicates = entries.filter(isTwin).map((e) =>
     warning(e.catalog, "duplicateIllustrationId", {
       field: `entries.${e.index}.id`,
