@@ -85,7 +85,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
 
   await page.getByRole("tab", { name: "Talents" }).click();
   const talents = page.getByRole("tabpanel", { name: "Talents" });
-  await expect(talents).toContainText("80 talents");
+  await expect(talents).toContainText("87 talents");
   await expect(talents.getByRole("combobox", { name: "Tier" })).toBeVisible();
   await expect(
     talents.locator("article", { hasText: "Iron Stance" }),

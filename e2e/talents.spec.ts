@@ -8,8 +8,8 @@ const btn = (root: Page | Locator, name: string) =>
 const card = (root: Locator, text: string) =>
   root.locator("article", { hasText: text });
 const dlg = (page: Page, name: string) => page.getByRole("dialog", { name });
-// Core talents from the code (72, 25 ranked), 5 unranked Expanded Player's Guide ones, and the 3 Custom fixture ones (1 ranked).
-const OFFICIAL = 77;
+// Core talents from the code (72, 25 ranked), 12 unranked Expanded Player's Guide ones, and the 3 Custom fixture ones (1 ranked).
+const OFFICIAL = 84;
 const ALL = OFFICIAL + 3;
 const RANKED = 26;
 const openTab = async (page: Page, name: string) => {
