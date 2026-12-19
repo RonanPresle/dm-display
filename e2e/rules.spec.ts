@@ -384,3 +384,28 @@ test("a Skill popover from an NPC sheet opens the Skill in the drawer", async ({
     drawer.locator("article[data-highlighted='true']"),
   ).toContainText("Corps à corps (armes légères)");
 });
+
+test("an Official State card and popover show their book, in the screen Language", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  await btn(guard, "Sonné").hover();
+  await expect(page.getByRole("dialog", { name: "Sonné" })).toContainText(
+    "Livre de base",
+  );
+  await page.mouse.move(0, 0);
+  await btn(page, "Règles").click();
+  const fr = rulesDialog(page);
+  await expect(fr.locator("article", { hasText: "Sonné" })).toContainText(
+    "Livre de base",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("l");
+  await btn(page, "Rules").click();
+  const en = page.getByRole("dialog", { name: "Rules" });
+  await expect(en.locator("article", { hasText: "Staggered" })).toContainText(
+    "Core Rulebook",
+  );
+});

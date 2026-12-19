@@ -225,3 +225,18 @@ test("Voir dans Talents opens the talent first, highlighted until a filter chang
     await expect(first).not.toHaveClass(/border-accent/);
   });
 });
+
+test("an Official talent card shows its book, a Custom one its source", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await openTab(page, "Talents");
+  await expect(card(panel, "Culture à la carte")).toContainText(
+    "Livre de base",
+  );
+  await expect(card(panel, "Égide de garde")).not.toContainText(
+    "Livre de base",
+  );
+  await page.keyboard.press("l");
+  await expect(card(panel, "Grit")).toContainText("Core Rulebook");
+});
