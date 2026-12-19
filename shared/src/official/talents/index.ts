@@ -7,6 +7,7 @@ import { CORE_TIER_5_TALENTS } from "./core-tier-5.ts";
 import { CORE_ADVERSARY_TALENTS } from "./core-adversary.ts";
 import { EXPANDED_PLAYERS_GUIDE_TIER_1_2_TALENTS } from "./expanded-players-guide-tier-1-2.ts";
 import { EXPANDED_PLAYERS_GUIDE_TIER_3_TALENTS } from "./expanded-players-guide-tier-3.ts";
+import { EXPANDED_PLAYERS_GUIDE_TIER_4_5_TALENTS } from "./expanded-players-guide-tier-4-5.ts";
 
 /** Every Official talent, in display order: one file per book and tier. */
 export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
@@ -18,4 +19,5 @@ export const OFFICIAL_TALENTS: readonly OfficialTalent[] = [
   ...CORE_ADVERSARY_TALENTS,
   ...EXPANDED_PLAYERS_GUIDE_TIER_1_2_TALENTS,
   ...EXPANDED_PLAYERS_GUIDE_TIER_3_TALENTS,
+  ...EXPANDED_PLAYERS_GUIDE_TIER_4_5_TALENTS,
 ];
