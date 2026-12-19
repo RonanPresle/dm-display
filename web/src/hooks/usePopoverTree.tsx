@@ -40,18 +40,12 @@ export type PopoverStore = {
   getStatus: (id: string) => PopoverStatus;
   /** Outside click: unpinned popovers close. */
   closeUnpinned: () => void;
-  /** Closes every popover when `key` differs from the last one seen. */
-  resetFor: (key: unknown) => void;
   dispose: () => void;
 };
 
 /** Holds the popover tree; every decision is in `utils/popoverTree`. */
-export function createPopoverStore(
-  initialKey: unknown,
-  timers: Timers,
-): PopoverStore {
+export function createPopoverStore(timers: Timers): PopoverStore {
   let tree: T.PopoverTree = T.EMPTY_TREE;
-  let key = initialKey;
   const listeners = new Set<() => void>();
   const setTree = (next: (t: T.PopoverTree) => T.PopoverTree) => {
     const value = next(tree);
@@ -107,11 +101,6 @@ export function createPopoverStore(
     getStatus: (id) =>
       T.isPinned(tree, id) ? "pinned" : T.isOpen(tree, id) ? "open" : "closed",
     closeUnpinned: () => setTree(T.closeUnpinned),
-    resetFor: (next) => {
-      if (Object.is(key, next)) return;
-      key = next;
-      actions.closeAll();
-    },
     dispose: cancel,
   };
 }
@@ -142,31 +131,29 @@ const timersFrom = (now: () => Timers): Timers => ({
   cancelFrame: (h) => now().cancelFrame(h),
 });
 
-/** The tree every reference popover below it belongs to. */
-export function PopoverTreeProvider(p: {
-  /** Changing it closes every popover. */
-  resetKey: unknown;
-  timers?: Timers;
-  children: ReactNode;
-}) {
-  // The store lives as long as the tree; it reads the clock through a ref.
-  const timers = p.timers ?? browserTimers;
+/**
+ * The store of one popover tree, living as long as its caller. It reads the
+ * clock through a ref, so a new `timers` never recreates it.
+ */
+export function usePopoverStore(timers: Timers = browserTimers): PopoverStore {
   const clockRef = useRef(timers);
   useLayoutEffect(() => {
     clockRef.current = timers;
   }, [timers]);
   // oxlint-disable-next-line react/refs -- the ref is read only when a timer is set, never during render
   const [store] = useState(() =>
-    createPopoverStore(
-      p.resetKey,
-      timersFrom(() => clockRef.current),
-    ),
+    createPopoverStore(timersFrom(() => clockRef.current)),
   );
-  // Before paint, so no frame shows a popover of the previous key.
-  useLayoutEffect(() => {
-    store.resetFor(p.resetKey);
-  }, [store, p.resetKey]);
   useEffect(() => store.dispose, [store]);
+  return store;
+}
+
+/** The tree every reference popover below it belongs to. */
+export function PopoverTreeProvider(p: {
+  store: PopoverStore;
+  children: ReactNode;
+}) {
+  const { store } = p;
   const tree = useSyncExternalStore(store.subscribe, store.getTree);
   const anyOpen = tree.length > 0;
   useEffect(() => {

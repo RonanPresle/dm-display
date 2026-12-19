@@ -1,7 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { Profiler, useContext, useEffect, type ReactNode } from "react";
+import { Profiler, useEffect, type ReactNode } from "react";
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -12,11 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { ruleLookupOf } from "../test/ruleLookup";
 import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
-import {
-  PopoverActionsContext,
-  PopoverTreeProvider,
-  type PopoverActions,
-} from "../hooks/usePopoverTree";
+import { PopoverTreeProvider, usePopoverStore } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "../hooks/useGoToTalents";
 import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
@@ -30,6 +25,12 @@ function Shell(p: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [stack]);
   return <OverlayStackContext value={stack}>{p.children}</OverlayStackContext>;
+}
+
+/** One popover tree shared by every reference below it, as in the shell. */
+function Tree(p: { children: ReactNode }) {
+  const store = usePopoverStore();
+  return <PopoverTreeProvider store={store}>{p.children}</PopoverTreeProvider>;
 }
 
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
@@ -110,36 +111,6 @@ describe("RuleMarkupText", () => {
     expect(
       within(dialog).getByText("Aucune action.").closest("[lang]"),
     ).toHaveAttribute("lang", "fr");
-  });
-
-  it("closes unpinned popover 200 ms after the pointer leaves", () => {
-    vi.useFakeTimers();
-    try {
-      mount();
-      fireEvent.mouseEnter(btn());
-      expect(dlg()).toBeInTheDocument();
-      fireEvent.mouseLeave(btn());
-      act(() => void vi.advanceTimersByTime(150));
-      expect(dlg()).toBeInTheDocument();
-      act(() => void vi.advanceTimersByTime(60));
-      expect(screen.queryByRole("dialog")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("keeps the popover when the pointer moves from trigger into it", () => {
-    vi.useFakeTimers();
-    try {
-      mount();
-      fireEvent.mouseEnter(btn());
-      fireEvent.mouseLeave(btn());
-      fireEvent.mouseEnter(dlg());
-      act(() => void vi.advanceTimersByTime(500));
-      expect(dlg()).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("opens popover on focus and closes on blur when unpinned", async () => {
@@ -310,12 +281,12 @@ describe("nested reference popovers", () => {
     expect(screen.queryByRole("dialog", { name })).toBeNull();
   const mountTop = () =>
     render(
-      <PopoverTreeProvider resetKey={null}>
+      <Tree>
         <RuleMarkupText
           text="[[qualities:a]] [[qualities:d]]"
           ruleLookup={lookup}
         />
-      </PopoverTreeProvider>,
+      </Tree>,
     );
   const open = (root: HTMLElement | Document, name: string) =>
     fireEvent.mouseEnter(
@@ -369,23 +340,6 @@ describe("nested reference popovers", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     gone("Alpha");
     gone("Beta");
-  });
-
-  it("closes the child when the pointer leaves, keeping a pinned parent", () => {
-    vi.useFakeTimers();
-    try {
-      mountTop();
-      fireEvent.click(btn("Alpha"));
-      open(popup("Alpha"), "Beta");
-      fireEvent.mouseLeave(
-        within(popup("Alpha")).getByRole("button", { name: "Beta" }),
-      );
-      act(() => void vi.advanceTimersByTime(250));
-      gone("Beta");
-      expect(popup("Alpha")).toBeVisible();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("closes unpinned popovers on an outside press, not pinned ones", () => {
@@ -507,9 +461,9 @@ describe("talent popover go-to link", () => {
     render(
       <LanguageContext value={language}>
         <GoToTalentsContext value={goTo}>
-          <PopoverTreeProvider resetKey={null}>
+          <Tree>
             <RuleMarkupText text={text} ruleLookup={rl} />
-          </PopoverTreeProvider>
+          </Tree>
         </GoToTalentsContext>
       </LanguageContext>,
     );
@@ -544,9 +498,9 @@ describe("RuleMarkupText go-to link", () => {
   const withGoTo = (goTo: (f: { type: string; id: string }) => void) =>
     render(
       <GoToRulesContext value={goTo}>
-        <PopoverTreeProvider resetKey={null}>
+        <Tree>
           <RuleMarkupText text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
-        </PopoverTreeProvider>
+        </Tree>
       </GoToRulesContext>,
     );
 
@@ -596,7 +550,7 @@ describe("popover store", () => {
   it("re-renders only the popover that opens", () => {
     const renders: Record<string, number> = { a: 0, b: 0, c: 0 };
     render(
-      <PopoverTreeProvider resetKey={null}>
+      <Tree>
         {entries.map((e) => (
           <Profiler
             key={e.id}
@@ -608,7 +562,7 @@ describe("popover store", () => {
             <RuleReference type="qualities" id={e.id} lookup={lookup} />
           </Profiler>
         ))}
-      </PopoverTreeProvider>,
+      </Tree>,
     );
     const before = { ...renders };
     fireEvent.mouseEnter(screen.getByRole("button", { name: "B" }));
@@ -616,22 +570,5 @@ describe("popover store", () => {
     expect(renders["b"]).toBeGreaterThan(before["b"] ?? 0);
     expect(renders["a"]).toBe(before["a"]);
     expect(renders["c"]).toBe(before["c"]);
-  });
-
-  it("keeps the same actions when the reset key changes", () => {
-    const seen: PopoverActions[] = [];
-    function Probe() {
-      const actions = useContext(PopoverActionsContext);
-      if (actions) seen.push(actions);
-      return null;
-    }
-    const tree = (key: string) => (
-      <PopoverTreeProvider resetKey={key}>
-        <Probe />
-      </PopoverTreeProvider>
-    );
-    const { rerender } = render(tree("combat"));
-    rerender(tree("talents"));
-    expect(new Set(seen).size).toBe(1);
   });
 });

@@ -19,6 +19,7 @@ import {
   PopoverStoreContext,
   PopoverTreeProvider,
   usePopoverStatus,
+  usePopoverStore,
   type PopoverActions,
   type PopoverStore,
 } from "../hooks/usePopoverTree";
@@ -159,12 +160,18 @@ function PopoverTrigger(p: PopoverProps) {
   const store = useContext(PopoverStoreContext);
   const api = useContext(PopoverActionsContext);
   return store === null || api === null ? (
-    <PopoverTreeProvider resetKey={null}>
+    <OwnPopoverTree>
       <PopoverTrigger {...p} />
-    </PopoverTreeProvider>
+    </OwnPopoverTree>
   ) : (
     <PopoverNode {...p} store={store} api={api} />
   );
+}
+
+/** A tree of its own, for a reference rendered outside any shell. */
+function OwnPopoverTree(p: { children: ReactNode }) {
+  const store = usePopoverStore();
+  return <PopoverTreeProvider store={store}>{p.children}</PopoverTreeProvider>;
 }
 
 function TalentTrigger(p: {

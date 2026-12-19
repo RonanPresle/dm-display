@@ -1182,6 +1182,19 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("closes a pinned popover when the Page changes", async () => {
+    mountWith(json(ruleSample()));
+    await openNpcs();
+    fireEvent.click(screen.getByRole("button", { name: "Knight" }));
+    fireEvent.click(screen.getByRole("button", { name: "Chancelant" }));
+    expect(screen.getByRole("dialog", { name: "Chancelant" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Scénario" }));
+    await openNpcs();
+    expect(
+      screen.queryByRole("dialog", { name: "Chancelant" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("leaves Escape to the browser when no Overlay is open", async () => {
     mountWith(json(sample()));
     await screen.findByRole("tabpanel", { name: "Scénario" });

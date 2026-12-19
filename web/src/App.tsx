@@ -26,7 +26,7 @@ import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
-import { PopoverTreeProvider } from "./hooks/usePopoverTree";
+import { PopoverTreeProvider, usePopoverStore } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useGameData, type GameData } from "./hooks/useGameData";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
@@ -70,17 +70,6 @@ type PagePanelProps = {
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
-/** Counts the times `open` went from true to false. */
-function useCloseCount(open: boolean) {
-  const [wasOpen, setWasOpen] = useState(false);
-  const [closes, setCloses] = useState(0);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (!open) setCloses((n) => n + 1);
-  }
-  return closes;
-}
-
 function PagePanel({
   label,
   bleed,
@@ -263,10 +252,16 @@ function Shell({
     [selectedWorld, worlds.worlds, npcs],
   );
   const scenario = useScenario(activeWorld);
-  const goToPage = useCallback((page: Page) => {
-    setActivePage(page);
-    shellPrefs.savePage(page);
-  }, []);
+  const popovers = usePopoverStore(timers);
+  // No popover outlives its Page.
+  const goToPage = useCallback(
+    (page: Page) => {
+      popovers.actions.closeAll();
+      setActivePage(page);
+      shellPrefs.savePage(page);
+    },
+    [popovers],
+  );
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
   const openInNpc = useCallback(
@@ -321,17 +316,25 @@ function Shell({
   // One drawer at a time: opening one closes the others.
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
-  const rulesCloses = useCloseCount(rulesOpen);
+  // Every drawer change goes through here: no popover outlives the rules.
+  const changeDrawer = useCallback(
+    (next: Drawer | null) => {
+      if (rulesOpen && next !== "rules") popovers.actions.closeAll();
+      setDrawer(next);
+    },
+    [rulesOpen, popovers],
+  );
+  const toggleDrawer = useCallback(
+    (next: Drawer) => changeDrawer(drawer === next ? null : next),
+    [drawer, changeDrawer],
+  );
+  const closeDrawer = useCallback(() => changeDrawer(null), [changeDrawer]);
   const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
-    setDrawer("rules"),
+    changeDrawer("rules"),
   );
   const { warnings } = data;
   // A refresh that clears every warning also closes their drawer.
-  if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
-  const toggleDrawer = useCallback(
-    (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
-    [],
-  );
+  if (drawer === "warnings" && warnings.length === 0) changeDrawer(null);
   const overlays = useOverlayStack();
   const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
@@ -451,10 +454,7 @@ function Shell({
 
   return (
     <OverlayStackContext value={overlays}>
-      <PopoverTreeProvider
-        resetKey={`${activePage}:${rulesCloses}`}
-        timers={timers}
-      >
+      <PopoverTreeProvider store={popovers}>
         <GoToRulesContext value={goToRules}>
           <GoToTalentsContext value={goToTalents}>
             <ToastContext value={toast.show}>
@@ -468,7 +468,7 @@ function Shell({
                   onRefresh={() => void refreshAll()}
                   isLoading={data.isLoading}
                   combatCount={combat.view.combatants.length}
-                  onOpenRules={() => setDrawer("rules")}
+                  onOpenRules={() => changeDrawer("rules")}
                   rulesOpen={rulesOpen}
                   namesOpen={drawer === "names"}
                   onToggleNames={() => toggleDrawer("names")}
@@ -518,20 +518,17 @@ function Shell({
                   <NamesDrawerSlot
                     timers={timers}
                     open={drawer === "names"}
-                    onClose={() => setDrawer(null)}
+                    onClose={closeDrawer}
                   />
                   {drawer === "translations" && (
                     <TranslationsDrawer
                       report={data.translations}
                       error={errors.translations}
-                      onClose={() => setDrawer(null)}
+                      onClose={closeDrawer}
                     />
                   )}
                   {drawer === "warnings" && (
-                    <WarningsDrawer
-                      warnings={warnings}
-                      onClose={() => setDrawer(null)}
-                    />
+                    <WarningsDrawer warnings={warnings} onClose={closeDrawer} />
                   )}
                   {rulesOpen && (
                     <RulesDrawer
@@ -541,7 +538,7 @@ function Shell({
                       criticalInjuries={rules.criticalInjuries}
                       ruleLookup={markupLookup}
                       error={errors.rules}
-                      onClose={() => setDrawer(null)}
+                      onClose={closeDrawer}
                     />
                   )}
                 </div>
