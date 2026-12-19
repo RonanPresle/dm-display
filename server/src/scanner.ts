@@ -17,7 +17,7 @@ import {
   type ScanResult,
 } from "./layout.ts";
 import { validateNpcIds } from "./npc-refs.ts";
-import { scanRulesDir, validateNpcRuleRefs } from "./rules-scanner.ts";
+import { readRules, validateNpcRuleRefs } from "./rules-scanner.ts";
 import { readSkills } from "./skills-scanner.ts";
 import { scanTalentsDir } from "./talents-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
@@ -94,11 +94,15 @@ export async function scanNpcs(
   const dir = open.data;
   const [{ npcs, warnings }, rules, talents, skills] = await Promise.all([
     scanAllNpcs(dir),
-    scanRulesDir(dir),
+    readRules(dir),
     scanTalentsDir(dir),
     readSkills(dir),
   ]);
-  const refs = validateNpcRuleRefs(npcs, rules, talents.talents);
+  const refs = validateNpcRuleRefs(
+    npcs,
+    { ...rules, skills: skills.skills },
+    talents.talents,
+  );
   const ids = validateNpcIds(npcs, {
     skills: skills.skills,
     talents: talents.talents,

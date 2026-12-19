@@ -7,12 +7,12 @@ test("lists the missing Translations of talents, Skills and NPCs, survives a Lan
   await page.getByRole("button", { name: "Traductions" }).click();
   const drawer = page.getByRole("dialog", { name: "Traductions" });
   const item = drawer.getByRole("region", { name: "Égide de garde" });
-  await expect(item).toContainText("common/talents/custom/homebrew.json");
+  await expect(item).toContainText("common/talents/homebrew.json");
   await expect(item).toContainText("shield-ward.description");
-  const skill = drawer.getByRole("region", { name: "Discrétion" });
+  const skill = drawer.getByRole("region", { name: "Connaissance" });
   await expect(skill).toContainText("Compétences");
   await expect(skill).toContainText("common/skills.json");
-  await expect(skill).toContainText("stealth.name");
+  await expect(skill).toContainText("lore.name");
   const npc = drawer.getByRole("region", { name: "Frost Mage" });
   await expect(npc).toContainText("PNJ");
   await expect(npc).toContainText("worlds/frostholm/npcs/frost-mage.json");

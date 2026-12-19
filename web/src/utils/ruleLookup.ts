@@ -43,15 +43,30 @@ export function createRuleLookup(rules: SharedRules): RuleLookup {
 
 /** The citable Rules by markup type, labelled by the catalog; empty blocks dropped. */
 export const ruleCategories = (
-  rules: Pick<ApiRulesResponse, "states" | "qualities">,
+  rules: Pick<ApiRulesResponse, "states" | "qualities"> & {
+    skills: readonly SkillEntry[];
+  },
   catalog: Catalog,
 ): SharedRules =>
   Object.fromEntries(
-    (["states", "qualities"] as const)
-      .filter((type) => rules[type].length > 0)
-      .map((type) => [
+    (["states", "qualities", "skills"] as const)
+      .map(
+        (type) =>
+          [
+            type,
+            rules[type].map(({ id, name, description, source }) => ({
+              id,
+              name,
+              // A Custom Skill may have none: an empty text, shown as nothing.
+              description: description ?? "",
+              source,
+            })),
+          ] as const,
+      )
+      .filter(([, entries]) => entries.length > 0)
+      .map(([type, entries]) => [
         type,
-        { type, label: catalog.rules[type], entries: rules[type] },
+        { type, label: catalog.rules[type], entries },
       ]),
   );
 

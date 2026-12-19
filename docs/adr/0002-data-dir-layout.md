@@ -1,6 +1,6 @@
 # DATA_DIR holds only `common/` and `worlds/`
 
-DATA_DIR has two folders: `common/` for what every **World** shares (`rules/`, `talents/`, `music.json`, `illustrations.json`, `images/`) and `worlds/`, which holds only **World** folders, each with the same fixed layout (`scenario.md`, `npcs/`, `music.json`, `illustrations.json`, `images/`). The server reads only this layout. Before, **World** folders sat next to reserved names (`rules`, `talents`, a global `music.json`) at the root, so every scanner had to skip those names, and a **World** could not use one of them as its name. With `common/` mirroring a **World**'s music and images, the code handles both as one kind of scope.
+DATA_DIR has two folders: `common/` for what every **World** shares (the **Custom** `skills.json`, `talents/` and `rules/` of ADR 0005, `music.json`, `illustrations.json`, `images/`) and `worlds/`, which holds only **World** folders, each with the same fixed layout (`scenario.md`, `npcs/`, `music.json`, `illustrations.json`, `images/`). The server reads only this layout. Before, **World** folders sat next to reserved names (`rules`, `talents`, a global `music.json`) at the root, so every scanner had to skip those names, and a **World** could not use one of them as its name. With `common/` mirroring a **World**'s music and images, the code handles both as one kind of scope.
 
 ## Considered options
 

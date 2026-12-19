@@ -2,7 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRulesDir } from "./rules-scanner.ts";
+import { OFFICIAL_CRITICAL_INJURIES } from "@dm-display/shared";
+import { readRules, scanRulesDir } from "./rules-scanner.ts";
 
 const tempDirs: string[] = [];
 afterEach(async () => {
@@ -24,62 +25,36 @@ async function scanRules(files: Record<string, unknown>) {
   return scanRulesDir(root);
 }
 
-const PATH = "common/rules/critical-injuries.json";
 const states = { entries: [{ id: "a", name: "A", description: "D" }] };
-const nick = {
-  min: 1,
-  max: 5,
-  name: "Minor Nick",
-  description: "The target suffers 1 strain.",
-  severity: "easy",
-};
-const dead = { min: 6, name: "Dead", description: "Dead." };
 
 describe("critical injury table scan", () => {
-  it("reads the table and does not treat it as a rule type", async () => {
+  it("never reads critical-injuries.json: unknown file warning, no Custom table", async () => {
     const r = await scanRules({
-      "critical-injuries.json": { entries: [nick, dead] },
+      "critical-injuries.json": {
+        entries: [{ min: 1, name: "X", description: "Y" }],
+      },
       "states.json": states,
     });
     expect(r).toEqual({
       states: states.entries,
       qualities: [],
-      criticalInjuries: [nick, dead],
-      warnings: [],
+      criticalInjuries: [],
+      warnings: [
+        {
+          path: "common/rules/critical-injuries.json",
+          code: "unknownRulesFile",
+          params: {},
+        },
+      ],
     });
   });
 
-  it("rejects the whole table with a warning per invalid entry", async () => {
-    const r = await scanRules({
-      "critical-injuries.json": { entries: [nick, { ...dead, min: 7 }] },
-      "states.json": states,
-    });
-    expect(r.criticalInjuries).toEqual([]);
-    expect(r.states).toEqual(states.entries);
-    expect(r.warnings).toEqual([
-      {
-        path: PATH,
-        code: "criticalInjuryRangeGap",
-        params: { field: "entries.1.min", expected: 6 },
-      },
-    ]);
-  });
-
-  it("warns on invalid JSON and keeps an empty table", async () => {
-    const r = await scanRules({ "critical-injuries.json": "{" });
-    expect(r.criticalInjuries).toEqual([]);
-    expect(r.warnings).toEqual([
-      {
-        path: PATH,
-        code: "invalidJson",
-        params: { line: 1, column: 2 },
-      },
-    ]);
-  });
-
-  it("returns an empty table when the file is missing", async () => {
-    const r = await scanRules({ "states.json": states });
-    expect(r.criticalInjuries).toEqual([]);
+  it("serves the Official table with no rules file at all", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dm-display-rules-"));
+    tempDirs.push(root);
+    const r = await readRules(root);
+    expect(r.criticalInjuries).toEqual(OFFICIAL_CRITICAL_INJURIES);
+    expect(r.criticalInjuries.at(-1)).toMatchObject({ min: 151 });
     expect(r.warnings).toEqual([]);
   });
 });
@@ -97,11 +72,11 @@ describe("fixed rule files", () => {
   it("reads states.json and qualities.json, ignoring a label", async () => {
     const r = await scanRules({
       "states.json": { label: "Mine", ...rf("prone") },
-      "qualities.json": rf("pierce"),
+      "qualities.json": rf("keen"),
     });
     expect(r).toEqual({
       states: rf("prone").entries,
-      qualities: rf("pierce").entries,
+      qualities: rf("keen").entries,
       criticalInjuries: [],
       warnings: [],
     });
@@ -111,11 +86,9 @@ describe("fixed rule files", () => {
     const $schema = "../../schemas/rules.schema.json";
     const r = await scanRules({
       "states.json": { $schema, ...rf("prone") },
-      "critical-injuries.json": { $schema, entries: [nick, dead] },
     });
     expect(r.warnings).toEqual([]);
     expect(r.states).toEqual(rf("prone").entries);
-    expect(r.criticalInjuries).toEqual([nick, dead]);
   });
 
   it("ignores any other file with an unknown rules file warning", async () => {
@@ -156,13 +129,8 @@ describe("fixed rule files", () => {
     const r = await scanRules({
       "states.json": "{",
       "qualities.json": rf("a", "a"),
-      "critical-injuries.json": { entries: [nick, dead] },
     });
-    expect([r.states, r.qualities, r.criticalInjuries]).toEqual([
-      [],
-      [],
-      [nick, dead],
-    ]);
+    expect([r.states, r.qualities]).toEqual([[], []]);
     expect(r.warnings).toEqual([
       w("qualities.json", "duplicateRuleId", {
         field: "entries.1.id",

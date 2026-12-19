@@ -2,22 +2,6 @@
   "$schema": "../../../../../schemas/rules.schema.json",
   "entries": [
     {
-      "id": "staggered",
-      "name": {
-        "fr": "Chancelant",
-        "en": "Staggered"
-      },
-      "description": {
-        "fr": "Ne peut pas effectuer d'**actions** au prochain tour.",
-        "en": "Cannot perform **actions** next turn."
-      }
-    },
-    {
-      "id": "disoriented",
-      "name": "Disoriented",
-      "description": "Adds 1 setback die."
-    },
-    {
       "id": "prone",
       "name": {
         "fr": "À terre",
@@ -26,17 +10,6 @@
       "description": {
         "fr": "Est au sol.",
         "en": "Is on the ground."
-      }
-    },
-    {
-      "id": "immobilized",
-      "name": {
-        "fr": "Immobilisé",
-        "en": "Immobilized"
-      },
-      "description": {
-        "fr": "Ne peut pas se déplacer.",
-        "en": "Cannot move."
       }
     }
   ]

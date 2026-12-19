@@ -61,8 +61,18 @@ const ADV: TalentRecord = {
 };
 const nd = (name: string, description: string) => [{ name, description }];
 const SKILLS = [
-  { id: "melee", name: { fr: "Mêlée", en: "Melee" }, characteristic: "brawn" },
-  { id: "brawl", name: "Bagarre", characteristic: "brawn" },
+  {
+    id: "melee",
+    name: { fr: "Mêlée", en: "Melee" },
+    characteristic: "brawn",
+    description: "Close combat.",
+  },
+  {
+    id: "brawl",
+    name: "Bagarre",
+    characteristic: "brawn",
+    description: "Fists.",
+  },
 ] as const;
 const RULES = createRuleLookup({
   qualities: {
@@ -79,7 +89,19 @@ const RULES = createRuleLookup({
     entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
   },
 });
+const SKILL_RULES = createRuleLookup({
+  skills: {
+    type: "skills",
+    label: "Compétences",
+    entries: SKILLS.map(({ id, name, description }) => ({
+      id,
+      name,
+      description,
+    })),
+  },
+});
 const LOOKUP = withSkills(RULES, SKILLS);
+const SKILL_LOOKUP = withSkills(SKILL_RULES, SKILLS);
 const renderDetails = (o: Partial<Npc> = {}, rl?: RuleLookup) =>
   render(<NpcSheet npc={{ ...BASE_NPC, ...o }} ruleLookup={rl} />);
 const btn = (name: string) => screen.getByRole("button", { name });
@@ -138,6 +160,13 @@ describe("NpcSheet", () => {
       LOOKUP,
     );
     expect(regionItems("Compétences")).toEqual(["Mêlée 2", "Bagarre", "ghost"]);
+  });
+
+  it("opens a Skill's popover with its characteristic and description", () => {
+    renderDetails({ skills: [{ id: "melee", rank: 2 }] }, SKILL_LOOKUP);
+    fireEvent.mouseEnter(btn("Mêlée 2"));
+    expect(dlg("Mêlée")).toHaveTextContent("Vigueur");
+    expect(dlg("Mêlée")).toHaveTextContent("Close combat.");
   });
 
   it("renders a talent as a reference with its rank, then the note", () => {

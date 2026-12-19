@@ -1,0 +1,186 @@
+import type { OfficialTalent } from "../types.ts";
+
+/** Shadow of the Beanstalk tier 2 talents (PDF pp. 48-50 of the English edition). */
+export const SHADOW_OF_THE_BEANSTALK_TIER_2_TALENTS: readonly OfficialTalent[] =
+  [
+    {
+      id: "bad-cop",
+      tier: 2,
+      activation: "active-incidental",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Mauvais flic", en: "Bad Cop" },
+      description: {
+        fr: "Le personnage peut dépenser [avantage] [avantage] d’un test de Coercition ou de Tromperie pour utiliser ce talent et améliorer l’aptitude du prochain test de compétence sociale d’un seul allié, un nombre de fois égal à ses rangs dans Mauvais flic. Le test doit cibler le même personnage que le test initial du personnage et avoir lieu pendant la même rencontre.\n\nUn seul personnage peut affecter un test avec ce talent.",
+        en: "Your character may spend [advantage] [advantage] from a Coercion or Deception check to use this talent to upgrade the ability of a single ally’s subsequent social skill check a number of times equal to your character’s ranks in Bad Cop. The check must target the same character as your character’s initial check, and it must take place during the same encounter.\n\nOnly one character may affect a check with this talent.",
+      },
+    },
+    {
+      id: "big-guns",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Gros calibres", en: "Big Guns" },
+      description: {
+        fr: "Le seuil d’encombrement du personnage est de 10 plus sa Vigueur, au lieu de 5 plus sa Vigueur. Le personnage réduit de 1 l’indice d’Encombrant de toute arme qu’il porte, jusqu’à un minimum de 3.",
+        en: "Your character’s encumbrance threshold is 10 plus their Brawn, instead of 5 plus their Brawn. Your character reduces the Cumbersome rating of any weapon they carry by 1, to a minimum of 3.",
+      },
+    },
+    {
+      id: "codeslinger",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Pistolero du code", en: "Codeslinger" },
+      description: {
+        fr: "Quand le personnage effectue la manœuvre activer un programme (page 132) lors d’une rencontre de piratage, il peut choisir de ne pas désactiver un autre brise-glace actif. Il peut ainsi avoir deux brise-glaces actifs en même temps.",
+        en: "When your character performs the activate program maneuver (page 132) in a hacking encounter, they can choose not to deactivate one other active icebreaker. They may have two icebreakers active at once.",
+      },
+    },
+    {
+      id: "combat-medicine",
+      tier: 2,
+      activation: "active-incidental",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Médecine de combat", en: "Combat Medicine" },
+      description: {
+        fr: "Avant d’effectuer un test de Médecine, le personnage peut utiliser ce talent pour ajouter aux résultats un nombre de [succès] égal à ses rangs dans Médecine de combat. Une fois le test résolu, la cible subit 2 points de stress pour chaque rang du personnage dans Médecine de combat.",
+        en: "Before making a Medicine check, your character may use this talent to add [success] equal to their ranks in Combat Medicine to the results. After the check is resolved, the target suffers 2 strain for each rank your character has in Combat Medicine.",
+      },
+    },
+    {
+      id: "determined-driver",
+      tier: 2,
+      activation: "active-incidental",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Conducteur obstiné", en: "Determined Driver" },
+      description: {
+        fr: "Le joueur peut dépenser un Point Narratif pour utiliser ce talent et faire récupérer à son personnage un nombre de points de stress du système égal à ses rangs en Conduite, Pilotage ou Opération (au choix, selon la compétence utilisée pour diriger le véhicule) sur un véhicule qu’il conduit, pilote ou manœuvre actuellement.",
+        en: "You may spend a Story Point to use this talent to have your character heal system strain on a vehicle they are currently driving, piloting, or operating equal to their ranks in Driving, Piloting, or Operating (choose the skill used to direct the vehicle).",
+      },
+    },
+    {
+      id: "good-cop",
+      tier: 2,
+      activation: "active-incidental",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Bon flic", en: "Good Cop" },
+      description: {
+        fr: "Le personnage peut dépenser [avantage] [avantage] d’un test de Charme ou de Négociation pour utiliser ce talent et améliorer l’aptitude du prochain test de compétence sociale d’un seul allié, un nombre de fois égal à ses rangs dans Bon flic. Le test doit cibler le même personnage que le test initial du personnage et avoir lieu pendant la même rencontre.\n\nUn seul personnage peut affecter un test avec ce talent.",
+        en: "Your character may spend [advantage] [advantage] from a Charm or Negotiation check to use this talent to upgrade the ability of a single ally’s subsequent social skill check a number of times equal to your character’s ranks in Good Cop. The check must target the same character as your character’s initial check, and it must take place during the same encounter.\n\nOnly one character may affect a check with this talent.",
+      },
+    },
+    {
+      id: "haughty-demeanor",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Maintien hautain", en: "Haughty Demeanor" },
+      description: {
+        fr: "Les autres personnages ajoutent [menace] aux tests de compétence sociale qui ciblent le personnage.",
+        en: "Other characters add [threat] to social skill checks targeting your character.",
+      },
+    },
+    {
+      id: "nethunter",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Chasseur du Réseau", en: "Nethunter" },
+      description: {
+        fr: "Quand le personnage parvient à localiser un autre personnage lors d’une rencontre sur le Réseau, il obtient une localisation supplémentaire.",
+        en: "When your character successfully traces another character during a Network encounter, your character gains one additional trace.",
+      },
+    },
+    {
+      id: "parkour",
+      tier: 2,
+      activation: "active-maneuver",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Parkour !", en: "Parkour!" },
+      description: {
+        fr: "Une fois par round, le personnage peut subir 1 point de stress pour utiliser ce talent et se déplacer vers n’importe quel endroit à portée courte. Cela inclut les endroits éloignés verticalement ou sans accès facile, mais il doit y avoir un objet à franchir ou un chemin à suivre. Le MJ peut décider que certains endroits sont inaccessibles (comme ceux situés derrière des portes verrouillées ou des murs).",
+        en: "Once per round, your character may suffer 1 strain to use this talent and move to any location within short range. This includes locations that are vertically distant or have no easy access route, but there must be an object to move across or path to move along. Your GM may rule some locations cannot be reached (such as ones behind locked doors or walls).",
+      },
+    },
+    {
+      id: "probing-question",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Question pénétrante", en: "Probing Question" },
+      description: {
+        fr: "Si le personnage connaît la motivation Défaut ou Crainte d’un adversaire, quand il inflige du stress à cet adversaire avec une compétence sociale, celui-ci subit 3 points de stress supplémentaires.",
+        en: "If your character knows an opponent’s Flaw or Fear motivation, when your character inflicts strain on that opponent using a social skill, the opponent suffers 3 additional strain.",
+      },
+    },
+    {
+      id: "quick-fix",
+      tier: 2,
+      activation: "active-maneuver",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Réparation express", en: "Quick Fix" },
+      description: {
+        fr: "Le joueur peut dépenser un Point Narratif pour utiliser ce talent et faire réparer temporairement à son personnage un objet endommagé avec lequel il est engagé. Pendant un nombre de rounds égal aux rangs du personnage en Mécanique, l’objet peut être utilisé sans malus (voir page 89 du Livre de base Genesys), même s’il est inutilisable. Quand l’effet prend fin, l’objet subit un degré de dégâts supplémentaire ; s’il souffrait déjà de dégâts majeurs, il est détruit et ne peut plus être réparé.",
+        en: "You may spend a Story Point to use this talent to have your character temporarily repair one damaged item they are engaged with. For a number of rounds equal to your character's ranks in Mechanics, the item may be used without penalty (see page 89 of the Genesys Core Rulebook), even if it is unusable. When the effect ends, the item is damaged one additional step; if it was already suffering from major damage, it is destroyed and cannot be repaired.",
+      },
+    },
+    {
+      id: "special-use-permit",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Permis d’usage spécial", en: "Special Use Permit" },
+      description: {
+        fr: "Le personnage ne considère aucune arme de Distance (armes lourdes) comme restreinte (R).\n\nCela signifie aussi qu’il peut porter en public une arme de Distance (armes lourdes) normalement restreinte sans être arrêté. Il peut toutefois être arrêté s’il utilise une telle arme de manière illégale.",
+        en: "Your character does not treat any Ranged (Heavy) weapons as restricted (R).\n\nThis also means your character can carry a Ranged (Heavy) weapon that normally would be restricted in public without being arrested. However, they can still be arrested for using such a weapon in an unlawful manner.",
+      },
+    },
+    {
+      id: "tactical-focus",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Concentration tactique", en: "Tactical Focus" },
+      description: {
+        fr: "Quand le personnage effectue un test de combat avec une arme de Distance (armes lourdes), s’il n’a effectué aucune manœuvre pour dégainer ou ranger une arme ou un objet pendant ce tour, il ajoute [avantage] aux résultats.",
+        en: "When performing a combat check with a Ranged (Heavy) weapon, if your character did not perform a maneuver to ready or stow a weapon or item during this turn, they add [advantage] to the results.",
+      },
+    },
+    {
+      id: "two-handed-stance",
+      tier: 2,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Position à deux mains", en: "Two-Handed Stance" },
+      description: {
+        fr: "Quand le personnage effectue un test de combat avec une arme de Distance (armes légères), s’il n’a rien dans son autre main, il ajoute [avantage] aux résultats.",
+        en: "When performing a combat check with a Ranged (Light) weapon, if your character has nothing in their other hand, they add [advantage] to the results.",
+      },
+    },
+    {
+      id: "undercity-contacts",
+      tier: 2,
+      activation: "active-incidental",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Contacts des bas-fonds", en: "Undercity Contacts" },
+      description: {
+        fr: "Une fois par session, le joueur peut dépenser un Point Narratif pour utiliser ce talent et faire découvrir à son personnage si un personnage de son choix se trouve à New Angeles et, si oui, dans quel district.\n\nÀ la discrétion du MJ, l’information peut mettre jusqu’à une heure à parvenir au personnage.",
+        en: "Once per session, you may spend one Story Point to use this talent to let your character learn if a character of your choice is in New Angeles, and if so, what district.\n\nAt your GM’s discretion, the information may take up to an hour to come back to your character.",
+      },
+    },
+  ];

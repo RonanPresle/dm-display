@@ -2,7 +2,7 @@ import type { TalentRecord } from "@dm-display/shared";
 import { memo, useCallback } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { pickTalentText } from "../utils/talentDisplay";
+import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { RuleMarkupText } from "./RuleMarkupText";
 import { SafeMarkdown } from "./SafeMarkdown";
@@ -30,6 +30,7 @@ export const TalentCard = memo(function TalentCard({
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
+  const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={ruleLookup} />,
     [ruleLookup],
@@ -51,7 +52,7 @@ export const TalentCard = memo(function TalentCard({
         <span className={BADGE}>
           {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </span>
-        {talent.source && <span className={BADGE}>{talent.source}</span>}
+        {source && <span className={BADGE}>{source}</span>}
         {talent.isCustom && (
           <span className={CUSTOM_BADGE}>{tx.talents.custom}</span>
         )}

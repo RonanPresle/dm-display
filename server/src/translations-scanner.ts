@@ -20,8 +20,8 @@ import {
 import { readIllustrations } from "./illustrations-scanner.ts";
 import { scanAllNpcs } from "./scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
-import { readSkills } from "./skills-scanner.ts";
-import { scanTalentsDir } from "./talents-scanner.ts";
+import { readCustomSkills } from "./skills-scanner.ts";
+import { scanCustomTalents } from "./talents-scanner.ts";
 
 /**
  * The Translation coverage of DATA_DIR's free text. Files that fail
@@ -33,8 +33,8 @@ export async function scanTranslations(dataDir: string): Promise<{
 }> {
   const [rules, talents, skills, npcs, illustrations] = await Promise.all([
     scanRulesDir(dataDir),
-    scanTalentsDir(dataDir),
-    readSkills(dataDir),
+    scanCustomTalents(dataDir),
+    readCustomSkills(dataDir),
     scanAllNpcs(dataDir),
     readIllustrations(dataDir),
   ]);

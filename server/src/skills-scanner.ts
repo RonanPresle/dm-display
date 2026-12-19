@@ -1,6 +1,7 @@
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  OFFICIAL_SKILLS,
   skillEntrySchema,
   skillFileShellSchema,
   type ApiSkillsResponse,
@@ -12,8 +13,14 @@ import { readJsonFile } from "./json-file.ts";
 import { openDataDir, SKILLS_FILE, type ScanResult } from "./layout.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-/** Reads `common/skills.json`; a missing file means no Skills. */
-export async function readSkills(dataDir: string): Promise<ApiSkillsResponse> {
+/**
+ * Reads the Custom Skills of `common/skills.json`; a missing file means none.
+ * A Skill reusing an Official id, or an id already used in the file, is
+ * dropped with `duplicateSkillId`.
+ */
+export async function readCustomSkills(
+  dataDir: string,
+): Promise<ApiSkillsResponse> {
   const path = join(dataDir, SKILLS_FILE);
   const fail = (...warnings: ValidationWarning[]) => ({
     skills: [],
@@ -34,7 +41,7 @@ export async function readSkills(dataDir: string): Promise<ApiSkillsResponse> {
     return fail(...schemaWarnings(SKILLS_FILE, file.error, []));
   const skills: SkillEntry[] = [];
   const warnings: ValidationWarning[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(OFFICIAL_SKILLS.map((s) => s.id));
   for (const [i, item] of file.data.entries.entries()) {
     const p = skillEntrySchema.safeParse(item);
     if (!p.success)
@@ -50,7 +57,16 @@ export async function readSkills(dataDir: string): Promise<ApiSkillsResponse> {
   return { skills, warnings };
 }
 
-/** `GET /api/skills`: the Skills of Common, the first of a duplicate id kept. */
+/** Official Skills, then the Custom Skills of Common (ADR 0005). */
+export async function readSkills(dataDir: string): Promise<ApiSkillsResponse> {
+  const custom = await readCustomSkills(dataDir);
+  return {
+    skills: [...OFFICIAL_SKILLS, ...custom.skills],
+    warnings: custom.warnings,
+  };
+}
+
+/** `GET /api/skills`: Official Skills, then Custom ones from Common. */
 export async function scanSkills(
   dataDir: string | undefined,
 ): Promise<ScanResult<ApiSkillsResponse>> {

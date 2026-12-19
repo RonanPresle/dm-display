@@ -6,6 +6,7 @@ export * from "./illustration-report.ts";
 export * from "./illustration-schema.ts";
 export * from "./json-schemas.ts";
 export * from "./music-schema.ts";
+export * from "./official/index.ts";
 export * from "./npc-schema.ts";
 export * from "./rule-markup.ts";
 export * from "./rule-schema.ts";

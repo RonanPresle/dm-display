@@ -2,6 +2,7 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  OFFICIAL_TALENTS,
   talentFileShellSchema,
   talentSchema,
   type ApiRulesResponse,
@@ -16,15 +17,20 @@ import {
   TALENTS_DIR as TALENTS,
   type ScanResult,
 } from "./layout.ts";
-import {
-  scanRulesDir,
-  validateCriticalInjuryRuleRefs,
-  validateTalentRuleRefs,
-} from "./rules-scanner.ts";
+import { readRules, validateTalentRuleRefs } from "./rules-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
+import { readSkills } from "./skills-scanner.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-export async function scanTalentsDir(dataDir: string): Promise<{
+const byTier = (a: TalentRecord, b: TalentRecord) =>
+  a.tier - b.tier || cmp(a.id, b.id);
+
+/**
+ * The Custom talents of `common/talents/*.json`, sorted. A talent reusing an
+ * Official id, or an id already used by an earlier file, is dropped with
+ * `duplicateTalentId`. Subfolders are ignored.
+ */
+export async function scanCustomTalents(dataDir: string): Promise<{
   talents: TalentRecord[];
   warnings: ValidationWarning[];
   sources: Map<string, string>;
@@ -32,6 +38,7 @@ export async function scanTalentsDir(dataDir: string): Promise<{
   const talents: TalentRecord[] = [];
   const warnings: ValidationWarning[] = [];
   const sources = new Map<string, string>();
+  const official = new Set<string>(OFFICIAL_TALENTS.map((t) => t.id));
   const dir = join(dataDir, TALENTS);
   let entries: Dirent[];
   try {
@@ -44,12 +51,15 @@ export async function scanTalentsDir(dataDir: string): Promise<{
     if (errCode(err) !== "ENOENT") warnings.push(fileWarning(TALENTS, err));
     return { talents, warnings, sources };
   }
-  // `relDir` is the folder relative to DATA_DIR, for warnings and sources.
-  const scanFile = async (fileDir: string, relDir: string, f: string) => {
-    const wf = `${relDir}/${f}`;
+  for (const e of entries.filter((e) => e.isDirectory()))
+    warnings.push(
+      warning(`${TALENTS}/${e.name}`, "talentSubfolderIgnored", {}),
+    );
+  const scanFile = async (f: string) => {
+    const wf = `${TALENTS}/${f}`;
     let raw: unknown;
     try {
-      raw = await readJsonFile(join(fileDir, f));
+      raw = await readJsonFile(join(dir, f));
     } catch (e) {
       return warnings.push(fileWarning(wf, e));
     }
@@ -58,45 +68,42 @@ export async function scanTalentsDir(dataDir: string): Promise<{
     const file = talentFileShellSchema.safeParse(raw);
     if (!file.success)
       return warnings.push(...schemaWarnings(wf, file.error, []));
-    const isCustom = relDir !== TALENTS;
     for (const [i, item] of file.data.entries.entries()) {
       const p = talentSchema.safeParse(item);
       if (!p.success)
         warnings.push(...schemaWarnings(wf, p.error, ["entries", i]));
-      else if (sources.has(p.data.id))
+      else if (official.has(p.data.id) || sources.has(p.data.id))
         warnings.push(warning(wf, "duplicateTalentId", { id: p.data.id }));
       else {
         sources.set(p.data.id, wf);
-        talents.push({ ...p.data, isCustom });
+        talents.push({ ...p.data, isCustom: true });
       }
     }
   };
-  const names = entries.filter(isJson).map((e) => e.name);
-  for (const f of names.sort(cmp)) await scanFile(dir, TALENTS, f);
-  const custom = entries
-    .filter((e) => e.name.toLowerCase() === "custom")
+  for (const f of entries
+    .filter(isJson)
     .map((e) => e.name)
-    .sort(cmp)[0];
-  if (custom) {
-    const cDir = join(dir, custom);
-    const cRel = `${TALENTS}/${custom}`;
-    try {
-      if (!(await lstat(cDir)).isDirectory()) {
-        warnings.push(warning(cRel, "notADirectory", {}));
-      } else {
-        const cEntries = await readdir(cDir, { withFileTypes: true });
-        for (const f of cEntries
-          .filter(isJson)
-          .map((e) => e.name)
-          .sort(cmp))
-          await scanFile(cDir, cRel, f);
-      }
-    } catch (err) {
-      if (errCode(err) !== "ENOENT") warnings.push(fileWarning(cRel, err));
-    }
-  }
-  talents.sort((a, b) => a.tier - b.tier || cmp(a.id, b.id));
+    .sort(cmp))
+    await scanFile(f);
+  talents.sort(byTier);
   return { talents, warnings, sources };
+}
+
+/**
+ * Official talents merged with the Custom ones of Common (ADR 0005), sorted by
+ * tier then id. `sources` and `warnings` concern the Custom files only.
+ */
+export async function scanTalentsDir(dataDir: string): Promise<{
+  talents: TalentRecord[];
+  warnings: ValidationWarning[];
+  sources: Map<string, string>;
+}> {
+  const custom = await scanCustomTalents(dataDir);
+  const official = OFFICIAL_TALENTS.map((t) => ({ ...t, isCustom: false }));
+  return {
+    ...custom,
+    talents: [...official, ...custom.talents].sort(byTier),
+  };
 }
 
 /**
@@ -108,11 +115,16 @@ export async function scanTalents(
 ): Promise<ScanResult<ApiTalentsResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  const [scan, rules] = await Promise.all([
+  const [scan, rules, skills] = await Promise.all([
     scanTalentsDir(open.data),
-    scanRulesDir(open.data),
+    readRules(open.data),
+    readSkills(open.data),
   ]);
-  const refs = validateTalentRuleRefs(scan.talents, rules, scan.sources);
+  const refs = validateTalentRuleRefs(
+    scan.talents,
+    { ...rules, skills: skills.skills },
+    scan.sources,
+  );
   return {
     ok: true,
     data: { talents: scan.talents, warnings: [...scan.warnings, ...refs] },
@@ -120,20 +132,13 @@ export async function scanTalents(
 }
 
 /**
- * `GET /api/rules`: the fixed rule files, or the DATA_DIR error. Unknown
- * References in the critical injury texts are warnings too (#341).
+ * `GET /api/rules`: Official Rules plus the fixed rule files, or the DATA_DIR
+ * error.
  */
 export async function scanRules(
   dataDir: string | undefined,
 ): Promise<ScanResult<ApiRulesResponse>> {
   const open = await openDataDir(dataDir);
   if (!open.ok) return open;
-  const [rules, talents] = await Promise.all([
-    scanRulesDir(open.data),
-    scanTalentsDir(open.data),
-  ]);
-  rules.warnings.push(
-    ...validateCriticalInjuryRuleRefs(rules, talents.talents),
-  );
-  return { ok: true, data: rules };
+  return { ok: true, data: await readRules(open.data) };
 }

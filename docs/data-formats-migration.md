@@ -14,25 +14,26 @@ Paths are relative to DATA_DIR. Do the steps in order: later ones refer to the i
 
 Format: [skills.md](skills.md).
 
-- [ ] Write `common/skills.json` as `{ "$schema", "entries" }`. Add every Core Rulebook skill with an `id` (lowercase slug), a `name` in official French and English (`{ "fr", "en" }`) and its `characteristic`.
+- [ ] Write `common/skills.json` as `{ "$schema", "entries" }` with only your Custom Skills (Official ones ship with the app, ADR 0005). Each has an `id` (lowercase slug), a `name`, its `characteristic` and a `description`.
 - [ ] Check each name and characteristic against the book (both languages). Add the skills of any other book you use.
 - [ ] Check: start `pnpm dev`; the warnings banner has no `common/skills.json` entry (no `duplicateSkillId`, no field warning) and `GET /api/skills` lists every skill.
 
-## 2. Talent files: `common/talents/*.json` and `common/talents/custom/*.json`
+## 2. Talent files: `common/talents/*.json`
 
 Format: [talents.md](talents.md).
 
 - [ ] Convert each file from a top-level array to `{ "$schema", "entries": [...] }`.
 - [ ] Turn each `name` and `description` into a French string, or `{ "fr", "en" }` with at least one.
-- [ ] Add the adversary-only talents your NPCs use (for example Adversary) to the common list, as NPCs refer to talents by id only.
-- [ ] Check each file: `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"` (also for `custom/` files).
+- [ ] Keep only your Custom talents (Official ones ship with the app, ADR 0005); move the files of `custom/` up into `talents/`.
+- [ ] Add the adversary-only talents your NPCs use to the common list if no Official talent covers them, as NPCs refer to talents by id only.
+- [ ] Check each file: `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"`.
 - [ ] Check ids: they are unique across all files, and each `ranked` matches the book.
 
 ## 3. Rule files and music files
 
 Rule files keep loading as plain strings, so nothing breaks if you skip the English for now.
 
-- [ ] In `common/rules/states.json`, `qualities.json` and `critical-injuries.json`, add `$schema` (see [rules-and-markup.md](rules-and-markup.md)) and, where you want it, an English text as `{ "fr", "en" }`.
+- [ ] In `common/rules/states.json` and `qualities.json`, add `$schema` (see [rules-and-markup.md](rules-and-markup.md)) and, where you want it, an English text as `{ "fr", "en" }`.
 - [ ] Check that every quality id your weapons will use exists in `qualities.json`; NPC quality ids refer to it (step 4).
 - [ ] Convert `common/music.json` and each `worlds/<world>/music.json` from a top-level array to `{ "$schema", "entries": [...] }` ([music.md](music.md)).
 - [ ] Check: start `pnpm dev`; no `common/rules/*` or `music.json` warning in the banner, the Rules drawer shows the entries, and the music bar lists the tracks of Common and of each World.

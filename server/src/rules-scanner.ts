@@ -2,11 +2,10 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  criticalInjuryTableSchema,
-  bothTexts,
   extractNpcRuleRefs,
-  extractRuleRefs,
   extractTalentRuleRefs,
+  OFFICIAL_CRITICAL_INJURIES,
+  OFFICIAL_RULES,
   ruleFileSchema,
   type ApiRulesResponse,
   type NpcRecord,
@@ -21,16 +20,20 @@ import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
-const RULE_FILES = ["states", "qualities", "critical-injuries"] as const;
+const RULE_FILES = ["states", "qualities"] as const;
 const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
   RULE_FILES.some((f) => f === stem);
 
 /** The Rules NPCs and talents can cite, by markup type. */
-export type Rules = Pick<ApiRulesResponse, "states" | "qualities">;
+export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
+  /** Official plus Custom Skills (#445): citable as `[[skills:<id>]]`. */
+  skills: readonly { id: string }[];
+};
 
 /**
- * Reads the three fixed rule files. A bad file empties only its own block;
- * any other visible file, JSON or not, is ignored with a warning.
+ * Reads the Custom Rules of the two fixed rule files. A bad file empties
+ * only its own block; any other visible file, JSON or not, is ignored with a
+ * warning. A Rule reusing an Official id is dropped with `duplicateRuleId`.
  */
 export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   const r: ApiRulesResponse = {
@@ -69,15 +72,15 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
     } catch (err) {
       return r.warnings.push(fileWarning(path, err));
     }
-    if (stem === "critical-injuries") {
-      const table = criticalInjuryTableSchema.safeParse(raw);
-      if (table.success) r.criticalInjuries = table.data.entries;
-      else r.warnings.push(...schemaWarnings(path, table.error, []));
-      return;
-    }
     const file = ruleFileSchema.safeParse(raw);
-    if (file.success) r[stem] = file.data.entries;
-    else r.warnings.push(...schemaWarnings(path, file.error, []));
+    if (!file.success)
+      return r.warnings.push(...schemaWarnings(path, file.error, []));
+    const official = new Set(OFFICIAL_RULES[stem].map((e) => e.id));
+    file.data.entries.forEach((e, i) => {
+      if (!official.has(e.id)) return r[stem].push(e);
+      const params = { field: `entries.${i}.id`, id: e.id };
+      r.warnings.push(warning(path, "duplicateRuleId", params));
+    });
   };
 
   const names = entries.filter(isVisibleFile).map((e) => e.name);
@@ -85,13 +88,28 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   return r;
 }
 
+/**
+ * Official Rules, then the Custom ones of Common (ADR 0005); the Critical
+ * Injury table is Official only.
+ */
+export async function readRules(dataDir: string): Promise<ApiRulesResponse> {
+  const custom = await scanRulesDir(dataDir);
+  return {
+    ...custom,
+    states: [...OFFICIAL_RULES.states, ...custom.states],
+    qualities: [...OFFICIAL_RULES.qualities, ...custom.qualities],
+    criticalInjuries: [...OFFICIAL_CRITICAL_INJURIES],
+  };
+}
+
 const idSet = (entries: readonly { id: string }[]) =>
   new Set(entries.map((e) => e.id));
-/** The markup types are a fixed set: `states`, `qualities`, `talents` (#189). */
+/** The markup types are a fixed set: `states`, `qualities`, `skills`, `talents` (#189, #445). */
 const buildRefLookup = (rules: Rules, talents: TalentRecord[]) =>
   new Map<string, Set<string>>([
     ["states", idSet(rules.states)],
     ["qualities", idSet(rules.qualities)],
+    ["skills", idSet(rules.skills)],
     ["talents", idSet(talents)],
   ]);
 
@@ -124,29 +142,17 @@ export function validateNpcRuleRefs(
   );
 }
 
-/** References in the critical injury table's texts (#341), both Languages. */
-export function validateCriticalInjuryRuleRefs(
-  rules: Pick<ApiRulesResponse, "states" | "qualities" | "criticalInjuries">,
-  talents: TalentRecord[],
-): ValidationWarning[] {
-  const refs = rules.criticalInjuries.flatMap(({ name, description }) =>
-    [name, description].flatMap((t) => bothTexts(t).flatMap(extractRuleRefs)),
-  );
-  return checkRefs(
-    refs,
-    buildRefLookup(rules, talents),
-    `${RULES}/critical-injuries.json`,
-  );
-}
-
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
   rules: Rules,
   sources: ReadonlyMap<string, string>,
 ): ValidationWarning[] {
   const lu = buildRefLookup(rules, talents);
-  return talents.flatMap((t) => {
-    const path = sources.get(t.id) ?? TALENTS_DIR;
-    return checkRefs(extractTalentRuleRefs(t), lu, path);
-  });
+  // Official texts are checked by the shared integrity test.
+  return talents
+    .filter((t) => t.isCustom)
+    .flatMap((t) => {
+      const path = sources.get(t.id) ?? TALENTS_DIR;
+      return checkRefs(extractTalentRuleRefs(t), lu, path);
+    });
 }

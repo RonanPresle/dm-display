@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { validateTalentRuleRefs } from "./rules-scanner.ts";
-import { scanTalents, scanTalentsDir } from "./talents-scanner.ts";
+import {
+  scanCustomTalents,
+  scanTalents,
+  scanTalentsDir,
+} from "./talents-scanner.ts";
 
 type Files = Record<string, unknown>;
 const dirs: string[] = [];
@@ -41,11 +45,11 @@ async function mk(files: Files, sub = "talents", r?: string) {
   }
   return root;
 }
-const scanT = async (f: Files) => scanTalentsDir(await mk(f));
+const scanT = async (f: Files) => scanCustomTalents(await mk(f));
 
 describe("talents scanner", () => {
   it("returns empty talents and warnings when talents folder is missing", async () => {
-    const r = await scanTalentsDir(await mkDir());
+    const r = await scanCustomTalents(await mkDir());
     expect(r).toEqual({ talents: [], warnings: [], sources: new Map() });
   });
   it("loads multiple files sorted by tier ascending then id ascending", async () => {
@@ -64,16 +68,25 @@ describe("talents scanner", () => {
     const root = await mk(f);
     await mk({ "n.json": [tal("sub")] }, "talents/sub.json", root);
     await symlink(ext, join(root, "common", "talents", "link.json"));
-    const r = await scanTalentsDir(root);
-    expect([ids(r), r.warnings]).toEqual([["ok"], []]);
+    const r = await scanCustomTalents(root);
+    expect([ids(r), r.warnings]).toEqual([
+      ["ok"],
+      [
+        {
+          path: "common/talents/sub.json",
+          code: "talentSubfolderIgnored",
+          params: {},
+        },
+      ],
+    ]);
   });
   it("warns when talents is a file or symlink instead of a directory", async () => {
     const [fRoot, lRoot] = [await mk({}, "."), await mk({}, ".")];
     await writeFile(join(fRoot, "common", "talents"), "x");
     await symlink(await mkDir(), join(lRoot, "common", "talents"));
     const exp = w("common/talents", "notADirectory");
-    expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
-    expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
+    expect((await scanCustomTalents(fRoot)).warnings).toEqual(exp);
+    expect((await scanCustomTalents(lRoot)).warnings).toEqual(exp);
   });
   it("warns on malformed JSON without dropping valid talent files", async () => {
     const r = await scanT({ "bad.json": "{", "ok.json": [tal("ok")] });
@@ -111,128 +124,99 @@ describe("talents scanner", () => {
       ...dupId("common/talents/b.json", "g"),
     ]);
   });
-  it("tags official talents with isCustom: false when talents/custom is missing", async () => {
-    const r = await scanT({ "core.json": [tal("grit")] });
+  it("tags every file talent isCustom: true", async () => {
+    const r = await scanT({ "core.json": [tal("mine")] });
     expect([r.talents, r.warnings]).toEqual([
-      [{ ...tal("grit"), isCustom: false }],
+      [{ ...tal("mine"), isCustom: true }],
       [],
     ]);
   });
-  it("loads custom talents with isCustom: true merged and sorted with official", async () => {
-    const root = await mk({ "core.json": [tal("off", 2)] });
-    await mk({ "hb.json": [tal("hb", 1)] }, "talents/custom", root);
-    const r = await scanTalentsDir(root);
-    const got = r.talents.map((t) => `${t.tier}:${t.id}:${t.isCustom}`);
-    expect([got, r.warnings]).toEqual([["1:hb:true", "2:off:false"], []]);
-  });
-  it("ignores other subfolders and non-json, hidden, symlinks, subdirs in custom", async () => {
-    const ext = join(
-      await mk({ "e.json": [tal("e")] }, "."),
-      "common",
-      "e.json",
-    );
-    const root = await mk({ "o.json": [tal("other")] }, "talents/other");
-    const f = { "ok.json": [tal("ok")], "a.txt": "hi", ".h.json": [tal("h")] };
-    await mk(f, "talents/custom", root);
-    await mk({ "n.json": [tal("sub")] }, "talents/custom/sub.json", root);
-    await symlink(ext, join(root, "common", "talents", "custom", "link.json"));
-    const r = await scanTalentsDir(root);
-    expect([ids(r), r.warnings]).toEqual([["ok"], []]);
-  });
-  it("matches the custom subfolder case-insensitively", async () => {
-    const root = await mk({ "hb.json": [tal("hb")] }, "talents/Custom");
-    const r = await scanTalentsDir(root);
-    expect(r.talents).toEqual([{ ...tal("hb"), isCustom: true }]);
-  });
-  it("warns when talents/custom is a file or symlink instead of a directory", async () => {
-    const [fRoot, lRoot] = [await mk({}), await mk({})];
-    await writeFile(join(fRoot, "common", "talents", "custom"), "x");
-    await symlink(await mkDir(), join(lRoot, "common", "talents", "custom"));
-    const exp = w("common/talents/custom", "notADirectory");
-    expect((await scanTalentsDir(fRoot)).warnings).toEqual(exp);
-    expect((await scanTalentsDir(lRoot)).warnings).toEqual(exp);
-  });
-  it("keeps official or first custom id on duplicates and warns on custom/<file>", async () => {
-    const root = await mk({ "core.json": [tal("g", 1, "Off")] });
-    const c = {
-      "a.json": [tal("G", 2, "DupOff"), tal("hb", 1, "HB1")],
-      "b.json": [tal("HB", 2, "HB2")],
-    };
-    await mk(c, "talents/custom", root);
-    const r = await scanTalentsDir(root);
-    const got = r.talents.map((t) => [t.id, t.name, t.isCustom]);
-    expect(got).toEqual([
-      ["g", "Off", false],
-      ["hb", "HB1", true],
-    ]);
-    expect(r.warnings).toEqual([
-      ...dupId("common/talents/custom/a.json", "g"),
-      ...dupId("common/talents/custom/b.json", "hb"),
+  it("ignores every subfolder, warning on each, a leftover custom/ included", async () => {
+    const root = await mk({ "a.json": [tal("a")] });
+    await mk({ "hb.json": [tal("hb")] }, "talents/custom", root);
+    await mk({ "o.json": [tal("other")] }, "talents/other", root);
+    const r = await scanCustomTalents(root);
+    expect(ids(r)).toEqual(["a"]);
+    expect(
+      r.warnings
+        .toSorted((a, b) => a.path.localeCompare(b.path))
+        .map((w) => [w.path, w.code]),
+    ).toEqual([
+      ["common/talents/custom", "talentSubfolderIgnored"],
+      ["common/talents/other", "talentSubfolderIgnored"],
     ]);
   });
-  it("warns on malformed custom files and bad entries keeping valid talents", async () => {
-    const c = {
-      "bad.json": "{",
-      "mix.json": [tal("ok"), tal("nope", 9)],
-      "obj.json": {},
-    };
-    const r = await scanTalentsDir(await mk(c, "talents/custom"));
-    expect(r.talents).toEqual([{ ...tal("ok"), isCustom: true }]);
-    expect(r.warnings).toEqual([
-      ...w("common/talents/custom/bad.json", "invalidJson", {
-        line: 1,
-        column: 2,
-      }),
-      ...w("common/talents/custom/mix.json", "tooBig", {
-        field: "entries.1.tier",
-      }),
-      ...w("common/talents/custom/obj.json", "invalidType", {
-        field: "entries",
-      }),
-    ]);
-  });
-  it("returns sources map of talent ids to official and custom filenames", async () => {
-    const root = await mk({ "core.json": [tal("Grit")] });
-    await mk({ "hb.json": [tal("HB")] }, "talents/custom", root);
-    const got = Object.fromEntries((await scanTalentsDir(root)).sources);
-    expect(got).toEqual({
-      grit: "common/talents/core.json",
-      hb: "common/talents/custom/hb.json",
+  it("drops a talent reusing an Official id and warns", async () => {
+    const root = await mk({
+      "a.json": [tal("grit", 2, "Mine"), tal("hb", 1)],
+      "b.json": [tal("HB", 2)],
     });
+    const r = await scanCustomTalents(root);
+    expect([ids(r), r.warnings]).toEqual([
+      ["hb"],
+      [
+        ...dupId("common/talents/a.json", "grit"),
+        ...dupId("common/talents/b.json", "hb"),
+      ],
+    ]);
+  });
+  it("merges Official talents with an empty DATA_DIR", async () => {
+    const r = await scanTalentsDir(await mkDir());
+    expect(r.talents.map((t) => t.id)).toEqual(
+      expect.arrayContaining(["grit", "parry"]),
+    );
+    expect(r.talents.every((t) => !t.isCustom)).toBe(true);
+    expect([r.warnings, r.sources]).toEqual([[], new Map()]);
+  });
+  it("lists Official then Custom talents by tier and id, with isCustom", async () => {
+    const root = await mk({ "hb.json": [tal("hb", 1), tal("hb2", 2)] });
+    const r = await scanTalentsDir(root);
+    const rows = r.talents.map((t) => `${t.tier}:${t.id}:${t.isCustom}`);
+    const at = (id: string) => rows.indexOf(id);
+    expect(at("1:hamstring-shot:false")).toBeLessThan(at("1:hb:true"));
+    expect(at("1:hb:true")).toBeLessThan(at("1:jump-up:false"));
+    expect(at("2:fan-the-hammer:false")).toBeLessThan(at("2:hb2:true"));
+    expect(at("2:hb2:true")).toBeLessThan(at("2:heightened-awareness:false"));
+  });
+  it("returns the sources of Custom talents only", async () => {
+    const root = await mk({ "hb.json": [tal("HB")] });
+    const got = Object.fromEntries((await scanTalentsDir(root)).sources);
+    expect(got).toEqual({ hb: "common/talents/hb.json" });
   });
   it("validates talent descriptions and deduplicates missing refs per talent", () => {
-    const d = td("grit", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
-    const rules = { states: [], qualities: [] };
-    const src = new Map([["grit", "common/talents/core.json"]]);
-    const talents = [{ ...d, isCustom: false }];
+    const d = td("hb", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
+    const rules = { states: [], qualities: [], skills: [] };
+    const src = new Map([["hb", "common/talents/hb.json"]]);
+    const talents = [{ ...d, isCustom: true }];
     expect(validateTalentRuleRefs(talents, rules, src)).toEqual([
-      ...w("common/talents/core.json", "unknownRuleType", { ref: "bogus:x" }),
-      ...w("common/talents/core.json", "unknownRule", { ref: "states:bad" }),
+      ...w("common/talents/hb.json", "unknownRuleType", { ref: "bogus:x" }),
+      ...w("common/talents/hb.json", "unknownRule", { ref: "states:bad" }),
     ]);
   });
-  it("warns on unresolved rule and talent refs in official and custom talents", async () => {
+  it("warns on unresolved refs in Custom talents only", async () => {
     const root = await mk({ "states.json": rf("staggered") }, "rules");
-    const off = td("grit", "[[bogus:x]]", "[[states:bad]]");
-    const cus = td("hb", "[[talents:nope]]", "D");
-    await mk({ "core.json": [off] }, "talents", root);
-    await mk({ "hb.json": [cus] }, "talents/custom", root);
+    const cus = td("hb", "[[bogus:x]] [[talents:nope]]", "[[states:bad]]");
+    await mk({ "hb.json": [cus] }, "talents", root);
     const r = await scanTalents(root);
-    expect(r.ok && ids(r.data)).toEqual(["grit", "hb"]);
     expect(r.ok && r.data.warnings).toEqual([
-      ...w("common/talents/core.json", "unknownRuleType", { ref: "bogus:x" }),
-      ...w("common/talents/core.json", "unknownRule", { ref: "states:bad" }),
-      ...w("common/talents/custom/hb.json", "unknownTalent", {
-        ref: "talents:nope",
-      }),
+      ...w("common/talents/hb.json", "unknownRuleType", { ref: "bogus:x" }),
+      ...w("common/talents/hb.json", "unknownTalent", { ref: "talents:nope" }),
+      ...w("common/talents/hb.json", "unknownRule", { ref: "states:bad" }),
     ]);
   });
-  it("produces zero warnings for valid rule and talent refs in talent descriptions", async () => {
-    const rls = { "states.json": rf("prone"), "qualities.json": rf("pierce") };
+  it("resolves Custom refs to Official and Custom talents and rules", async () => {
+    const rls = { "states.json": rf("prone"), "qualities.json": rf("keen") };
     const root = await mk(rls, "rules");
-    const off = td("grit", "[[states:prone]]", "[[talents:hb|HB]]");
-    const cus = td("hb", "[[qualities:pierce]]", "[[TALENTS:Grit]]");
-    await mk({ "core.json": [off] }, "talents", root);
-    await mk({ "hb.json": [cus] }, "talents/custom", root);
+    const cus = td(
+      "hb",
+      "[[qualities:keen]] [[states:prone]]",
+      "[[TALENTS:Grit]]",
+    );
+    await mk(
+      { "hb.json": [cus, td("hb2", "[[talents:hb|HB]]", "D")] },
+      "talents",
+      root,
+    );
     const r = await scanTalents(root);
     expect(r.ok && r.data.warnings).toEqual([]);
   });

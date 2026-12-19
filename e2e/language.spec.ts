@@ -85,7 +85,7 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
 
   await page.getByRole("tab", { name: "Talents" }).click();
   const talents = page.getByRole("tabpanel", { name: "Talents" });
-  await expect(talents).toContainText("4 talents");
+  await expect(talents).toContainText("217 talents");
   await expect(talents.getByRole("combobox", { name: "Tier" })).toBeVisible();
   await expect(
     talents.locator("article", { hasText: "Iron Stance" }),
@@ -109,11 +109,11 @@ test("switches the GM screen to English with L and keeps it after a reload", asy
     rules.locator("article", {
       has: page.getByRole("heading", { name, exact: true }),
     });
-  await expect(ruleCard("Staggered")).toContainText("Cannot perform actions");
+  await expect(ruleCard("Staggered")).toContainText("cannot perform actions");
   await expect(ruleCard("Staggered")).not.toContainText("FR only");
   await rules.getByText("Qualities", { exact: true }).click();
-  await expect(ruleCard("Pierce")).toContainText("FR only");
-  await expect(ruleCard("Pierce").getByRole("heading")).toHaveAttribute(
+  await expect(ruleCard("Keen")).toContainText("FR only");
+  await expect(ruleCard("Keen").getByRole("heading")).toHaveAttribute(
     "lang",
     "fr",
   );

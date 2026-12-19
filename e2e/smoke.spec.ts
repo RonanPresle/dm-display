@@ -15,31 +15,25 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
   const rules = await (await request.get("/api/rules")).json();
   expect(rules.states.map((r: { id: string }) => r.id)).toEqual([
     "staggered",
+    "immobilized",
     "disoriented",
     "prone",
-    "immobilized",
   ]);
-  expect(rules.qualities).toHaveLength(2);
-  expect(rules.criticalInjuries).toHaveLength(13);
+  expect(rules.qualities).toHaveLength(29);
+  expect(rules.criticalInjuries).toHaveLength(29);
   expect(rules.warnings).toEqual([]);
   const talents = await (await request.get("/api/talents")).json();
-  expect(talents.talents.map((t: { id: string }) => t.id).sort()).toEqual([
-    "adversary",
-    "iron-stance",
-    "quick-step",
-    "shield-ward",
-  ]);
+  const talentIds = talents.talents.map((t: { id: string }) => t.id);
+  expect(talentIds).toHaveLength(217);
+  expect(talentIds).toEqual(
+    expect.arrayContaining(["grit", "iron-stance", "shield-ward"]),
+  );
   expect(talents.warnings).toEqual([]);
   const skills = await (await request.get("/api/skills")).json();
-  expect(skills.skills.map((s: { id: string }) => s.id)).toEqual([
-    "melee-light",
-    "vigilance",
-    "arcana",
-    "discipline",
-    "athletics",
-    "stealth",
-    "lore",
-  ]);
+  const skillIds = skills.skills.map((s: { id: string }) => s.id);
+  expect(skillIds).toContain("melee-light");
+  expect(skillIds).toContain("arcana");
+  expect(skillIds.at(-1)).toBe("lore");
   expect(skills.warnings).toEqual([]);
   const npcs = await (await request.get("/api/npcs")).json();
   expect(

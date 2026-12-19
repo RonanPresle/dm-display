@@ -1,6 +1,6 @@
 # Shared Rules & NPC Markup
 
-Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of git). They power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
+The **Official** states and qualities (Core Rulebook, `shared/src/official/rules/`) ship with the app, in French and English, each naming its book in `source`. The **Custom** Rules are the game master's own and live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of git). `GET /api/rules` serves the Official Rules first, then the Custom ones; a Custom Rule reusing an Official id is dropped with a duplicate warning. Rules power both the slide-over **Rules** reference drawer and inline hover/pin popups on NPC stat blocks.
 
 ## Folder layout
 
@@ -19,14 +19,15 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 - Only regular, non-hidden `.json` files directly inside `<DATA_DIR>/common/rules/` are scanned (subdirectories, symlinks, and non-`.json` files are ignored).
-- `common/rules/` holds exactly these three files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
-- `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. With `talents` (see [docs/talents.md](talents.md)), `npcs` and `illustrations`, these are the only markup types. `npcs` and `illustrations` are reserved for a Scenario's references (see [below](#scenario-references)), so `rules/npcs.json` and `rules/illustrations.json` are invalid file names, ignored with the same "unknown rules file" warning.
+- `common/rules/` holds exactly these two files; any other `.json` file there is ignored with an "unknown rules file" warning. There are no custom rule types.
+- `states.json` and `qualities.json` give the markup `<type>` keys `states` and `qualities`. `skills` is a Rule markup type with no rule file: `[[skills:<id>]]` cites an Official or Custom Skill (see [docs/skills.md](skills.md)); an unknown id is an `unknownRule` warning. With `talents` (see [docs/talents.md](talents.md)), `npcs` and `illustrations`, these are the only markup types. `npcs` and `illustrations` are reserved for a Scenario's references (see [below](#scenario-references)), so `rules/npcs.json` and `rules/illustrations.json` are invalid file names, ignored with the same "unknown rules file" warning.
+- Never write an Official Rule in these files: it is dropped with a "duplicate rule id" warning. A missing file is valid.
 - `GET /api/rules` serves them as `{ states, qualities, criticalInjuries, warnings }`; a bad file empties only its own block.
-- `critical-injuries.json` is not a rule type: it holds the critical injury table (see [below](#critical-injury-table-critical-injuriesjson)) and cannot be cited with `[[…]]`.
+- The critical injury table is not a rule type and has no file: it is Official only (see [below](#critical-injury-table)) and cannot be cited with `[[…]]`. A leftover `critical-injuries.json` is ignored with an "unknown rules file" warning.
 
 ## Rule file JSON schema
 
-`states.json` and `qualities.json` must match `ruleFileSchema`. Their chip names ("États", "Qualités") come from the interface catalog; a `label` field in the file is ignored.
+`states.json` and `qualities.json` must match `ruleFileSchema`. Their chip names ("États", "Qualités") come from the interface catalog; a `label` field in the file is ignored. An optional `source` names an Official book; leave it out on a Custom Rule.
 
 | Field                   | Required | Rules                                                                   |
 | ----------------------- | -------- | ----------------------------------------------------------------------- |
@@ -37,24 +38,21 @@ Shared game rules live in **Common**, in `<DATA_DIR>/common/rules/` (kept out of
 
 The Rules drawer and the rule popovers show each text in the screen Language. A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge. The drawer search matches both languages.
 
-The drawer's **Blessures critiques** / **Critical injuries** chip shows the d100 table of `critical-injuries.json` (the open last row shows `N+`, N being its `min`, e.g. `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover. Without a valid table, the block and its chip are hidden.
+The drawer's **Blessures critiques** / **Critical injuries** chip shows the Official d100 table (the open last row shows `N+`, N being its `min`, e.g. `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover.
 
 Popovers nest: a Reference inside a popover (rule or talent) opens a child, with no depth limit, and the same entry may appear again deeper. Opening a sibling replaces the unpinned sibling and its children. Unpinned popovers close about 200 ms after the pointer leaves the chain; `×` closes a popover and its children.
 
 ### Example: `common/rules/qualities.json`
 
+The Core Rulebook qualities (Pierce, Vicious, ...) are Official: a Custom quality reusing one of their ids is dropped with a duplicate warning.
+
 ```json
 {
   "entries": [
     {
-      "id": "pierce",
-      "name": "Pierce",
-      "description": "Ignores **1 point of Soak** per rating of Pierce on a hit."
-    },
-    {
-      "id": "vicious",
-      "name": "Vicious",
-      "description": "Adds **+10 per rating** to Critical Injury rolls."
+      "id": "keen",
+      "name": "Keen",
+      "description": "Ignores **1 point of Soak** per rating of Keen on a hit."
     }
   ]
 }
@@ -62,68 +60,30 @@ Popovers nest: a Reference inside a popover (rule or talent) opens a child, with
 
 ### Example: `common/rules/states.json`
 
+The Official states are `staggered`, `immobilized` and `disoriented`; a Custom state needs another id.
+
 ```json
 {
   "entries": [
     {
-      "id": "staggered",
-      "name": { "fr": "Chancelant", "en": "Staggered" },
+      "id": "prone",
+      "name": { "fr": "À terre", "en": "Prone" },
       "description": {
-        "fr": "Le personnage **ne peut pas effectuer d'action** jusqu'à la fin de son prochain tour.",
-        "en": "The character **cannot perform actions** until the end of their next turn."
+        "fr": "Le personnage est **au sol**.",
+        "en": "The character is **on the ground**."
       }
-    },
-    {
-      "id": "disoriented",
-      "name": "Disoriented",
-      "description": "Adds 1 Setback die to all checks until the condition ends."
     }
   ]
 }
 ```
 
-## Critical injury table: `critical-injuries.json`
+## Critical injury table
 
-`common/rules/critical-injuries.json` holds the d100 critical injury table (Genesys Core Rulebook p. 115) and must match `criticalInjuryTableSchema`. It is served by `GET /api/rules` as `criticalInjuries`; Combat will use it.
+The d100 critical injury table is Official content (ADR 0005): the Core Rulebook's Table I.6-10 (p. 115), in French and English, lives in `shared/src/official/rules/core-critical-injuries.ts`. It cannot be extended or replaced from the DATA_DIR. `GET /api/rules` serves it as `criticalInjuries`, with an empty DATA_DIR too.
 
-| Field                   | Required | Rules                                                                                 |
-| ----------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `entries`               | Yes      | Rows in roll order                                                                    |
-| `entries[].min`         | Yes      | Integer; the first row starts at 1, each next row at the previous `max` + 1           |
-| `entries[].max`         | No       | Integer not below `min`; only the last row may omit it (open-ended, shown as `N+`)    |
-| `entries[].name`        | Yes      | Free text: a French string, or `{ "fr": …, "en": … }` with at least one               |
-| `entries[].description` | Yes      | Free text, like `name`                                                                |
-| `entries[].severity`    | Yes\*    | Difficulty to heal: `easy`, `average`, `hard` or `daunting`; omitted for death (151+) |
+Each row has `min`, an optional `max`, a bilingual `name` and `description`, a `severity` (`easy`, `average`, `hard` or `daunting`, the difficulty to heal) and `source` (`core`). Rows run from 1 with no gap or overlap; only the last row (151+, death) omits `max` and `severity`. A shared test checks the ranges, both languages and that every Reference resolves.
 
-\* Only the open-ended last row (no `max`) may omit `severity`.
-
-Any gap, overlap, misplaced open row, missing severity or schema violation rejects the whole table with one `common/rules/critical-injuries.json` warning per problem; the table is then empty.
-
-A row's `name` and `description` may carry References, e.g. `[[states:staggered|Chancelant]]`: the Combatant card's crit list shows them as rule popovers. An unknown id is a warning on `common/rules/critical-injuries.json` in `GET /api/rules`, like in NPC and talent texts.
-
-```json
-{
-  "entries": [
-    {
-      "min": 1,
-      "max": 5,
-      "name": { "fr": "Égratignure", "en": "Minor Nick" },
-      "description": {
-        "fr": "La cible subit 1 point de stress.",
-        "en": "The target suffers 1 strain."
-      },
-      "severity": "easy"
-    },
-    {
-      "min": 151,
-      "name": "Dead",
-      "description": "Complete, obliterated death."
-    }
-  ]
-}
-```
-
-(The example skips rows 6–150, so as written it would be rejected for the gap.)
+A row's texts name Conditions with References, e.g. `[[states:staggered|sonnée]]`: the Combatant card's crit list shows them as rule popovers.
 
 ## Explicit type-linked markup syntax
 
@@ -179,9 +139,9 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 }
 ```
 
-- `skills`: `{ id, rank? }` in file order, `id` being a Skill of `common/skills.json` (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
+- `skills`: `{ id, rank? }` in file order, `id` being an Official or Custom Skill (see [docs/skills.md](skills.md)). No `rank` means a minion group skill. A weapon's `skill` is a Skill id too.
 - `range`: `engaged`, `short`, `medium`, `long` or `extreme`; the app labels it in the screen Language.
-- `qualities`: `{ id, rating? }`, `id` being an entry of `common/rules/qualities.json`; the rating is optional and not checked.
+- `qualities`: `{ id, rating? }`, `id` being an Official quality (Core Rulebook) or an entry of `common/rules/qualities.json`; the rating is optional and not checked.
 - `talents`: `{ id, rank?, note? }`, `id` being a talent of `common/talents/`. Adversary-only talents such as Adversary go in the common talent list. A ranked talent needs a `rank`; an unranked one must have none. The sheet shows the talent's name and rank as a reference, then the `note`, or the talent's own description when there is no `note`.
 - An unknown Skill, talent or quality id, or a rank that does not match the talent's `ranked`, emits a warning (`unknownSkillId`, `unknownTalentId`, `unknownQualityId`, `talentRankMissing`, `talentRankNotAllowed`); the NPC still loads and its sheet shows the raw id.
 
@@ -194,7 +154,7 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 - Malformed JSON, schema violations, duplicate entry `id`s inside a file, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner.
 - If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
-- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` to check NPC references.
+- **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents/` and `common/skills.json` (plus the Official content) to check NPC references.
 - **Failure**: if `GET /api/npcs` fails, the Combat and PNJ Pages show the error; other Pages keep working.
 - After editing `<DATA_DIR>/common/rules/*.json` or NPC files on disk, click **Refresh** in the top bar to reload rules, popups, warnings, and the **Rules** drawer immediately without restarting the server.
 

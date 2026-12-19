@@ -19,13 +19,9 @@ describe("committed JSON Schemas", () => {
     expect(committed).toEqual(files);
   });
 
-  it("let NPC, rule and critical injury files name their schema", () => {
+  it("let NPC and rule files name their schema", () => {
     const files = new Map(dataFileSchemas().map((f) => [f.name, f.text]));
-    for (const name of [
-      "npc.schema.json",
-      "rules.schema.json",
-      "critical-injuries.schema.json",
-    ])
+    for (const name of ["npc.schema.json", "rules.schema.json"])
       expect(parse(files.get(name) ?? "{}")).toMatchObject({
         type: "object",
         properties: { $schema: { type: "string" } },

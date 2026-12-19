@@ -26,9 +26,11 @@ import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
-import { pickTalentText } from "../utils/talentDisplay";
+import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { RuleBook } from "./RuleBook";
+import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
 export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
@@ -174,6 +176,7 @@ function TalentTrigger(p: {
   const { tx, language } = useCatalog();
   const goToTalents = useContext(GoToTalentsContext);
   const { name, description } = pickTalentText(talent, language);
+  const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
   const renderText = useCallback(
     (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
     [lookup],
@@ -203,6 +206,11 @@ function TalentTrigger(p: {
         <Tag variant="neutral" compact>
           {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </Tag>
+        {source && (
+          <Tag variant="neutral" compact>
+            {source}
+          </Tag>
+        )}
         {talent.isCustom && (
           <Tag variant="outline" compact>
             {tx.talents.custom}
@@ -250,6 +258,7 @@ export function RuleReference(props: RuleReferenceProps) {
   const typeTag = tags[rule.type];
   const name = pickText(rule.entry.name, language);
   const description = pickText(rule.entry.description, language);
+  const skill = type === "skills" ? lookup.getSkill(id) : undefined;
   return (
     <PopoverTrigger
       label={display ?? name.text}
@@ -267,16 +276,23 @@ export function RuleReference(props: RuleReferenceProps) {
               {typeTag}
             </Tag>
           )}
-          <OnlyBadge picks={[name, description]} className={ONLY_CLS} />
+          {!skill && <RuleBook source={rule.entry.source} />}
+          <OnlyBadge
+            picks={description.text ? [name, description] : [name]}
+            className={ONLY_CLS}
+          />
         </>
       }
     >
-      <SafeMarkdown
-        content={description.text}
-        lang={description.lang}
-        className={BODY_CLS}
-        renderText={renderText}
-      />
+      {skill && <SkillMeta skill={skill} />}
+      {description.text && (
+        <SafeMarkdown
+          content={description.text}
+          lang={description.lang}
+          className={BODY_CLS}
+          renderText={renderText}
+        />
+      )}
     </PopoverTrigger>
   );
 }

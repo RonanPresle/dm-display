@@ -5,6 +5,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  OFFICIAL_CRITICAL_INJURIES,
+  OFFICIAL_QUALITIES,
+  OFFICIAL_SKILLS,
+  OFFICIAL_STATES,
+} from "@dm-display/shared";
 import { createAppServer } from "./app.ts";
 
 const dirs: string[] = [];
@@ -118,9 +124,9 @@ describe("createAppServer", () => {
     expect(asJson(r)).toEqual([
       200,
       {
-        states: [e("S1")],
-        qualities: [],
-        criticalInjuries: [],
+        states: [...OFFICIAL_STATES, e("S1")],
+        qualities: OFFICIAL_QUALITIES,
+        criticalInjuries: OFFICIAL_CRITICAL_INJURIES,
         warnings: [
           {
             path: "common/rules/spells.json",
@@ -131,80 +137,207 @@ describe("createAppServer", () => {
       },
     ]);
     await put("S2");
-    expect(asJson(await get("/api/rules"))[1].states).toEqual([e("S2")]);
+    expect(asJson(await get("/api/rules"))[1].states).toEqual([
+      ...OFFICIAL_STATES,
+      e("S2"),
+    ]);
   });
 
-  it("GET /api/rules warns about unknown References in critical injury texts", async () => {
-    const root = await mkDir();
-    const rules = join(root, "common", "rules");
-    const states = { entries: [{ id: "prone", name: "P", description: "D" }] };
-    const row = (min: number, text: string) => ({
-      min,
-      max: min,
-      name: "N",
-      description: text,
-      severity: "easy",
-    });
-    const table = {
-      entries: [
-        row(1, "Is [[states:prone|Prone]]."),
-        row(2, "Is [[states:nope|Nope]] and [[states:nope|Nope]]."),
-        row(3, "Is [[spells:fire|Fire]]."),
-        { min: 4, name: "Dead", description: "Dead." },
-      ],
-    };
-    await write(join(rules, "states.json"), JSON.stringify(states));
-    await write(join(rules, "critical-injuries.json"), JSON.stringify(table));
-    const path = "common/rules/critical-injuries.json";
-    expect(asJson(await (await serve(root))("/api/rules"))[1].warnings).toEqual(
-      [
-        { path, code: "unknownRule", params: { ref: "states:nope" } },
-        { path, code: "unknownRuleType", params: { ref: "spells:fire" } },
-      ],
-    );
-  });
-
-  it("GET /api/talents returns every talent and reflects disk edits", async () => {
-    const root = await mkDir();
-    const file = join(root, "common", "talents", "core.json");
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const body = (name: string, id = "grit") => [
-      { ...t, id, name: { en: name }, description: "D" },
-    ];
-    await write(file, JSON.stringify({ entries: body("G1") }));
-    await write(
-      join(root, "common", "talents", "custom", "hb.json"),
-      JSON.stringify({ entries: body("HB", "hb") }),
-    );
-    const get = await serve(root);
-    const r = await get("/api/talents");
-    expect(r.headers["cache-control"]).toBe("no-store");
-    expect(asJson(r)).toEqual([
+  it("GET /api/rules serves the Official states and qualities with an empty DATA_DIR", async () => {
+    const get = await serve(await mkDir());
+    expect(asJson(await get("/api/rules"))).toEqual([
       200,
       {
-        talents: [
-          { ...body("G1")[0], isCustom: false },
-          { ...body("HB", "hb")[0], isCustom: true },
-        ],
+        states: OFFICIAL_STATES,
+        qualities: OFFICIAL_QUALITIES,
+        criticalInjuries: OFFICIAL_CRITICAL_INJURIES,
         warnings: [],
       },
     ]);
-    await write(file, JSON.stringify({ entries: body("G2") }));
-    const [, second] = asJson(await get("/api/talents"));
-    expect(second.talents[0].name).toEqual({ en: "G2" });
   });
 
-  it("GET /api/talents warns on a talent citing an unknown rule", async () => {
+  it("GET /api/rules drops a Custom Rule reusing an Official id", async () => {
     const root = await mkDir();
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const text = { name: "Grit", description: { en: "[[states:nope]]" } };
+    const file = join(root, "common", "rules", "states.json");
+    const mine = { id: "stunned", name: "S", description: "D" };
+    const entries = [{ id: "staggered", name: "X", description: "Y" }, mine];
+    await write(file, JSON.stringify({ entries }));
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.states).toEqual([...OFFICIAL_STATES, mine]);
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/states.json",
+        code: "duplicateRuleId",
+        params: { field: "entries.0.id", id: "staggered" },
+      },
+    ]);
+  });
+
+  it("GET /api/rules drops a Custom quality reusing an Official id", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "rules", "qualities.json");
+    const mine = { id: "keen", name: "K", description: "D" };
+    const entries = [{ id: "pierce", name: "X", description: "Y" }, mine];
+    await write(file, JSON.stringify({ entries }));
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.qualities).toEqual([...OFFICIAL_QUALITIES, mine]);
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/qualities.json",
+        code: "duplicateRuleId",
+        params: { field: "entries.0.id", id: "pierce" },
+      },
+    ]);
+  });
+
+  it("GET /api/rules returns the Official critical injury table with an empty DATA_DIR", async () => {
+    const [status, body] = asJson(
+      await (
+        await serve(await mkDir())
+      )("/api/rules"),
+    );
+    expect(status).toBe(200);
+    expect(body.warnings).toEqual([]);
+    expect(body.criticalInjuries).toHaveLength(29);
+    expect(body.criticalInjuries[0]).toMatchObject({
+      min: 1,
+      max: 5,
+      name: { fr: "Petite entaille", en: "Minor Nick" },
+      source: "core",
+    });
+    expect(body.criticalInjuries.at(-1)).toMatchObject({ min: 151 });
+  });
+
+  it("GET /api/rules ignores a leftover critical-injuries.json with a warning", async () => {
+    const root = await mkDir();
+    const row = { min: 1, name: "Mine", description: "Mine." };
     await write(
-      join(root, "common", "talents", "core.json"),
+      join(root, "common", "rules", "critical-injuries.json"),
+      JSON.stringify({ entries: [row] }),
+    );
+    const [, body] = asJson(await (await serve(root))("/api/rules"));
+    expect(body.criticalInjuries).toHaveLength(29);
+    expect(
+      body.criticalInjuries.map((c: { name: unknown }) => c.name),
+    ).not.toContain("Mine");
+    expect(body.warnings).toEqual([
+      {
+        path: "common/rules/critical-injuries.json",
+        code: "unknownRulesFile",
+        params: {},
+      },
+    ]);
+  });
+
+  it("GET /api/talents returns Official talents with an empty DATA_DIR", async () => {
+    const r = await (await serve(await mkDir()))("/api/talents");
+    expect(r.headers["cache-control"]).toBe("no-store");
+    const [status, body] = asJson(r);
+    expect(status).toBe(200);
+    expect(body.warnings).toEqual([]);
+    expect(body.talents.length).toBeGreaterThan(20);
+    expect(body.talents.every((t: { isCustom: boolean }) => !t.isCustom)).toBe(
+      true,
+    );
+    expect(body.talents.map((t: { id: string }) => t.id)).toContain("grit");
+  });
+
+  it("resolves [[skills:<id>]] against Official plus Custom Skills and warns on an unknown id", async () => {
+    const root = await mkDir();
+    const custom = {
+      id: "knowledge-limbes",
+      name: "Connaissance (Limbes)",
+      characteristic: "intellect",
+      description: "Les Limbes.",
+    };
+    await write(
+      join(root, "common", "skills.json"),
+      JSON.stringify({ entries: [custom] }),
+    );
+    const notes =
+      "[[skills:melee-light]] [[skills:knowledge-limbes]] [[skills:nope]]";
+    const guard = { ...JSON.parse(npcJson), notes };
+    await write(
+      join(root, "worlds", "w", "npcs", "guard.json"),
+      JSON.stringify(guard),
+    );
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: "HB", description: { en: "[[skills:nope]]" } };
+    await write(
+      join(root, "common", "talents", "hb.json"),
+      JSON.stringify({ entries: [{ ...t, ...text }] }),
+    );
+    const get = await serve(root);
+    const ref = { ref: "skills:nope" };
+    expect(asJson(await get("/api/npcs"))[1].warnings).toEqual([
+      {
+        path: "worlds/w/npcs/guard.json",
+        code: "unknownRule",
+        params: ref,
+      },
+    ]);
+    expect(asJson(await get("/api/talents"))[1].warnings).toEqual([
+      { path: "common/talents/hb.json", code: "unknownRule", params: ref },
+    ]);
+  });
+
+  it("GET /api/talents merges Custom talents, drops Official ids, reflects disk edits", async () => {
+    const root = await mkDir();
+    const file = join(root, "common", "talents", "hb.json");
+    const t = { tier: 1, activation: "passive", ranked: true };
+    const body = (name: string, id = "hb") => [
+      { ...t, id, name: { en: name }, description: "D" },
+    ];
+    await write(
+      file,
+      JSON.stringify({ entries: [...body("HB1"), ...body("Grit", "grit")] }),
+    );
+    // A leftover custom/ subfolder is ignored, with a warning.
+    await write(
+      join(root, "common", "talents", "custom", "old.json"),
+      JSON.stringify({ entries: body("Old", "old") }),
+    );
+    const get = await serve(root);
+    const [, first] = asJson(await get("/api/talents"));
+    const ids = first.talents.map((x: { id: string }) => x.id);
+    expect(ids).toContain("hb");
+    expect(ids).not.toContain("old");
+    expect(first.talents.find((x: { id: string }) => x.id === "hb")).toEqual({
+      ...body("HB1")[0],
+      isCustom: true,
+    });
+    expect(
+      first.talents.find((x: { id: string }) => x.id === "grit").isCustom,
+    ).toBe(false);
+    expect(first.warnings).toEqual([
+      {
+        path: "common/talents/custom",
+        code: "talentSubfolderIgnored",
+        params: {},
+      },
+      {
+        path: "common/talents/hb.json",
+        code: "duplicateTalentId",
+        params: { id: "grit" },
+      },
+    ]);
+    await write(file, JSON.stringify({ entries: body("HB2") }));
+    const [, second] = asJson(await get("/api/talents"));
+    const hb = second.talents.find((x: { id: string }) => x.id === "hb");
+    expect(hb.name).toEqual({ en: "HB2" });
+  });
+
+  it("GET /api/talents warns on a Custom talent citing an unknown rule", async () => {
+    const root = await mkDir();
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: "HB", description: { en: "[[states:nope]]" } };
+    await write(
+      join(root, "common", "talents", "hb.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
     const ref = {
-      path: "common/talents/core.json",
+      path: "common/talents/hb.json",
       code: "unknownRule",
       params: { ref: "states:nope" },
     };
@@ -213,10 +346,10 @@ describe("createAppServer", () => {
 
   it("GET /api/translations reports the missing Translations, like the CLI", async () => {
     const root = await mkDir();
-    const t = { id: "grit", tier: 1, activation: "passive", ranked: true };
-    const text = { name: { fr: "Cran", en: "Grit" }, description: "Tenace" };
+    const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
+    const text = { name: { fr: "Cran", en: "HB" }, description: "Tenace" };
     await write(
-      join(root, "common", "talents", "core.json"),
+      join(root, "common", "talents", "hb.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const r = await (await serve(root))("/api/translations");
@@ -235,21 +368,22 @@ describe("createAppServer", () => {
         missing: [
           {
             resource: "talents",
-            file: "common/talents/core.json",
+            file: "common/talents/hb.json",
             name: "Cran",
-            fields: [{ path: "grit.description", fr: "Tenace" }],
+            fields: [{ path: "hb.description", fr: "Tenace" }],
           },
         ],
       },
     ]);
   });
 
-  it("GET /api/skills returns the Skills of common/skills.json", async () => {
+  it("GET /api/skills returns Official Skills, then the Custom ones", async () => {
     const root = await mkDir();
     const skill = {
-      id: "stealth",
-      name: "Discrétion",
-      characteristic: "agility",
+      id: "knowledge-limbes",
+      name: "Connaissance (Limbes)",
+      characteristic: "intellect",
+      description: "Les Limbes.",
     };
     await write(
       join(root, "common", "skills.json"),
@@ -257,7 +391,18 @@ describe("createAppServer", () => {
     );
     const r = await (await serve(root))("/api/skills");
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(asJson(r)).toEqual([200, { skills: [skill], warnings: [] }]);
+    expect(asJson(r)).toEqual([
+      200,
+      { skills: [...OFFICIAL_SKILLS, skill], warnings: [] },
+    ]);
+  });
+
+  it("GET /api/skills serves the Official Skills with an empty DATA_DIR", async () => {
+    const r = await (await serve(await mkDir()))("/api/skills");
+    expect(asJson(r)).toEqual([
+      200,
+      { skills: [...OFFICIAL_SKILLS], warnings: [] },
+    ]);
   });
 
   it("GET /api/worlds lists every World with hasScenario, plus warnings", async () => {

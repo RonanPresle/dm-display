@@ -8,6 +8,10 @@ const btn = (root: Page | Locator, name: string) =>
 const card = (root: Locator, text: string) =>
   root.locator("article", { hasText: text });
 const dlg = (page: Page, name: string) => page.getByRole("dialog", { name });
+// Core talents from the code (72, 25 ranked), 20 Expanded Player's Guide ones (1 ranked), 63 Realms of Terrinoth ones (7 ranked), 59 Shadow of the Beanstalk ones (9 ranked), and the 3 Custom fixture ones (1 ranked).
+const OFFICIAL = 214;
+const ALL = OFFICIAL + 3;
+const RANKED = 43;
 const openTab = async (page: Page, name: string) => {
   await page.getByRole("tab", { name }).click();
   return page.getByRole("tabpanel", { name });
@@ -21,9 +25,10 @@ test("hides talents world and follows the screen Language", async ({
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
   await expect(panel.getByRole("group")).toHaveCount(0);
-  await expect(panel.locator("article")).toHaveCount(4);
-  await expect(card(panel, "Posture de fer")).not.toContainText("Maison");
-  await expect(card(panel, "Posture de fer")).not.toContainText("seul");
+  await expect(panel.locator("article")).toHaveCount(ALL);
+  await expect(card(panel, "Culture à la carte")).not.toContainText("Maison");
+  await expect(card(panel, "Culture à la carte")).not.toContainText("seul");
+  await expect(card(panel, "Posture de fer")).toContainText("Maison");
   await expect(card(panel, "Quick Step")).toContainText("EN seul");
   await expect(card(panel, "Égide de garde")).toContainText("Maison");
 
@@ -44,7 +49,7 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await expect(cards).toHaveCount(1);
   await expect(panel).toContainText("Posture de fer");
   await btn(panel, "Effacer").first().click();
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(ALL);
   await page.keyboard.press("l");
   await panel.getByLabel("Search talents").fill("posture");
   await expect(cards).toHaveCount(1);
@@ -53,12 +58,12 @@ test("searches cross-language and filters metadata", async ({ page }) => {
   await page.keyboard.press("l");
 
   for (const [label, val, count, has, lacks] of [
-    ["Origine", "official", 3, "Quick Step", "Égide de garde"],
-    ["Origine", "custom", 1, "Égide de garde", "Quick Step"],
-    ["Origine", "all", 4, "Posture de fer", ""],
-    ["Rang", "2", 2, "Quick Step", "Posture de fer"],
-    ["Activation", "active-maneuver", 1, "Quick Step", ""],
-    ["Cumulable", "ranked", 0, "", ""],
+    ["Origine", "official", OFFICIAL, "Culture à la carte", "Égide de garde"],
+    ["Origine", "custom", ALL - OFFICIAL, "Égide de garde", "Culture"],
+    ["Origine", "all", ALL, "Posture de fer", ""],
+    ["Rang", "2", 60, "Quick Step", "Posture de fer"],
+    ["Activation", "active-maneuver", 7, "Quick Step", ""],
+    ["Cumulable", "ranked", 2, "", ""],
   ] as const) {
     await panel.getByLabel(label).selectOption(val);
     await expect(cards).toHaveCount(count);
@@ -66,22 +71,22 @@ test("searches cross-language and filters metadata", async ({ page }) => {
     if (lacks) await expect(panel).not.toContainText(lacks);
   }
   await btn(panel, "Effacer").first().click();
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(ALL);
   await panel.getByLabel("Cumulable").selectOption("ranked");
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(RANKED);
   await expect(panel).toContainText("Posture de fer");
   await btn(panel, "Effacer").first().click();
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(ALL);
 });
 
 test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await page.goto("/");
   const panel = await openTab(page, "Talents");
-  const disBtn = btn(card(panel, "Posture de fer"), "Disoriented");
-  const disDlg = dlg(page, "Disoriented");
+  const disBtn = btn(card(panel, "Posture de fer"), "Désorienté");
+  const disDlg = dlg(page, "Désorienté");
   await disBtn.hover();
   await expect(disDlg).toContainText("État");
-  await expect(disDlg).toContainText("Adds 1 setback die.");
+  await expect(disDlg).toContainText("dé de malus");
   await disBtn.click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
@@ -104,9 +109,9 @@ test("pins rule, talent, and nested rule popups", async ({ page }) => {
   await tBtn.click();
   await expect(frDlg).toHaveAttribute("data-pinned", "true");
   await page.mouse.move(0, 0);
-  await btn(frDlg, "Disoriented").hover();
-  await expect(disDlg).toContainText("Adds 1 setback die.");
-  await btn(frDlg, "Disoriented").click();
+  await btn(frDlg, "Désorienté").hover();
+  await expect(disDlg).toContainText("dé de malus");
+  await btn(frDlg, "Désorienté").click();
   await expect(disDlg).toHaveAttribute("data-pinned", "true");
   await page.keyboard.press("Escape");
   await expect(disDlg).toBeHidden();
@@ -119,8 +124,8 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
   await withTempServer(page, "dm-display-talents-e2e-", async (tempDir) => {
     await page.goto("/");
     const panel = await openTab(page, "Talents");
-    await expect(panel.locator("article")).toHaveCount(4);
-    const corePath = join(tempDir, "common/talents/core.json");
+    await expect(panel.locator("article")).toHaveCount(ALL);
+    const corePath = join(tempDir, "common/talents/campaign.json");
     const raw = await readFile(corePath, "utf8");
     await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
     const spark = {
@@ -132,12 +137,9 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
       description: "Canalise l'éther.",
     };
     const customJson = JSON.stringify({ entries: [spark] });
-    await writeFile(
-      join(tempDir, "common/talents/custom/extra.json"),
-      customJson,
-    );
+    await writeFile(join(tempDir, "common/talents/extra.json"), customJson);
     await btn(page, "Actualiser").click();
-    await expect(panel.locator("article")).toHaveCount(5);
+    await expect(panel.locator("article")).toHaveCount(ALL + 1);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
     await expect(panel).not.toContainText("Posture de fer");
     await expect(card(panel, "Étincelle arcanique")).toContainText("Maison");
@@ -151,22 +153,22 @@ test("filters survive Page and World changes, not a reload", async ({
   const panel = await openTab(page, "Talents");
   const search = panel.getByLabel("Rechercher des talents");
   await expect(btn(panel, "Effacer")).toHaveCount(0);
-  await expect(panel).toContainText("4 talents");
+  await expect(panel).toContainText(`${ALL} talents`);
 
   await search.fill("POSTURE");
-  await panel.getByLabel("Origine").selectOption("official");
-  await expect(panel).toContainText("1 sur 4 talents");
+  await panel.getByLabel("Origine").selectOption("custom");
+  await expect(panel).toContainText(`1 sur ${ALL} talents`);
 
   await openTab(page, "PNJ");
   await page.getByLabel("Monde").selectOption("frostholm");
   await openTab(page, "Talents");
   await expect(search).toHaveValue("POSTURE");
-  await expect(panel.getByLabel("Origine")).toHaveValue("official");
+  await expect(panel.getByLabel("Origine")).toHaveValue("custom");
 
   await search.fill("zzz");
   await expect(panel).toContainText("Aucun talent ne correspond aux filtres.");
   await btn(panel, "Effacer").last().click();
-  await expect(panel).toContainText("4 talents");
+  await expect(panel).toContainText(`${ALL} talents`);
 
   await search.fill("posture");
   await page.reload();
@@ -201,7 +203,7 @@ test("Voir dans Talents opens the talent first, highlighted until a filter chang
       description: "Voir [[talents:iron-stance]].",
     };
     await writeFile(
-      join(tempDir, "common/talents/custom/hub.json"),
+      join(tempDir, "common/talents/hub.json"),
       JSON.stringify({ entries: [hub] }),
     );
     await page.goto("/");
@@ -222,4 +224,19 @@ test("Voir dans Talents opens the talent first, highlighted until a filter chang
     await panel.getByLabel("Rang").selectOption("1");
     await expect(first).not.toHaveClass(/border-accent/);
   });
+});
+
+test("an Official talent card shows its book, a Custom one its source", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const panel = await openTab(page, "Talents");
+  await expect(card(panel, "Culture à la carte")).toContainText(
+    "Livre de base",
+  );
+  await expect(card(panel, "Égide de garde")).not.toContainText(
+    "Livre de base",
+  );
+  await page.keyboard.press("l");
+  await expect(card(panel, "Grit")).toContainText("Core Rulebook");
 });

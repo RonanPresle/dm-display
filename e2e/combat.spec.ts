@@ -320,26 +320,22 @@ test("adds, opens and removes a Condition, and keeps it over a reload", async ({
     .selectOption("staggered");
   await expect(
     first.getByRole("combobox", { name: "+ État" }).getByRole("option"),
-  ).toHaveText(["+ État", "Disoriented", "À terre", "Immobilisé"]);
+  ).toHaveText(["+ État", "Immobilisé", "Désorienté", "À terre"]);
   await expect(
     combatantCard(page, "City Guard (2)").getByRole("button", {
-      name: "Chancelant",
+      name: "Sonné",
     }),
   ).toHaveCount(0);
 
   await page.reload();
   await combatTab(page).click();
-  await first.getByRole("button", { name: "Chancelant", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Chancelant" })).toContainText(
-    "actions",
+  await first.getByRole("button", { name: "Sonné", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Sonné" })).toContainText(
+    "action",
   );
   await page.keyboard.press("Escape");
-  await first
-    .getByRole("button", { name: "Retirer l’état Chancelant" })
-    .click();
-  await expect(first.getByRole("button", { name: "Chancelant" })).toHaveCount(
-    0,
-  );
+  await first.getByRole("button", { name: "Retirer l’état Sonné" }).click();
+  await expect(first.getByRole("button", { name: "Sonné" })).toHaveCount(0);
 });
 
 test("Tokens fill NPC slots: Joue, acted ✓ and undo", async ({ page }) => {
@@ -389,17 +385,17 @@ test("adds a Critical injury from a final total, then heals it", async ({
   await card.getByRole("textbox", { name: /Total final/ }).press("Enter");
 
   await expect(page.getByRole("status")).toHaveText(
-    "City Guard (1) : Slowed Down",
+    "City Guard (1) : Ralentissement",
   );
   const list = card.getByRole("list", { name: "Blessures critiques" });
-  await expect(list).toContainText("Slowed Down");
+  await expect(list).toContainText("Ralentissement");
   await expect(list).toContainText("Facile");
 
   await page.reload();
   await combatTab(page).click();
-  await expect(list).toContainText("Slowed Down");
+  await expect(list).toContainText("Ralentissement");
 
-  await card.getByRole("button", { name: "Soigner Slowed Down" }).click();
+  await card.getByRole("button", { name: "Soigner Ralentissement" }).click();
   await expect(list).toBeHidden();
 });
 
@@ -465,9 +461,9 @@ test("a Critical injury text opens its Condition as a rule popover", async ({
   await card.getByRole("textbox", { name: /Total final/ }).press("Enter");
 
   const list = card.getByRole("list", { name: "Blessures critiques" });
-  await list.getByRole("button", { name: "Chancelant" }).click();
-  await expect(page.getByRole("dialog", { name: "Chancelant" })).toContainText(
-    "actions",
+  await list.getByRole("button", { name: "Sonné" }).click();
+  await expect(page.getByRole("dialog", { name: "Sonné" })).toContainText(
+    "action",
   );
 });
 

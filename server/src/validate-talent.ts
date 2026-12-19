@@ -3,7 +3,11 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import type { Talent } from "@dm-display/shared";
-import { talentFileSchema, talentIdSchema } from "@dm-display/shared";
+import {
+  OFFICIAL_TALENTS,
+  talentFileSchema,
+  talentIdSchema,
+} from "@dm-display/shared";
 import { errCode, errMsg } from "./errors.ts";
 import { cmp, isJsonFile as isJson } from "./dir-entries.ts";
 import { TALENTS_DIR } from "./layout.ts";
@@ -27,8 +31,6 @@ async function resolveTalentsDir(p: string, o?: Opts) {
   const d1 = dirname(p);
   const low = basename(d1).toLowerCase();
   if (low === "talents") return d1;
-  if (low === "custom" && basename(dirname(d1)).toLowerCase() === "talents")
-    return dirname(d1);
   const dd = process.env.DATA_DIR?.trim();
   const ef = o?.envFile ?? resolve(".env");
   const v = dd || parseEnv(await readTxt(ef).catch(() => "")).DATA_DIR?.trim();
@@ -41,28 +43,22 @@ const entriesOf = (raw: unknown): unknown[] =>
   Array.isArray(raw.entries)
     ? raw.entries
     : [];
-async function collectPeerIds(tDir: string, selfPath: string) {
-  const peers = new Map<string, string>();
+async function collectPeerIds(tDir: string | undefined, selfPath: string) {
+  const peers = new Map<string, string>(
+    OFFICIAL_TALENTS.map((t) => [t.id, "the Official talents"]),
+  );
   const self = await canon(selfPath);
-  const scan = async (dir: string, pre: string) => {
-    const es = await readdir(dir, { withFileTypes: true }).catch(() => []);
-    for (const f of names(es.filter(isJson))) {
-      const full = join(dir, f);
-      if ((await canon(full)) === self) continue;
-      const raw = await readJson(full);
-      for (const x of entriesOf(raw)) {
-        const id = x && typeof x === "object" && "id" in x ? x.id : undefined;
-        const p = talentIdSchema.safeParse(id);
-        if (p.success && !peers.has(p.data)) peers.set(p.data, pre + f);
-      }
+  if (!tDir) return peers;
+  const es = await readdir(tDir, { withFileTypes: true }).catch(() => []);
+  for (const f of names(es.filter(isJson))) {
+    const full = join(tDir, f);
+    if ((await canon(full)) === self) continue;
+    for (const x of entriesOf(await readJson(full))) {
+      const id = x && typeof x === "object" && "id" in x ? x.id : undefined;
+      const p = talentIdSchema.safeParse(id);
+      if (p.success && !peers.has(p.data)) peers.set(p.data, f);
     }
-    return es;
-  };
-  const top = await scan(tDir, "");
-  const cus = names(
-    top.filter((e) => e.isDirectory() && /^custom$/i.test(e.name)),
-  )[0];
-  if (cus) await scan(join(tDir, cus), "custom/");
+  }
   return peers;
 }
 export async function validateTalentFile(filePath: string, opts?: Opts) {
@@ -83,7 +79,7 @@ export async function validateTalentFile(filePath: string, opts?: Opts) {
   const parsed = talentFileSchema.safeParse(raw);
   if (!parsed.success) return fail(...parsed.error.issues.map(fmtIssue));
   const tDir = await resolveTalentsDir(r, opts);
-  const peers = tDir ? await collectPeerIds(tDir, r) : new Map();
+  const peers = await collectPeerIds(tDir, r);
   const errs: string[] = [];
   const seen = new Set<string>();
   for (const { id } of parsed.data.entries) {

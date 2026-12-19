@@ -1,0 +1,213 @@
+import type { OfficialTalent } from "../types.ts";
+
+/** Shadow of the Beanstalk tier 1 talents (PDF pp. 45-46 of the English edition). */
+export const SHADOW_OF_THE_BEANSTALK_TIER_1_TALENTS: readonly OfficialTalent[] =
+  [
+    {
+      id: "corporate-drone",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Rouage de la corpo", en: "Corporate Drone" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Connaissance (Société) ou Négociation comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à n’importe quel membre d’une corporation donnée (choisie à l’achat du talent), même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Knowledge (Society) or Negotiation as a career skill. In addition, once per session, your character may collect a small favor from any other member of a single corporation (chosen when you take this talent), even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "custom-rig",
+      tier: 1,
+      activation: "passive",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Plateforme sur mesure", en: "Custom Rig" },
+      description: {
+        fr: "Quand le personnage choisit ce talent, il désigne un ordinateur (comme une plateforme de piratage, un PAD ou un modem spinal) qui lui appartient. Le nombre de glaces ou de brise-glaces (au choix du personnage) que cet ordinateur peut contenir augmente de 1 par rang de Plateforme sur mesure. (Il peut s’agir d’un mélange de glaces et de brise-glaces, tant que l’augmentation totale ne dépasse pas les rangs du personnage dans Plateforme sur mesure.) Si le personnage perd l’ordinateur concerné, il peut en choisir un nouveau pour bénéficier de ce talent.",
+        en: "When your character selects this talent they choose one computer (such as a rig, PAD, or spinal modem) that they own. The amount of ice or icebreakers (your character's choice) that they can have on that computer is increased by 1 per rank of Custom Rig. (This may be a mix of ice and icebreakers, as long as the combined total increase does not exceed your character's ranks in Custom Rig). If your character loses their affected computer, they may choose a new computer to be affected by this talent.",
+      },
+    },
+    {
+      id: "custom-code",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Code sur mesure", en: "Custom Code" },
+      description: {
+        fr: "Quand le personnage choisit ce talent, il désigne un brise-glace ou une glace qui lui appartient. S’il choisit un brise-glace, chaque fois qu’il l’utilise pour neutraliser une glace, il ajoute [avantage] aux résultats. S’il choisit une glace, chaque fois que quelqu’un d’autre tente de la neutraliser, il ajoute [menace] aux résultats.",
+        en: "When your character selects this talent they choose one icebreaker or piece of ice that they own. If they choose an icebreaker, whenever they use that icebreaker to override ice, they add [advantage] to the results. If they choose a piece of ice, whenever someone else attempts to override it, they add [threat] to the results.",
+      },
+    },
+    {
+      id: "customer-service-experience",
+      tier: 1,
+      activation: "active-incidental",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: {
+        fr: "Expérience du service client",
+        en: "Customer Service Experience",
+      },
+      description: {
+        fr: "Après avoir effectué un test de Charme, le personnage peut subir 1 point de stress pour utiliser ce talent et annuler un nombre de [menace] égal à ses rangs dans Expérience du service client.",
+        en: "After your character makes a Charm check, they may suffer 1 strain use this talent to cancel [threat] equal to your character’s ranks in Customer Service Experience.",
+      },
+    },
+    {
+      id: "deep-pockets",
+      tier: 1,
+      activation: "active-maneuver",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Poches profondes", en: "Deep Pockets" },
+      description: {
+        fr: "Une fois par session, le personnage peut utiliser ce talent pour sortir de ses poches, de son sac à dos ou de tout autre contenant un objet de petite taille mais utile à l’histoire (il se trouve que l’objet y était depuis le début).\n\nLe MJ a le dernier mot sur les objets qui peuvent être produits avec Poches profondes, mais en général l’objet doit coûter moins de 100 crédits et avoir un encombrement de 0 ou 1.",
+        en: "Once per session, your character may use this talent to produce a small but narratively useful item from their pockets, backpack, or similar receptacle (it turns out the item had been there the whole time).\n\nYour GM has final say as to what items can be produced with Deep Pockets, but generally the item should cost less than 100 credits and have an encumbrance of 0 or 1.",
+      },
+    },
+    {
+      id: "disenfrancisto",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Disenfrancisto", en: "Disenfrancisto" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Système D ou Survie (au choix) comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à n’importe quel autre disenfrancisto, même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Streetwise or Survival (your choice) as a career skill. In addition, once per session, your character may collect a small favor from any other disenfrancisto, even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "former-professor",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Ancien professeur", en: "Former Professor" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne une compétence de connaissance (au choix) comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à un membre d’un établissement d’enseignement supérieur, même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains one Knowledge skill (of your choice) as a career skill. In addition, once per session, your character may collect a small favor from a member of an institute of higher learning, even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "hand-on-the-throttle",
+      tier: 1,
+      activation: "active-incidental",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Main sur les gaz", en: "Hand on the Throttle" },
+      description: {
+        fr: "Une fois par round, lorsqu’il conduit ou pilote un véhicule, le personnage peut utiliser ce talent pour augmenter ou diminuer sa vitesse de 1, jusqu’à un minimum de 0 ou un maximum égal à la vitesse maximale du véhicule.",
+        en: "Once per round while driving or piloting a vehicle, your character may use this talent to increase or decrease its speed by 1, to a minimum of 0 or a maximum of the vehicle’s max speed.",
+      },
+    },
+    {
+      id: "iaijutsu-training",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Formation à l’iaijutsu", en: "Iaijutsu Training" },
+      description: {
+        fr: "La première fois au cours d’une rencontre que le personnage dégaine une arme de corps à corps, il augmente les dégâts de l’arme de 2 jusqu’à la fin du tour.",
+        en: "The first time during an encounter that your character draws a Melee weapon, increase the weapon's damage by 2 for the remainder of the turn.",
+      },
+    },
+    {
+      id: "knockout-punch",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Coup de poing assommant", en: "Knockout Punch" },
+      description: {
+        fr: "Le personnage ajoute la qualité Étourdissant à ses tests de combat de Pugilat, avec un indice égal à deux plus ses rangs en Coordination (cela ne se cumule pas avec les autres occurrences de la qualité Étourdissant).",
+        en: "Your character adds the Stun quality to their Brawl combat checks, with a rating equal to two plus your character’s ranks in Coordination (this does not stack with other instances of the Stun quality).",
+      },
+    },
+    {
+      id: "net-search",
+      tier: 1,
+      activation: "active-maneuver",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Recherche sur le Réseau", en: "Net Search" },
+      description: {
+        fr: "Si le personnage a accès au Réseau, il peut utiliser ce talent pour améliorer deux fois l’aptitude et une fois la difficulté du prochain test de Connaissance qu’il effectue pendant son tour. Le MJ doit dépenser un [désespoir] pour que le personnage apprenne une information apparemment pertinente et crédible, mais qui s’avère complètement (et peut-être malicieusement) fausse.",
+        en: "If your character has access to the Network, they may use this talent to upgrade the ability of the next Knowledge check they make during their turn twice and the difficulty of that check once. Your GM must spend a [despair] to have your character learn some seemingly relevant and believable information that turns out to be completely (and possibly maliciously) false.",
+      },
+    },
+    {
+      id: "resourceful-mechanic",
+      tier: 1,
+      activation: "passive",
+      ranked: true,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Mécanicien ingénieux", en: "Resourceful Mechanic" },
+      description: {
+        fr: "Quand le personnage effectue un test de Mécanique pour réparer le stress du système ou les dégâts de coque d’un véhicule, il répare un point de stress du système ou de dégâts de coque supplémentaire par rang de Mécanicien ingénieux.",
+        en: "When your character makes a Mechanics check to repair system strain or hull trauma on a vehicle, they repair one additional system strain or hull trauma per rank of Resourceful Mechanic.",
+      },
+    },
+    {
+      id: "street-fighter",
+      tier: 1,
+      activation: "active-incidental",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Combattant de rue", en: "Street Fighter" },
+      description: {
+        fr: "Quand le personnage désoriente ou met à terre sa cible lors d’un test de combat de Pugilat, il peut utiliser ce talent pour que la cible subisse un nombre de blessures égal à ses rangs en Magouilles.",
+        en: "When your character disorients or knocks their target prone while making a Brawl combat check, they may use this talent to cause the target to suffer wounds equal to your character’s ranks in Skulduggery.",
+      },
+    },
+    {
+      id: "tri-maf-contact",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Contact Tri-Maf", en: "Tri-Maf Contact" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Corps à corps ou Magouilles (au choix) comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à un membre d’un groupe de crime organisé (choisi à l’achat du talent), même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Melee or Skulduggery (your choice) as a career skill. In addition, once per session, your character may collect a small favor from a member of a single orgcrime group (chosen when you take this talent), even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "union-member",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Syndiqué", en: "Union Member" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Athlétisme, Mécanique ou Opération (au choix) comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à un membre de Humanity Labor ou de Human First, même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Athletics, Mechanics, or Operating (your choice) as a career skill. In addition, once per session, your character may collect a small favor from a member of Humanity Labor or Human First, even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "worlds-war-vet",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Vétéran de la guerre des Mondes", en: "Worlds War Vet" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Distance (armes lourdes) ou Résistance comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à un membre, actuel ou ancien, de l’armée d’un pays donné (choisi à l’achat du talent), même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Ranged (Heavy) or Resilience as a career skill. In addition, once per session, your character may collect a small favor from a current or former member of a single country's military (chosen when you take this talent), even if they do not owe your character a favor.",
+      },
+    },
+    {
+      id: "years-on-the-force",
+      tier: 1,
+      activation: "passive",
+      ranked: false,
+      source: "shadow-of-the-beanstalk",
+      name: { fr: "Années de service", en: "Years on the Force" },
+      description: {
+        fr: "Quand le joueur choisit ce talent, son personnage gagne Perception ou Distance (armes légères) comme compétence de carrière. De plus, une fois par session, il peut réclamer une petite faveur à un membre, actuel ou ancien, de la NAPD ou de l’administration municipale de New Angeles, même si celui-ci ne lui doit rien.",
+        en: "When you take this talent, your character gains Perception or Ranged (Light) as a career skill. In addition, once per session, your character may collect a small favor from a current or former member of the NAPD or New Angeles city government, even if they do not owe your character a favor.",
+      },
+    },
+  ];

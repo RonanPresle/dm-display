@@ -3,6 +3,7 @@ import {
   type AdversaryType,
   type NpcCharacteristics,
   type NpcRange,
+  type OfficialBook,
   isErrorCode,
   type ErrorCode,
   type ParamValue,
@@ -168,6 +169,7 @@ export const fr = {
   rules: {
     states: "États",
     qualities: "Qualités",
+    skills: "Compétences",
     criticalInjuries: "Blessures critiques",
     unavailable: (error: string) => `Règles indisponibles : ${error}`,
     empty:
@@ -177,10 +179,11 @@ export const fr = {
     searchPlaceholder: "Rechercher par nom ou description…",
     filterByType: "Type de règle",
     /** The singular tag on each entry. */
-    tag: { states: "État", qualities: "Qualité" },
+    tag: { states: "État", qualities: "Qualité", skills: "Compétence" },
     count: {
       states: (n: number) => frCount(n, "état", "états"),
       qualities: (n: number) => frCount(n, "qualité", "qualités"),
+      skills: (n: number) => frCount(n, "compétence", "compétences"),
       criticalInjuries: (n: number) =>
         frCount(n, "blessure critique", "blessures critiques"),
     },
@@ -303,6 +306,13 @@ export const fr = {
       presence: "Présence",
     } satisfies Record<keyof NpcCharacteristics, string>,
     skills: "Compétences",
+    officialBooks: {
+      core: "Livre de base",
+      "expanded-players-guide": "Guide du joueur étendu",
+      "realms-of-terrinoth": "Royaumes de Terrinoth",
+      "lesser-evils": "Les Menaces de l’ombre",
+      "shadow-of-the-beanstalk": "Shadow of the Beanstalk",
+    } satisfies Record<OfficialBook, string>,
     talents: "Talents",
     abilities: "Capacités",
     weapons: "Armes",
@@ -465,6 +475,8 @@ export const fr = {
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
     talentFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
+    talentSubfolderIgnored: () =>
+      "Sous-dossier ignoré : placez les fichiers de talents directement dans common/talents/",
     fileNotObject: () => "Le fichier doit contenir un objet JSON",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
@@ -505,14 +517,6 @@ export const fr = {
       `Le talent à rangs « ${id} » n’a pas de rang dans « ${field} »`,
     talentRankNotAllowed: ({ field, id }) =>
       `Le talent « ${id} » n’a pas de rangs, mais « ${field} » en donne un`,
-    criticalInjuryRangeGap: ({ field, expected }) =>
-      `La ligne « ${field} » doit commencer à ${expected}`,
-    criticalInjuryOpenRange: ({ field }) =>
-      `Seule la dernière ligne peut omettre « ${field} »`,
-    criticalInjuryRangeOrder: ({ field }) =>
-      `« ${field} » est inférieur au début de la ligne`,
-    criticalInjurySeverityMissing: ({ field }) =>
-      `« ${field} » est obligatoire, sauf sur la dernière ligne ouverte`,
   } satisfies ErrorMessages,
 };
 
@@ -650,6 +654,7 @@ export const en: Catalog = {
   rules: {
     states: "Conditions",
     qualities: "Qualities",
+    skills: "Skills",
     criticalInjuries: "Critical injuries",
     unavailable: (error) => `Rules unavailable: ${error}`,
     empty:
@@ -658,10 +663,11 @@ export const en: Catalog = {
     search: "Search rules",
     searchPlaceholder: "Search by name or description…",
     filterByType: "Rule type",
-    tag: { states: "Condition", qualities: "Quality" },
+    tag: { states: "Condition", qualities: "Quality", skills: "Skill" },
     count: {
       states: (n) => enCount(n, "condition", "conditions"),
       qualities: (n) => enCount(n, "quality", "qualities"),
+      skills: (n) => enCount(n, "skill", "skills"),
       criticalInjuries: (n) =>
         enCount(n, "critical injury", "critical injuries"),
     },
@@ -776,6 +782,13 @@ export const en: Catalog = {
       presence: "Presence",
     },
     skills: "Skills",
+    officialBooks: {
+      core: "Core Rulebook",
+      "expanded-players-guide": "Expanded Player’s Guide",
+      "realms-of-terrinoth": "Realms of Terrinoth",
+      "lesser-evils": "Lesser Evils",
+      "shadow-of-the-beanstalk": "Shadow of the Beanstalk",
+    } satisfies Record<OfficialBook, string>,
     talents: "Talents",
     abilities: "Abilities",
     weapons: "Weapons",
@@ -936,6 +949,8 @@ export const en: Catalog = {
       'The file must be an object { "entries": [...] }, not a list',
     talentFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
+    talentSubfolderIgnored: () =>
+      "Subfolder ignored: put talent files directly in common/talents/",
     fileNotObject: () => "The file must hold a JSON object",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,
@@ -973,14 +988,6 @@ export const en: Catalog = {
       `Ranked talent “${id}” has no rank in “${field}”`,
     talentRankNotAllowed: ({ field, id }) =>
       `Talent “${id}” is not ranked, but “${field}” gives it a rank`,
-    criticalInjuryRangeGap: ({ field, expected }) =>
-      `Row “${field}” must start at ${expected}`,
-    criticalInjuryOpenRange: ({ field }) =>
-      `Only the last row may omit “${field}”`,
-    criticalInjuryRangeOrder: ({ field }) =>
-      `“${field}” is below the start of the row`,
-    criticalInjurySeverityMissing: ({ field }) =>
-      `“${field}” is required except on the open-ended last row`,
   },
 };
 
@@ -997,7 +1004,6 @@ const fillParams = (
     type: value("type"),
     id: value("id"),
     ref: value("ref"),
-    expected: value("expected"),
     errno: value("errno"),
     line: value("line"),
     column: value("column"),

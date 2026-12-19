@@ -51,8 +51,16 @@ A campaign setting that groups NPCs, a **Scenario**, **Illustrations** and music
 _Avoid_: Setting, campaign, universe
 
 **Common**:
-What every **World** shares: rules, talents, and the music and **Illustrations** that belong to no single **World**.
+What every **World** shares: the **Custom** Skills, talents and **Rules**, and the music and **Illustrations** that belong to no single **World**.
 _Avoid_: Global, shared, library
+
+**Official**:
+Game content from a published Genesys book (Core Rulebook, Expanded Player's Guide, Realms of Terrinoth, Lesser Evils, Shadow of the Beanstalk), with the book's own text, shipped with the **GM screen** and available in every **World**. All books form one category.
+_Avoid_: Core, built-in, standard
+
+**Custom**:
+Game content the game master adds in **Common**, beside the **Official** content; it never replaces an **Official** entry.
+_Avoid_: Homebrew, extra, user-defined
 
 **Scenario**:
 The game master's notes for one **World**, in a single Markdown file shown on the Scénario **Page**. A **World** has at most one. It can cite the **World**'s NPCs with `[[npcs:<stem>]]` and any **Illustration** with `[[illustrations:<id>]]`; the Page lists what it cites in its **References column**.
@@ -67,7 +75,7 @@ A picture the game master has catalogued for a **World** or for **Common**, with
 _Avoid_: Image, asset, picture
 
 **Skill**:
-A Genesys skill (Melee (Light), Vigilance, Arcana…), defined once in **Common** with its French and English name and its characteristic, and referred to everywhere else. It is the only game vocabulary the game master can extend; the other fixed words of the game (characteristics, ranges, difficulties, adversary types, activations) belong to the **GM screen** itself.
+A Genesys skill (Melee (Light), Vigilance, Arcana…) with its name, characteristic and description, either **Official** or **Custom**, and referred to everywhere else. It is also a **Rule**.
 _Avoid_: Term, keyword
 
 **NPC sheet**:
@@ -105,11 +113,11 @@ _Avoid_: Turn
 ### Rules
 
 **Rule**:
-An entry of the game's fixed rules reference: a state (such as Staggered) or an item quality (such as Pierce). The set of kinds is fixed; the game master doesn't add new ones.
+An entry of the game's rules reference: a state (such as Staggered), an item quality (such as Pierce) or a **Skill**, either **Official** or **Custom**. The set of kinds is fixed; the game master doesn't add new ones.
 _Avoid_: Rule type, keyword
 
 **Critical injury**:
-A lasting effect a character suffers when a hit triggers a critical, read from a fixed d100 table, with +10 to the roll for each **Critical injury** the character already has.
+A lasting effect a character suffers when a hit triggers a critical, read from the **Official** d100 table (it cannot be extended), with +10 to the roll for each **Critical injury** the character already has.
 _Avoid_: Crit, wound
 
 **Reference**:

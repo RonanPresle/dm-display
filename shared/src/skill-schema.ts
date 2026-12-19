@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { freeTextSchema } from "./free-text.ts";
+import { officialBookSchema } from "./official/books.ts";
 import { characteristicsSchema } from "./npc-schema.ts";
 import { ruleIdSchema } from "./rule-schema.ts";
 import { schemaKey } from "./schema-key.ts";
@@ -7,15 +8,21 @@ import { schemaKey } from "./schema-key.ts";
 /** A characteristic by id; the interface catalog labels it. */
 export const characteristicSchema = characteristicsSchema.keyof();
 
-/** A Skill of `common/skills.json` (ADR 0003): only Common holds Skills. */
+/**
+ * A Skill, Official (in the code) or Custom (`common/skills.json`, ADR 0005).
+ * Official Skills always name their book in `source` and carry a bilingual
+ * `description`; Custom ones may omit both.
+ */
 export const skillEntrySchema = z.object({
   id: ruleIdSchema,
   name: freeTextSchema,
   characteristic: characteristicSchema,
+  description: freeTextSchema.optional(),
+  source: officialBookSchema.optional(),
 });
 
 /**
- * `common/skills.json`, with each entry left unparsed so that a bad Skill
+ * `common/skills.json` (Custom Skills), with each entry left unparsed so that a bad Skill
  * costs only itself.
  */
 export const skillFileShellSchema = z.object({
@@ -23,7 +30,7 @@ export const skillFileShellSchema = z.object({
   entries: z.array(z.unknown()),
 });
 
-/** The same file with every Skill checked: what authors write. */
+/** The same file with every Custom Skill checked: what authors write. */
 export const skillFileSchema = skillFileShellSchema.extend({
   entries: z.array(skillEntrySchema),
 });

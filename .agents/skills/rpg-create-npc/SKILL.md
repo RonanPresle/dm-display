@@ -20,10 +20,10 @@ Interactively create `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` and validate i
 
 Before drafting stats, inspect the data available (missing or empty files are normal and must not block creation, but an id you cannot find becomes a warning):
 
-- **Skills (`<DATA_DIR>/common/skills.json`)**: list the Skill ids (`entries[].id`) with their names; NPC `skills` and weapon `skill` use these ids.
+- **Skills (`GET /api/skills`: Official Skills, then the Custom ones of `<DATA_DIR>/common/skills.json`)**: list the Skill ids with their names; NPC `skills` and weapon `skill` use these ids.
 
-- **Shared rules (`<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: if present, inspect their entry IDs: `qualities` ids go in weapon `qualities`, `states` ids in References (`[[states:id]]`).
-- **Shared talents (`<DATA_DIR>/common/talents/*.json` and optional `<DATA_DIR>/common/talents/custom/*.json`)**: if present, inspect talent IDs.
+- **Rules (`GET /api/rules`: the Official states and qualities, then the Custom ones of `<DATA_DIR>/common/rules/states.json` and `qualities.json`)**: inspect their ids: `qualities` ids go in weapon `qualities`, `states` ids in References (`[[states:id]]`).
+- **Talents**: the Official talents (`GET /api/talents`, `isCustom: false`) and the Custom ones (`<DATA_DIR>/common/talents/*.json`): inspect talent IDs.
 - **World images (`<DATA_DIR>/worlds/<world>/images/`)**: if present, list regular files (non-hidden, non-symlink) matching supported image extensions (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`) so the user can pick an existing portrait or leave `portrait` unset. Search subfolders too: `images/` may be organised in any folders.
 
 ## 3. Adaptive interactive Q&A

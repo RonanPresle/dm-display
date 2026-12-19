@@ -50,11 +50,17 @@ const LOOKUP = withTalentLookup(
       },
     }),
     [
-      { id: "arcana", name: "Arcanes", characteristic: "intellect" },
+      {
+        id: "arcana",
+        name: "Arcanes",
+        characteristic: "intellect",
+        description: "Magie.",
+      },
       {
         id: "melee-heavy",
         name: { fr: "Mêlée (Lourd)", en: "Melee (Heavy)" },
         characteristic: "brawn",
+        description: "Armes lourdes.",
       },
     ],
   ),

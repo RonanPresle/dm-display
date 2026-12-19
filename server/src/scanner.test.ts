@@ -82,9 +82,14 @@ const talent = (id: string, ranked: boolean) => ({
 });
 /** A DATA_DIR with one Skill, two talents and one quality. */
 async function mkRefs(rules: Record<string, unknown> = {}) {
-  const root = await mkRules({ "qualities.json": rf("pierce"), ...rules });
+  const root = await mkRules({ "qualities.json": rf("keen"), ...rules });
   const entries = [talent("grit", true), talent("tough", false)];
-  const skill = { id: "melee", name: "Melee", characteristic: "brawn" };
+  const skill = {
+    id: "knowledge-limbes",
+    name: "Limbes",
+    characteristic: "intellect",
+    description: "D",
+  };
   await mkdir(join(root, "common/talents"), { recursive: true });
   await writeFile(
     join(root, "common/talents/core.json"),
@@ -335,17 +340,17 @@ describe("scanNpcs", () => {
     const root = await makeTempDir();
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      notes: "Applies [[states:staggered]]",
+      notes: "Applies [[states:stunned]]",
     });
     const d = await scanOk(root);
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
-    expect(d.warnings).toEqual(guardRef("unknownRule", "states:staggered"));
+    expect(d.warnings).toEqual(guardRef("unknownRule", "states:stunned"));
   });
 
   it("produces zero warnings for valid NPC rule references across fields", async () => {
     const root = await mkRefs({
       "states.json": rf("staggered", "prone"),
-      "qualities.json": rf("pierce", "accurate"),
+      "qualities.json": rf("keen"),
     });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
@@ -361,7 +366,7 @@ describe("scanNpcs", () => {
           skill: "melee",
           damage: 5,
           range: "engaged",
-          qualities: [{ id: "pierce", rating: 2 }],
+          qualities: [{ id: "keen", rating: 2 }],
         },
       ],
       equipment: ["Shield ([[qualities:accurate]])"],
@@ -398,7 +403,7 @@ describe("scanNpcs", () => {
     const root = await mkRules({ "states.json": rf("staggered") });
     await writeNpc(root, "alpha", "guard.json", {
       ...npc("Guard"),
-      talents: [{ id: "grit", note: "[[states:bad1]] [[states:missing]]" }],
+      talents: [{ id: "ghost", note: "[[states:bad1]] [[states:missing]]" }],
       abilities: [{ name: "A", description: "[[bogus:x]]" }],
       weapons: [
         { name: "[[states:nope]]", skill: "m", damage: 4, range: "long" },
@@ -408,7 +413,7 @@ describe("scanNpcs", () => {
     });
     const d = await scanOk(root);
     const ids = [
-      ...idWarn("unknownTalentId", "talents.0.id", "grit"),
+      ...idWarn("unknownTalentId", "talents.0.id", "ghost"),
       ...idWarn("unknownSkillId", "weapons.0.skill", "m"),
     ];
     expect(d.npcs.map((n) => n.id)).toEqual(["alpha/guard"]);
@@ -425,11 +430,8 @@ describe("scanNpcs", () => {
     const text = { name: "T", description: "D" };
     const b = { tier: 1, activation: "passive", ranked: false, ...text };
     const t = (id: string) => ({ ...b, id });
-    const core = { entries: [t("grit")] };
-    const root = await mkRules({ "core.json": core }, "common/talents");
-    await mkdir(join(root, "common/talents/custom"), { recursive: true });
-    const hb = JSON.stringify({ entries: [t("iron-will")] });
-    await writeFile(join(root, "common/talents/custom/hb.json"), hb);
+    const hb = { entries: [t("iron-will")] };
+    const root = await mkRules({ "hb.json": hb }, "common/talents");
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     expect((await scanOk(root)).warnings).toEqual([]);
@@ -444,6 +446,27 @@ describe("scanNpcs", () => {
       ref: "talents:missing",
     });
     expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([["alpha/g"], exp]);
+  });
+
+  it("resolves Skill ids against Official plus Custom Skills", async () => {
+    const root = await mkRefs();
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      skills: [
+        { id: "athletics", rank: 2 },
+        { id: "knowledge-limbes", rank: 1 },
+      ],
+      weapons: [
+        { name: "Blade", skill: "melee-light", damage: 5, range: "short" },
+      ],
+    });
+    expect((await scanOk(root)).warnings).toEqual([]);
+    const empty = await makeTempDir();
+    await writeNpc(empty, "alpha", "guard.json", {
+      ...npc("Guard"),
+      skills: [{ id: "vigilance", rank: 1 }],
+    });
+    expect((await scanOk(empty)).warnings).toEqual([]);
   });
 
   it("warns on unknown Skill, talent and quality ids, and keeps the NPC", async () => {
@@ -461,7 +484,7 @@ describe("scanNpcs", () => {
           skill: "nope",
           damage: 5,
           range: "short",
-          qualities: [{ id: "pierce", rating: 2 }, { id: "vicious" }],
+          qualities: [{ id: "keen", rating: 2 }, { id: "edgeless" }],
         },
       ],
     });
@@ -471,7 +494,7 @@ describe("scanNpcs", () => {
       ...idWarn("unknownSkillId", "skills.1.id", "ghost"),
       ...idWarn("unknownTalentId", "talents.1.id", "phantom"),
       ...idWarn("unknownSkillId", "weapons.0.skill", "nope"),
-      ...idWarn("unknownQualityId", "weapons.0.qualities.1.id", "vicious"),
+      ...idWarn("unknownQualityId", "weapons.0.qualities.1.id", "edgeless"),
     ]);
   });
 

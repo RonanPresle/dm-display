@@ -46,6 +46,38 @@
               "willpower",
               "presence"
             ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ],
+            "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "core",
+              "expanded-players-guide",
+              "realms-of-terrinoth",
+              "lesser-evils",
+              "shadow-of-the-beanstalk"
+            ]
           }
         },
         "required": [

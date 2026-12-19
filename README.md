@@ -21,15 +21,12 @@ Edit `.env` and set `DATA_DIR` to your locally synced Proton Drive data folder
 <DATA_DIR>/
   common/
     music.json
-    skills.json
+    skills.json          # Custom Skills only
     rules/
-      critical-injuries.json
       qualities.json
       states.json
     talents/
-      *.json
-      custom/
-        *.json
+      *.json            # Custom talents only
     images/
   worlds/
     <world>/
@@ -111,9 +108,8 @@ schemas in `shared/` (`pnpm generate:schemas`; `pnpm test` fails when they are
 out of date). They describe what authors write; business checks (unique ids,
 critical injury ranges, portrait paths) stay with `pnpm validate:*`.
 
-An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (`skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
-(`rules.schema.json`) and `critical-injuries.json`
-(`critical-injuries.schema.json`) may name their schema in a `$schema` key,
+An NPC file (`npc.schema.json`), `music.json` (`music.schema.json`), talent files (`talents.schema.json`), `skills.json` (Custom Skills, `skills.schema.json`), `illustrations.json` (`illustrations.schema.json`), `states.json` and `qualities.json`
+(`rules.schema.json`) may name their schema in a `$schema` key,
 which the app ignores. Its value is the path to the schema relative to the
 data file, for example `"../../../../dm-display/schemas/npc.schema.json"`
 when DATA_DIR sits next to the clone (the repo is private, so no public URL).
@@ -133,7 +129,7 @@ variable, else `DATA_DIR` from `.env` (optional for standalone image prompts):
 | `rpg-new-world`            | Scaffold `<DATA_DIR>/worlds/<world>/` with `npcs/`, `images/`, and a French GFM `scenario.md`                        |
 | `rpg-scenario-template`    | Generate `<DATA_DIR>/worlds/<world>/scenario.md` from the colocated GFM template                                     |
 | `rpg-create-npc`           | Interactively create a Genesys NPC JSON file (Skills, talents and qualities by id, optional English) and validate it |
-| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/custom/` and validate it                |
+| `rpg-create-custom-talent` | Interactively create a homebrew Genesys talent in `<DATA_DIR>/common/talents/` and validate it                       |
 | `rpg-chatgpt-image-prompt` | Interactively craft a read-only, copy-pasteable ChatGPT image prompt using optional campaign context                 |
 | `rpg-add-illustration`     | Copy an image into a World's or Common's `images/` and add it to `illustrations.json`, then validate it              |
 | `rpg-translate-data`       | Add missing English to existing data files from the `validate:translations --json` report, until it is clean         |

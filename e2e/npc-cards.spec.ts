@@ -50,7 +50,7 @@ test("filters NPC cards by world and shows the selected sheet in the panel", asy
   await expect(sheet.getByRole("definition").first()).toHaveText("3");
   await expect(sheet.getByLabel("Caractéristiques")).toContainText("Vigueur");
   for (const [name, text] of [
-    ["Compétences", "Mêlée (légère) 2"],
+    ["Compétences", "Corps à corps (armes légères) 2"],
     ["Capacités", "Shield Wall"],
     ["Armes", "Shortsword"],
     ["Notes du MJ", "Watches the eastern gate."],
