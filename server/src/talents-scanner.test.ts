@@ -69,7 +69,16 @@ describe("talents scanner", () => {
     await mk({ "n.json": [tal("sub")] }, "talents/sub.json", root);
     await symlink(ext, join(root, "common", "talents", "link.json"));
     const r = await scanCustomTalents(root);
-    expect([ids(r), r.warnings]).toEqual([["ok"], []]);
+    expect([ids(r), r.warnings]).toEqual([
+      ["ok"],
+      [
+        {
+          path: "common/talents/sub.json",
+          code: "talentSubfolderIgnored",
+          params: {},
+        },
+      ],
+    ]);
   });
   it("warns when talents is a file or symlink instead of a directory", async () => {
     const [fRoot, lRoot] = [await mk({}, "."), await mk({}, ".")];
@@ -122,12 +131,20 @@ describe("talents scanner", () => {
       [],
     ]);
   });
-  it("ignores every subfolder, a leftover custom/ included", async () => {
+  it("ignores every subfolder, warning on each, a leftover custom/ included", async () => {
     const root = await mk({ "a.json": [tal("a")] });
     await mk({ "hb.json": [tal("hb")] }, "talents/custom", root);
     await mk({ "o.json": [tal("other")] }, "talents/other", root);
     const r = await scanCustomTalents(root);
-    expect([ids(r), r.warnings]).toEqual([["a"], []]);
+    expect(ids(r)).toEqual(["a"]);
+    expect(
+      r.warnings
+        .toSorted((a, b) => a.path.localeCompare(b.path))
+        .map((w) => [w.path, w.code]),
+    ).toEqual([
+      ["common/talents/custom", "talentSubfolderIgnored"],
+      ["common/talents/other", "talentSubfolderIgnored"],
+    ]);
   });
   it("drops a talent reusing an Official id and warns", async () => {
     const root = await mk({

@@ -51,6 +51,10 @@ export async function scanCustomTalents(dataDir: string): Promise<{
     if (errCode(err) !== "ENOENT") warnings.push(fileWarning(TALENTS, err));
     return { talents, warnings, sources };
   }
+  for (const e of entries.filter((e) => e.isDirectory()))
+    warnings.push(
+      warning(`${TALENTS}/${e.name}`, "talentSubfolderIgnored", {}),
+    );
   const scanFile = async (f: string) => {
     const wf = `${TALENTS}/${f}`;
     let raw: unknown;

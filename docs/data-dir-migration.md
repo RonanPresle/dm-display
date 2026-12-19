@@ -64,7 +64,7 @@ Each leftover shows up as a warning. Start the server on the DATA_DIR and list t
 DATA_DIR="<DATA_DIR>" PORT=3999 pnpm --filter @dm-display/server start &
 for r in skills talents rules; do
   curl -s localhost:3999/api/$r |
-    jq -r '.warnings[] | select(.code | test("^duplicate(Skill|Talent|Rule)Id$|^unknownRulesFile$")) | "\(.code)\t\(.path)\t\(.params)"'
+    jq -r '.warnings[] | select(.code | test("^duplicate(Skill|Talent|Rule)Id$|^unknownRulesFile$|^talentSubfolderIgnored$")) | "\(.code)\t\(.path)\t\(.params)"'
 done
 kill %1
 ```

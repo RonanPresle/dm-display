@@ -292,7 +292,7 @@ describe("createAppServer", () => {
       file,
       JSON.stringify({ entries: [...body("HB1"), ...body("Grit", "grit")] }),
     );
-    // A leftover custom/ subfolder is ignored.
+    // A leftover custom/ subfolder is ignored, with a warning.
     await write(
       join(root, "common", "talents", "custom", "old.json"),
       JSON.stringify({ entries: body("Old", "old") }),
@@ -310,6 +310,11 @@ describe("createAppServer", () => {
       first.talents.find((x: { id: string }) => x.id === "grit").isCustom,
     ).toBe(false);
     expect(first.warnings).toEqual([
+      {
+        path: "common/talents/custom",
+        code: "talentSubfolderIgnored",
+        params: {},
+      },
       {
         path: "common/talents/hb.json",
         code: "duplicateTalentId",

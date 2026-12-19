@@ -24,6 +24,8 @@ export const ERROR_CODES = {
   invalidJson: ["line", "column"],
   musicFileIsArray: [],
   talentFileIsArray: [],
+  // A subfolder of `common/talents/` (`custom/` before ADR 0005): never read
+  talentSubfolderIgnored: [],
   fileNotObject: [],
   // Schema issues, `field` being the dotted path inside the file
   invalidType: ["field"],
