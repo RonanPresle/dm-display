@@ -10,6 +10,7 @@ import {
   type TalentActivation,
 } from "@dm-display/shared";
 import type { CombatantColor } from "../utils/combatState";
+import { CRIT_STEP } from "../utils/criticalInjuries";
 import type { PlayerError } from "../hooks/useYoutubePlayer";
 import type { Language } from "../utils/language";
 import type { Page } from "../utils/pages";
@@ -188,7 +189,7 @@ export const fr = {
         frCount(n, "blessure critique", "blessures critiques"),
     },
     crit: {
-      hint: "d100 + 10 par critique déjà subie",
+      hint: `d100 + ${CRIT_STEP} par critique déjà subie`,
       roll: "Jet",
       result: "Résultat",
       severity: "Gravité",
@@ -419,7 +420,7 @@ export const fr = {
       total: "Total final du jet de critique",
       placeholder: "Résultat",
       hint: (unhealed: number) =>
-        `Total final, +10 par critique non soignée (${unhealed}) inclus`,
+        `Total final, +${CRIT_STEP} par critique non soignée (${unhealed}) inclus`,
       add: "Ajouter",
       list: "Blessures critiques",
       heal: "Soigner",
@@ -670,7 +671,7 @@ export const en: Catalog = {
         enCount(n, "critical injury", "critical injuries"),
     },
     crit: {
-      hint: "d100 + 10 per Critical injury already suffered",
+      hint: `d100 + ${CRIT_STEP} per Critical injury already suffered`,
       roll: "Roll",
       result: "Result",
       severity: "Severity",
@@ -891,7 +892,7 @@ export const en: Catalog = {
       total: "Final Critical roll total",
       placeholder: "Result",
       hint: (unhealed: number) =>
-        `Final total, +10 per unhealed Critical (${unhealed}) included`,
+        `Final total, +${CRIT_STEP} per unhealed Critical (${unhealed}) included`,
       add: "Add",
       list: "Critical injuries",
       heal: "Heal",
