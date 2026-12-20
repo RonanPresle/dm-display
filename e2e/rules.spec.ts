@@ -358,8 +358,7 @@ test("Skills chip lists Skills and finds them in both Languages", async ({
   await expect(card).toContainText("Vigueur");
   await expect(card).toContainText("Livre de base");
   await search.fill("sang-froid");
-  await expect(drawer.getByRole("heading", { level: 3 })).toHaveCount(1);
-  await expect(drawer.getByRole("heading", { level: 3 })).toContainText(
+  await expect(drawer.getByRole("heading", { level: 3 })).toHaveAccessibleName(
     "Sang-froid",
   );
 });
@@ -372,7 +371,10 @@ test("Skill cards start folded and unfold from their header", async ({
   const drawer = rulesDialog(page);
   await drawer.getByText("Compétences", { exact: true }).click();
   const toggle = (root: Page | Locator) =>
-    root.getByRole("button", { name: /^Corps à corps \(armes légères\)/ });
+    root.getByRole("button", {
+      name: "Corps à corps (armes légères)",
+      exact: true,
+    });
   const header = toggle(drawer);
   const card = drawer.locator("article", { has: toggle(page) });
   await expect(header).toHaveAttribute("aria-expanded", "false");

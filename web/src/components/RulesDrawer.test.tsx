@@ -1,5 +1,6 @@
 import type { CriticalInjury, SharedRules } from "@dm-display/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
@@ -406,11 +407,8 @@ describe("RulesDrawer rule origin", () => {
       { id: "c", name: "Atelier", characteristic: "presence" },
     ],
   });
-  // A Skill's heading also reads its folded header's tags.
   const card = (name: string) =>
-    screen
-      .getByRole("heading", { level: 3, name: new RegExp(`^${name}`) })
-      .closest("article");
+    screen.getByRole("heading", { level: 3, name }).closest("article");
 
   it.each([
     ["fr", "États", "Livre de base", "Maison"],
@@ -437,22 +435,20 @@ describe("RulesDrawer rule origin", () => {
 });
 
 describe("RulesDrawer Skill folding", () => {
-  const rules: SharedRules = {
-    states: STATES,
-    skills: {
-      type: "skills",
-      label: "Compétences",
-      entries: [
-        {
-          id: "athletics",
-          name: "Athlétisme",
-          description: "Courir et grimper.",
-          source: "core",
-        },
-        { id: "cool", name: "Sang-froid", description: "Garder son calme." },
-      ],
-    },
+  const skills = {
+    type: "skills",
+    label: "Compétences",
+    entries: [
+      {
+        id: "athletics",
+        name: "Athlétisme",
+        description: "Courir et grimper.",
+        source: "core" as const,
+      },
+      { id: "cool", name: "Sang-froid", description: "Garder son calme." },
+    ],
   };
+  const rules: SharedRules = { states: STATES, skills };
   const lookup = ruleLookupOf({
     skills: [
       {
@@ -477,8 +473,7 @@ describe("RulesDrawer Skill folding", () => {
       />,
     );
   };
-  const toggle = (name: string) =>
-    screen.getByRole("button", { name: new RegExp(`^${name}`) });
+  const toggle = (name: string) => screen.getByRole("button", { name });
 
   it("folds Skill cards: name, characteristic and origin shown, description hidden", () => {
     renderSkills();
@@ -504,6 +499,45 @@ describe("RulesDrawer Skill folding", () => {
     expect(screen.queryByText("Courir et grimper.")).toBeNull();
   });
 
+  it("names the toggle and its heading by the Skill name, its tags as the description", () => {
+    renderSkills();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Athlétisme" }),
+    ).toBeInTheDocument();
+    expect(toggle("Athlétisme")).toHaveAccessibleDescription(
+      /Compétence.*Vigueur.*Livre de base/,
+    );
+  });
+
+  it("toggles from the keyboard with Enter and Space", async () => {
+    renderSkills();
+    const user = userEvent.setup();
+    toggle("Athlétisme").focus();
+    await user.keyboard("{Enter}");
+    expect(toggle("Athlétisme")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Courir et grimper.")).toBeVisible();
+    await user.keyboard(" ");
+    expect(toggle("Athlétisme")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Courir et grimper.")).toBeNull();
+  });
+
+  it("folds a Skill missing from the lookup, with its origin", () => {
+    localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
+    render(
+      <RulesDrawer
+        focus={null}
+        rules={rules}
+        criticalInjuries={[]}
+        ruleLookup={EMPTY_RULE_LOOKUP}
+        error={null}
+        onClose={vi.fn<() => void>()}
+      />,
+    );
+    expect(toggle("Athlétisme")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("Athlétisme")).toHaveAccessibleDescription(/Livre de base/);
+    expect(screen.queryByText("Courir et grimper.")).toBeNull();
+  });
+
   it("opens the go-to Skill unfolded", () => {
     renderSkills({ type: "skills", id: "cool" });
     expect(toggle("Sang-froid")).toHaveAttribute("aria-expanded", "true");
@@ -523,14 +557,18 @@ describe("RulesDrawer Skill folding", () => {
     renderSkills();
     fireEvent.change(searchBox(), { target: { value: "calme" } });
     expect(toggle("Sang-froid")).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: /^Athlétisme/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Athlétisme" })).toBeNull();
     expect(screen.queryByText("Garder son calme.")).toBeNull();
   });
 
-  it("leaves States unfolded", () => {
-    renderSkills();
-    fireEvent.click(chip("États"));
-    expect(screen.getByText("Loses a maneuver")).toBeVisible();
+  it.each([
+    ["États", "Loses a maneuver"],
+    ["Qualités", "Ignores soak"],
+  ])("leaves %s unfolded", (chipName, description) => {
+    localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
+    render(drawer({ ...RULES, skills }, [], lookup));
+    fireEvent.click(chip(chipName));
+    expect(screen.getByText(description)).toBeVisible();
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
   });
 });
