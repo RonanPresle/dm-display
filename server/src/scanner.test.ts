@@ -441,6 +441,28 @@ describe("GET /api/npcs", () => {
     expect((await scanOk(empty)).warnings).toEqual([]);
   });
 
+  it("resolves a Custom quality cited by a weapon id and by rule markup", async () => {
+    const root = await mkRules({ "qualities.json": rf("attraction") });
+    await writeNpc(root, "alpha", "guard.json", {
+      ...npc("Guard"),
+      weapons: [
+        {
+          name: "Chains",
+          skill: "melee-heavy",
+          damage: 5,
+          range: "engaged",
+          qualities: [{ id: "ensnare", rating: 2 }, { id: "attraction" }],
+        },
+      ],
+      notes: "Chains: [[qualities:attraction]]",
+    });
+    const d = await scanOk(root);
+    expect([d.npcs.map((n) => n.id), d.warnings]).toEqual([
+      ["alpha/guard"],
+      [],
+    ]);
+  });
+
   it("warns on unknown Skill, talent and quality ids, and keeps the NPC", async () => {
     const root = await mkRefs();
     await writeNpc(root, "alpha", "guard.json", {

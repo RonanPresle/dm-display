@@ -572,3 +572,83 @@ describe("popover store", () => {
     expect(renders["c"]).toBe(before["c"]);
   });
 });
+
+describe("popover rule origin", () => {
+  const official = { id: "o", name: "Officielle", description: "Texte." };
+  const custom = {
+    id: "c",
+    name: "Atelier",
+    description: "Voir [[states:o]] et [[qualities:c]].",
+  };
+  const lookup = ruleLookupOf({
+    states: [{ ...official, source: "core" }, custom],
+    qualities: [
+      { ...official, source: "realms-of-terrinoth" },
+      { ...custom, description: "Voir [[skills:o]]." },
+    ],
+    skills: [
+      { ...official, characteristic: "brawn", source: "core" },
+      { ...custom, characteristic: "presence", description: "Table." },
+    ],
+  });
+  const show = (type: string, language: "fr" | "en") => {
+    render(
+      <LanguageContext value={language}>
+        <Tree>
+          <RuleMarkupText
+            text={`[[${type}:o]] [[${type}:c]]`}
+            ruleLookup={lookup}
+          />
+        </Tree>
+      </LanguageContext>,
+    );
+  };
+  const popup = (name: string) =>
+    screen.getAllByRole("dialog", { name }).at(-1)!;
+
+  it.each([
+    ["states", "fr", "Livre de base", "Maison"],
+    ["qualities", "fr", "Royaumes de Terrinoth", "Maison"],
+    ["skills", "fr", "Livre de base", "Maison"],
+    ["states", "en", "Core Rulebook", "Homebrew"],
+    ["qualities", "en", "Realms of Terrinoth", "Homebrew"],
+    ["skills", "en", "Core Rulebook", "Homebrew"],
+  ] as const)(
+    "%s in %s: Custom shows the badge, Official its book",
+    (type, language, book, badge) => {
+      show(type, language);
+      fireEvent.click(screen.getAllByRole("button", { name: "Atelier" })[0]!);
+      expect(popup("Atelier")).toHaveTextContent(badge);
+      expect(popup("Atelier")).not.toHaveTextContent(book);
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Officielle" })[0]!,
+      );
+      expect(popup("Officielle")).toHaveTextContent(book);
+      expect(popup("Officielle")).not.toHaveTextContent(badge);
+    },
+  );
+
+  it("shows the origin in nested popovers too", () => {
+    show("states", "fr");
+    fireEvent.mouseEnter(
+      screen.getAllByRole("button", { name: "Atelier" })[0]!,
+    );
+    const top = popup("Atelier");
+    fireEvent.mouseEnter(
+      within(top).getByRole("button", { name: "Officielle" }),
+    );
+    expect(popup("Officielle")).toHaveTextContent("Livre de base");
+    expect(popup("Officielle")).not.toHaveTextContent("Maison");
+    fireEvent.mouseEnter(within(top).getByRole("button", { name: "Atelier" }));
+    const quality = popup("Atelier");
+    expect(quality).not.toBe(top);
+    expect(quality).toHaveTextContent("Qualité");
+    expect(quality).toHaveTextContent("Maison");
+    fireEvent.mouseEnter(
+      within(quality).getByRole("button", { name: "Officielle" }),
+    );
+    const skill = popup("Officielle");
+    expect(skill).toHaveTextContent("Compétence");
+    expect(skill).toHaveTextContent("Livre de base");
+  });
+});

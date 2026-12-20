@@ -28,9 +28,10 @@ import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
 import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
+import { CustomBadge } from "./CustomBadge";
 import { OnlyBadge } from "./OnlyBadge";
+import { RuleOrigin } from "./RuleOrigin";
 import { SafeMarkdown } from "./SafeMarkdown";
-import { RuleBook } from "./RuleBook";
 import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
@@ -218,11 +219,7 @@ function TalentTrigger(p: {
             {source}
           </Tag>
         )}
-        {talent.isCustom && (
-          <Tag variant="outline" compact>
-            {tx.talents.custom}
-          </Tag>
-        )}
+        {talent.isCustom && <CustomBadge />}
       </div>
       <SafeMarkdown
         content={description.text}
@@ -286,7 +283,7 @@ export function RuleReference(props: RuleReferenceProps) {
               {typeTag}
             </Tag>
           )}
-          {!skill && <RuleBook source={entry.source} />}
+          {!skill && <RuleOrigin source={entry.source} />}
           <OnlyBadge
             picks={description.text ? [name, description] : [name]}
             className={ONLY_CLS}

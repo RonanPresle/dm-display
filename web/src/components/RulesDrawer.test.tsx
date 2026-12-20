@@ -373,3 +373,61 @@ describe("RulesDrawer go-to", () => {
     expect(card("Brûlure")).not.toHaveAttribute("data-highlighted");
   });
 });
+
+describe("RulesDrawer rule origin", () => {
+  const official = { id: "o", name: "Officielle", description: "Texte." };
+  const custom = { id: "c", name: "Atelier", description: "Table." };
+  const rules: SharedRules = {
+    states: {
+      type: "states",
+      label: "États",
+      entries: [{ ...official, source: "core" }, custom],
+    },
+    qualities: {
+      type: "qualities",
+      label: "Qualités",
+      entries: [{ ...official, source: "realms-of-terrinoth" }, custom],
+    },
+    skills: {
+      type: "skills",
+      label: "Compétences",
+      entries: [{ ...official, source: "core" }, custom],
+    },
+  };
+  const lookup = ruleLookupOf({
+    skills: [
+      {
+        id: "o",
+        name: "Officielle",
+        characteristic: "brawn",
+        source: "core",
+      },
+      { id: "c", name: "Atelier", characteristic: "presence" },
+    ],
+  });
+  const card = (name: string) =>
+    screen.getByRole("heading", { level: 3, name }).closest("article");
+
+  it.each([
+    ["fr", "États", "Livre de base", "Maison"],
+    ["fr", "Qualités", "Royaumes de Terrinoth", "Maison"],
+    ["fr", "Compétences", "Livre de base", "Maison"],
+    ["en", "États", "Core Rulebook", "Homebrew"],
+    ["en", "Qualités", "Realms of Terrinoth", "Homebrew"],
+    ["en", "Compétences", "Core Rulebook", "Homebrew"],
+  ] as const)(
+    "in %s, %s: Custom shows the badge, Official its book",
+    (language, chipName, book, badge) => {
+      render(
+        <LanguageContext value={language}>
+          {drawer(rules, [], lookup)}
+        </LanguageContext>,
+      );
+      fireEvent.click(chip(chipName));
+      expect(card("Atelier")).toHaveTextContent(badge);
+      expect(card("Atelier")).not.toHaveTextContent(book);
+      expect(card("Officielle")).toHaveTextContent(book);
+      expect(card("Officielle")).not.toHaveTextContent(badge);
+    },
+  );
+});

@@ -25,7 +25,7 @@ const TIERS = [1, 2, 3, 4, 5];
 const ACTIVATIONS = talentActivationSchema.options;
 
 /** The filter selects' options in the screen Language. */
-const filterOptions = ({ talents: t, activations }: Catalog) => {
+const filterOptions = ({ talents: t, activations, custom }: Catalog) => {
   const o = (value: string, label: string): SelectOption => ({ value, label });
   return {
     tier: [o("", t.allTiers), ...TIERS.map((n) => o(`${n}`, t.tierN(n)))],
@@ -41,7 +41,7 @@ const filterOptions = ({ talents: t, activations }: Catalog) => {
     origin: [
       o("all", t.allOrigins),
       o("official", t.official),
-      o("custom", t.custom),
+      o("custom", custom),
     ],
   };
 };

@@ -38,6 +38,8 @@ The **Official** states and qualities (Core Rulebook, `shared/src/official/rules
 
 The Rules drawer and the rule popovers show each text in the screen Language. A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge. The drawer search matches both languages.
 
+Each Rule card in the drawer and each rule popover, nested ones included, shows the Rule's origin: an Official Rule its book, a Custom Rule (no `source`) the same `Maison` / `Homebrew` badge as a Custom talent. This holds for states, qualities and Skills. The drawer has no Origin filter.
+
 The drawer's **Blessures critiques** / **Critical injuries** chip shows the Official d100 table (the open last row shows `N+`, N being its `min`, e.g. `151+`). A control adds +10 per Critical already suffered to the roll and highlights the resulting row; the search matches names and descriptions only, never roll ranges. Row texts use the rule markup, so a Condition they name opens its popover.
 
 Popovers nest: a Reference inside a popover (rule or talent) opens a child, with no depth limit, and the same entry may appear again deeper. Opening a sibling replaces the unpinned sibling and its children. Unpinned popovers close about 200 ms after the pointer leaves the chain; `×` closes a popover and its children.
