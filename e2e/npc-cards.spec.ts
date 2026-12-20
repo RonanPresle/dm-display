@@ -356,3 +356,53 @@ test("opens the sheet as a drawer on a narrow viewport and keeps it in the panel
     guard.getByRole("button", { name: "City Guard", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+const CARDS_PER_ROW_AT_1920 = 4;
+
+/** How many cards share the first row of the card grid. */
+const cardsInFirstRow = async (grid: Locator) => {
+  const tops = await grid
+    .locator("> article")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+  return tops.filter((top) => top === tops[0]).length;
+};
+
+test("fits 4 NPC cards per row at 1920px with the sheet panel open, and fewer when narrower", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-e2e-", async (tempDir) => {
+    const dir = join(tempDir, "worlds/eldoria/npcs");
+    const base = JSON.parse(
+      await readFile(join(dir, "city-guard.json"), "utf8"),
+    ) as object;
+    for (const n of ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"]) {
+      await writeFile(
+        join(dir, `${n.toLowerCase()}.json`),
+        JSON.stringify({ ...base, name: `${n} Guard`, portrait: undefined }),
+      );
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/");
+    const panel = await npcPanel(page);
+    await npcCard(panel, "Alpha Guard")
+      .getByRole("button", { name: "Alpha Guard", exact: true })
+      .click();
+    await expect(
+      page.getByRole("complementary", { name: "Fiche du PNJ" }),
+    ).toBeVisible();
+
+    const grid = panel.locator("div.grid", { has: page.locator("> article") });
+    await expect(
+      grid.locator("> article").nth(CARDS_PER_ROW_AT_1920),
+    ).toBeVisible();
+    // Exactly 4: a fifth card does not fit the row.
+    expect(await cardsInFirstRow(grid)).toBe(CARDS_PER_ROW_AT_1920);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect
+      .poll(() => cardsInFirstRow(grid))
+      .toBeLessThan(CARDS_PER_ROW_AT_1920);
+  });
+});
