@@ -11,6 +11,7 @@ export const OFFICIAL_BOOKS = [
   "realms-of-terrinoth",
   "lesser-evils",
   "shadow-of-the-beanstalk",
+  "talents-expanded",
 ] as const;
 
 export const officialBookSchema = z.enum(OFFICIAL_BOOKS);

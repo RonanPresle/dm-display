@@ -55,7 +55,7 @@ What every **World** shares: the **Custom** Skills, talents and **Rules**, and t
 _Avoid_: Global, shared, library
 
 **Official**:
-Game content from a published Genesys book (Core Rulebook, Expanded Player's Guide, Realms of Terrinoth, Lesser Evils, Shadow of the Beanstalk), with the book's own text, shipped with the **GM screen** and available in every **World**. All books form one category.
+Game content from a published Genesys book (Core Rulebook, Expanded Player's Guide, Realms of Terrinoth, Lesser Evils, Shadow of the Beanstalk) or from the fan compilation Genesys Talents Expanded (its talents, counted as one more book), with the source's own text, shipped with the **GM screen** and available in every **World**. All books form one category.
 _Avoid_: Core, built-in, standard
 
 **Custom**:

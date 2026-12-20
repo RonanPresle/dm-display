@@ -1,0 +1,218 @@
+import type { OfficialTalent } from "../types.ts";
+
+/** Genesys Talents Expanded v5.0, tier 5 talents (part b). */
+export const TALENTS_EXPANDED_TIER_5_B_TALENTS: readonly OfficialTalent[] = [
+  {
+    id: "just-kidding",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Je plaisantais !", en: "Just Kidding!" },
+    description: {
+      fr: "Une fois par round, par une broutille, dépensez 1 Point de Péripétie pour ignorer [désespoir] obtenu sur un test social par le personnage ou par tout allié à Courte portée.",
+      en: "Once per round as an incidental spend 1 Story Point to ignore [despair] generated on a social check by the character or any ally in short range.",
+    },
+  },
+  {
+    id: "life-or-death-supreme",
+    tier: 5,
+    activation: "passive",
+    ranked: false,
+    source: "talents-expanded",
+    name: {
+      fr: "À la vie, à la mort (Suprême)",
+      en: "Life or Death (Supreme)",
+    },
+    description: {
+      fr: "Votre personnage doit avoir acheté le talent [[talents:life-or-death|À la vie, à la mort]] pour bénéficier de ce talent. Les effets d’À la vie, à la mort s’activent lorsque votre personnage subit un nombre de blessures égal au quart de son seuil de blessure, au lieu de la moitié.",
+      en: "Your character must have purchased the [[talents:life-or-death|Life or Death]] talent to benefit from this talent. The effects of [[talents:life-or-death|Life or Death]] activate when your character takes wounds equal to one quarter of their wound threshold, instead of half.",
+    },
+  },
+  {
+    id: "master-demolitionist",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Maître démolisseur", en: "Master Demolitionist" },
+    description: {
+      fr: "Lors de la résolution d’une attaque avec un explosif ou une arme à munitions explosives à échelle personnelle, votre personnage peut dépenser [avantage] ou [triomphe] pour que l’attribut [[qualities:blast|Souffle]] de l’arme affecte tous les personnages à Courte portée (plutôt qu’Engagés). Si l’arme affecte normalement tous les personnages à Courte portée, la portée de l’effet passe à Moyenne portée à la place.",
+      en: "When resolving an attack from a personal scale explosive or ordinance weapon, your character may spend [advantage] or [triumph] to have the weapon’s [[qualities:blast|Blast]] quality affect all characters within short range (rather than engaged). If the weapon normally affects all characters within short range, then the range of the effect is increased to medium range instead.",
+    },
+  },
+  {
+    id: "master-driver-pilot",
+    tier: 5,
+    activation: "passive",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Maître conducteur/pilote", en: "Master Driver/Pilot" },
+    description: {
+      fr: "Une fois par round, lorsqu’il conduit, pilote ou manœuvre un véhicule, votre personnage peut subir 2 points de stress pour effectuer n’importe quelle action en tant que manœuvre.",
+      en: "Once per round when driving, piloting, or operating a vehicle, may suffer 2 strain to perform any action as a maneuver.",
+    },
+  },
+  {
+    id: "master-grenadier",
+    tier: 5,
+    activation: "passive",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Maître grenadier", en: "Master Grenadier" },
+    description: {
+      fr: "Réduisez de 1 (avec un minimum de 1) le coût en [avantage] nécessaire pour activer l’attribut [[qualities:blast|Souffle]] sur n’importe quelle attaque.",
+      en: "Decrease the [advantage] cost to activate the [[qualities:blast|Blast]] quality on any attack by 1 to a minimum of 1.",
+    },
+  },
+  {
+    id: "master-instructor",
+    tier: 5,
+    activation: "active-incidental-out-of-turn",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Maître instructeur", en: "Master Instructor" },
+    description: {
+      fr: "Une fois par round, subissez 2 points de stress pour permettre à un allié à Courte portée de compter comme ayant le même nombre de rangs en Discipline que votre personnage pour le prochain test de Discipline effectué par cet allié.",
+      en: "Once per round, suffer 2 strain to allow an ally within short range to count as having the same number of ranks in Discipline as your character for the next Discipline check the ally makes.",
+    },
+  },
+  {
+    id: "master-merchant",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Maître marchand", en: "Master Merchant" },
+    description: {
+      fr: "Lors de l’achat ou de la vente de marchandises, votre personnage peut subir 2 points de stress pour vendre 25 % plus cher ou acheter 25 % moins cher.",
+      en: "When buying or selling goods, may suffer 2 strain to sell for 25% more or buy for 25% less.",
+    },
+  },
+  {
+    id: "most-impressive",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Très impressionnant", en: "Most Impressive" },
+    description: {
+      fr: "Dépensez [triomphe] issu de n’importe quel test de compétence pour permettre à un nombre d’alliés à Courte portée n’excédant pas la Présence de votre personnage d’ajouter [avantage] à leur prochain test.",
+      en: "Spend [triumph] from any skill check to allow a number of allies not exceeding your character’s Presence within short range add [advantage] to their next check.",
+    },
+  },
+  {
+    id: "power-of-darkness",
+    tier: 5,
+    activation: "active-maneuver",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Pouvoir des ténèbres", en: "Power of Darkness" },
+    description: {
+      fr: "Une fois par séance, votre personnage peut effectuer la manœuvre Pouvoir des ténèbres. Augmentez son seuil de blessure et son seuil de stress de 1 par Point de Péripétie du MJ jusqu’à la fin de la rencontre.",
+      en: "Once per session, may perform the Power of Darkness maneuver. Increase Wound Threshold and Strain Threshold by 1 per GM story point until the end of the encounter.",
+    },
+  },
+  {
+    id: "prepare-to-be-boarded",
+    tier: 5,
+    activation: "active-action",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "À l’abordage !", en: "Prepare to be Boarded" },
+    description: {
+      fr: "Une fois par rencontre, effectuez un test opposé de Coercition contre Discipline contre le capitaine d’un navire ennemi. En cas de réussite, l’ennemi subit 1 point de stress par [succès] et rend son navire s’il dépasse son seuil de stress. Dépensez [triomphe] ou [avantage] [avantage] [avantage] [avantage] pour infliger un nombre de points de stress égal aux rangs de votre personnage en Coercition.",
+      en: "Once per encounter, make an opposed Coercion vs Discipline check against an enemy ship captain. If successful, the enemy suffers 1 strain per [success] and surrenders their ship if they exceed their strain threshold. Spend [triumph] or [advantage] [advantage] [advantage] [advantage] to inflict strain equal to your character’s ranks in Coercion.",
+    },
+  },
+  {
+    id: "sneak-attack-supreme",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Attaque sournoise (Suprême)", en: "Sneak Attack (Supreme)" },
+    description: {
+      fr: "Votre personnage doit avoir acquis le talent [[talents:sneak-attack|Attaque sournoise]] pour bénéficier de ce talent. Une fois par rencontre, vous pouvez dépenser un Point de Péripétie pour ajouter [triomphe] aux résultats d’une action d’attaque. Cela n’inclut pas le [succès] habituellement associé à [triomphe].",
+      en: "Your character must have purchased the [[talents:sneak-attack|Sneak Attack]] Talent to benefit from this talent. Once per encounter you may spend a story point to add [triumph] to the results of an Attack Action. This does not include the [success] usually associated with [triumph].",
+    },
+  },
+  {
+    id: "speaks-binary-supreme",
+    tier: 5,
+    activation: "active-maneuver",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Parle le binaire (Suprême)", en: "Speaks Binary (Supreme)" },
+    description: {
+      fr: "Une fois par rencontre, peut effectuer la manœuvre [[talents:speaks-binary|Parle le binaire]]. Un nombre de formes de vie artificielles PNJ inférieur ou égal au rang dans [[talents:speaks-binary|Parle le binaire]] peut utiliser le rang du personnage pour 1 compétence au choix du personnage.",
+      en: "Once per encounter, may perform the [[talents:speaks-binary|Speaks Binary]] maneuver. A number of NPC artificial life forms up to ranks in [[talents:speaks-binary|Speaks Binary]] may use the character’s ranks for 1 skill of character’s choice.",
+    },
+  },
+  {
+    id: "spur-supreme",
+    tier: 5,
+    activation: "passive",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Éperonner (Suprême)", en: "Spur (Supreme)" },
+    description: {
+      fr: "Votre personnage doit avoir acquis le talent [[talents:spur|Éperonner]] pour bénéficier de ce talent. Lors de l’activation et du maintien d’Éperonner, la bête ne subit que 1 point de stress au lieu de 2.",
+      en: "Your character must have purchased the [[talents:spur|Spur]] talent to benefit from this talent. When activating and maintaining Spur, the beast only suffers 1 strain instead of 2.",
+    },
+  },
+  {
+    id: "superhuman-reflexes",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Réflexes surhumains", en: "Superhuman Reflexes" },
+    description: {
+      fr: "Une fois par séance, après avoir généré [désespoir] sur un test de Pilotage, annule le [désespoir] et ajoute [succès] par rang en Sang-froid.",
+      en: "Once per session, after generating [despair] on a Piloting check cancel the [despair] and add [success] equal to ranks in Cool.",
+    },
+  },
+  {
+    id: "thorough-assessment",
+    tier: 5,
+    activation: "active-action",
+    ranked: false,
+    source: "talents-expanded",
+    name: { fr: "Évaluation minutieuse", en: "Thorough Assessment" },
+    description: {
+      fr: "Une fois par séance, effectuez une action d’Évaluation minutieuse : faites un test de Connaissance de difficulté Difficile ([difficulté] [difficulté] [difficulté]) pour gagner [fortune] par [succès], qui peuvent être répartis durant la rencontre.",
+      en: "Once per session, take a Thorough Assessment action: make a Hard ([difficulty] [difficulty] [difficulty]) Knowledge check to gain [boost] equal to [success] that can be distributed during the encounter.",
+    },
+  },
+  {
+    id: "turn-undead-improved",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: {
+      fr: "Repousser les morts-vivants (Amélioré)",
+      en: "Turn Undead (Improved)",
+    },
+    description: {
+      fr: "Lorsqu’il effectue une action [[talents:turn-undead|Repousser les morts-vivants]], votre personnage peut dépenser un Point de Péripétie pour infliger 2 points de stress par rang de [[talents:turn-undead|Repousser les morts-vivants]] à toutes les créatures ayant échoué à leur test de Peur. De plus, vous pouvez effectuer une manœuvre de Concentration pour maintenir les effets durant les rounds suivants.",
+      en: "When taking a [[talents:turn-undead|Turn Undead]] action, your character may flip a story point to deal 2 strain damage per rank of [[talents:turn-undead|Turn Undead]] to any creatures that failed their fear check. In addition, you may perform a Concentration maneuver to maintain the effects in subsequent rounds.",
+    },
+  },
+  {
+    id: "unrelenting-skeptic-improved",
+    tier: 5,
+    activation: "active-incidental",
+    ranked: false,
+    source: "talents-expanded",
+    name: {
+      fr: "Sceptique implacable (Amélioré)",
+      en: "Unrelenting Skeptic (Improved)",
+    },
+    description: {
+      fr: "Votre personnage doit avoir acquis le talent [[talents:unrelenting-skeptic|Sceptique implacable]] pour bénéficier de ce talent. Lorsqu’un test de Tromperie qui le cible échoue, il peut dépenser 1 Point de Péripétie pour ajouter [désespoir] aux résultats.",
+      en: "Your character must have purchased the [[talents:unrelenting-skeptic|Unrelenting Skeptic]] talent to benefit from this talent. When targeted by a Deception check that fails, may spend 1 Story Point to add [despair] to results.",
+    },
+  },
+];

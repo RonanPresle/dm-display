@@ -131,7 +131,7 @@ export const TERRINOTH_TIER_2_TALENTS: readonly OfficialTalent[] = [
     name: { fr: "Épingler", en: "Impaling Strike" },
     description: {
       fr: "Quand votre personnage inflige une blessure critique avec une arme de Corps à corps, il peut utiliser ce talent pour immobiliser la cible jusqu’à la fin du prochain tour de celle-ci (en plus des autres effets de la blessure critique).",
-      en: "When your character inflicts a Critical Injury with a melee weapon, they may use this talent to immobilize the target until the end of the target’s next turn (in addition to the other effects of the Critical Injury).",
+      en: "When your character inflicts a Critical Injury with a melee weapon, until the end of the target’s next turn they may use this talent to immobilize the target (in addition to the other effects of the Critical Injury).",
     },
   },
   {
