@@ -45,3 +45,11 @@ export function pickText(t: FreeText, lang: TextLanguage): PickedText {
 /** Every language variant of a text, French first. */
 export const bothTexts = (t: FreeText): string[] =>
   variants(t).map(([, s]) => s);
+
+/** The Source language text, if the text has one. */
+export const frenchText = (t: FreeText): string | undefined =>
+  typeof t === "string" ? t : t.fr;
+
+/** The English Translation, if the text has one. */
+export const englishText = (t: FreeText): string | undefined =>
+  typeof t === "string" ? undefined : t.en;

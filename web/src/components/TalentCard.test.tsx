@@ -2,7 +2,7 @@ import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
-import { createRuleLookup } from "../utils/ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 import { TalentCard } from "./TalentCard";
 
 const BASE: TalentRecord = {
@@ -129,10 +129,7 @@ describe("TalentCard", () => {
   it("opens inline rule popups in the description of each Language", () => {
     const e1 = [{ id: "disoriented", name: "Désorienté", description: "S" }];
     const e2 = [{ id: "pierce", name: "Pierce", description: "Q" }];
-    const lookup = createRuleLookup({
-      states: { type: "states", label: "States", entries: e1 },
-      qualities: { type: "qualities", label: "Qualities", entries: e2 },
-    });
+    const lookup = ruleLookupOf({ states: e1, qualities: e2 });
     const talent: TalentRecord = {
       ...BASE,
       description: {

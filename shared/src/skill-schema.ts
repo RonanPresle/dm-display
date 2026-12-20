@@ -3,7 +3,7 @@ import { freeTextSchema } from "./free-text.ts";
 import { officialBookSchema } from "./official/books.ts";
 import { characteristicsSchema } from "./npc-schema.ts";
 import { ruleIdSchema } from "./rule-schema.ts";
-import { schemaKey } from "./schema-key.ts";
+import { catalogFileShellSchema } from "./schema-key.ts";
 
 /** A characteristic by id; the interface catalog labels it. */
 export const characteristicSchema = characteristicsSchema.keyof();
@@ -21,17 +21,8 @@ export const skillEntrySchema = z.object({
   source: officialBookSchema.optional(),
 });
 
-/**
- * `common/skills.json` (Custom Skills), with each entry left unparsed so that a bad Skill
- * costs only itself.
- */
-export const skillFileShellSchema = z.object({
-  ...schemaKey,
-  entries: z.array(z.unknown()),
-});
-
-/** The same file with every Custom Skill checked: what authors write. */
-export const skillFileSchema = skillFileShellSchema.extend({
+/** `common/skills.json`, every Custom Skill checked: what authors write. */
+export const skillFileSchema = catalogFileShellSchema.extend({
   entries: z.array(skillEntrySchema),
 });
 

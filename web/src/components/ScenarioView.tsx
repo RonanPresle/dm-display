@@ -1,4 +1,4 @@
-import type { NpcRecord } from "@dm-display/shared";
+import { createReferenceResolver, type NpcRecord } from "@dm-display/shared";
 import { PanelRight } from "lucide-react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useScenarioScroll } from "../hooks/useScenarioScroll";
@@ -11,12 +11,7 @@ import type { RuleLookup } from "../utils/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
 import { ResourceError } from "./ResourceError";
 import type { Illustration } from "../utils/illustrationScope";
-import {
-  citedIllustrations,
-  citedNpcs,
-  referencesOpen,
-  resolvableIllustrations,
-} from "../utils/scenarioReferences";
+import { referencesOpen } from "../utils/scenarioReferences";
 import type { Timers } from "../utils/timers";
 import { findByAttribute } from "../utils/findByAttribute";
 import { tocEntries } from "../utils/scenarioToc";
@@ -77,25 +72,23 @@ export const ScenarioView = memo(function ScenarioView({
   const { tx } = useCatalog();
   const t = tx.scenario;
   const markdown = state.kind === "ok" ? state.markdown : null;
-  const worldNpcs = useMemo(
-    () => npcs.filter((n) => n.world === world),
-    [npcs, world],
+  // Until the Illustration catalog loads none resolves: plain text, no section.
+  const resolver = useMemo(
+    () =>
+      createReferenceResolver({
+        ...ruleLookup.sources,
+        npcs: { world, all: npcs },
+        illustrations: illustrations ?? [],
+      }),
+    [ruleLookup, world, npcs, illustrations],
   );
   const cited = useMemo(
-    () => (markdown === null ? [] : citedNpcs(markdown, world, npcs)),
-    [markdown, world, npcs],
-  );
-  // Until the catalog loads nothing resolves: plain text, no section.
-  const illustrationsById = useMemo(
-    () => resolvableIllustrations(illustrations ?? []),
-    [illustrations],
+    () => (markdown === null ? [] : resolver.cited(markdown, "npcs")),
+    [markdown, resolver],
   );
   const citedArt = useMemo(
-    () =>
-      markdown === null || illustrations === null
-        ? []
-        : citedIllustrations(markdown, illustrations),
-    [markdown, illustrations],
+    () => (markdown === null ? [] : resolver.cited(markdown, "illustrations")),
+    [markdown, resolver],
   );
   const hasReferences = cited.length + citedArt.length > 0;
   const column = useReferencesColumn(hasReferences);
@@ -144,13 +137,12 @@ export const ScenarioView = memo(function ScenarioView({
       <ScenarioText
         text={text}
         ruleLookup={ruleLookup}
-        npcs={worldNpcs}
+        resolve={resolver.resolve}
         onOpenNpc={openReference}
-        illustrations={illustrationsById}
         onOpenIllustration={openReference}
       />
     ),
-    [ruleLookup, worldNpcs, openReference, illustrationsById],
+    [ruleLookup, resolver, openReference],
   );
   const worldLabel = world === ALL_WORLDS ? tx.shell.allWorlds : world;
   const references = (

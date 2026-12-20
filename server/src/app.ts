@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import {
   createServer,
   type IncomingMessage,
@@ -7,30 +7,34 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname } from "node:path";
-import type { ApiError, ErrorCode } from "@dm-display/shared";
+import {
+  IMAGE_TYPES,
+  type ApiError,
+  type ErrorCode,
+  type ValidationWarning,
+} from "@dm-display/shared";
 import { apiError } from "./errors.ts";
-import { COMMON, WORLDS, openDataDir, type ScanResult } from "./layout.ts";
-import { scanIllustrations } from "./illustrations-scanner.ts";
-import { scanMusicDataDir } from "./music-scanner.ts";
+import { COMMON, WORLDS, openDataDir } from "./layout.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
-import { readScenario } from "./scenario-scanner.ts";
-import { scanNpcs } from "./scanner.ts";
-import { scanSkills } from "./skills-scanner.ts";
-import { scanRules, scanTalents } from "./talents-scanner.ts";
-import { scanTranslationReport } from "./translations-scanner.ts";
-import { scanWorlds } from "./worlds-scanner.ts";
+import { openContent, type Content } from "./content.ts";
+import {
+  illustrationsView,
+  musicView,
+  npcWarnings,
+  npcsView,
+  rulesView,
+  scenarioView,
+  scenarioWarnings,
+  skillsView,
+  talentWarnings,
+  talentsView,
+  translationsView,
+  worldsView,
+} from "./views.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
 const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
-export const IMAGE_TYPES: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".gif": "image/gif",
-  ".avif": "image/avif",
-};
 
 function send(res: ServerResponse, status: number, body: unknown) {
   res
@@ -56,17 +60,66 @@ type HttpCode = Extract<
 const fail = (res: ServerResponse, status: number, code: HttpCode) =>
   sendError(res, status, apiError(code, {}));
 
-type Scan = (dataDir: string | undefined) => Promise<ScanResult<unknown>>;
-const SCANS = new Map<string, Scan>([
-  ["/api/worlds", scanWorlds],
-  ["/api/rules", scanRules],
-  ["/api/talents", scanTalents],
-  ["/api/npcs", scanNpcs],
-  ["/api/music", scanMusicDataDir],
-  ["/api/translations", scanTranslationReport],
-  ["/api/skills", scanSkills],
-  ["/api/illustrations", scanIllustrations],
-]);
+type Warnings = (content: Content) => Promise<ValidationWarning[]>;
+const warningsOf =
+  (part: (content: Content) => Promise<{ warnings: ValidationWarning[] }>) =>
+  async (content: Content) =>
+    (await part(content)).warnings;
+
+/** An endpoint's body with the warnings it returns. */
+const withWarnings =
+  <B extends object>(view: (content: Content) => Promise<B>, own: Warnings) =>
+  async (content: Content) => {
+    const [body, warnings] = await Promise.all([view(content), own(content)]);
+    return { ...body, warnings };
+  };
+
+/** The warnings each endpoint returns: each warning belongs to one endpoint. */
+const WARNINGS = {
+  "/api/worlds": warningsOf((c) => c.worlds()),
+  "/api/skills": warningsOf((c) => c.skills()),
+  "/api/rules": warningsOf((c) => c.rules()),
+  "/api/talents": talentWarnings,
+  "/api/npcs": npcWarnings,
+  "/api/music": warningsOf((c) => c.music()),
+  "/api/illustrations": warningsOf((c) => c.illustrations()),
+} satisfies Record<string, Warnings>;
+
+/**
+ * Every warning of DATA_DIR, each once: what the endpoints return, the
+ * Scenarios' References aside. The `validate:*` commands print these.
+ */
+export async function contentWarnings(
+  content: Content,
+): Promise<ValidationWarning[]> {
+  const all = Object.values(WARNINGS).map((own) => own(content));
+  return (await Promise.all(all)).flat();
+}
+
+/**
+ * Every endpoint read from the request's {@link Content}, and the warnings it
+ * returns. A warning is returned by one endpoint only, so the warnings drawer
+ * lists it once: `worlds/` warnings come with `/api/worlds` alone, file
+ * warnings with the endpoint of their kind. `/api/translations` returns none
+ * (the report only); the Scenario route returns its unresolved References
+ * ({@link scenarioWarnings}).
+ */
+export const ENDPOINTS = {
+  "/api/worlds": withWarnings(worldsView, WARNINGS["/api/worlds"]),
+  "/api/skills": withWarnings(skillsView, WARNINGS["/api/skills"]),
+  "/api/rules": withWarnings(rulesView, WARNINGS["/api/rules"]),
+  "/api/talents": withWarnings(talentsView, WARNINGS["/api/talents"]),
+  "/api/npcs": withWarnings(npcsView, WARNINGS["/api/npcs"]),
+  "/api/music": withWarnings(musicView, WARNINGS["/api/music"]),
+  "/api/illustrations": withWarnings(
+    illustrationsView,
+    WARNINGS["/api/illustrations"],
+  ),
+  "/api/translations": translationsView,
+};
+const ROUTES = new Map<string, (content: Content) => Promise<unknown>>(
+  Object.entries(ENDPOINTS),
+);
 
 /** Whether the request's validators match: `If-None-Match` wins over `If-Modified-Since`. */
 function isFresh(
@@ -148,7 +201,10 @@ async function serveScenario(
   const open = await openDataDir(dataDir);
   if (!open.ok) return sendError(res, 503, open.error);
   const world = decodeSafeSegment(rawWorld) ?? "";
-  send(res, 200, await readScenario(open.data, r.filePath, world));
+  const markdown = await readFile(r.filePath, "utf8");
+  const content = openContent(open.data);
+  const warnings = await scenarioWarnings(content, world, markdown);
+  send(res, 200, { ...scenarioView(markdown), warnings });
 }
 
 export function createAppServer(dataDir: string | undefined): Server {
@@ -159,10 +215,11 @@ export function createAppServer(dataDir: string | undefined): Server {
         return fail(res, 405, "methodNotAllowed");
       }
       const path = (req.url ?? "/").split("?")[0] ?? "/";
-      const scan = SCANS.get(path);
-      if (scan) {
-        const r = await scan(dataDir);
-        return r.ok ? send(res, 200, r.data) : sendError(res, 503, r.error);
+      const route = ROUTES.get(path);
+      if (route) {
+        const open = await openDataDir(dataDir);
+        if (!open.ok) return sendError(res, 503, open.error);
+        return send(res, 200, await route(openContent(open.data)));
       }
       const m = SCENARIO_RE.exec(path);
       if (m) return serveScenario(res, dataDir, m[1] ?? "");

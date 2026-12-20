@@ -13,11 +13,9 @@ Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
 
 ## 2. Start valid
 
-Run the Translation coverage report (`.agents/skills/data-writing-rules.md`), then every **validator run** below, warnings or not; step 5 repeats them all. They find the invalid entries the report's stderr counts:
+Run the Translation coverage report (`.agents/skills/data-writing-rules.md`), then the **validator run** below, warnings or not; step 5 repeats it. It finds the invalid entries the report's stderr counts:
 
-- `pnpm validate:illustrations` lists every catalog warning (exit `1` while any remains).
-- `pnpm validate:npc <path>` for each file in `<DATA_DIR>/worlds/*/npcs/`, and `pnpm validate:talent <path>` for each file in `<DATA_DIR>/common/talents/`.
-- `common/skills.json` and `common/rules/*.json` have no script. Check each against its JSON Schema (`schemas/skills.schema.json`, `schemas/rules.schema.json`), then for what no schema sees: two Skills with the same `id` in `skills.json`, and a visible file (no leading `.`) in `common/rules/` other than `states.json` and `qualities.json` (names compared case-insensitively, so `States.json` beside `states.json` is a duplicate).
+- `pnpm validate:data` lists every warning of `DATA_DIR`, one per line (`<path>: <code> (<params>)`): NPCs, talents, `common/skills.json`, `common/rules/`, music, Illustration catalogs and `worlds/` (exit `1` while any remains).
 
 Show the user each warning and the fix you propose; apply it once they confirm. The user may keep a warning, and one you cannot trace after these checks goes to the user too: write down how many warnings are kept, since step 5 expects exactly that count.
 
@@ -55,15 +53,15 @@ For each file in the report:
 2. For each listed field, replace the plain string with `{ "fr": "<the French as written>", "en": "<English>" }`, or add `en` beside an existing `fr`. Follow the data-writing rules for names, game wording, References and numbers. The French stays byte for byte.
 3. A plain string that is not French (English left over from an older file) goes to the user: confirm the language, then write the French they give with that English.
 4. Leave every other field, key order and indentation as they are; write UTF-8, 2-space indent, trailing newline.
-5. Validate the file at once: `pnpm validate:npc <path>` for an NPC, `pnpm validate:talent <path>` for a talent file, `pnpm validate:illustrations` for a catalog. Fix and rerun until it exits `0`.
+5. Validate the file at once: `pnpm validate:data <path>`. Fix and rerun until it exits `0`.
 
 Ask the user about a term the data-writing rules leave open, and reuse their answer for the rest of the run.
 
 ## 5. Done
 
-Rerun the Translation coverage report and every validator run of step 2. Done means:
+Rerun the Translation coverage report and the validator run of step 2. Done means:
 
-- every validator run passes: each script exits `0`, and `skills.json` and `common/rules/` pass the checks of step 2;
+- `pnpm validate:data` exits `0`, or lists exactly the warnings the user kept in step 2;
 - stderr counts no validation warnings, or exactly the number the user kept in step 2;
 - the report says `"complete": true`, or every `missing` item left is in a file or resource the user excluded in step 3.
 

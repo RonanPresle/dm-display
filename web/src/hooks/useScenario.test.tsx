@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Fetch } from "../utils/apiResponse";
 import { useScenario } from "./useScenario";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -13,25 +14,22 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe("useScenario", () => {
   const bodies = new Map<string, (() => Response)[]>();
-  const fetchMock = vi.fn<typeof fetch>();
+  const fetchMock = vi.fn<Fetch>();
   const serve = (world: string, ...rs: (() => Response)[]) =>
     bodies.set(world, rs);
   const urls = () => fetchMock.mock.calls.map(([u]) => u);
   beforeEach(() => {
     bodies.clear();
     fetchMock.mockReset().mockImplementation((u) => {
-      const url = typeof u === "string" ? u : "";
-      const world = decodeURIComponent(url.split("/")[3] ?? "");
+      const world = decodeURIComponent(u.split("/")[3] ?? "");
       const next = bodies.get(world)?.shift();
       return next
         ? Promise.resolve(next())
         : Promise.reject(new Error("no route"));
     });
-    vi.stubGlobal("fetch", fetchMock);
   });
-  afterEach(() => vi.unstubAllGlobals());
   const mount = (world: string) =>
-    renderHook(({ w }) => useScenario(w), {
+    renderHook(({ w }) => useScenario(w, fetchMock), {
       wrapper,
       initialProps: { w: world },
     });

@@ -1,18 +1,23 @@
-import { parseRuleMarkup, type NpcRecord } from "@dm-display/shared";
+import {
+  parseRuleMarkup,
+  type NpcRecord,
+  type Resolution,
+  type TalentRecord,
+} from "@dm-display/shared";
 import { Fragment } from "react";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { Illustration } from "../utils/illustrationScope";
-import { npcStem } from "../utils/scenarioReferences";
 import { RuleReference } from "./RuleMarkupText";
 
 export type ScenarioTextProps = {
   text: string;
   ruleLookup: RuleLookup;
-  /** The NPCs of the Scenario's World a `[[npcs:…]]` can name. */
-  npcs: readonly NpcRecord[];
+  /** The Scenario resolver: Rules, talents, its World's NPCs, Illustrations. */
+  resolve: (
+    type: string,
+    id: string,
+  ) => Resolution<TalentRecord, NpcRecord, Illustration>;
   onOpenNpc: (npcId: string) => void;
-  /** The Illustrations a `[[illustrations:…]]` can name; empty until loaded. */
-  illustrations: ReadonlyMap<string, Illustration>;
   onOpenIllustration: (id: string) => void;
 };
 
@@ -27,49 +32,50 @@ const LINK_CLS =
 export function ScenarioText({
   text,
   ruleLookup,
-  npcs,
+  resolve,
   onOpenNpc,
-  illustrations,
   onOpenIllustration,
 }: ScenarioTextProps) {
   return parseRuleMarkup(text).map((seg, i) => {
     if (seg.kind === "text") return <Fragment key={i}>{seg.text}</Fragment>;
-    const npc =
-      seg.type === "npcs" ? npcs.find((n) => npcStem(n) === seg.id) : undefined;
-    const illustration =
-      seg.type === "illustrations" ? illustrations.get(seg.id) : undefined;
-    if (illustration)
+    const resolved = resolve(seg.type, seg.id);
+    const label = seg.display ?? seg.id;
+    if (resolved.kind === "illustration") {
+      const { id } = resolved.illustration;
       return (
         <button
           key={i}
           type="button"
-          data-illustration-mention={illustration.id}
+          data-illustration-mention={id}
           className={LINK_CLS}
-          onClick={() => onOpenIllustration(illustration.id)}
+          onClick={() => onOpenIllustration(id)}
         >
-          {seg.display ?? seg.id}
+          {label}
         </button>
       );
+    }
+    if (resolved.kind === "npc") {
+      const { id } = resolved.npc;
+      return (
+        <button
+          key={i}
+          type="button"
+          data-npc-mention={id}
+          className={LINK_CLS}
+          onClick={() => onOpenNpc(id)}
+        >
+          {label}
+        </button>
+      );
+    }
     return (
-      <Fragment key={i}>
-        {npc ? (
-          <button
-            type="button"
-            data-npc-mention={npc.id}
-            className={LINK_CLS}
-            onClick={() => onOpenNpc(npc.id)}
-          >
-            {seg.display ?? seg.id}
-          </button>
-        ) : (
-          <RuleReference
-            type={seg.type}
-            id={seg.id}
-            display={seg.display}
-            lookup={ruleLookup}
-          />
-        )}
-      </Fragment>
+      <RuleReference
+        key={i}
+        type={seg.type}
+        id={seg.id}
+        display={seg.display}
+        lookup={ruleLookup}
+      />
     );
   });
 }

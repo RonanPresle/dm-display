@@ -2,12 +2,7 @@ import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { IMAGE_TYPES } from "./app.ts";
-import {
-  readIllustrations,
-  scanIllustrations,
-} from "./illustrations-scanner.ts";
-import { ILLUSTRATION_EXTENSIONS } from "@dm-display/shared";
+import { openContent } from "./content.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -46,10 +41,13 @@ async function dataDir(files: Record<string, unknown> = {}) {
 }
 const img = (...paths: string[]) =>
   Object.fromEntries(paths.map((p) => [p, "x"]));
-const load = (files?: Record<string, unknown>) =>
-  dataDir(files).then(readIllustrations);
+const read = async (root: string) => {
+  const { items, warnings } = await openContent(root).illustrations();
+  return { illustrations: items, warnings };
+};
+const load = (files?: Record<string, unknown>) => dataDir(files).then(read);
 
-describe("readIllustrations", () => {
+describe("openContent().illustrations()", () => {
   it("gives nothing, and no warning, when no scope has a catalog", async () => {
     expect(await load()).toEqual({ illustrations: [], warnings: [] });
     expect(await load({ "worlds/eldoria/scenario.md": "x" })).toEqual({
@@ -82,24 +80,6 @@ describe("readIllustrations", () => {
       expect.objectContaining({ path: COMMON_CATALOG, code: "invalidJson" }),
     ]);
     expect(res.illustrations.map((i) => i.id)).toEqual(["old-tale"]);
-  });
-
-  it("warns on a top-level array and on a folder named illustrations.json", async () => {
-    const root = await dataDir({
-      [COMMON_CATALOG]: [map],
-      "worlds/w/illustrations.json/keep": "x",
-    });
-    const res = await readIllustrations(root);
-    expect(res.illustrations).toEqual([]);
-    expect(res.warnings.map((w) => w.path).sort()).toEqual([
-      COMMON_CATALOG,
-      "worlds/w/illustrations.json",
-    ]);
-    expect(res.warnings).toContainEqual({
-      path: "worlds/w/illustrations.json",
-      code: "notAFile",
-      params: {},
-    });
   });
 
   it.each([
@@ -175,7 +155,7 @@ describe("readIllustrations", () => {
       join(root, "secret.png"),
       join(root, "common/images/tavern.png"),
     );
-    const res = await readIllustrations(root);
+    const res = await read(root);
     expect(res.illustrations).toEqual([]);
     expect(res.warnings.map((w) => w.code)).toEqual(["unsafeIllustrationFile"]);
   });
@@ -220,19 +200,4 @@ describe("readIllustrations", () => {
     });
     expect(res.illustrations.map((i) => i.unresolvable)).toEqual([false]);
   });
-});
-
-describe("scanIllustrations", () => {
-  it("fails like every endpoint when DATA_DIR is not set", async () => {
-    expect(await scanIllustrations(undefined)).toEqual({
-      ok: false,
-      error: { code: "dataDirNotConfigured", params: {} },
-    });
-  });
-});
-
-it("allows the extensions the image route serves", () => {
-  expect([...ILLUSTRATION_EXTENSIONS].sort()).toEqual(
-    Object.keys(IMAGE_TYPES).sort(),
-  );
 });

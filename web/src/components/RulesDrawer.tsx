@@ -18,7 +18,7 @@ import {
   rulesStartState,
   type RulesFocus,
 } from "../utils/rulesFocus";
-import { searchCritRows } from "../utils/critTable";
+import { searchCritRows } from "../utils/criticalInjuries";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { highlightFirst } from "../utils/highlightFirst";
 import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";

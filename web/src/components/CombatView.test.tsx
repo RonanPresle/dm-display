@@ -1,12 +1,13 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
+import { combatReducer, combatView, type CombatAction } from "../utils/combat";
 import {
   EMPTY_COMBAT,
   addCombatants,
-  type Combatant,
+  type CombatState,
 } from "../utils/combatState";
 import { CombatView, type CombatViewProps } from "./CombatView";
 
@@ -35,77 +36,64 @@ const btn = (name: string, index?: number) =>
   index === undefined
     ? screen.getByRole("button", { name })
     : screen.getAllByRole("button", { name })[index]!;
-const INITIATIVE: CombatViewProps["initiative"] = {
-  slots: [],
-  currentSlot: 0,
-  round: 1,
-  combatants: [],
-  playableIds: [],
-  onFill: vi.fn<(id: string) => void>(),
-  onUndo: vi.fn<(id: string) => void>(),
-  onAddSlot: vi.fn<(side: "pc" | "npc") => void>(),
-  onSwitchSlot: vi.fn<(id: string) => void>(),
-  onRemoveSlot: vi.fn<(id: string) => void>(),
-  onNext: vi.fn<() => void>(),
-  onReset: vi.fn<() => void>(),
-};
-
 const queryBtn = (name: string) => screen.queryByRole("button", { name });
 const queryStats = () =>
   screen.queryByRole("complementary", { name: "Fiche du combattant" });
+const cards = () => screen.queryAllByRole("article");
+const guards = (count: number) => addCombatants(EMPTY_COMBAT, guard, count);
 
-type ViewProps = Omit<CombatViewProps, "selectedCombatantId" | "onSelect">;
-// Stands in for the stored selection the App owns.
-function Selectable(p: ViewProps) {
-  const [id, setId] = useState<string | null>(null);
-  return <CombatView {...p} selectedCombatantId={id} onSelect={setId} />;
+type LiveProps = Omit<CombatViewProps, "view" | "dispatch"> & {
+  initial: CombatState;
+};
+/** The fight the App owns through useCombat, without its storage. */
+function Live({ initial, ...p }: LiveProps) {
+  const [state, setState] = useState(initial);
+  const npcs = useMemo(
+    () => new Map((p.allNpcs ?? p.npcs).map((n) => [n.id, n])),
+    [p.allNpcs, p.npcs],
+  );
+  const dispatch = useCallback(
+    (action: CombatAction) =>
+      setState((prev) => combatReducer(prev, action, npcs)),
+    [npcs],
+  );
+  return (
+    <CombatView {...p} view={combatView(state, npcs)} dispatch={dispatch} />
+  );
 }
 
 const mount = (
-  combatants: Combatant[] = [],
-  showWorld = false,
-  extra: Partial<ViewProps> = {},
+  initial: CombatState = EMPTY_COMBAT,
+  extra: Partial<LiveProps> = {},
 ) => {
-  const spies = {
-    onAdd: vi.fn<CombatViewProps["onAdd"]>(),
-    onWoundsChange: vi.fn<CombatViewProps["onWoundsChange"]>(),
-    onStrainChange: vi.fn<CombatViewProps["onStrainChange"]>(),
-    onColorChange: vi.fn<CombatViewProps["onColorChange"]>(),
-    onConditionAdd: vi.fn<CombatViewProps["onConditionAdd"]>(),
-    onConditionRemove: vi.fn<CombatViewProps["onConditionRemove"]>(),
-    onRemove: vi.fn<CombatViewProps["onRemove"]>(),
-    onCritAdd: vi.fn<CombatViewProps["onCritAdd"]>(),
-    onMinionCrit: vi.fn<CombatViewProps["onMinionCrit"]>(),
-    onCritHeal: vi.fn<CombatViewProps["onCritHeal"]>(),
-    onClear: vi.fn<CombatViewProps["onClear"]>(),
-    onOpenInNpc: vi.fn<CombatViewProps["onOpenInNpc"]>(),
-  };
-  const props = {
-    npcs: [guard],
-    showWorld,
-    initiative: INITIATIVE,
-    ...spies,
-    ...extra,
-  };
-  const ui = (c: Combatant[]) => <Selectable {...props} combatants={c} />;
-  const view = render(ui(combatants));
-  const update = (list: Combatant[]) => view.rerender(ui(list));
-  return { ...view, ...spies, update };
+  const onOpenInNpc = vi.fn<CombatViewProps["onOpenInNpc"]>();
+  render(
+    <Live
+      npcs={[guard]}
+      showWorld={false}
+      onOpenInNpc={onOpenInNpc}
+      initial={initial}
+      {...extra}
+    />,
+  );
+  return { onOpenInNpc };
 };
 
 describe("CombatView", () => {
   it("adds a Condition to the card's own Combatant", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
-    const { onConditionAdd } = mount(combatants, false, {
+    mount(guards(2), {
       states: [{ id: "staggered", name: "Staggered", description: "No." }],
     });
     const selects = screen.getAllByRole("combobox", { name: "+ État" });
     fireEvent.change(selects[1]!, { target: { value: "staggered" } });
-    expect(onConditionAdd).toHaveBeenCalledWith(combatants[1]!.id, "staggered");
+    const conditions = (i: number) =>
+      within(cards()[i]!).getByRole("list", { name: "États" });
+    expect(conditions(1)).toHaveTextContent("staggered");
+    expect(conditions(0)).toBeEmptyDOMElement();
   });
 
   it("lays the Page out in three columns: adversaries, fight and sheet", () => {
-    mount([]);
+    mount();
     const left = screen.getByRole("region", { name: "Adversaires" });
     const center = screen.getByRole("region", { name: "Combat" });
     const right = screen.getByRole("region", { name: "Fiche" });
@@ -120,7 +108,7 @@ describe("CombatView", () => {
   });
 
   it("puts the selected Combatant's sheet in the right column", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    mount(guards(1));
     fireEvent.click(btn("City Guard (1)"));
     const right = screen.getByRole("region", { name: "Fiche" });
     expect(
@@ -130,12 +118,12 @@ describe("CombatView", () => {
   });
 
   it("gives each card its NPC's quick stats", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    mount(guards(1));
     expect(screen.getByRole("article")).toHaveTextContent("Enc. 4");
   });
 
   it("shows empty-fight state when no combatants are active", () => {
-    mount([]);
+    mount();
     expect(
       screen.getByText(
         "Aucun combattant. Ajoutez des adversaires depuis la colonne de gauche ou la page PNJ.",
@@ -146,8 +134,8 @@ describe("CombatView", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders CombatNpcPicker with world labels and forwards onAdd", () => {
-    const { onAdd } = mount([], true);
+  it("adds Combatants from the picker, labelled with their World", () => {
+    mount(EMPTY_COMBAT, { showWorld: true });
     expect(screen.getByRole("option", { name: "City Guard (eldoria)" })).toBe(
       screen.getByRole("option"),
     );
@@ -155,99 +143,76 @@ describe("CombatView", () => {
       target: { value: "2" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(onAdd).toHaveBeenCalledWith(guard, 2);
-  });
-
-  it("lists active combatants with count and hides empty state", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
-    expect(screen.getByText("2 en jeu")).toBeVisible();
-    const list = screen.getByRole("list", { name: "Combattants" });
-    expect(within(list).getAllByRole("article")).toHaveLength(2);
     expect(
-      within(list)
+      within(screen.getByRole("list", { name: "Combattants" }))
         .getAllByRole("heading")
         .map((h) => h.textContent),
     ).toEqual(["City Guard (1)", "City Guard (2)"]);
-    expect(screen.queryByText(/Aucun combattant\./)).not.toBeInTheDocument();
+    expect(screen.getByText("2 en jeu")).toBeVisible();
   });
 
   it("counts a single combatant in play", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    mount(guards(1));
     expect(screen.getByText("1 en jeu")).toBeVisible();
   });
 
-  it("forwards wounds changes with combatant id", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
-    const { onWoundsChange } = mount(combatants);
+  it("wounds only the card's own Combatant", () => {
+    mount(guards(2));
     fireEvent.click(screen.getAllByLabelText("Augmenter les blessures")[1]!);
-    expect(onWoundsChange).toHaveBeenCalledWith(combatants[1]!.id, 1);
+    const wounds = (i: number) =>
+      within(cards()[i]!).getByRole("button", { name: "Blessures" });
+    expect(wounds(1)).toHaveTextContent("1");
+    expect(wounds(0)).toHaveTextContent("0");
   });
 
-  it("forwards strain changes with combatant id", () => {
-    const nemesis = {
-      ...addCombatants(EMPTY_COMBAT, guard, 1).combatants[0]!,
-      type: "nemesis" as const,
-      strainThreshold: 10,
-    };
-    const { onStrainChange } = mount([nemesis]);
-    fireEvent.click(btn("Augmenter le stress"));
-    expect(onStrainChange).toHaveBeenCalledWith(nemesis.id, 1);
-  });
-
-  it("forwards token color changes with combatant id", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
-    const { onColorChange } = mount(combatants);
-    fireEvent.click(btn("Jeton 1 : choisir la couleur"));
-    fireEvent.click(btn("Bleu"));
-    expect(onColorChange).toHaveBeenCalledWith(combatants[0]!.id, "blue");
-  });
-
-  it("forwards individual combatant removal with id", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
-    const { onRemove } = mount(combatants);
+  it("removes only the card's own Combatant", () => {
+    mount(guards(2));
     fireEvent.click(btn("Retirer City Guard (2)"));
-    expect(onRemove).toHaveBeenCalledWith(combatants[1]!.id);
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]).toHaveTextContent("City Guard (1)");
+  });
+
+  it("lets a playable Combatant fill the current NPC slot from its card", () => {
+    mount(guards(1));
+    fireEvent.click(btn("+ Créneau PNJ"));
+    fireEvent.click(btn("Joue : City Guard (1)"));
+    expect(cards()[0]).toHaveAttribute("data-acted", "true");
+    expect(queryBtn("Joue : City Guard (1)")).toBeNull();
   });
 
   it("shows the clear button when active and swaps to confirm and cancel", () => {
-    const { unmount } = mount([]);
-    expect(queryBtn("Vider le combat")).not.toBeInTheDocument();
-    unmount();
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    mount(guards(1));
     fireEvent.click(btn("Vider le combat"));
     expect(queryBtn("Vider le combat")).not.toBeInTheDocument();
     expect(btn("Confirmer")).toBeVisible();
     expect(btn("Annuler")).toBeVisible();
   });
 
-  it("cancels clear confirmation without calling onClear", () => {
-    const { onClear } = mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+  it("offers no clear button on an empty fight", () => {
+    mount();
+    expect(queryBtn("Vider le combat")).not.toBeInTheDocument();
+  });
+
+  it("cancels the clear confirmation and keeps the fight", () => {
+    mount(guards(1));
     fireEvent.click(btn("Vider le combat"));
     fireEvent.click(btn("Annuler"));
     expect(btn("Vider le combat")).toBeVisible();
-    expect(onClear).not.toHaveBeenCalled();
+    expect(cards()).toHaveLength(1);
   });
 
-  it("calls onClear and resets confirmation state on confirm", () => {
-    const { onClear } = mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+  it("clears the fight on confirm, and asks again once Combatants are back", () => {
+    mount(guards(1));
     fireEvent.click(btn("Vider le combat"));
     fireEvent.click(btn("Confirmer"));
-    expect(onClear).toHaveBeenCalledTimes(1);
-    expect(btn("Vider le combat")).toBeVisible();
-  });
-
-  it("resets clear confirmation after combatants empty out and are re-added", () => {
-    const initial = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
-    const { update } = mount(initial);
-    fireEvent.click(btn("Vider le combat"));
-    update([]);
-    update(initial);
+    expect(cards()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     expect(btn("Vider le combat")).toBeVisible();
     expect(queryBtn("Confirmer")).not.toBeInTheDocument();
   });
 
   it("opens the stats panel when clicking a combatant", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants);
+    mount(guards(1));
     expect(queryStats()).toBeNull();
     fireEvent.click(btn("City Guard (1)"));
     const panel = queryStats()!;
@@ -257,7 +222,7 @@ describe("CombatView", () => {
   });
 
   it("switches the sheet between combatants and keeps it on re-click", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 2).combatants);
+    mount(guards(2));
     fireEvent.click(btn("City Guard (1)"));
     expect(within(queryStats()!).getByText("Fiche · (1)")).toBeVisible();
     fireEvent.click(btn("City Guard (2)"));
@@ -267,18 +232,14 @@ describe("CombatView", () => {
   });
 
   it("hides stats panel when the selected combatant is removed", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
-    const { update } = mount(combatants);
+    mount(guards(2));
     fireEvent.click(btn("City Guard (1)"));
-    update([combatants[1]!]);
+    fireEvent.click(btn("Retirer City Guard (1)"));
     expect(queryStats()).toBeNull();
   });
 
   it("looks up stats from allNpcs when npcs is world-scoped", () => {
-    mount(addCombatants(EMPTY_COMBAT, guard, 1).combatants, false, {
-      npcs: [],
-      allNpcs: [guard],
-    });
+    mount(guards(1), { npcs: [], allNpcs: [guard] });
     fireEvent.click(btn("City Guard (1)"));
     expect(within(queryStats()!).getByText("Encaissement 4")).toBeVisible();
   });
@@ -286,7 +247,7 @@ describe("CombatView", () => {
   it("forwards onPortraitClick from the stats panel", () => {
     const onPortraitClick = vi.fn<(src: string) => void>();
     const withArt = { ...guard, portrait: "guard.png" };
-    mount(addCombatants(EMPTY_COMBAT, withArt, 1).combatants, false, {
+    mount(addCombatants(EMPTY_COMBAT, withArt, 1), {
       npcs: [withArt],
       onPortraitClick,
     });
@@ -298,27 +259,13 @@ describe("CombatView", () => {
   });
 
   it("shows the fight in English when the Language is English", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 1).combatants;
-    const onAll = vi.fn<() => void>();
     render(
       <LanguageContext value="en">
-        <Selectable
-          onOpenInNpc={onAll}
+        <Live
           npcs={[guard]}
           showWorld={false}
-          combatants={combatants}
-          initiative={INITIATIVE}
-          onAdd={onAll}
-          onWoundsChange={onAll}
-          onStrainChange={onAll}
-          onColorChange={onAll}
-          onConditionAdd={onAll}
-          onConditionRemove={onAll}
-          onRemove={onAll}
-          onCritAdd={onAll}
-          onMinionCrit={onAll}
-          onCritHeal={onAll}
-          onClear={onAll}
+          onOpenInNpc={vi.fn<() => void>()}
+          initial={guards(1)}
         />
       </LanguageContext>,
     );
@@ -337,30 +284,11 @@ describe("CombatView", () => {
   });
 
   it("shows the stored selection and forwards Ouvrir dans PNJ", () => {
-    const combatants = addCombatants(EMPTY_COMBAT, guard, 2).combatants;
-    const onOpenInNpc = vi.fn<CombatViewProps["onOpenInNpc"]>();
-    render(
-      <CombatView
-        npcs={[guard]}
-        showWorld={false}
-        combatants={combatants}
-        initiative={INITIATIVE}
-        selectedCombatantId={combatants[1]!.id}
-        onSelect={vi.fn<() => void>()}
-        onOpenInNpc={onOpenInNpc}
-        onAdd={vi.fn<() => void>()}
-        onWoundsChange={vi.fn<() => void>()}
-        onStrainChange={vi.fn<() => void>()}
-        onColorChange={vi.fn<() => void>()}
-        onConditionAdd={vi.fn<() => void>()}
-        onConditionRemove={vi.fn<() => void>()}
-        onRemove={vi.fn<() => void>()}
-        onCritAdd={vi.fn<() => void>()}
-        onMinionCrit={vi.fn<() => void>()}
-        onCritHeal={vi.fn<() => void>()}
-        onClear={vi.fn<() => void>()}
-      />,
-    );
+    const state = guards(2);
+    const { onOpenInNpc } = mount({
+      ...state,
+      selectedCombatantId: state.combatants[1]!.id,
+    });
     expect(queryStats()).toHaveTextContent("Fiche · (2)");
     fireEvent.click(btn("Ouvrir dans PNJ"));
     expect(onOpenInNpc).toHaveBeenCalledWith("eldoria/guard");

@@ -4,18 +4,13 @@ import {
   illustrationTranslatables,
   illustrationReportSchema,
   translationReport,
-  type ValidationWarning,
 } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
-import { readIllustrations } from "./illustrations-scanner.ts";
-import { illustrationsCatalog, openDataDir } from "./layout.ts";
+import { openContent } from "./content.ts";
+import { openDataDir } from "./layout.ts";
+import { formatWarning } from "./warnings.ts";
 
 const USAGE = "Usage: pnpm validate:illustrations [--json]";
-
-const formatWarning = ({ path, code, params }: ValidationWarning) => {
-  const details = Object.entries(params).map(([k, v]) => `${k}=${v}`);
-  return `${path}: ${code}${details.length ? ` (${details.join(", ")})` : ""}`;
-};
 
 /**
  * Prints the catalogs' warnings, or a JSON report with `--json`. The exit
@@ -36,7 +31,14 @@ export async function runCli(
     console.error(`DATA_DIR is not usable: ${open.error.code}`);
     return 1;
   }
-  const { illustrations, warnings } = await readIllustrations(open.data);
+  const content = openContent(open.data);
+  const [worlds, catalogs] = await Promise.all([
+    content.worlds(),
+    content.illustrations(),
+  ]);
+  const illustrations = catalogs.items;
+  // A bad `worlds/` hides every World's catalog, so it is reported here too.
+  const warnings = [...worlds.warnings, ...catalogs.warnings];
   if (json) {
     const report = illustrationReportSchema.parse({
       valid: warnings.length === 0,
@@ -50,7 +52,7 @@ export async function runCli(
         illustrationTranslatables(
           illustrations.map((i) => ({
             ...i,
-            catalog: illustrationsCatalog(i.world),
+            catalog: catalogs.fileOf(i),
           })),
         ),
       ),

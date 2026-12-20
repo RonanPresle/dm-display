@@ -8,46 +8,47 @@ import {
   type TranslationReport,
   type ValidationWarning,
 } from "@dm-display/shared";
-import {
-  openDataDir,
-  illustrationsCatalog,
-  npcsDir,
-  RULES_DIR,
-  SKILLS_FILE,
-  TALENTS_DIR,
-  type ScanResult,
-} from "./layout.ts";
-import { readIllustrations } from "./illustrations-scanner.ts";
-import { scanAllNpcs } from "./scanner.ts";
-import { scanRulesDir } from "./rules-scanner.ts";
-import { readCustomSkills } from "./skills-scanner.ts";
-import { scanCustomTalents } from "./talents-scanner.ts";
+import type { Content, MergedPart } from "./content.ts";
+import { RULES_DIR, SKILLS_FILE, TALENTS_DIR } from "./layout.ts";
+
+/** The items of `part` read from a file: the Custom ones. */
+const customOf = <T>(part: MergedPart<T>, items: readonly T[]) =>
+  items.filter((i) => part.fileOf(i) !== undefined);
 
 /**
- * The Translation coverage of DATA_DIR's free text. Files that fail
- * validation are left out; their warnings come back with the report.
+ * The Translation coverage of DATA_DIR's free text: Custom talents, Rules
+ * and Skills, NPCs and Illustrations. Files that fail validation are left
+ * out; their warnings come back with the report.
  */
-export async function scanTranslations(dataDir: string): Promise<{
+export async function readTranslations(content: Content): Promise<{
   report: TranslationReport;
   warnings: ValidationWarning[];
 }> {
-  const [rules, talents, skills, npcs, illustrations] = await Promise.all([
-    scanRulesDir(dataDir),
-    scanCustomTalents(dataDir),
-    readCustomSkills(dataDir),
-    scanAllNpcs(dataDir),
-    readIllustrations(dataDir),
+  const [talents, rules, skills, npcs, illustrations] = await Promise.all([
+    content.talents(),
+    content.rules(),
+    content.skills(),
+    content.npcs(),
+    content.illustrations(),
   ]);
-  const fileOf = (id: string) => talents.sources.get(id) ?? TALENTS_DIR;
   const report = translationReport([
-    ...talentTranslatables(talents.talents, fileOf),
-    ...ruleTranslatables(rules, RULES_DIR),
-    ...skillTranslatables(skills.skills, SKILLS_FILE),
-    ...npcTranslatables(npcs.npcs, (n) => `${npcsDir(n.world)}/${n.filename}`),
+    ...talentTranslatables(
+      customOf(talents, talents.items),
+      (t) => talents.fileOf(t) ?? TALENTS_DIR,
+    ),
+    ...ruleTranslatables(
+      {
+        states: customOf(rules, rules.states),
+        qualities: customOf(rules, rules.qualities),
+      },
+      RULES_DIR,
+    ),
+    ...skillTranslatables(customOf(skills, skills.items), SKILLS_FILE),
+    ...npcTranslatables(npcs.items, npcs.fileOf),
     ...illustrationTranslatables(
-      illustrations.illustrations.map((i) => ({
+      illustrations.items.map((i) => ({
         ...i,
-        catalog: illustrationsCatalog(i.world),
+        catalog: illustrations.fileOf(i),
       })),
     ),
   ]);
@@ -55,16 +56,4 @@ export async function scanTranslations(dataDir: string): Promise<{
     (r) => r.warnings,
   );
   return { report, warnings };
-}
-
-/**
- * `GET /api/translations`: the report alone. Its warnings already come with
- * `/api/rules`, `/api/talents` and `/api/skills`.
- */
-export async function scanTranslationReport(
-  dataDir: string | undefined,
-): Promise<ScanResult<TranslationReport>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  return { ok: true, data: (await scanTranslations(open.data)).report };
 }

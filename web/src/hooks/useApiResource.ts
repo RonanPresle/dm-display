@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type Fetch,
   parseApiBody,
   readApiError,
   type LoadOutcome,
@@ -20,12 +21,14 @@ export type ApiResource<T> = T & LoadState;
  * Loads one `/api/*` endpoint on mount and on `refresh`, validating the body
  * with `schema`. A newer load aborts the older one, whose result is ignored.
  * `empty` stands in until the first load succeeds. An error is a code that
- * the views translate when shown (`loadErrorText`).
+ * the views translate when shown (`loadErrorText`). `fetchFn` is injected
+ * for tests and defaults to the browser's `fetch`.
  */
 export function useApiResource<T extends object>(
   url: string,
   schema: Schema<T>,
   empty: T,
+  fetchFn: Fetch = globalThis.fetch,
 ): ApiResource<T> {
   const [data, setData] = useState(empty);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,7 +46,7 @@ export function useApiResource<T extends object>(
       return "failed";
     };
     try {
-      const res = await fetch(url, { cache: "no-store", signal: ac.signal });
+      const res = await fetchFn(url, { cache: "no-store", signal: ac.signal });
       if (stale()) return "superseded";
       if (!res.ok) return fail(await readApiError(res));
       const body = await parseApiBody(res, schema);
@@ -58,7 +61,7 @@ export function useApiResource<T extends object>(
     } finally {
       if (!stale()) setIsLoading(false);
     }
-  }, [url, schema]);
+  }, [url, schema, fetchFn]);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);

@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { CombatAction } from "../utils/combat";
 import type { Combatant } from "../utils/combatState";
 import { LanguageContext } from "../i18n/useCatalog";
-import { InitiativePanel, type InitiativeProps } from "./InitiativePanel";
+import { InitiativePanel, type InitiativeView } from "./InitiativePanel";
 
-const SLOTS: InitiativeProps["slots"] = [
+const SLOTS: InitiativeView["slots"] = [
   { id: "a", side: "pc", combatantId: null },
   { id: "b", side: "npc", combatantId: null },
   { id: "c", side: "npc", combatantId: null },
@@ -26,31 +27,22 @@ const guard = (id: string, token: number): Combatant => ({
 });
 const GUARDS = [guard("g1", 1), guard("g2", 2), guard("g3", 3)];
 
-const mount = (over: Partial<InitiativeProps> = {}, language = "fr") => {
-  const handlers = {
-    onAddSlot: vi.fn<InitiativeProps["onAddSlot"]>(),
-    onSwitchSlot: vi.fn<InitiativeProps["onSwitchSlot"]>(),
-    onRemoveSlot: vi.fn<InitiativeProps["onRemoveSlot"]>(),
-    onFill: vi.fn<InitiativeProps["onFill"]>(),
-    onUndo: vi.fn<InitiativeProps["onUndo"]>(),
-    onNext: vi.fn<InitiativeProps["onNext"]>(),
-    onReset: vi.fn<InitiativeProps["onReset"]>(),
-  };
-  const props: InitiativeProps = {
+const mount = (over: Partial<InitiativeView> = {}, language = "fr") => {
+  const dispatch = vi.fn<(action: CombatAction) => void>();
+  const view: InitiativeView = {
     slots: SLOTS,
     currentSlot: 1,
     round: 2,
     combatants: GUARDS,
-    playableIds: ["g1", "g2"],
-    ...handlers,
+    playableIds: new Set(["g1", "g2"]),
     ...over,
   };
   render(
     <LanguageContext value={language === "en" ? "en" : "fr"}>
-      <InitiativePanel {...props} />
+      <InitiativePanel view={view} dispatch={dispatch} />
     </LanguageContext>,
   );
-  return handlers;
+  return dispatch;
 };
 const btn = (name: string) => screen.getByRole("button", { name });
 /** The "Au tour de" block: its label over the side that plays. */
@@ -80,24 +72,29 @@ describe("InitiativePanel", () => {
   });
 
   it("switches a slot side and removes a slot by its number", () => {
-    const h = mount();
+    const dispatch = mount();
     fireEvent.click(btn("Créneau 1 : passer à PNJ"));
-    expect(h.onSwitchSlot).toHaveBeenCalledWith("a");
     fireEvent.click(btn("Créneau 2 : passer à PJ"));
-    expect(h.onSwitchSlot).toHaveBeenCalledWith("b");
     fireEvent.click(btn("Retirer le créneau 3"));
-    expect(h.onRemoveSlot).toHaveBeenCalledWith("c");
+    expect(dispatch.mock.calls).toEqual([
+      [{ type: "switchSlot", id: "a" }],
+      [{ type: "switchSlot", id: "b" }],
+      [{ type: "removeSlot", id: "c" }],
+    ]);
   });
 
   it("adds PC and NPC slots and fires Suivant and Réinitialiser", () => {
-    const h = mount();
+    const dispatch = mount();
     fireEvent.click(btn("+ Créneau PJ"));
     fireEvent.click(btn("+ Créneau PNJ"));
-    expect(h.onAddSlot.mock.calls).toEqual([["pc"], ["npc"]]);
     fireEvent.click(btn("Suivant"));
     fireEvent.click(btn("Réinitialiser"));
-    expect(h.onNext).toHaveBeenCalledOnce();
-    expect(h.onReset).toHaveBeenCalledOnce();
+    expect(dispatch.mock.calls).toEqual([
+      [{ type: "addSlot", side: "pc" }],
+      [{ type: "addSlot", side: "npc" }],
+      [{ type: "next" }],
+      [{ type: "reset" }],
+    ]);
   });
 
   it("speaks English when the Language is English", () => {
@@ -110,30 +107,30 @@ describe("InitiativePanel", () => {
   });
 
   it("offers the playable Tokens on the current NPC slot and fills it on click", () => {
-    const h = mount();
+    const dispatch = mount();
     expect(
       screen.queryByRole("button", { name: "Faire jouer Garde (3)" }),
     ).toBeNull();
     fireEvent.click(btn("Faire jouer Garde (2)"));
-    expect(h.onFill).toHaveBeenCalledWith("g2");
+    expect(dispatch).toHaveBeenCalledWith({ type: "fill", combatantId: "g2" });
     expect(screen.getByText(/qui joue \?/)).toBeVisible();
   });
 
   it("shows the Token of the filler on a past slot and undoes it on click", () => {
-    const h = mount({
+    const dispatch = mount({
       slots: [
         { id: "a", side: "npc", combatantId: "g1" },
         { id: "b", side: "npc", combatantId: null },
       ],
       currentSlot: 1,
-      playableIds: ["g2"],
+      playableIds: new Set(["g2"]),
     });
     fireEvent.click(btn("Annuler Garde (1) au créneau 1"));
-    expect(h.onUndo).toHaveBeenCalledWith("a");
+    expect(dispatch).toHaveBeenCalledWith({ type: "undo", slotId: "a" });
   });
 
   it("offers nothing on a PC slot", () => {
-    mount({ currentSlot: 0, playableIds: [] });
+    mount({ currentSlot: 0, playableIds: new Set() });
     expect(
       screen.queryByRole("group", { name: "Combattants disponibles" }),
     ).toBeNull();

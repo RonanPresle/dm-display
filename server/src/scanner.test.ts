@@ -1,10 +1,10 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RuleEntry } from "@dm-display/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanRulesDir } from "./rules-scanner.ts";
-import { scanNpcs } from "./scanner.ts";
-import { scanWorlds } from "./worlds-scanner.ts";
+import { openContent } from "./content.ts";
+import { ENDPOINTS } from "./app.ts";
 
 const tempDirs: string[] = [];
 
@@ -55,16 +55,20 @@ async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
     );
   return root;
 }
-async function scanOk(root: string) {
-  const res = await scanNpcs(root);
-  expect(res.ok).toBe(true);
-  if (!res.ok) throw new Error(res.error.code);
-  return res.data;
+/** `GET /api/npcs` over the DATA_DIR at `root`. */
+const scanOk = (root: string) => ENDPOINTS["/api/npcs"](openContent(root));
+const scanWorlds = (root: string) =>
+  ENDPOINTS["/api/worlds"](openContent(root));
+/** The Custom Rules of the DATA_DIR at `root`, with the rule file warnings. */
+async function scanRulesDir(root: string) {
+  const r = await openContent(root).rules();
+  const custom = (l: RuleEntry[]) => l.filter((e) => r.fileOf(e) !== undefined);
+  return {
+    states: custom(r.states),
+    qualities: custom(r.qualities),
+    warnings: r.warnings,
+  };
 }
-const dataDirErr = (code: string) => ({
-  ok: false,
-  error: { code, params: {} },
-});
 const warn = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -102,25 +106,7 @@ async function mkRefs(rules: Record<string, unknown> = {}) {
   return root;
 }
 
-describe("scanNpcs", () => {
-  it("returns an error when DATA_DIR is undefined or blank", async () => {
-    const expected = dataDirErr("dataDirNotConfigured");
-    expect(await scanNpcs(undefined)).toEqual(expected);
-    expect(await scanNpcs("")).toEqual(expected);
-    expect(await scanNpcs("   ")).toEqual(expected);
-  });
-
-  it("returns an error when DATA_DIR does not exist", async () => {
-    const missing = join(await makeTempDir(), "missing");
-    expect(await scanNpcs(missing)).toEqual(dataDirErr("dataDirMissing"));
-  });
-
-  it("returns an error when DATA_DIR is not a directory", async () => {
-    const filePath = join(await makeTempDir(), "not-a-dir.txt");
-    await writeFile(filePath, "hello");
-    expect(await scanNpcs(filePath)).toEqual(dataDirErr("dataDirNotDirectory"));
-  });
-
+describe("GET /api/npcs", () => {
   it("reads an NPC file with $schema, leaving it out of the record", async () => {
     const root = await makeTempDir();
     const $schema = "../../../schemas/npc.schema.json";
@@ -146,10 +132,7 @@ describe("scanNpcs", () => {
   it("leaves the warning on a worlds/ file to /api/worlds", async () => {
     const root = await makeTempDir();
     await writeFile(join(root, "worlds"), "not a dir");
-    expect(await scanNpcs(root)).toEqual({
-      ok: true,
-      data: { npcs: [], warnings: [] },
-    });
+    expect(await scanOk(root)).toEqual({ npcs: [], warnings: [] });
   });
 
   it("discovers sorted world directories and ignores files and hidden entries", async () => {
@@ -161,14 +144,11 @@ describe("scanNpcs", () => {
     await writeFile(join(root, "worlds", ".DS_Store"), "");
 
     expect(await scanWorlds(root)).toEqual({
-      ok: true,
-      data: {
-        worlds: [
-          { name: "alder", hasScenario: false },
-          { name: "zephyr", hasScenario: false },
-        ],
-        warnings: [],
-      },
+      worlds: [
+        { name: "alder", hasScenario: false },
+        { name: "zephyr", hasScenario: false },
+      ],
+      warnings: [],
     });
   });
 
@@ -186,16 +166,13 @@ describe("scanNpcs", () => {
     await symlink(outside, join(root, "worlds", "delta", "scenario.md"));
 
     expect(await scanWorlds(root)).toEqual({
-      ok: true,
-      data: {
-        worlds: [
-          { name: "alpha", hasScenario: true },
-          { name: "beta", hasScenario: false },
-          { name: "delta", hasScenario: false },
-          { name: "gamma", hasScenario: false },
-        ],
-        warnings: [],
-      },
+      worlds: [
+        { name: "alpha", hasScenario: true },
+        { name: "beta", hasScenario: false },
+        { name: "delta", hasScenario: false },
+        { name: "gamma", hasScenario: false },
+      ],
+      warnings: [],
     });
   });
 
@@ -327,12 +304,7 @@ describe("scanNpcs", () => {
   });
 
   it("returns empty rules and warnings when rules folder is missing", async () => {
-    const empty = {
-      states: [],
-      qualities: [],
-      criticalInjuries: [],
-      warnings: [],
-    };
+    const empty = { states: [], qualities: [], warnings: [] };
     expect(await scanRulesDir(await makeTempDir())).toEqual(empty);
   });
 
@@ -539,5 +511,73 @@ describe("scanNpcs", () => {
         "weapons.0.qualities.0",
       ]),
     );
+  });
+});
+
+describe("NPC portraits on GET /api/npcs", () => {
+  const guard = (portrait: string) => ({ ...npc("Guard"), portrait });
+  const portraitWarn = (code: string, params: object) =>
+    warn("worlds/alpha/npcs/guard.json", code, {
+      field: "portrait",
+      ...params,
+    });
+  async function withImage(file: string) {
+    const root = await makeTempDir();
+    const path = join(root, "worlds", "alpha", "images", file);
+    await mkdir(join(path, ".."), { recursive: true });
+    await writeFile(path, "img");
+    return root;
+  }
+
+  it("keeps an NPC whose portrait exists, without warning", async () => {
+    const root = await withImage("pnj/Guard.PNG");
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/Guard.PNG"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.portrait)).toEqual(["pnj/Guard.PNG"]);
+    expect(data.warnings).toEqual([]);
+  });
+
+  it("warns on a missing portrait file and keeps the NPC", async () => {
+    const root = await withImage("pnj/other.png");
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/guard.png"));
+    await writeNpc(root, "beta", "guard.json", guard("pnj/other.png"));
+    const data = await scanOk(root);
+    expect(data.npcs.map((n) => n.id)).toEqual(["alpha/guard", "beta/guard"]);
+    expect(data.warnings).toEqual([
+      ...portraitWarn("portraitFileMissing", { file: "pnj/guard.png" }),
+      ...warn("worlds/beta/npcs/guard.json", "portraitFileMissing", {
+        field: "portrait",
+        file: "pnj/other.png",
+      }),
+    ]);
+  });
+
+  it("warns on a portrait that is not an image, even if the file exists", async () => {
+    const root = await withImage("guard.svg");
+    await writeNpc(root, "alpha", "guard.json", guard("guard.svg"));
+    await writeNpc(root, "alpha", "mage.json", {
+      ...npc("Mage"),
+      portrait: "mage",
+    });
+    const data = await scanOk(root);
+    expect(data.npcs).toHaveLength(2);
+    expect(data.warnings).toEqual([
+      ...portraitWarn("unsupportedPortraitType", { ext: ".svg" }),
+      ...warn("worlds/alpha/npcs/mage.json", "unsupportedPortraitType", {
+        field: "portrait",
+        ext: "",
+      }),
+    ]);
+  });
+
+  it("warns on a portrait that links out of images/", async () => {
+    const root = await withImage("pnj/keep.png");
+    const outside = join(await makeTempDir(), "guard.png");
+    await writeFile(outside, "img");
+    await symlink(outside, join(root, "worlds/alpha/images/pnj/guard.png"));
+    await writeNpc(root, "alpha", "guard.json", guard("pnj/guard.png"));
+    const data = await scanOk(root);
+    expect(data.npcs).toHaveLength(1);
+    expect(data.warnings).toEqual(portraitWarn("unsafePortrait", {}));
   });
 });

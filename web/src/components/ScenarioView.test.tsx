@@ -2,11 +2,8 @@ import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
-import {
-  createRuleLookup,
-  EMPTY_RULE_LOOKUP,
-  type RuleLookup,
-} from "../utils/ruleLookup";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 import type { ScenarioState } from "../utils/scenarioCache";
 import type { Illustration } from "../utils/illustrationScope";
 import { createFakeTimers } from "../test/fakeTimers";
@@ -149,20 +146,16 @@ describe("ScenarioView", () => {
   });
 
   it("opens a popover for a rule reference", () => {
-    const lookup = createRuleLookup({
-      state: {
-        type: "state",
-        label: "States",
-        entries: [
-          {
-            id: "stunned",
-            name: { fr: "Étourdi", en: "Stunned" },
-            description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
-          },
-        ],
-      },
+    const lookup = ruleLookupOf({
+      states: [
+        {
+          id: "stunned",
+          name: { fr: "Étourdi", en: "Stunned" },
+          description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
+        },
+      ],
     });
-    renderView("eldoria", ok("The guard is [[state:stunned]]."), "en", lookup);
+    renderView("eldoria", ok("The guard is [[states:stunned]]."), "en", lookup);
     fireEvent.click(screen.getByRole("button", { name: "Stunned" }));
     expect(screen.getByRole("dialog", { name: "Stunned" })).toHaveTextContent(
       "Cannot act.",
@@ -229,22 +222,18 @@ describe("ScenarioView References column", () => {
     );
 
   it("keeps a pinned popover open while the user clicks elsewhere", () => {
-    const lookup = createRuleLookup({
-      state: {
-        type: "state",
-        label: "States",
-        entries: [
-          {
-            id: "stunned",
-            name: { fr: "Étourdi", en: "Stunned" },
-            description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
-          },
-        ],
-      },
+    const lookup = ruleLookupOf({
+      states: [
+        {
+          id: "stunned",
+          name: { fr: "Étourdi", en: "Stunned" },
+          description: { fr: "Hors d’état d’agir.", en: "Cannot act." },
+        },
+      ],
     });
     renderView(
       "eldoria",
-      ok("Le garde [[state:stunned]] et [[npcs:city-guard|le mage]]."),
+      ok("Le garde [[states:stunned]] et [[npcs:city-guard|le mage]]."),
       "en",
       lookup,
       [GUARD, MAGE],

@@ -9,7 +9,7 @@ import { errCode } from "./errors.ts";
 import { InvalidJsonError } from "./json-file.ts";
 
 /** The part of a zod issue the mapping reads. */
-type SchemaIssue = {
+export type SchemaIssue = {
   readonly code: string;
   readonly path: readonly PropertyKey[];
   readonly keys?: readonly string[];
@@ -85,4 +85,10 @@ export const fileWarning = (path: string, err: unknown): ValidationWarning => {
   return errno === "EACCES" || errno === "EPERM"
     ? warning(path, "readDenied", {})
     : warning(path, "readError", { errno });
+};
+
+/** A warning on one line, as the `validate:*` commands print it: `<path>: <code> (<k>=<v>, …)`. */
+export const formatWarning = ({ path, code, params }: ValidationWarning) => {
+  const details = Object.entries(params).map(([k, v]) => `${k}=${v}`);
+  return `${path}: ${code}${details.length ? ` (${details.join(", ")})` : ""}`;
 };

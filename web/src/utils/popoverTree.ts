@@ -1,7 +1,8 @@
 /**
  * The tree of open reference popovers. A popover opened from a reference in
  * the page has no parent; one opened from a reference inside a popover is its
- * child. Every state change is pure: the hook owning the state calls these.
+ * child. Every state change is pure. Private to `hooks/usePopoverTree`, whose
+ * store tests cover it: import the store, not this module.
  */
 export type PopoverNodeState = {
   id: string;
@@ -66,16 +67,8 @@ export function open(
   return [...replaced, { id, parent, pinned: false }];
 }
 
-export function setPinned(
-  tree: PopoverTree,
-  id: string,
-  pinned: boolean,
-): PopoverTree {
-  return tree.map((n) => (n.id === id ? { ...n, pinned } : n));
-}
-
 /** Opens `id` if needed and pins it together with all its ancestors. */
-export function pin(
+function pin(
   tree: PopoverTree,
   id: string,
   parent: string | null,

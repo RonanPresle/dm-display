@@ -26,7 +26,7 @@ Format: [talents.md](talents.md).
 - [ ] Turn each `name` and `description` into a French string, or `{ "fr", "en" }` with at least one.
 - [ ] Keep only your Custom talents (Official ones ship with the app, ADR 0005); move the files of `custom/` up into `talents/`.
 - [ ] Add the adversary-only talents your NPCs use to the common list if no Official talent covers them, as NPCs refer to talents by id only.
-- [ ] Check each file: `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"`.
+- [ ] Check the files: `pnpm validate:data "<DATA_DIR>/common/talents"` passes.
 - [ ] Check ids: they are unique across all files, and each `ranked` matches the book.
 
 ## 3. Rule files and music files
@@ -46,10 +46,10 @@ Format: [rules-and-markup.md](rules-and-markup.md) and `schemas/npc.schema.json`
 - [ ] Weapons: `skill` is a Skill id, `range` is one of `engaged`, `short`, `medium`, `long`, `extreme`, and `qualities` is `[{ "id", "rating" }]` with ids from step 3 (`rating` is optional).
 - [ ] `talents`: `[{ "id", "rank", "note" }]` with ids from step 2. Give `rank` to a ranked talent and not to an unranked one.
 - [ ] Free text (`name`, ability `name` and `description`, weapon `name`, each `equipment` item, `notes`): the `[[...]]` markup stays; add English as `{ "fr", "en" }` only where you want it.
-- [ ] Check: `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each file (it checks the schema only, not that ids exist). Then start `pnpm dev`: the warnings banner (`/api/npcs`) lists no unknown Skill, talent or quality id and no wrong talent rank.
+- [ ] Check: `pnpm validate:data "<DATA_DIR>/worlds/<world>/npcs"` passes: no schema error, unknown Skill, talent or quality id, or wrong talent rank (the warnings `/api/npcs` returns).
 
 ## 5. Definition of done
 
-- [ ] Every `validate:*` command passes: `pnpm validate:talent` on each talent file and `pnpm validate:npc` on each NPC file (the commands take one file at a time).
+- [ ] `pnpm validate:data` passes: no warning anywhere in DATA_DIR.
 - [ ] `pnpm validate:translations` passes (`--json` for a machine-readable report). Fix each missing translation it lists, or accept it knowingly: a French-only text falls back to French with no badge.
 - [ ] Start `pnpm dev`: the warnings banner is empty, every NPC card and Combat show Skill names, translated ranges and talent references, and the Translations overlay lists only the gaps you accept.

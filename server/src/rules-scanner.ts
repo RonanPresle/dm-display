@@ -2,22 +2,26 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  extractNpcRuleRefs,
-  extractTalentRuleRefs,
-  OFFICIAL_CRITICAL_INJURIES,
+  createReferenceResolver,
+  markupTexts,
+  npcTextFields,
   OFFICIAL_RULES,
-  ruleFileSchema,
+  ruleEntrySchema,
+  talentTextFields,
   type ApiRulesResponse,
   type NpcRecord,
-  type RuleReference,
+  type RuleEntry,
+  type SkillEntry,
   type TalentRecord,
+  type UnresolvedReference,
   type ValidationWarning,
 } from "@dm-display/shared";
+import { readCatalogFile } from "./catalog-file.ts";
 import { cmp, isVisibleFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
-import { npcsDir, RULES_DIR as RULES, TALENTS_DIR } from "./layout.ts";
-import { readJsonFile } from "./json-file.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
+import { RULES_DIR as RULES } from "./layout.ts";
+import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
+import { fileWarning, warning } from "./warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
 const RULE_FILES = ["states", "qualities"] as const;
@@ -27,21 +31,24 @@ const isFixedStem = (stem: string): stem is (typeof RULE_FILES)[number] =>
 /** The Rules NPCs and talents can cite, by markup type. */
 export type Rules = Pick<ApiRulesResponse, "states" | "qualities"> & {
   /** Official plus Custom Skills (#445): citable as `[[skills:<id>]]`. */
-  skills: readonly { id: string }[];
+  skills: readonly SkillEntry[];
+};
+
+/** The Custom Rules of the fixed rule files, each with the file it comes from. */
+export type CustomRules = {
+  states: CustomEntry<RuleEntry>[];
+  qualities: CustomEntry<RuleEntry>[];
+  warnings: ValidationWarning[];
 };
 
 /**
  * Reads the Custom Rules of the two fixed rule files. A bad file empties
- * only its own block; any other visible file, JSON or not, is ignored with a
- * warning. A Rule reusing an Official id is dropped with `duplicateRuleId`.
+ * only its own block, a bad entry costs only itself; any other visible file,
+ * JSON or not, is ignored with a warning. A Rule reusing an Official id, or
+ * an earlier id of its file, is dropped with `duplicateRuleId`.
  */
-export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
-  const r: ApiRulesResponse = {
-    states: [],
-    qualities: [],
-    criticalInjuries: [],
-    warnings: [],
-  };
+export async function scanRulesDir(dataDir: string): Promise<CustomRules> {
+  const r: CustomRules = { states: [], qualities: [], warnings: [] };
   const rulesDir = join(dataDir, RULES);
   let entries: Dirent[];
   try {
@@ -66,21 +73,15 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
         warning(path, "duplicateRuleType", { type: stem }),
       );
     seen.add(stem);
-    let raw: unknown;
-    try {
-      raw = await readJsonFile(join(rulesDir, filename));
-    } catch (err) {
-      return r.warnings.push(fileWarning(path, err));
-    }
-    const file = ruleFileSchema.safeParse(raw);
-    if (!file.success)
-      return r.warnings.push(...schemaWarnings(path, file.error, []));
-    const official = new Set(OFFICIAL_RULES[stem].map((e) => e.id));
-    file.data.entries.forEach((e, i) => {
-      if (!official.has(e.id)) return r[stem].push(e);
-      const params = { field: `entries.${i}.id`, id: e.id };
-      r.warnings.push(warning(path, "duplicateRuleId", params));
-    });
+    const file = await readCatalogFile(dataDir, path, ruleEntrySchema);
+    const custom = file.entries.map((e) => ({ ...e, path }));
+    const merged = mergeOfficial(
+      OFFICIAL_RULES[stem],
+      custom,
+      "duplicateRuleId",
+    );
+    r[stem].push(...merged.entries);
+    r.warnings.push(...file.warnings, ...merged.warnings);
   };
 
   const names = entries.filter(isVisibleFile).map((e) => e.name);
@@ -88,71 +89,49 @@ export async function scanRulesDir(dataDir: string): Promise<ApiRulesResponse> {
   return r;
 }
 
-/**
- * Official Rules, then the Custom ones of Common (ADR 0005); the Critical
- * Injury table is Official only.
- */
-export async function readRules(dataDir: string): Promise<ApiRulesResponse> {
-  const custom = await scanRulesDir(dataDir);
-  return {
-    ...custom,
-    states: [...OFFICIAL_RULES.states, ...custom.states],
-    qualities: [...OFFICIAL_RULES.qualities, ...custom.qualities],
-    criticalInjuries: [...OFFICIAL_CRITICAL_INJURIES],
-  };
-}
-
-const idSet = (entries: readonly { id: string }[]) =>
-  new Set(entries.map((e) => e.id));
-/** The markup types are a fixed set: `states`, `qualities`, `skills`, `talents` (#189, #445). */
-const buildRefLookup = (rules: Rules, talents: TalentRecord[]) =>
-  new Map<string, Set<string>>([
-    ["states", idSet(rules.states)],
-    ["qualities", idSet(rules.qualities)],
-    ["skills", idSet(rules.skills)],
-    ["talents", idSet(talents)],
-  ]);
-
-const checkRefs = (
-  refs: RuleReference[],
-  lu: Map<string, Set<string>>,
-  path: string,
-): ValidationWarning[] => {
-  const seen = new Set<string>();
-  return refs.flatMap(({ type, id }) => {
-    const k = `${type}:${id}`;
-    if (seen.has(k)) return [];
-    seen.add(k);
-    const ids = lu.get(type);
-    if (!ids) return [warning(path, "unknownRuleType", { ref: k })];
-    if (ids.has(id)) return [];
-    const code = type === "talents" ? "unknownTalent" : "unknownRule";
-    return [warning(path, code, { ref: k })];
-  });
+/** The warning for a Reference that does not resolve. */
+const refWarning = (path: string, { type, id, kind }: UnresolvedReference) => {
+  const ref = `${type}:${id}`;
+  if (kind === "unknownType") return warning(path, "unknownRuleType", { ref });
+  const code = type === "talents" ? "unknownTalent" : "unknownRule";
+  return warning(path, code, { ref });
 };
 
+/** The warnings of the distinct References of `texts` that do not resolve. */
+const refWarnings = (
+  rules: Rules,
+  talents: readonly TalentRecord[],
+): ((texts: string[], path: string) => ValidationWarning[]) => {
+  const resolver = createReferenceResolver({ ...rules, talents });
+  return (texts, path) =>
+    resolver.unresolved(texts).map((r) => refWarning(path, r));
+};
+
+/** Each NPC's references to unknown Rules or talents, on `fileOf(npc)`. */
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],
   rules: Rules,
   talents: TalentRecord[],
+  fileOf: (npc: NpcRecord) => string,
 ): ValidationWarning[] {
-  const lu = buildRefLookup(rules, talents);
-  return npcs.flatMap((n) =>
-    checkRefs(extractNpcRuleRefs(n), lu, `${npcsDir(n.world)}/${n.filename}`),
-  );
+  const check = refWarnings(rules, talents);
+  return npcs.flatMap((n) => check(markupTexts(npcTextFields(n)), fileOf(n)));
 }
 
+/**
+ * Each Custom talent's references to unknown Rules or talents. A talent
+ * with no file is Official: the shared integrity test checks those texts.
+ */
 export function validateTalentRuleRefs(
   talents: TalentRecord[],
   rules: Rules,
-  sources: ReadonlyMap<string, string>,
+  fileOf: (talent: TalentRecord) => string | undefined,
 ): ValidationWarning[] {
-  const lu = buildRefLookup(rules, talents);
-  // Official texts are checked by the shared integrity test.
-  return talents
-    .filter((t) => t.isCustom)
-    .flatMap((t) => {
-      const path = sources.get(t.id) ?? TALENTS_DIR;
-      return checkRefs(extractTalentRuleRefs(t), lu, path);
-    });
+  const check = refWarnings(rules, talents);
+  return talents.flatMap((t) => {
+    const path = fileOf(t);
+    return path === undefined
+      ? []
+      : check(markupTexts(talentTextFields(t)), path);
+  });
 }

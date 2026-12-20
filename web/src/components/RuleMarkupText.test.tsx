@@ -1,7 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { Profiler, useContext, useEffect, type ReactNode } from "react";
+import { Profiler, useEffect, type ReactNode } from "react";
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -10,14 +9,9 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
-import { createRuleLookup, withTalentLookup } from "../utils/ruleLookup";
-import { createTalentLookup } from "../utils/talentLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
-import {
-  PopoverActionsContext,
-  PopoverTreeProvider,
-  type PopoverActions,
-} from "../hooks/usePopoverTree";
+import { PopoverTreeProvider, usePopoverStore } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "../hooks/useGoToTalents";
 import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
@@ -33,11 +27,16 @@ function Shell(p: { children: ReactNode }) {
   return <OverlayStackContext value={stack}>{p.children}</OverlayStackContext>;
 }
 
+/** One popover tree shared by every reference below it, as in the shell. */
+function Tree(p: { children: ReactNode }) {
+  const store = usePopoverStore();
+  return <PopoverTreeProvider store={store}>{p.children}</PopoverTreeProvider>;
+}
+
 const DESC = "Ignores **soak**.\n\n<script>alert(1)</script>";
 const ENTRY = { id: "pierce", name: "Pierce", description: DESC };
-const q = { type: "quality", label: "Weapon Qualities", entries: [ENTRY] };
-const LOOKUP = createRuleLookup({ quality: q });
-const mount = (text = "[[quality:pierce]]", onClick?: () => void) =>
+const LOOKUP = ruleLookupOf({ qualities: [ENTRY] });
+const mount = (text = "[[qualities:pierce]]", onClick?: () => void) =>
   render(
     <Shell>
       <span role="presentation" onClick={onClick}>
@@ -48,7 +47,7 @@ const mount = (text = "[[quality:pierce]]", onClick?: () => void) =>
 const btn = (name = "Pierce") => screen.getByRole("button", { name });
 const dlg = () => screen.getByRole("dialog", { name: "Pierce" });
 const pin = (fn = vi.fn<() => void>()) => {
-  mount("[[quality:pierce]]", fn);
+  mount("[[qualities:pierce]]", fn);
   fireEvent.mouseEnter(btn());
   fireEvent.click(btn());
   return fn;
@@ -61,7 +60,7 @@ describe("RuleMarkupText", () => {
   });
 
   it("degrades unresolved tokens to display or id without brackets or buttons", () => {
-    const raw = "Has [[quality:missing]] and [[quality:gone|Burn 2]].";
+    const raw = "Has [[qualities:missing]] and [[qualities:gone|Burn 2]].";
     const { container } = render(<RuleMarkupText text={raw} />);
     expect(container).toHaveTextContent("Has missing and Burn 2.");
     expect(container.textContent).not.toContain("[[");
@@ -69,7 +68,7 @@ describe("RuleMarkupText", () => {
   });
 
   it("renders resolved token as an interactive button using the rule name", () => {
-    mount("Applies [[quality:pierce]].");
+    mount("Applies [[qualities:pierce]].");
     const trigger = btn();
     expect(trigger).toHaveAttribute("type", "button");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -78,12 +77,12 @@ describe("RuleMarkupText", () => {
   });
 
   it("renders custom display label for resolved token", () => {
-    mount("Applies [[quality:pierce|Pierce 2]].");
+    mount("Applies [[qualities:pierce|Pierce 2]].");
     expect(btn("Pierce 2")).toBeInTheDocument();
   });
 
   it("opens popover on hover with title and safe markdown", () => {
-    mount("Applies [[quality:pierce|Pierce 2]].");
+    mount("Applies [[qualities:pierce|Pierce 2]].");
     fireEvent.mouseEnter(btn("Pierce 2"));
     const dialog = dlg();
     expect(btn("Pierce 2")).toHaveAttribute("aria-expanded", "true");
@@ -100,12 +99,10 @@ describe("RuleMarkupText", () => {
       name: { fr: "Sonné", en: "Stunned" },
       description: "Aucune action.",
     };
-    const lookup = createRuleLookup({
-      state: { type: "state", label: "States", entries: [stunned] },
-    });
+    const lookup = ruleLookupOf({ states: [stunned] });
     render(
       <LanguageContext value="en">
-        <RuleMarkupText text="Is [[state:stunned]]." ruleLookup={lookup} />
+        <RuleMarkupText text="Is [[states:stunned]]." ruleLookup={lookup} />
       </LanguageContext>,
     );
     fireEvent.mouseEnter(btn("Stunned"));
@@ -114,36 +111,6 @@ describe("RuleMarkupText", () => {
     expect(
       within(dialog).getByText("Aucune action.").closest("[lang]"),
     ).toHaveAttribute("lang", "fr");
-  });
-
-  it("closes unpinned popover 200 ms after the pointer leaves", () => {
-    vi.useFakeTimers();
-    try {
-      mount();
-      fireEvent.mouseEnter(btn());
-      expect(dlg()).toBeInTheDocument();
-      fireEvent.mouseLeave(btn());
-      act(() => void vi.advanceTimersByTime(150));
-      expect(dlg()).toBeInTheDocument();
-      act(() => void vi.advanceTimersByTime(60));
-      expect(screen.queryByRole("dialog")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("keeps the popover when the pointer moves from trigger into it", () => {
-    vi.useFakeTimers();
-    try {
-      mount();
-      fireEvent.mouseEnter(btn());
-      fireEvent.mouseLeave(btn());
-      fireEvent.mouseEnter(dlg());
-      act(() => void vi.advanceTimersByTime(500));
-      expect(dlg()).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("opens popover on focus and closes on blur when unpinned", async () => {
@@ -182,14 +149,14 @@ describe("RuleMarkupText", () => {
     isCustom: false,
     name: { fr: "Adversaire", en: "Adversary" },
     description: {
-      fr: "Utilise [[quality:pierce]].",
+      fr: "Utilise [[qualities:pierce]].",
       en: "Upgrade difficulty.",
     },
   };
-  const tl = createTalentLookup([adv]);
-  const markup = (text: string, rl = withTalentLookup(LOOKUP, tl)) => (
-    <RuleMarkupText text={text} ruleLookup={rl} />
-  );
+  const markup = (
+    text: string,
+    rl = ruleLookupOf({ qualities: [ENTRY], talents: [adv] }),
+  ) => <RuleMarkupText text={text} ruleLookup={rl} />;
 
   it("shows a pinned talent popover in the screen Language, with no switch", () => {
     const inLanguage = (language: "fr" | "en") => (
@@ -217,7 +184,7 @@ describe("RuleMarkupText", () => {
       name: { en: "Solo" },
       description: { en: "Only EN." },
     };
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([enOnly]));
+    const rl = ruleLookupOf({ talents: [enOnly] });
     render(markup("[[talents:solo]]", rl));
     fireEvent.click(btn("Solo"));
     const d = screen.getByRole("dialog", { name: "Solo" });
@@ -230,19 +197,14 @@ describe("RuleMarkupText", () => {
   });
 
   it("opens nested interactive rule popup inside an open talent popover", () => {
-    const states = {
-      type: "states",
-      label: "States",
-      entries: [{ id: "staggered", name: "Staggered", description: "No act." }],
-    };
+    const states = [
+      { id: "staggered", name: "Staggered", description: "No act." },
+    ];
     const t: TalentRecord = {
       ...adv,
       description: "Applique [[states:staggered]].",
     };
-    const rl = withTalentLookup(
-      createRuleLookup({ states }),
-      createTalentLookup([t]),
-    );
+    const rl = ruleLookupOf({ states, talents: [t] });
     render(
       <Shell>
         <RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />
@@ -268,7 +230,7 @@ describe("RuleMarkupText", () => {
       name: "Bricole",
       description: "Effet.",
     };
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([adv, custom]));
+    const rl = ruleLookupOf({ talents: [adv, custom] });
     render(
       <RuleMarkupText
         text="[[talents:homebrew]] [[talents:adversary]]"
@@ -300,20 +262,31 @@ describe("RuleMarkupText", () => {
 
 describe("nested reference popovers", () => {
   const entries = [
-    { id: "a", name: "Alpha", description: "See [[q:b]] and [[q:a]]." },
-    { id: "b", name: "Beta", description: "See [[q:c]] and [[q:a]]." },
+    {
+      id: "a",
+      name: "Alpha",
+      description: "See [[qualities:b]] and [[qualities:a]].",
+    },
+    {
+      id: "b",
+      name: "Beta",
+      description: "See [[qualities:c]] and [[qualities:a]].",
+    },
     { id: "c", name: "Gamma", description: "End." },
     { id: "d", name: "Delta", description: "Alone." },
   ];
-  const lookup = createRuleLookup({ q: { type: "q", label: "Q", entries } });
+  const lookup = ruleLookupOf({ qualities: entries });
   const popup = (name: string) => screen.getByRole("dialog", { name });
   const gone = (name: string) =>
     expect(screen.queryByRole("dialog", { name })).toBeNull();
   const mountTop = () =>
     render(
-      <PopoverTreeProvider resetKey={null}>
-        <RuleMarkupText text="[[q:a]] [[q:d]]" ruleLookup={lookup} />
-      </PopoverTreeProvider>,
+      <Tree>
+        <RuleMarkupText
+          text="[[qualities:a]] [[qualities:d]]"
+          ruleLookup={lookup}
+        />
+      </Tree>,
     );
   const open = (root: HTMLElement | Document, name: string) =>
     fireEvent.mouseEnter(
@@ -369,23 +342,6 @@ describe("nested reference popovers", () => {
     gone("Beta");
   });
 
-  it("closes the child when the pointer leaves, keeping a pinned parent", () => {
-    vi.useFakeTimers();
-    try {
-      mountTop();
-      fireEvent.click(btn("Alpha"));
-      open(popup("Alpha"), "Beta");
-      fireEvent.mouseLeave(
-        within(popup("Alpha")).getByRole("button", { name: "Beta" }),
-      );
-      act(() => void vi.advanceTimersByTime(250));
-      gone("Beta");
-      expect(popup("Alpha")).toBeVisible();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("closes unpinned popovers on an outside press, not pinned ones", () => {
     mountTop();
     fireEvent.click(btn("Alpha"));
@@ -428,23 +384,15 @@ describe("nested reference popovers", () => {
 });
 
 describe("popover meta tags", () => {
-  const states = createRuleLookup({
-    states: {
-      type: "states",
-      label: "Conditions",
-      entries: [
-        {
-          id: "stunned",
-          name: { fr: "Sonné", en: "Stunned" },
-          description: "Aucune action.",
-        },
-      ],
-    },
-    qualities: {
-      type: "qualities",
-      label: "Qualities",
-      entries: [{ id: "pierce", name: "Pierce", description: "Ignores soak." }],
-    },
+  const states = ruleLookupOf({
+    states: [
+      {
+        id: "stunned",
+        name: { fr: "Sonné", en: "Stunned" },
+        description: "Aucune action.",
+      },
+    ],
+    qualities: [{ id: "pierce", name: "Pierce", description: "Ignores soak." }],
   });
   const show = (text: string, lang: "fr" | "en") => {
     render(
@@ -479,7 +427,7 @@ describe("popover meta tags", () => {
       name: { fr: "Bricole", en: "Tinker" },
       description: { fr: "Effet.", en: "Effect." },
     };
-    const rl = withTalentLookup(LOOKUP, createTalentLookup([talent]));
+    const rl = ruleLookupOf({ talents: [talent] });
     render(
       <LanguageContext value="en">
         <RuleMarkupText text="[[talents:brew]]" ruleLookup={rl} />
@@ -502,10 +450,10 @@ describe("talent popover go-to link", () => {
     ranked: true,
     isCustom: false,
     name: { fr: "Adversaire", en: "Adversary" },
-    description: { fr: "Utilise [[quality:pierce]].", en: "Upgrade." },
+    description: { fr: "Utilise [[qualities:pierce]].", en: "Upgrade." },
   };
-  const rl = withTalentLookup(LOOKUP, createTalentLookup([adv]));
-  const text = "[[talents:adversary|Adversary 2]] [[quality:pierce]]";
+  const rl = ruleLookupOf({ qualities: [ENTRY], talents: [adv] });
+  const text = "[[talents:adversary|Adversary 2]] [[qualities:pierce]]";
   const mountTalent = (
     language: "fr" | "en",
     goTo: ((t: TalentFocus) => void) | null,
@@ -513,9 +461,9 @@ describe("talent popover go-to link", () => {
     render(
       <LanguageContext value={language}>
         <GoToTalentsContext value={goTo}>
-          <PopoverTreeProvider resetKey={null}>
+          <Tree>
             <RuleMarkupText text={text} ruleLookup={rl} />
-          </PopoverTreeProvider>
+          </Tree>
         </GoToTalentsContext>
       </LanguageContext>,
     );
@@ -550,9 +498,9 @@ describe("RuleMarkupText go-to link", () => {
   const withGoTo = (goTo: (f: { type: string; id: string }) => void) =>
     render(
       <GoToRulesContext value={goTo}>
-        <PopoverTreeProvider resetKey={null}>
-          <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
-        </PopoverTreeProvider>
+        <Tree>
+          <RuleMarkupText text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
+        </Tree>
       </GoToRulesContext>,
     );
 
@@ -564,7 +512,7 @@ describe("RuleMarkupText go-to link", () => {
     fireEvent.click(
       within(dlg()).getByRole("button", { name: "Ouvrir dans les règles" }),
     );
-    expect(goTo).toHaveBeenCalledWith({ type: "quality", id: "pierce" });
+    expect(goTo).toHaveBeenCalledWith({ type: "qualities", id: "pierce" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -572,7 +520,7 @@ describe("RuleMarkupText go-to link", () => {
     render(
       <LanguageContext value="en">
         <GoToRulesContext value={vi.fn<() => void>()}>
-          <RuleMarkupText text="[[quality:pierce]]" ruleLookup={LOOKUP} />
+          <RuleMarkupText text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
         </GoToRulesContext>
       </LanguageContext>,
     );
@@ -597,12 +545,12 @@ describe("popover store", () => {
     name: id.toUpperCase(),
     description: "Body.",
   }));
-  const lookup = createRuleLookup({ q: { type: "q", label: "Q", entries } });
+  const lookup = ruleLookupOf({ qualities: entries });
 
   it("re-renders only the popover that opens", () => {
     const renders: Record<string, number> = { a: 0, b: 0, c: 0 };
     render(
-      <PopoverTreeProvider resetKey={null}>
+      <Tree>
         {entries.map((e) => (
           <Profiler
             key={e.id}
@@ -611,10 +559,10 @@ describe("popover store", () => {
               renders[e.id] = (renders[e.id] ?? 0) + 1;
             }}
           >
-            <RuleReference type="q" id={e.id} lookup={lookup} />
+            <RuleReference type="qualities" id={e.id} lookup={lookup} />
           </Profiler>
         ))}
-      </PopoverTreeProvider>,
+      </Tree>,
     );
     const before = { ...renders };
     fireEvent.mouseEnter(screen.getByRole("button", { name: "B" }));
@@ -622,22 +570,5 @@ describe("popover store", () => {
     expect(renders["b"]).toBeGreaterThan(before["b"] ?? 0);
     expect(renders["a"]).toBe(before["a"]);
     expect(renders["c"]).toBe(before["c"]);
-  });
-
-  it("keeps the same actions when the reset key changes", () => {
-    const seen: PopoverActions[] = [];
-    function Probe() {
-      const actions = useContext(PopoverActionsContext);
-      if (actions) seen.push(actions);
-      return null;
-    }
-    const tree = (key: string) => (
-      <PopoverTreeProvider resetKey={key}>
-        <Probe />
-      </PopoverTreeProvider>
-    );
-    const { rerender } = render(tree("combat"));
-    rerender(tree("talents"));
-    expect(new Set(seen).size).toBe(1);
   });
 });

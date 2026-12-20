@@ -1,5 +1,5 @@
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import type { ApiError, ValidationWarning } from "@dm-display/shared";
 import { apiError, errCode } from "./errors.ts";
 import { fileWarning, warning } from "./warnings.ts";
@@ -12,13 +12,45 @@ export const WORLDS = "worlds";
 export const RULES_DIR = `${COMMON}/rules`;
 export const TALENTS_DIR = `${COMMON}/talents`;
 export const SKILLS_FILE = `${COMMON}/skills.json`;
-/** A scope is Common or a World: `common` or `worlds/<world>`. */
-export const worldScope = (world: string) => `${WORLDS}/${world}`;
 export const ILLUSTRATIONS_FILE = "illustrations.json";
+export const MUSIC_FILE = "music.json";
+
+/** Common or one World: where a catalog, a Scenario or images live. */
+export type Scope = { kind: "common" } | { kind: "world"; name: string };
+export const COMMON_SCOPE: Scope = { kind: "common" };
+/** The scope of a world name, Common being `null` (as in the API). */
+export const scopeOf = (world: string | null): Scope =>
+  world === null ? COMMON_SCOPE : { kind: "world", name: world };
+/** The world name of a scope, `null` for Common (as in the API). */
+export const scopeWorld = (scope: Scope): string | null =>
+  scope.kind === "world" ? scope.name : null;
+/** A scope's folder relative to DATA_DIR: `common` or `worlds/<world>`. */
+export const scopeDir = (scope: Scope) =>
+  scope.kind === "common" ? COMMON : `${WORLDS}/${scope.name}`;
+/** A file of a scope, relative to DATA_DIR, as warnings name it. */
+export const scopePath = (scope: Scope, file: string) =>
+  `${scopeDir(scope)}/${file}`;
 /** A catalog's path relative to DATA_DIR; `world` is null for Common. */
 export const illustrationsCatalog = (world: string | null) =>
-  `${world === null ? COMMON : worldScope(world)}/${ILLUSTRATIONS_FILE}`;
+  scopePath(scopeOf(world), ILLUSTRATIONS_FILE);
 export const npcsDir = (world: string) => `${WORLDS}/${world}/npcs`;
+
+/** True when `file` is a regular file inside the scope's `images/` folder. */
+export async function imageExists(
+  dataDir: string,
+  scope: Scope,
+  file: string,
+): Promise<{ found: boolean; escapes: boolean }> {
+  const dir = join(dataDir, scopeDir(scope), "images");
+  try {
+    const target = await realpath(join(dir, file));
+    const root = `${await realpath(dir)}${sep}`;
+    if (!target.startsWith(root)) return { found: false, escapes: true };
+    return { found: (await stat(target)).isFile(), escapes: false };
+  } catch {
+    return { found: false, escapes: false };
+  }
+}
 
 /** A resource read from DATA_DIR, or the error that stopped it (a 503). */
 export type ScanResult<T> =

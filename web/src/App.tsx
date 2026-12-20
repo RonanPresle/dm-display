@@ -1,4 +1,4 @@
-import type { MusicTrack, NpcRecord, WorldSummary } from "@dm-display/shared";
+import type { MusicTrack, NpcRecord } from "@dm-display/shared";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
@@ -13,7 +13,6 @@ import {
 import { filtersForTalent } from "./utils/talentGoTo";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
-import { useScenario } from "./hooks/useScenario";
 import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
@@ -26,47 +25,26 @@ import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
-import { PopoverTreeProvider } from "./hooks/usePopoverTree";
+import { PopoverTreeProvider, usePopoverStore } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
-import {
-  useIllustrations,
-  useMusic,
-  useNpcs,
-  useRules,
-  useSkills,
-  useTranslations,
-  useTalents,
-  useWorlds,
-} from "./hooks/resources";
+import { useGameData, type GameData } from "./hooks/useGameData";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { ToastContext, useToastState } from "./hooks/useToast";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
-import {
-  CATALOGS,
-  loadErrorText,
-  type Catalog,
-  type LoadError,
-} from "./i18n/catalog";
+import { CATALOGS, loadErrorText, type LoadError } from "./i18n/catalog";
 import { LanguageContext, useCatalog } from "./i18n/useCatalog";
-import type { LoadOutcome } from "./utils/apiResponse";
 import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import { initialNameSession } from "./utils/nameSession";
-import {
-  createRuleLookup,
-  ruleCategories,
-  withSkills,
-  withTalentLookup,
-} from "./utils/ruleLookup";
+import { ruleCategories } from "./utils/ruleLookup";
 import {
   focusSearch,
   searchTargetName,
   type Drawer,
 } from "./utils/searchTarget";
 import * as shellPrefs from "./utils/shellPrefs";
-import { createTalentLookup } from "./utils/talentLookup";
 import type { ShellAction } from "./utils/shortcuts";
 import { THEME_TOGGLE_ENABLED } from "./utils/theme";
 
@@ -91,17 +69,6 @@ type PagePanelProps = {
 };
 
 /** A mounted Page: inactive ones stay rendered but hidden and inert (ADR 0001). */
-/** Counts the times `open` went from true to false. */
-function useCloseCount(open: boolean) {
-  const [wasOpen, setWasOpen] = useState(false);
-  const [closes, setCloses] = useState(0);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (!open) setCloses((n) => n + 1);
-  }
-  return closes;
-}
-
 function PagePanel({
   label,
   bleed,
@@ -131,19 +98,10 @@ function PagePanel({
   );
 }
 
-function scopeToWorld(
-  selected: string,
-  worlds: WorldSummary[],
-  npcs: NpcRecord[],
-) {
-  const known = worlds.some((w) => w.name === selected);
-  const activeWorld = selected !== ALL_WORLDS && known ? selected : ALL_WORLDS;
-  const scopedNpcs =
-    activeWorld === ALL_WORLDS
-      ? npcs
-      : npcs.filter((n) => n.world === activeWorld);
-  return { activeWorld, scopedNpcs };
-}
+const scopeToWorld = (activeWorld: string, npcs: NpcRecord[]) =>
+  activeWorld === ALL_WORLDS
+    ? npcs
+    : npcs.filter((n) => n.world === activeWorld);
 
 type StatusInput = {
   error: LoadError | null;
@@ -179,14 +137,6 @@ function StatusBanner(d: StatusInput) {
       {message}
     </output>
   );
-}
-
-/** The refresh Toast; none when a newer refresh superseded this one. */
-function refreshMessage(tx: Catalog, outcomes: LoadOutcome[]) {
-  if (outcomes.includes("superseded")) return null;
-  return outcomes.every((o) => o === "ok")
-    ? tx.refresh.done
-    : tx.refresh.failed;
 }
 
 /** Rules and talents both resolve the markup of the Pages that show these. */
@@ -245,7 +195,7 @@ function NamesDrawerSlot({
 }
 
 /** The catalog once its first load has ended (a failure leaves it empty). */
-const loadedIllustrations = (r: ReturnType<typeof useIllustrations>) =>
+const loadedIllustrations = (r: GameData["illustrations"]) =>
   r.isLoading ? null : r.illustrations;
 
 function Shell({
@@ -253,30 +203,11 @@ function Shell({
   themeToggleEnabled = THEME_TOGGLE_ENABLED,
   language,
 }: AppProps & { language: ReturnType<typeof useLanguage> }) {
-  const worlds = useWorlds();
-  const rules = useRules();
-  const talents = useTalents();
-  const npcLoad = useNpcs();
-  const music = useMusic();
-  const translations = useTranslations();
-  // NPC sheets show Skill names.
-  const skills = useSkills();
-  const illustrations = useIllustrations();
-  const resources = [
-    worlds,
-    rules,
-    talents,
-    npcLoad,
-    music,
-    skills,
-    illustrations,
-  ];
-  // Loads and refreshes with the others; it has no warnings of its own.
-  const loads = [...resources, translations];
-  // A DATA_DIR error already shows in the one banner, so no other load error.
   const tx = CATALOGS[language.language];
-  const loadError = (r: { error: LoadError | null }) =>
-    worlds.error || !r.error ? null : loadErrorText(tx, r.error);
+  const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
+  const data = useGameData(tx, selectedWorld);
+  const { worlds, rules, talents, music, skills, illustrations, errors } = data;
+  const markupLookup = data.ruleLookup;
   // `rules` is a new object each render; its lists only change on a load.
   const { states: ruleStates, qualities: ruleQualities } = rules;
   const ruleCats = useMemo(
@@ -291,37 +222,36 @@ function Shell({
       ),
     [ruleStates, ruleQualities, skills.skills, tx],
   );
-  const ruleLookup = useMemo(() => createRuleLookup(ruleCats), [ruleCats]);
-  const rulesError = loadError(rules);
-  const talentLookup = useMemo(
-    () => createTalentLookup(talents.talents),
-    [talents.talents],
-  );
   const markupAlerts = (
-    <MarkupAlerts rulesError={rulesError} talentsError={loadError(talents)} />
+    <MarkupAlerts rulesError={errors.rules} talentsError={errors.talents} />
   );
-  const illustrationsError = loadError(illustrations);
-  const { npcs } = npcLoad;
-  const npcsError = loadError(npcLoad);
-  const npcsAlert = npcsError && (
-    <ResourceError message={tx.npcs.unavailable(npcsError)} />
+  const { npcs } = data.npcs;
+  const npcsAlert = errors.npcs && (
+    <ResourceError message={tx.npcs.unavailable(errors.npcs)} />
   );
   const combat = useCombat(npcs);
-  const markupLookup = useMemo(
-    () => withSkills(withTalentLookup(ruleLookup, talentLookup), skills.skills),
-    [ruleLookup, talentLookup, skills.skills],
+  const { dispatch: combatDispatch } = combat;
+  const addToCombat = useCallback(
+    (npc: NpcRecord, count: number) =>
+      combatDispatch({ type: "add", npc, count }),
+    [combatDispatch],
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
-  const [selectedWorld, setSelectedWorld] = useState(shellPrefs.loadWorld);
-  const { activeWorld, scopedNpcs } = useMemo(
-    () => scopeToWorld(selectedWorld, worlds.worlds, npcs),
-    [selectedWorld, worlds.worlds, npcs],
+  const { activeWorld, scenario } = data;
+  const scopedNpcs = useMemo(
+    () => scopeToWorld(activeWorld, npcs),
+    [activeWorld, npcs],
   );
-  const scenario = useScenario(activeWorld);
-  const goToPage = useCallback((page: Page) => {
-    setActivePage(page);
-    shellPrefs.savePage(page);
-  }, []);
+  const popovers = usePopoverStore(timers);
+  // No popover outlives its Page.
+  const goToPage = useCallback(
+    (page: Page) => {
+      popovers.actions.closeAll();
+      setActivePage(page);
+      shellPrefs.savePage(page);
+    },
+    [popovers],
+  );
   // Kept while the Page stays mounted; filters never clear it (ADR 0001).
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
   const openInNpc = useCallback(
@@ -376,26 +306,31 @@ function Shell({
   // One drawer at a time: opening one closes the others.
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const rulesOpen = drawer === "rules";
-  const rulesCloses = useCloseCount(rulesOpen);
-  const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
-    setDrawer("rules"),
+  // Every drawer change goes through here: no popover outlives the rules.
+  const changeDrawer = useCallback(
+    (next: Drawer | null) => {
+      if (rulesOpen && next !== "rules") popovers.actions.closeAll();
+      setDrawer(next);
+    },
+    [rulesOpen, popovers],
   );
-  const warnings = resources.flatMap((r) => r.warnings);
-  // A refresh that clears every warning also closes their drawer.
-  if (drawer === "warnings" && warnings.length === 0) setDrawer(null);
   const toggleDrawer = useCallback(
-    (next: Drawer) => setDrawer((open) => (open === next ? null : next)),
-    [],
+    (next: Drawer) => changeDrawer(drawer === next ? null : next),
+    [drawer, changeDrawer],
   );
+  const closeDrawer = useCallback(() => changeDrawer(null), [changeDrawer]);
+  const { drawerKey, drawerFocus, goToRules } = useGoToRules(rulesOpen, () =>
+    changeDrawer("rules"),
+  );
+  const { warnings } = data;
+  // A refresh that clears every warning also closes their drawer.
+  if (drawer === "warnings" && warnings.length === 0) changeDrawer(null);
   const overlays = useOverlayStack();
   const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
-    const message = refreshMessage(
-      tx,
-      await Promise.all([...loads.map((r) => r.refresh()), scenario.refresh()]),
-    );
+    const message = await data.refreshAll();
     if (message) toast.show(message);
   };
   useShellShortcuts(
@@ -434,51 +369,6 @@ function Shell({
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
-  const {
-    slots,
-    currentSlot,
-    round,
-    addSlot,
-    switchSlotSide,
-    removeSlot,
-    combatants,
-    playableIds,
-    fillSlot,
-    undoSlot,
-    nextSlot,
-    resetTurnOrder,
-  } = combat;
-  const initiative = useMemo(
-    () => ({
-      slots,
-      currentSlot,
-      round,
-      onAddSlot: addSlot,
-      onSwitchSlot: switchSlotSide,
-      onRemoveSlot: removeSlot,
-      combatants,
-      playableIds,
-      onFill: fillSlot,
-      onUndo: undoSlot,
-      onNext: nextSlot,
-      onReset: resetTurnOrder,
-    }),
-    [
-      slots,
-      currentSlot,
-      round,
-      addSlot,
-      switchSlotSide,
-      removeSlot,
-      combatants,
-      playableIds,
-      fillSlot,
-      undoSlot,
-      nextSlot,
-      resetTurnOrder,
-    ],
-  );
-
   const pages: Record<Page, ReactNode> = {
     scenario: (
       <ScenarioView
@@ -489,7 +379,7 @@ function Shell({
         npcs={npcs}
         illustrations={loadedIllustrations(illustrations)}
         onPortraitClick={setZoomedPortrait}
-        onAddToCombat={combat.addCombatants}
+        onAddToCombat={addToCombat}
       />
     ),
     combat: (
@@ -504,23 +394,10 @@ function Shell({
           showWorld={activeWorld === ALL_WORLDS}
           ruleLookup={markupLookup}
           criticalInjuries={rules.criticalInjuries}
-          combatants={combat.combatants}
-          selectedCombatantId={combat.selectedCombatantId}
-          onSelect={combat.selectCombatant}
-          onOpenInNpc={openInNpc}
-          initiative={initiative}
-          onAdd={combat.addCombatants}
-          onWoundsChange={combat.setWounds}
-          onStrainChange={combat.setStrain}
-          onColorChange={combat.setColor}
           states={rules.states}
-          onConditionAdd={combat.addCondition}
-          onConditionRemove={combat.removeCondition}
-          onCritAdd={combat.addCrit}
-          onMinionCrit={combat.dropMinion}
-          onCritHeal={combat.healCrit}
-          onRemove={combat.removeCombatant}
-          onClear={combat.clearCombat}
+          view={combat.view}
+          dispatch={combat.dispatch}
+          onOpenInNpc={openInNpc}
           onPortraitClick={setZoomedPortrait}
         />
       </>
@@ -539,7 +416,7 @@ function Shell({
           onSelect={selectNpc}
           selectedNpc={selectedNpc}
           onPortraitClick={setZoomedPortrait}
-          onAddToCombat={combat.addCombatants}
+          onAddToCombat={addToCombat}
         />
       </>
     ),
@@ -560,17 +437,14 @@ function Shell({
       <IllustrationsView
         illustrations={illustrations.illustrations}
         world={activeWorld}
-        error={illustrationsError}
+        error={errors.illustrations}
       />
     ),
   };
 
   return (
     <OverlayStackContext value={overlays}>
-      <PopoverTreeProvider
-        resetKey={`${activePage}:${rulesCloses}`}
-        timers={timers}
-      >
+      <PopoverTreeProvider store={popovers}>
         <GoToRulesContext value={goToRules}>
           <GoToTalentsContext value={goToTalents}>
             <ToastContext value={toast.show}>
@@ -582,9 +456,9 @@ function Shell({
                   selectedWorld={activeWorld}
                   onWorldChange={pickWorld}
                   onRefresh={() => void refreshAll()}
-                  isLoading={loads.some((r) => r.isLoading)}
-                  combatCount={combat.combatants.length}
-                  onOpenRules={() => setDrawer("rules")}
+                  isLoading={data.isLoading}
+                  combatCount={combat.view.combatants.length}
+                  onOpenRules={() => changeDrawer("rules")}
                   rulesOpen={rulesOpen}
                   namesOpen={drawer === "names"}
                   onToggleNames={() => toggleDrawer("names")}
@@ -628,26 +502,23 @@ function Shell({
                       activeWorld={activeWorld}
                       currentTrack={currentTrack}
                       onSelectTrack={setSelectedTrack}
-                      loadError={music.error && loadErrorText(tx, music.error)}
+                      loadError={errors.music}
                     />
                   )}
                   <NamesDrawerSlot
                     timers={timers}
                     open={drawer === "names"}
-                    onClose={() => setDrawer(null)}
+                    onClose={closeDrawer}
                   />
                   {drawer === "translations" && (
                     <TranslationsDrawer
-                      report={translations}
-                      error={loadError(translations)}
-                      onClose={() => setDrawer(null)}
+                      report={data.translations}
+                      error={errors.translations}
+                      onClose={closeDrawer}
                     />
                   )}
                   {drawer === "warnings" && (
-                    <WarningsDrawer
-                      warnings={warnings}
-                      onClose={() => setDrawer(null)}
-                    />
+                    <WarningsDrawer warnings={warnings} onClose={closeDrawer} />
                   )}
                   {rulesOpen && (
                     <RulesDrawer
@@ -656,8 +527,8 @@ function Shell({
                       rules={ruleCats}
                       criticalInjuries={rules.criticalInjuries}
                       ruleLookup={markupLookup}
-                      error={rulesError}
-                      onClose={() => setDrawer(null)}
+                      error={errors.rules}
+                      onClose={closeDrawer}
                     />
                   )}
                 </div>

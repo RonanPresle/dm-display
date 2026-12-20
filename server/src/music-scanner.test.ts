@@ -2,7 +2,8 @@ import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { scanMusicDataDir as scan } from "./music-scanner.ts";
+import { ENDPOINTS } from "./app.ts";
+import { openContent } from "./content.ts";
 
 const dirs: string[] = [];
 const mkDir = async () => {
@@ -18,7 +19,6 @@ afterEach(async () => {
 const ID = "dQw4w9WgXcQ";
 const SCHEMA = "../../schemas/music.schema.json";
 const tr = (title: string, url = `https://youtu.be/${ID}`) => ({ title, url });
-const err = (code: string) => ({ ok: false, error: { code, params: {} } });
 const w = (path: string, code: string, params: object = {}) => [
   { path, code, params },
 ];
@@ -38,42 +38,9 @@ async function mk(files: Record<string, unknown>) {
   }
   return root;
 }
-async function scanOk(root: string) {
-  const res = await scan(root);
-  if (!res.ok) throw new Error(res.error.code);
-  return res.data;
-}
+const scanOk = (root: string) => ENDPOINTS["/api/music"](openContent(root));
 const scanF = async (f: Record<string, unknown>) => scanOk(await mk(f));
-async function locked(path: string, fn: () => Promise<void>) {
-  await fs.chmod(path, 0o000);
-  try {
-    await fn();
-  } finally {
-    await fs.chmod(path, 0o700);
-  }
-}
-
-describe("scanMusicDataDir", () => {
-  it("returns error when DATA_DIR is undefined or blank", async () => {
-    const exp = err("dataDirNotConfigured");
-    for (const v of [undefined, "", "   "]) expect(await scan(v)).toEqual(exp);
-  });
-  it("returns error when DATA_DIR does not exist", async () => {
-    expect(await scan(join(await mkDir(), "no"))).toEqual(
-      err("dataDirMissing"),
-    );
-  });
-  it("returns error when DATA_DIR is not a directory", async () => {
-    const p = join(await mkDir(), "f.txt");
-    await fs.writeFile(p, "x");
-    expect(await scan(p)).toEqual(err("dataDirNotDirectory"));
-  });
-  it("returns error when DATA_DIR is not readable", async () => {
-    const d = await mkDir();
-    await locked(d, async () => {
-      expect(await scan(d)).toEqual(err("dataDirUnreadable"));
-    });
-  });
+describe("GET /api/music", () => {
   it("leaves the warning on a worlds/ file to /api/worlds", async () => {
     const root = await mkDir();
     await fs.writeFile(join(root, "worlds"), "x");
@@ -101,11 +68,6 @@ describe("scanMusicDataDir", () => {
       X: byTitle(before).X,
     });
   });
-  it("returns empty tracks and warnings when music.json is missing", async () => {
-    const root = await mkDir();
-    await fs.mkdir(join(root, "worlds", "alpha"), { recursive: true });
-    expect(await scanOk(root)).toEqual({ tracks: [], warnings: [] });
-  });
   it("scans sorted worlds, whatever their names, and skips hidden dirs", async () => {
     const f = {
       ".git": [tr("S")],
@@ -123,19 +85,6 @@ describe("scanMusicDataDir", () => {
     const exp = [`/${ID}:null`, `a/${ID}:a`, `rules/${ID}:rules`, `z/${ID}:z`];
     expect([got, d.warnings]).toEqual([exp, []]);
   });
-  it("warns when music.json is a directory or symlink", async () => {
-    const root = await mk({ beta: [tr("Ok")] });
-    const ext = join(await mk({ ".": [tr("Ext")] }), "common", "music.json");
-    await fs.mkdir(join(root, "common", "music.json"), { recursive: true });
-    await fs.mkdir(join(root, "worlds", "alpha"));
-    await fs.symlink(ext, join(root, "worlds", "alpha", "music.json"));
-    const d = await scanOk(root);
-    const exp = [
-      ...w("common/music.json", "notAFile"),
-      ...w("worlds/alpha/music.json", "notAFile"),
-    ];
-    expect([ids(d), d.warnings]).toEqual([[`beta/${ID}`], exp]);
-  });
   it("warns on malformed JSON without blocking other scopes", async () => {
     const d = await scanF({ ".": "{ bad", alpha: [tr("Ok")] });
     const exp = w("common/music.json", "invalidJson", {
@@ -143,32 +92,6 @@ describe("scanMusicDataDir", () => {
       column: 3,
     });
     expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("warns when music.json is unreadable", async () => {
-    const root = await mk({ ".": [tr("No")] });
-    await locked(join(root, "common", "music.json"), async () => {
-      const d = await scanOk(root);
-      const exp = w("common/music.json", "readDenied");
-      expect([d.tracks, d.warnings]).toEqual([[], exp]);
-    });
-  });
-  it("warns with its own code when music.json is a top-level array", async () => {
-    const d = await scanF({
-      ".": JSON.stringify([tr("Old")]),
-      alpha: [tr("Ok")],
-    });
-    const exp = w("common/music.json", "musicFileIsArray");
-    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("warns when music.json has no entries list", async () => {
-    const d = await scanF({ ".": { title: "Obj" }, alpha: [tr("Ok")] });
-    const exp = w("common/music.json", "invalidType", { field: "entries" });
-    expect([ids(d), d.warnings]).toEqual([[`alpha/${ID}`], exp]);
-  });
-  it("loads entries whether or not the file names its $schema", async () => {
-    const d = await scanF({ ".": { entries: [tr("Bare")] } });
-    expect(d.tracks.map((t) => t.title)).toEqual(["Bare"]);
-    expect(d.warnings).toEqual([]);
   });
   it("warns on invalid entries keeping valid siblings with original indices", async () => {
     const bad = { title: "Bad", url: "nope" };

@@ -1,5 +1,6 @@
 import { SkipForward, X } from "lucide-react";
 import { useCatalog } from "../i18n/useCatalog";
+import type { CombatDispatch, CombatView } from "../utils/combat";
 import {
   combatantTitle,
   type Combatant,
@@ -9,20 +10,15 @@ import {
 import { tokenStyle } from "./tokenColors";
 import { Button } from "./ui/Button";
 
-export type InitiativeProps = {
-  slots: InitiativeSlot[];
-  currentSlot: number;
-  round: number;
-  onAddSlot: (side: SlotSide) => void;
-  onSwitchSlot: (id: string) => void;
-  onRemoveSlot: (id: string) => void;
-  combatants: Combatant[];
-  /** Ids of the Combatants that can fill the current slot. */
-  playableIds: string[];
-  onFill: (combatantId: string) => void;
-  onUndo: (slotId: string) => void;
-  onNext: () => void;
-  onReset: () => void;
+/** The part of the Combat view the initiative track reads. */
+export type InitiativeView = Pick<
+  CombatView,
+  "slots" | "currentSlot" | "round" | "combatants" | "playableIds"
+>;
+
+export type InitiativePanelProps = {
+  view: InitiativeView;
+  dispatch: CombatDispatch;
 };
 
 /* Canvas tags: PJ neutral, PNJ accent. */
@@ -80,21 +76,19 @@ function RoundHeader(props: { round: number; current: string }) {
   );
 }
 
-export function InitiativePanel(props: InitiativeProps) {
+export function InitiativePanel({ view, dispatch }: InitiativePanelProps) {
   const { tx, language } = useCatalog();
   const t = tx.combat.initiative;
   const sideLabel = (side: SlotSide) => (side === "pc" ? t.pc : t.npc);
-  const current = props.slots[props.currentSlot];
+  const current = view.slots[view.currentSlot];
   const currentLabel = !current
     ? t.nobody
     : current.side === "npc" && current.combatantId === null
       ? `${t.npc} · ${t.whoPlays}`
       : sideLabel(current.side);
   const titleOf = (c: Combatant) => combatantTitle(c, language);
-  const byId = (id: string | null) => props.combatants.find((c) => c.id === id);
-  const candidates = props.combatants.filter((c) =>
-    props.playableIds.includes(c.id),
-  );
+  const byId = (id: string | null) => view.combatants.find((c) => c.id === id);
+  const candidates = view.combatants.filter((c) => view.playableIds.has(c.id));
   const tokensOf = (slot: InitiativeSlot, i: number) => {
     const filler = byId(slot.combatantId);
     if (filler)
@@ -102,10 +96,10 @@ export function InitiativePanel(props: InitiativeProps) {
         <TokenButton
           combatant={filler}
           label={t.undo(titleOf(filler), i + 1)}
-          onClick={() => props.onUndo(slot.id)}
+          onClick={() => dispatch({ type: "undo", slotId: slot.id })}
         />
       );
-    if (i !== props.currentSlot || slot.side !== "npc") return null;
+    if (i !== view.currentSlot || slot.side !== "npc") return null;
     if (candidates.length === 0)
       return <span className="text-xs text-neutral-600">{t.nobody}</span>;
     return (
@@ -118,7 +112,7 @@ export function InitiativePanel(props: InitiativeProps) {
             key={c.id}
             combatant={c}
             label={t.play(titleOf(c))}
-            onClick={() => props.onFill(c.id)}
+            onClick={() => dispatch({ type: "fill", combatantId: c.id })}
           />
         ))}
       </fieldset>
@@ -126,12 +120,12 @@ export function InitiativePanel(props: InitiativeProps) {
   };
   return (
     <section aria-label={t.title} className="flex flex-col gap-3.5">
-      <RoundHeader round={props.round} current={currentLabel} />
+      <RoundHeader round={view.round} current={currentLabel} />
       <div className="flex flex-wrap gap-1.5">
         <Button
           variant="primary"
           className="flex-auto px-3 py-2 whitespace-nowrap"
-          onClick={props.onNext}
+          onClick={() => dispatch({ type: "next" })}
         >
           {t.next}
           <SkipForward aria-hidden="true" size={14} strokeWidth={1.5} />
@@ -139,7 +133,7 @@ export function InitiativePanel(props: InitiativeProps) {
         <Button
           variant="secondary"
           className="px-2.5 py-2"
-          onClick={props.onReset}
+          onClick={() => dispatch({ type: "reset" })}
         >
           {t.reset}
         </Button>
@@ -147,13 +141,13 @@ export function InitiativePanel(props: InitiativeProps) {
       <div>
         <h3 className={H6}>{t.title}</h3>
         <ol aria-label={t.slots} className="m-0 border-t border-divider p-0">
-          {props.slots.map((slot, i) => {
-            const isCurrent = i === props.currentSlot;
+          {view.slots.map((slot, i) => {
+            const isCurrent = i === view.currentSlot;
             return (
               <li
                 key={slot.id}
                 aria-current={isCurrent ? "step" : undefined}
-                className={`${ROW} ${isCurrent ? "bg-accent/10" : ""} ${i < props.currentSlot ? "opacity-55" : ""}`}
+                className={`${ROW} ${isCurrent ? "bg-accent/10" : ""} ${i < view.currentSlot ? "opacity-55" : ""}`}
               >
                 <span aria-hidden="true" className="text-xs text-accent">
                   {isCurrent ? "▸" : ""}
@@ -168,7 +162,7 @@ export function InitiativePanel(props: InitiativeProps) {
                     i + 1,
                     sideLabel(slot.side === "pc" ? "npc" : "pc"),
                   )}
-                  onClick={() => props.onSwitchSlot(slot.id)}
+                  onClick={() => dispatch({ type: "switchSlot", id: slot.id })}
                 >
                   {sideLabel(slot.side)}
                 </button>
@@ -179,7 +173,7 @@ export function InitiativePanel(props: InitiativeProps) {
                   type="button"
                   className="flex cursor-pointer justify-center border-0 bg-transparent p-0.5 text-neutral-600 hover:text-text"
                   aria-label={t.removeSlot(i + 1)}
-                  onClick={() => props.onRemoveSlot(slot.id)}
+                  onClick={() => dispatch({ type: "removeSlot", id: slot.id })}
                 >
                   <X aria-hidden="true" size={13} strokeWidth={1.5} />
                 </button>
@@ -191,14 +185,14 @@ export function InitiativePanel(props: InitiativeProps) {
           <Button
             variant="secondary"
             className={SMALL}
-            onClick={() => props.onAddSlot("pc")}
+            onClick={() => dispatch({ type: "addSlot", side: "pc" })}
           >
             {t.addPc}
           </Button>
           <Button
             variant="secondary"
             className={SMALL}
-            onClick={() => props.onAddSlot("npc")}
+            onClick={() => dispatch({ type: "addSlot", side: "npc" })}
           >
             {t.addNpc}
           </Button>

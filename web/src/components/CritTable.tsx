@@ -2,8 +2,12 @@ import type { CriticalInjury } from "@dm-display/shared";
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
-import { CRIT_STEP, highlightedCrit, rangeLabel } from "../utils/critTable";
-import { parseCritTotal } from "../utils/criticalInjuries";
+import {
+  critRollTotal,
+  highlightedCrit,
+  parseCritTotal,
+  rangeLabel,
+} from "../utils/criticalInjuries";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
 import { Button } from "./ui/Button";
@@ -73,7 +77,7 @@ export function CritTable({ table, rows, ruleLookup }: CritTableProps) {
       </div>
       {parsed !== null && (
         <p className="text-[11.5px] text-neutral-700">
-          {tx.rules.crit.lookup(parsed + CRIT_STEP * suffered)}
+          {tx.rules.crit.lookup(critRollTotal(parsed, suffered))}
         </p>
       )}
       <table

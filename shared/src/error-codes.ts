@@ -22,8 +22,8 @@ export const ERROR_CODES = {
   // `errno` is the Node error code, e.g. EIO
   readError: ["errno"],
   invalidJson: ["line", "column"],
-  musicFileIsArray: [],
-  talentFileIsArray: [],
+  // A `{ entries }` catalog file written as a top-level array (the old shape)
+  catalogFileIsArray: [],
   // A subfolder of `common/talents/` (`custom/` before ADR 0005): never read
   talentSubfolderIgnored: [],
   fileNotObject: [],
@@ -39,13 +39,15 @@ export const ERROR_CODES = {
   unknownRulesFile: [],
   duplicateRuleType: ["type"],
   duplicateRuleId: ["field", "id"],
-  duplicateTalentId: ["id"],
+  duplicateTalentId: ["field", "id"],
   duplicateSkillId: ["field", "id"],
   duplicateIllustrationId: ["field", "id"],
   invalidYoutubeUrl: ["field"],
   unsafePortrait: ["field"],
   unsafeIllustrationFile: ["field"],
   illustrationFileMissing: ["field", "file"],
+  portraitFileMissing: ["field", "file"],
+  unsupportedPortraitType: ["field", "ext"],
   unknownRuleType: ["ref"],
   unknownRule: ["ref"],
   unknownTalent: ["ref"],

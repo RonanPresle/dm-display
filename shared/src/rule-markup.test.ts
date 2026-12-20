@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  extractNpcRuleRefs,
   extractRuleRefs,
-  extractTalentRuleRefs,
   parseRuleMarkup,
   renderRuleMarkupPlainText,
-  type Npc,
 } from "./index.ts";
 
 const txt = (text: string) => ({ kind: "text" as const, text });
@@ -76,44 +73,6 @@ describe("rule markup parser", () => {
       { type: "states", id: "stun", display: "Stun 2", raw: r2 },
     ]);
   });
-  it("extracts rule refs only from clarified NPC markup fields", () => {
-    const base = {
-      brawn: 2,
-      agility: 2,
-      intellect: 2,
-      cunning: 2,
-      willpower: 2,
-      presence: 2,
-    };
-    const npc: Npc = {
-      name: "[[ignore:name]]",
-      type: "rival",
-      characteristics: base,
-      soak: 3,
-      woundThreshold: 10,
-      defense: { melee: 0, ranged: 0 },
-      skills: [{ id: "melee" }],
-      talents: [{ id: "adversary", note: { fr: "[[t:tn]]", en: "[[t:td]]" } }],
-      abilities: [{ name: "[[a:an]]", description: "[[a:ad]]" }],
-      weapons: [
-        {
-          name: "[[ignore:w]]",
-          skill: "melee",
-          damage: 5,
-          range: "short",
-          qualities: [{ id: "pierce" }],
-        },
-      ],
-      equipment: ["[[e:eq]]"],
-      notes: "[[n:note]]",
-    };
-    expect(extractNpcRuleRefs(npc).map((r) => `${r.type}:${r.id}`)).toEqual(
-      "t:tn t:td a:an a:ad e:eq n:note".split(" "),
-    );
-    expect(
-      extractNpcRuleRefs({ ...npc, notes: undefined }).map((r) => r.id),
-    ).not.toContain("note");
-  });
   it("renders plain text using display, resolveName, then id fallback", () => {
     const input = "A [[q:pierce|Pierce 2]], [[q:stun]], and [[q:unknown]].";
     const resolve = (t: string, id: string) =>
@@ -122,17 +81,5 @@ describe("rule markup parser", () => {
       "A Pierce 2, Stun Damage, and unknown.",
     );
     expect(renderRuleMarkupPlainText("[[q:stun]]")).toBe("stun");
-  });
-  it("extracts rule refs from both languages of a talent description only", () => {
-    const talent = {
-      name: { fr: "[[ignore:fr]]", en: "[[ignore:en]]" },
-      description: { fr: "[[states:prone]]", en: "[[talents:grit|Grit]]" },
-    };
-    const refs = extractTalentRuleRefs(talent).map((r) => r.raw);
-    expect(refs).toEqual(["[[states:prone]]", "[[talents:grit|Grit]]"]);
-    const plain = { name: "N", description: "[[states:prone]]" };
-    expect(extractTalentRuleRefs(plain).map((r) => r.raw)).toEqual([
-      "[[states:prone]]",
-    ]);
   });
 });

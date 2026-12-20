@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { OFFICIAL_SKILLS } from "@dm-display/shared";
-import { scanSkills } from "./skills-scanner.ts";
+import { openContent } from "./content.ts";
+import { ENDPOINTS } from "./app.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -39,13 +40,10 @@ async function dataDir(content?: unknown) {
   }
   return root;
 }
-async function scan(content?: unknown) {
-  const res = await scanSkills(await dataDir(content));
-  if (!res.ok) throw new Error(res.error.code);
-  return res.data;
-}
+const scan = async (content?: unknown) =>
+  ENDPOINTS["/api/skills"](openContent(await dataDir(content)));
 
-describe("scanSkills", () => {
+describe("GET /api/skills", () => {
   it("returns the Skills of common/skills.json, $schema accepted", async () => {
     expect(
       await scan({ $schema: SCHEMA, entries: [limbes, streetMagic] }),
@@ -90,24 +88,6 @@ describe("scanSkills", () => {
     ]);
   });
 
-  it("warns on bad JSON, on a top-level array and on a folder", async () => {
-    expect((await scan("{")).warnings).toEqual([
-      expect.objectContaining({ path: FILE, code: "invalidJson" }),
-    ]);
-    const array = await scan([limbes]);
-    expect(array.skills).toEqual(official);
-    expect(array.warnings).toHaveLength(1);
-    const root = await dataDir();
-    await fs.mkdir(join(root, FILE));
-    expect(await scanSkills(root)).toEqual({
-      ok: true,
-      data: {
-        skills: official,
-        warnings: [{ path: FILE, code: "notAFile", params: {} }],
-      },
-    });
-  });
-
   it("drops a Custom Skill reusing an Official id with duplicateSkillId", async () => {
     const reuse = { ...streetMagic, id: "athletics" };
     expect(await scan({ entries: [reuse, streetMagic] })).toEqual({
@@ -119,13 +99,6 @@ describe("scanSkills", () => {
           params: { field: "entries.0.id", id: "athletics" },
         },
       ],
-    });
-  });
-
-  it("fails like every endpoint when DATA_DIR is not set", async () => {
-    expect(await scanSkills(undefined)).toEqual({
-      ok: false,
-      error: { code: "dataDirNotConfigured", params: {} },
     });
   });
 });

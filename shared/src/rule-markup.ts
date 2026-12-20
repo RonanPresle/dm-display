@@ -1,7 +1,3 @@
-import { bothTexts } from "./free-text.ts";
-import type { Npc } from "./npc-schema.ts";
-import type { Talent } from "./talent-schema.ts";
-
 /**
  * The markup types that name no rule file: Talents, and the Scenario's
  * references to NPCs and Illustrations (#264). No rule file can take them.
@@ -60,19 +56,6 @@ export function extractRuleRefs(input: string): RuleReference[] {
   }
   return refs;
 }
-
-export const extractNpcRuleRefs = (npc: Npc): RuleReference[] =>
-  [
-    ...npc.talents.flatMap((t) => (t.note === undefined ? [] : [t.note])),
-    ...npc.abilities.flatMap((a) => [a.name, a.description]),
-    ...npc.equipment,
-    ...(npc.notes === undefined ? [] : [npc.notes]),
-  ].flatMap((t) => bothTexts(t).flatMap(extractRuleRefs));
-
-export const extractTalentRuleRefs = ({
-  description,
-}: Pick<Talent, "description">) =>
-  bothTexts(description).flatMap(extractRuleRefs);
 
 export const renderRuleMarkupPlainText = (
   input: string,

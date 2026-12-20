@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { freeTextSchema } from "./free-text.ts";
-import { schemaKey } from "./schema-key.ts";
+import { IMAGE_TYPES } from "./image-types.ts";
+import { catalogFileShellSchema } from "./schema-key.ts";
 
 /** The Illustration categories, in the order the Page lists them. */
 export const ILLUSTRATION_CATEGORIES = [
@@ -9,16 +10,6 @@ export const ILLUSTRATION_CATEGORIES = [
   "npc",
   "lore",
   "handout",
-] as const;
-
-/** The image extensions an Illustration `file` may have (as the image route serves). */
-export const ILLUSTRATION_EXTENSIONS = [
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-  ".gif",
-  ".avif",
 ] as const;
 
 export const illustrationIdSchema = z
@@ -33,7 +24,7 @@ const unsafeFile = (file: string): boolean => {
     file.includes("\\") ||
     file.includes("\0") ||
     file.split("/").some((s) => s === "" || s === "." || s === "..") ||
-    !ILLUSTRATION_EXTENSIONS.some((ext) => lower.endsWith(ext))
+    !Object.keys(IMAGE_TYPES).some((ext) => lower.endsWith(ext))
   );
 };
 
@@ -53,14 +44,8 @@ export const illustrationEntrySchema = z.object({
   category: z.enum(ILLUSTRATION_CATEGORIES),
 });
 
-/** The file with each entry left unparsed, so a bad entry costs only itself. */
-export const illustrationFileShellSchema = z.object({
-  ...schemaKey,
-  entries: z.array(z.unknown()),
-});
-
-/** The same file with every entry checked: what authors write. */
-export const illustrationFileSchema = illustrationFileShellSchema.extend({
+/** An `illustrations.json` catalog, every entry checked: what authors write. */
+export const illustrationFileSchema = catalogFileShellSchema.extend({
   entries: z.array(illustrationEntrySchema),
 });
 

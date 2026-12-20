@@ -10,6 +10,7 @@ import {
   type TalentActivation,
 } from "@dm-display/shared";
 import type { CombatantColor } from "../utils/combatState";
+import { CRIT_STEP } from "../utils/criticalInjuries";
 import type { PlayerError } from "../hooks/useYoutubePlayer";
 import type { Language } from "../utils/language";
 import type { Page } from "../utils/pages";
@@ -188,7 +189,7 @@ export const fr = {
         frCount(n, "blessure critique", "blessures critiques"),
     },
     crit: {
-      hint: "d100 + 10 par critique déjà subie",
+      hint: `d100 + ${CRIT_STEP} par critique déjà subie`,
       roll: "Jet",
       result: "Résultat",
       severity: "Gravité",
@@ -420,7 +421,7 @@ export const fr = {
       total: "Total final du jet de critique",
       placeholder: "Résultat",
       hint: (unhealed: number) =>
-        `Total final, +10 par critique non soignée (${unhealed}) inclus`,
+        `Total final, +${CRIT_STEP} par critique non soignée (${unhealed}) inclus`,
       add: "Ajouter",
       list: "Blessures critiques",
       heal: "Soigner",
@@ -472,9 +473,7 @@ export const fr = {
     readError: ({ errno }) => `Lecture impossible (${errno})`,
     invalidJson: ({ line, column }) =>
       `JSON invalide (ligne ${line}, colonne ${column})`,
-    musicFileIsArray: () =>
-      'Le fichier doit être un objet { "entries": [...] }, pas une liste',
-    talentFileIsArray: () =>
+    catalogFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
     talentSubfolderIgnored: () =>
       "Sous-dossier ignoré : placez les fichiers de talents directement dans common/talents/",
@@ -491,7 +490,8 @@ export const fr = {
     duplicateRuleType: ({ type }) => `Type de règle en double : ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Identifiant de règle en double dans « ${field} » : ${id}`,
-    duplicateTalentId: ({ id }) => `Identifiant de talent en double : ${id}`,
+    duplicateTalentId: ({ field, id }) =>
+      `Identifiant de talent en double dans « ${field} » : ${id}`,
     duplicateSkillId: ({ field, id }) =>
       `Identifiant de compétence en double dans « ${field} » : ${id}`,
     invalidYoutubeUrl: ({ field }) => `URL YouTube invalide dans « ${field} »`,
@@ -500,6 +500,10 @@ export const fr = {
       `Fichier d'illustration non sûr dans « ${field} »`,
     illustrationFileMissing: ({ field, file }) =>
       `Fichier d'illustration introuvable dans « ${field} » : ${file}`,
+    portraitFileMissing: ({ field, file }) =>
+      `Portrait introuvable dans « ${field} » : ${file}`,
+    unsupportedPortraitType: ({ field, ext }) =>
+      `Type d'image de portrait non pris en charge dans « ${field} » : ${ext || "(aucune extension)"}`,
     duplicateIllustrationId: ({ field, id }) =>
       `Identifiant d'illustration en double dans « ${field} » : ${id}`,
     unknownRuleType: ({ ref }) => `Type de règle inconnu : ${ref}`,
@@ -673,7 +677,7 @@ export const en: Catalog = {
         enCount(n, "critical injury", "critical injuries"),
     },
     crit: {
-      hint: "d100 + 10 per Critical injury already suffered",
+      hint: `d100 + ${CRIT_STEP} per Critical injury already suffered`,
       roll: "Roll",
       result: "Result",
       severity: "Severity",
@@ -895,7 +899,7 @@ export const en: Catalog = {
       total: "Final Critical roll total",
       placeholder: "Result",
       hint: (unhealed: number) =>
-        `Final total, +10 per unhealed Critical (${unhealed}) included`,
+        `Final total, +${CRIT_STEP} per unhealed Critical (${unhealed}) included`,
       add: "Add",
       list: "Critical injuries",
       heal: "Heal",
@@ -947,9 +951,7 @@ export const en: Catalog = {
     readError: ({ errno }) => `Cannot read the file (${errno})`,
     invalidJson: ({ line, column }) =>
       `Invalid JSON (line ${line}, column ${column})`,
-    musicFileIsArray: () =>
-      'The file must be an object { "entries": [...] }, not a list',
-    talentFileIsArray: () =>
+    catalogFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
     talentSubfolderIgnored: () =>
       "Subfolder ignored: put talent files directly in common/talents/",
@@ -966,7 +968,8 @@ export const en: Catalog = {
     duplicateRuleType: ({ type }) => `Duplicate rule type: ${type}`,
     duplicateRuleId: ({ field, id }) =>
       `Duplicate rule id in “${field}”: ${id}`,
-    duplicateTalentId: ({ id }) => `Duplicate talent id: ${id}`,
+    duplicateTalentId: ({ field, id }) =>
+      `Duplicate talent id in “${field}”: ${id}`,
     duplicateSkillId: ({ field, id }) =>
       `Duplicate skill id in “${field}”: ${id}`,
     invalidYoutubeUrl: ({ field }) => `Invalid YouTube URL in “${field}”`,
@@ -975,6 +978,10 @@ export const en: Catalog = {
       `Unsafe illustration file in “${field}”`,
     illustrationFileMissing: ({ field, file }) =>
       `Illustration file not found in “${field}”: ${file}`,
+    portraitFileMissing: ({ field, file }) =>
+      `Portrait file not found in “${field}”: ${file}`,
+    unsupportedPortraitType: ({ field, ext }) =>
+      `Unsupported portrait image type in “${field}”: ${ext || "(no extension)"}`,
     duplicateIllustrationId: ({ field, id }) =>
       `Duplicate illustration id in “${field}”: ${id}`,
     unknownRuleType: ({ ref }) => `Unknown rule type: ${ref}`,
@@ -1006,6 +1013,7 @@ const fillParams = (
     type: value("type"),
     id: value("id"),
     ref: value("ref"),
+    ext: value("ext"),
     errno: value("errno"),
     line: value("line"),
     column: value("column"),

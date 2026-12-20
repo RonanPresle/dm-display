@@ -1,32 +1,54 @@
 import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import {
+  IMAGE_TYPES,
   npcSchema,
-  type ApiNpcsResponse,
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { cmp, isJsonFile as isNpcFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
 import {
-  listWorlds,
-  npcsDir as npcsPathOf,
-  openDataDir,
   WORLDS,
-  type ScanResult,
+  imageExists,
+  npcsDir as npcsPathOf,
+  scopeOf,
 } from "./layout.ts";
-import { validateNpcIds } from "./npc-refs.ts";
-import { readRules, validateNpcRuleRefs } from "./rules-scanner.ts";
-import { readSkills } from "./skills-scanner.ts";
-import { scanTalentsDir } from "./talents-scanner.ts";
 import { readJsonFile } from "./json-file.ts";
 import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 
-export async function scanWorldNpcs(worldDir: string, world: string) {
+/**
+ * A portrait that is not an image, or not a file in the World's `images/`.
+ * Non-fatal: the NPC still loads and shows its initials (as ADR 0004 does for
+ * Illustrations).
+ */
+async function portraitWarnings(
+  dataDir: string,
+  world: string,
+  path: string,
+  portrait: string | undefined,
+): Promise<ValidationWarning[]> {
+  if (portrait === undefined) return [];
+  const field = "portrait";
+  const ext = extname(portrait).toLowerCase();
+  if (!IMAGE_TYPES[ext])
+    return [warning(path, "unsupportedPortraitType", { field, ext })];
+  const image = await imageExists(dataDir, scopeOf(world), portrait);
+  if (image.escapes) return [warning(path, "unsafePortrait", { field })];
+  if (!image.found)
+    return [warning(path, "portraitFileMissing", { field, file: portrait })];
+  return [];
+}
+
+/**
+ * The NPCs of `worlds/<world>/npcs/`, with the warnings of the files that
+ * failed and of portraits that cannot be shown.
+ */
+export async function scanWorldNpcs(dataDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
-  const npcsDir = join(worldDir, "npcs");
+  const npcsDir = join(dataDir, WORLDS, world, "npcs");
   const npcsPath = npcsPathOf(world);
   let entries: Dirent[];
   try {
@@ -59,6 +81,8 @@ export async function scanWorldNpcs(worldDir: string, world: string) {
       warnings.push(...schemaWarnings(path, parsed.error, []));
       continue;
     }
+    const { portrait } = parsed.data;
+    warnings.push(...(await portraitWarnings(dataDir, world, path, portrait)));
     npcs.push({
       ...parsed.data,
       id: `${world}/${filename.slice(0, -5)}`,
@@ -67,49 +91,4 @@ export async function scanWorldNpcs(worldDir: string, world: string) {
     });
   }
   return { npcs, warnings };
-}
-
-/** Every World's NPCs, with the warnings of the files that failed. */
-export async function scanAllNpcs(dir: string) {
-  const worlds = await listWorlds(dir);
-  const scanned = await Promise.all(
-    worlds.names.map((name) => scanWorldNpcs(join(dir, WORLDS, name), name)),
-  );
-  return {
-    npcs: scanned.flatMap((w) => w.npcs),
-    warnings: scanned.flatMap((w) => w.warnings),
-  };
-}
-
-/**
- * `GET /api/npcs`: every World's NPCs, warning on bad files and on references
- * to unknown Rules, talents, Skills or qualities. Rule, talent and Skill file
- * warnings belong to their own endpoints.
- */
-export async function scanNpcs(
-  dataDir: string | undefined,
-): Promise<ScanResult<ApiNpcsResponse>> {
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return open;
-  const dir = open.data;
-  const [{ npcs, warnings }, rules, talents, skills] = await Promise.all([
-    scanAllNpcs(dir),
-    readRules(dir),
-    scanTalentsDir(dir),
-    readSkills(dir),
-  ]);
-  const refs = validateNpcRuleRefs(
-    npcs,
-    { ...rules, skills: skills.skills },
-    talents.talents,
-  );
-  const ids = validateNpcIds(npcs, {
-    skills: skills.skills,
-    talents: talents.talents,
-    qualities: rules.qualities,
-  });
-  return {
-    ok: true,
-    data: { npcs, warnings: [...warnings, ...refs, ...ids] },
-  };
 }

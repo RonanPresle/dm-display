@@ -22,7 +22,7 @@ Background music tracks are defined as read-only JSON files in `<DATA_DIR>/commo
 
 ## JSON schema
 
-Each `music.json` file is an object with an optional `$schema` and an `entries` array of track objects matching `musicEntrySchema`. The generated `schemas/music.schema.json` describes it (see the [README](../README.md#json-schemas-of-data-files)); the app ignores `$schema`. A file that is a top-level array, the format before this one, is rejected with its own warning.
+Each `music.json` file is an object with an optional `$schema` and an `entries` array of track objects matching `musicEntrySchema`. The generated `schemas/music.schema.json` describes it (see the [README](../README.md#json-schemas-of-data-files)); the app ignores `$schema`. A file that is a top-level array, the format before this one, is rejected with its own warning (`catalogFileIsArray`).
 
 | Field   | Required | Rules                                                      |
 | ------- | -------- | ---------------------------------------------------------- |

@@ -37,7 +37,7 @@ Ask concise questions (French by default) to fill every field of a talent entry 
 ## 4. Write and validate
 
 1. Write the updated file (UTF-8, 2-space indent, trailing newline): `{ "$schema": "<path to schemas/talents.schema.json, relative to the file>", "entries": [...] }`. A new file starts with `$schema`; appending adds the talent to `entries`. Write it to `<DATA_DIR>/common/talents/<file>.json`.
-2. Run validation from the repository root (checks JSON syntax, the schema, and duplicate ids within the file and across the Official talents and the Custom talent files):
+2. Run validation from the repository root. It runs the app's checks on the file: JSON syntax, the schema, duplicate ids (against the Official talents and the Custom talent files, the first file in name order wins) and References in the text. It prints one line per warning (`<path>: <code> (<params>)`):
 
    ```sh
    pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"
@@ -48,6 +48,6 @@ Ask concise questions (French by default) to fill every field of a talent entry 
    - `pnpm validate:talent` exits `0`;
    - if English was added, no `missing` field for the new talent; without English, its `missing` fields are exactly its French free text (`<id>.name`, `<id>.description`).
 
-   On a schema error, a duplicate id or a field missing English, fix it (confirming content changes with the user) and re-run steps 2 and 3.
+   On a warning or a field missing English, fix it (confirming content changes with the user) and re-run steps 2 and 3.
 
 5. Reply concisely with the saved path, confirm validation passed, say whether the talent has English, and remind the user to click **Actualiser** (**Refresh**) in `dm-display` to see the talent in the **Talents** tab with its `Custom` badge.

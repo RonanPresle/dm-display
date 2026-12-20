@@ -35,9 +35,7 @@ ships this layout. Paths below are relative to DATA_DIR.
 ## Check
 
 - [ ] DATA_DIR now holds only `common/` and `worlds/` (hidden files aside).
-- [ ] `pnpm validate:npc "<DATA_DIR>/worlds/<world>/npcs/<npc>.json"` passes for each NPC that has a portrait.
-- [ ] `pnpm validate:talent "<DATA_DIR>/common/talents/<file>.json"` passes for each
-      Custom talent file.
+- [ ] `pnpm validate:data` passes: no warning on any NPC (portraits included), Custom talent file or other file of DATA_DIR.
 - [ ] Talent files, rules, music and NPC files follow the new data formats:
       see [data-formats-migration.md](data-formats-migration.md).
 - [ ] Start `pnpm dev`: every World is listed, NPC portraits show, the warnings
@@ -72,8 +70,8 @@ kill %1
 | Warning             | Meaning                                                                                                               | Fix              |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `duplicateSkillId`  | `skills.json` has an Official Skill id                                                                                | delete the entry |
-| `duplicateTalentId` | a talent has an Official id, or an id already used in another file                                                    | delete the entry |
-| `duplicateRuleId`   | `states.json` or `qualities.json` has an Official id                                                                  | delete the entry |
+| `duplicateTalentId` | a talent (its `field`) has an Official id, or an id already used earlier in the same or another file                  | delete the entry |
+| `duplicateRuleId`   | `states.json` or `qualities.json` has an Official id, or an id already used earlier in the file                       | delete the entry |
 | `unknownRulesFile`  | a file other than `states.json` and `qualities.json` is in `common/rules/` (`critical-injuries.json`, `talents.json`) | delete the file  |
 
 A duplicate is only a warning: the Official entry wins and the copy is dropped, so nothing breaks while you migrate. The warnings banner of the GM screen shows the same list.

@@ -1,13 +1,8 @@
 import { npcSchema, type Npc } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { matchesNpcQuery } from "./npcSearch";
-import {
-  EMPTY_RULE_LOOKUP,
-  createRuleLookup,
-  withSkills,
-  withTalentLookup,
-} from "./ruleLookup";
-import { createTalentLookup } from "./talentLookup";
+import { EMPTY_RULE_LOOKUP } from "./ruleLookup";
+import { ruleLookupOf } from "../test/ruleLookup";
 
 const npc: Npc = npcSchema.parse({
   name: "Frost Mage",
@@ -37,34 +32,26 @@ const npc: Npc = npcSchema.parse({
   ],
 });
 
-const LOOKUP = withTalentLookup(
-  withSkills(
-    createRuleLookup({
-      qualities: {
-        type: "qualities",
-        label: "Qualities",
-        entries: [
-          { id: "disorient", name: "Désorienter", description: "X" },
-          { id: "concussive", name: "Percutant", description: "X" },
-        ],
-      },
-    }),
-    [
-      {
-        id: "arcana",
-        name: "Arcanes",
-        characteristic: "intellect",
-        description: "Magie.",
-      },
-      {
-        id: "melee-heavy",
-        name: { fr: "Mêlée (Lourd)", en: "Melee (Heavy)" },
-        characteristic: "brawn",
-        description: "Armes lourdes.",
-      },
-    ],
-  ),
-  createTalentLookup([
+const LOOKUP = ruleLookupOf({
+  qualities: [
+    { id: "disorient", name: "Désorienter", description: "X" },
+    { id: "concussive", name: "Percutant", description: "X" },
+  ],
+  skills: [
+    {
+      id: "arcana",
+      name: "Arcanes",
+      characteristic: "intellect",
+      description: "Magie.",
+    },
+    {
+      id: "melee-heavy",
+      name: { fr: "Mêlée (Lourd)", en: "Melee (Heavy)" },
+      characteristic: "brawn",
+      description: "Armes lourdes.",
+    },
+  ],
+  talents: [
     {
       id: "adversary",
       tier: 3,
@@ -74,8 +61,8 @@ const LOOKUP = withTalentLookup(
       name: "Adversaire",
       description: "Améliore les attaques entrantes.",
     },
-  ]),
-);
+  ],
+});
 
 describe("matchesNpcQuery", () => {
   it.each([
@@ -134,9 +121,7 @@ describe("matchesNpcQuery", () => {
 
   it("matches resolved rule names using ruleLookup without brackets", () => {
     const entries = [{ id: "staggered", name: "Chancelant", description: "X" }];
-    const rl = createRuleLookup({
-      states: { type: "states", label: "States", entries },
-    });
+    const rl = ruleLookupOf({ states: entries });
     const talents = [{ id: "hit", note: "[[states:staggered]]" }];
     expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
     expect(matchesNpcQuery({ ...npc, talents }, "states:", rl)).toBe(false);
@@ -145,9 +130,7 @@ describe("matchesNpcQuery", () => {
   it("matches a cited rule by its name in either language", () => {
     const name = { fr: "Chancelant", en: "Staggered" };
     const entries = [{ id: "staggered", name, description: "X" }];
-    const rl = createRuleLookup({
-      states: { type: "states", label: "States", entries },
-    });
+    const rl = ruleLookupOf({ states: entries });
     const talents = [{ id: "hit", note: "[[states:staggered]]" }];
     expect(matchesNpcQuery({ ...npc, talents }, "chancelant", rl)).toBe(true);
     expect(matchesNpcQuery({ ...npc, talents }, "staggered", rl)).toBe(true);

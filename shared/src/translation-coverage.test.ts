@@ -70,7 +70,7 @@ describe("translationReport", () => {
           { ...talent, id: "iron-stance", name: "Posture de fer" },
           { ...talent, id: "quick-step", name: { en: "Quick Step" } },
         ],
-        (id) => `common/talents/${id === "quick-step" ? "custom/" : ""}a.json`,
+        (t) => `common/talents/${t.id === "quick-step" ? "custom/" : ""}a.json`,
       ),
     ]);
     expect(report.missing).toEqual([
@@ -181,11 +181,11 @@ describe("translationReport", () => {
         name: "Garde",
         fields: [
           { path: "name", fr: "Garde" },
+          { path: "talents.0.note", fr: "Oui" },
           { path: "abilities.0.description", fr: "Boucliers" },
           { path: "weapons.0.name", fr: "Épée" },
           { path: "equipment.0", fr: "Cor" },
           { path: "notes", fr: "Fuit" },
-          { path: "talents.0.note", fr: "Oui" },
         ],
       },
     ]);
