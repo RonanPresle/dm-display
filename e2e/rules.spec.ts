@@ -409,3 +409,31 @@ test("an Official State card and popover show their book, in the screen Language
     "Core Rulebook",
   );
 });
+
+test("a Custom quality card and popover show the Custom badge, in the screen Language", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const guard = await expandCityGuard(page);
+  await btn(guard, "Keen 2").hover();
+  const popover = page.getByRole("dialog", { name: "Keen" });
+  await expect(popover).toContainText("Maison");
+  await expect(popover).not.toContainText("Livre de base");
+  await page.mouse.move(0, 0);
+  await btn(page, "Règles").click();
+  const fr = rulesDialog(page);
+  await fr.getByText("Qualités", { exact: true }).click();
+  const card = (root: Locator, name: string) =>
+    root.locator("article", {
+      has: page.getByRole("heading", { level: 3, name, exact: true }),
+    });
+  await expect(card(fr, "Keen")).toContainText("Maison");
+  await expect(card(fr, "Sanguinaire")).not.toContainText("Maison");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("l");
+  await btn(page, "Rules").click();
+  const en = page.getByRole("dialog", { name: "Rules" });
+  await expect(card(en, "Keen")).toContainText("Homebrew");
+  await expect(card(en, "Keen")).not.toContainText("Core Rulebook");
+});
