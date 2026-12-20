@@ -83,6 +83,7 @@ export const NpcCardsView = memo(function NpcCardsView({
     ) : filtered.length === 0 ? (
       <ListEmpty message={tx.npcs.noMatch} onClear={onClearFilters} />
     ) : (
+      // 330px minimum: 4 columns fit beside the 24rem sheet panel at 1920px.
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(330px,100%),1fr))] items-start gap-4">
         {filtered.map((npc) => (
           <NpcCard

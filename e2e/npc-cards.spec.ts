@@ -357,7 +357,19 @@ test("opens the sheet as a drawer on a narrow viewport and keeps it in the panel
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("shows 4 NPC cards per row at 1920px with the sheet panel open", async ({
+const CARDS_PER_ROW_AT_1920 = 4;
+
+/** How many cards share the first row of the card grid. */
+const cardsInFirstRow = async (grid: Locator) => {
+  const tops = await grid
+    .locator("> article")
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+  return tops.filter((top) => top === tops[0]).length;
+};
+
+test("fits 4 NPC cards per row at 1920px with the sheet panel open, and fewer when narrower", async ({
   page,
 }) => {
   await withTempServer(page, "dm-display-e2e-", async (tempDir) => {
@@ -381,12 +393,16 @@ test("shows 4 NPC cards per row at 1920px with the sheet panel open", async ({
       page.getByRole("complementary", { name: "Fiche du PNJ" }),
     ).toBeVisible();
 
-    const cards = panel.locator("article");
-    await expect(cards.nth(4)).toBeVisible();
-    const tops = await cards.evaluateAll((els) =>
-      els.map((el) => Math.round(el.getBoundingClientRect().top)),
-    );
-    expect(new Set(tops.slice(0, 4)).size).toBe(1);
-    expect(tops[4]).toBeGreaterThan(tops[0]);
+    const grid = panel.locator("div.grid", { has: page.locator("> article") });
+    await expect(
+      grid.locator("> article").nth(CARDS_PER_ROW_AT_1920),
+    ).toBeVisible();
+    // Exactly 4: a fifth card does not fit the row.
+    expect(await cardsInFirstRow(grid)).toBe(CARDS_PER_ROW_AT_1920);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect
+      .poll(() => cardsInFirstRow(grid))
+      .toBeLessThan(CARDS_PER_ROW_AT_1920);
   });
 });
