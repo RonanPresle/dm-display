@@ -4,7 +4,7 @@ import type {
   SkillEntry,
 } from "@dm-display/shared";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -29,6 +29,7 @@ import { RuleOrigin } from "./RuleOrigin";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { SkillMeta } from "./SkillMeta";
 import { Button } from "./ui/Button";
+import { Foldable } from "./ui/Foldable";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
@@ -60,47 +61,115 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
-function RuleCard(p: {
+type NameRowProps = {
   rule: ListedRule;
   tag: string | null;
+  /** The name's element: an h3, or a span inside a Foldable's heading. */
+  as: "h3" | "span";
+  /** Prefix of the ids a Foldable points at: `<id>-name` and `<id>-tags`. */
+  id: string;
+  /** Badges after the search tag. */
+  children?: ReactNode;
+};
+
+/** The name, its Only badge and the search tag: the first row of a card header. */
+function RuleNameRow({ rule, tag, as: Name, id, children }: NameRowProps) {
+  return (
+    <span className="flex items-baseline justify-between gap-2">
+      <Name
+        id={`${id}-name`}
+        lang={rule.name.lang}
+        className="min-w-0 font-heading text-[18px] font-(--font-heading-weight)"
+      >
+        {rule.name.text}
+      </Name>
+      <span id={`${id}-tags`} className="flex shrink-0 items-center gap-1.5">
+        <OnlyBadge
+          picks={
+            rule.description.text ? [rule.name, rule.description] : [rule.name]
+          }
+          className={FALLBACK}
+        />
+        {tag && <Tag variant="accent">{tag}</Tag>}
+        {children}
+      </span>
+    </span>
+  );
+}
+
+function RuleDescription({ rule }: { rule: ListedRule }) {
+  if (!rule.description.text) return null;
+  return (
+    <SafeMarkdown
+      content={rule.description.text}
+      lang={rule.description.lang}
+      className="text-[13px] leading-normal"
+    />
+  );
+}
+
+/** A card's border, accented when it is the go-to target. */
+function RuleArticle(p: {
   highlighted: boolean;
-  skill?: SkillEntry;
+  className: string;
+  children: ReactNode;
 }) {
-  const { rule, tag, highlighted, skill } = p;
+  const border = p.highlighted ? "border-accent" : "border-divider";
   return (
     <article
-      data-highlighted={highlighted ? "true" : undefined}
-      className={`flex flex-col gap-1 rounded-md border px-3 py-2.5 ${highlighted ? "border-accent" : "border-divider"}`}
+      data-highlighted={p.highlighted ? "true" : undefined}
+      className={`flex flex-col rounded-md border ${border} ${p.className}`}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3
-          lang={rule.name.lang}
-          className="font-heading text-[18px] font-(--font-heading-weight)"
-        >
-          {rule.name.text}
-        </h3>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <OnlyBadge
-            picks={
-              rule.description.text
-                ? [rule.name, rule.description]
-                : [rule.name]
-            }
-            className={FALLBACK}
-          />
-          {tag && <Tag variant="accent">{tag}</Tag>}
-          {!skill && <RuleOrigin source={rule.source} />}
-        </span>
-      </div>
-      {skill && <SkillMeta skill={skill} />}
-      {rule.description.text && (
-        <SafeMarkdown
-          content={rule.description.text}
-          lang={rule.description.lang}
-          className="text-[13px] leading-normal"
-        />
-      )}
+      {p.children}
     </article>
+  );
+}
+
+type CardProps = { rule: ListedRule; tag: string | null; highlighted: boolean };
+
+/** A Skill card, folded but for the go-to target (canvas folded Skill card). */
+function SkillCard({
+  rule,
+  tag,
+  highlighted,
+  skill,
+}: CardProps & { skill: SkillEntry | undefined }) {
+  const id = useId();
+  return (
+    <RuleArticle highlighted={highlighted} className="">
+      <Foldable
+        labelledBy={`${id}-name`}
+        describedBy={`${id}-tags ${id}-meta`}
+        defaultOpen={highlighted}
+        title={<RuleNameRow rule={rule} tag={tag} as="span" id={id} />}
+        subtitle={
+          <span id={`${id}-meta`}>
+            {skill ? (
+              <SkillMeta skill={skill} />
+            ) : (
+              <RuleOrigin source={rule.source} />
+            )}
+          </span>
+        }
+      >
+        <div className="px-3 pb-2.5">
+          <RuleDescription rule={rule} />
+        </div>
+      </Foldable>
+    </RuleArticle>
+  );
+}
+
+/** A State or quality card: always unfolded. */
+function RuleCard({ rule, tag, highlighted }: CardProps) {
+  const id = useId();
+  return (
+    <RuleArticle highlighted={highlighted} className="gap-1 px-3 py-2.5">
+      <RuleNameRow rule={rule} tag={tag} as="h3" id={id}>
+        <RuleOrigin source={rule.source} />
+      </RuleNameRow>
+      <RuleDescription rule={rule} />
+    </RuleArticle>
   );
 }
 
@@ -127,17 +196,22 @@ function RulesBody(p: RulesBodyProps) {
     return (
       <CritTable table={p.table} rows={p.critRows} ruleLookup={p.ruleLookup} />
     );
-  return p.visible.map((rule) => (
-    <RuleCard
-      key={ruleKey(rule)}
-      rule={rule}
-      tag={p.tag}
-      highlighted={ruleKey(rule) === p.highlight}
-      skill={
-        rule.type === "skills" ? p.ruleLookup.getSkill(rule.id) : undefined
-      }
-    />
-  ));
+  return p.visible.map((rule) => {
+    const card = {
+      rule,
+      tag: p.tag,
+      highlighted: ruleKey(rule) === p.highlight,
+    };
+    return rule.type === "skills" ? (
+      <SkillCard
+        key={ruleKey(rule)}
+        {...card}
+        skill={p.ruleLookup.getSkill(rule.id)}
+      />
+    ) : (
+      <RuleCard key={ruleKey(rule)} {...card} />
+    );
+  });
 }
 
 const isRuleChip = (type: string): type is RuleChip =>

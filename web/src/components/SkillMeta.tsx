@@ -7,11 +7,11 @@ import { Tag } from "./ui/Tag";
 export function SkillMeta({ skill }: { skill: SkillEntry }) {
   const { tx } = useCatalog();
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <span className="flex flex-wrap items-center gap-1">
       <Tag variant="neutral" compact>
         {tx.npcSheet.characteristicNames[skill.characteristic]}
       </Tag>
       <RuleOrigin source={skill.source} />
-    </div>
+    </span>
   );
 }
