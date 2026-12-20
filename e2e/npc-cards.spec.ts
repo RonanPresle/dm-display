@@ -356,3 +356,37 @@ test("opens the sheet as a drawer on a narrow viewport and keeps it in the panel
     guard.getByRole("button", { name: "City Guard", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("shows 4 NPC cards per row at 1920px with the sheet panel open", async ({
+  page,
+}) => {
+  await withTempServer(page, "dm-display-e2e-", async (tempDir) => {
+    const dir = join(tempDir, "worlds/eldoria/npcs");
+    const base = JSON.parse(
+      await readFile(join(dir, "city-guard.json"), "utf8"),
+    ) as object;
+    for (const n of ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"]) {
+      await writeFile(
+        join(dir, `${n.toLowerCase()}.json`),
+        JSON.stringify({ ...base, name: `${n} Guard`, portrait: undefined }),
+      );
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/");
+    const panel = await npcPanel(page);
+    await npcCard(panel, "Alpha Guard")
+      .getByRole("button", { name: "Alpha Guard", exact: true })
+      .click();
+    await expect(
+      page.getByRole("complementary", { name: "Fiche du PNJ" }),
+    ).toBeVisible();
+
+    const cards = panel.locator("article");
+    await expect(cards.nth(4)).toBeVisible();
+    const tops = await cards.evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops.slice(0, 4)).size).toBe(1);
+    expect(tops[4]).toBeGreaterThan(tops[0]);
+  });
+});
