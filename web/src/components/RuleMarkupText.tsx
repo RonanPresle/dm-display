@@ -30,6 +30,7 @@ import * as RL from "../utils/ruleLookup";
 import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { OnlyBadge } from "./OnlyBadge";
 import { SafeMarkdown } from "./SafeMarkdown";
+import { CustomBadge } from "./CustomBadge";
 import { RuleBook } from "./RuleBook";
 import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
@@ -218,11 +219,7 @@ function TalentTrigger(p: {
             {source}
           </Tag>
         )}
-        {talent.isCustom && (
-          <Tag variant="outline" compact>
-            {tx.talents.custom}
-          </Tag>
-        )}
+        {talent.isCustom && <CustomBadge />}
       </div>
       <SafeMarkdown
         content={description.text}

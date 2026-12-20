@@ -40,6 +40,8 @@ const enCount = counter("en");
  */
 export const fr = {
   unknownError: (code: string) => `Erreur inconnue (${code})`,
+  /** The badge of Custom content: talents and Rules. */
+  custom: "Maison",
   shell: {
     appTitle: "Écran du MJ",
     pages: "Pages",
@@ -224,7 +226,6 @@ export const fr = {
     origin: "Origine",
     allOrigins: "Toutes origines",
     official: "Officiels",
-    custom: "Maison",
     count: (n: number) => frCount(n, "talent", "talents"),
     countOf: (shown: number, total: number) =>
       `${shown} sur ${frCount(total, "talent", "talents")}`,
@@ -529,6 +530,7 @@ export type Catalog = typeof fr;
 
 export const en: Catalog = {
   unknownError: (code) => `Unknown error (${code})`,
+  custom: "Homebrew",
   shell: {
     appTitle: "GM Screen",
     pages: "Pages",
@@ -711,7 +713,6 @@ export const en: Catalog = {
     origin: "Origin",
     allOrigins: "All origins",
     official: "Official",
-    custom: "Homebrew",
     count: (n) => enCount(n, "talent", "talents"),
     countOf: (shown, total) =>
       `${shown} of ${enCount(total, "talent", "talents")}`,

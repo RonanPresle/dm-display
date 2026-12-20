@@ -53,9 +53,7 @@ export const TalentCard = memo(function TalentCard({
           {talent.ranked ? tx.talents.ranked : tx.talents.notRanked}
         </span>
         {source && <span className={BADGE}>{source}</span>}
-        {talent.isCustom && (
-          <span className={CUSTOM_BADGE}>{tx.talents.custom}</span>
-        )}
+        {talent.isCustom && <span className={CUSTOM_BADGE}>{tx.custom}</span>}
       </div>
       <SafeMarkdown
         content={description.text}
