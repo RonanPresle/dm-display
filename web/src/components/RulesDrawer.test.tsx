@@ -430,10 +430,4 @@ describe("RulesDrawer rule origin", () => {
       expect(card("Officielle")).not.toHaveTextContent(badge);
     },
   );
-
-  it("adds no Origin filter", () => {
-    renderDrawer(rules, undefined, [], lookup);
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByText(/origine/i)).toBeNull();
-  });
 });

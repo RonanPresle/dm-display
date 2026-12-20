@@ -1,6 +1,6 @@
 import type { SkillEntry } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
-import { RuleBook } from "./RuleBook";
+import { RuleOrigin } from "./RuleOrigin";
 import { Tag } from "./ui/Tag";
 
 /** A Skill's characteristic and origin: its book when Official, the Custom badge otherwise. */
@@ -11,7 +11,7 @@ export function SkillMeta({ skill }: { skill: SkillEntry }) {
       <Tag variant="neutral" compact>
         {tx.npcSheet.characteristicNames[skill.characteristic]}
       </Tag>
-      <RuleBook source={skill.source} />
+      <RuleOrigin source={skill.source} />
     </div>
   );
 }

@@ -28,10 +28,10 @@ import { GoToTalentsContext } from "../hooks/useGoToTalents";
 import { useCatalog } from "../i18n/useCatalog";
 import * as RL from "../utils/ruleLookup";
 import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
-import { OnlyBadge } from "./OnlyBadge";
-import { SafeMarkdown } from "./SafeMarkdown";
 import { CustomBadge } from "./CustomBadge";
-import { RuleBook } from "./RuleBook";
+import { OnlyBadge } from "./OnlyBadge";
+import { RuleOrigin } from "./RuleOrigin";
+import { SafeMarkdown } from "./SafeMarkdown";
 import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
@@ -283,7 +283,7 @@ export function RuleReference(props: RuleReferenceProps) {
               {typeTag}
             </Tag>
           )}
-          {!skill && <RuleBook source={entry.source} />}
+          {!skill && <RuleOrigin source={entry.source} />}
           <OnlyBadge
             picks={description.text ? [name, description] : [name]}
             className={ONLY_CLS}

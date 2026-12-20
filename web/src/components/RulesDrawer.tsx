@@ -25,8 +25,8 @@ import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";
 import { CritTable } from "./CritTable";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
+import { RuleOrigin } from "./RuleOrigin";
 import { SafeMarkdown } from "./SafeMarkdown";
-import { RuleBook } from "./RuleBook";
 import { SkillMeta } from "./SkillMeta";
 import { Button } from "./ui/Button";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
@@ -89,7 +89,7 @@ function RuleCard(p: {
             className={FALLBACK}
           />
           {tag && <Tag variant="accent">{tag}</Tag>}
-          {!skill && <RuleBook source={rule.source} />}
+          {!skill && <RuleOrigin source={rule.source} />}
         </span>
       </div>
       {skill && <SkillMeta skill={skill} />}

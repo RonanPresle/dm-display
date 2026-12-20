@@ -4,7 +4,7 @@ import { CustomBadge } from "./CustomBadge";
 import { Tag } from "./ui/Tag";
 
 /** The origin of a Rule as a header tag: its book when Official, the Custom badge otherwise. */
-export function RuleBook({ source }: { source?: OfficialBook }) {
+export function RuleOrigin({ source }: { source: OfficialBook | undefined }) {
   const { tx } = useCatalog();
   if (!source) return <CustomBadge />;
   return (
