@@ -358,9 +358,33 @@ test("Skills chip lists Skills and finds them in both Languages", async ({
   await expect(card).toContainText("Vigueur");
   await expect(card).toContainText("Livre de base");
   await search.fill("sang-froid");
-  await expect(drawer.getByRole("heading", { level: 3 })).toHaveText(
+  await expect(drawer.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(drawer.getByRole("heading", { level: 3 })).toContainText(
     "Sang-froid",
   );
+});
+
+test("Skill cards start folded and unfold from their header", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await btn(page, "Règles").click();
+  const drawer = rulesDialog(page);
+  await drawer.getByText("Compétences", { exact: true }).click();
+  const toggle = (root: Page | Locator) =>
+    root.getByRole("button", { name: /^Corps à corps \(armes légères\)/ });
+  const header = toggle(drawer);
+  const card = drawer.locator("article", { has: toggle(page) });
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+  await expect(card).toContainText("Vigueur");
+  await expect(card).not.toContainText("arme à une main");
+  await header.click();
+  await expect(header).toHaveAttribute("aria-expanded", "true");
+  await expect(card).toContainText("arme à une main");
+  await header.press("Enter");
+  await expect(card).not.toContainText("arme à une main");
+  await header.press("Space");
+  await expect(card).toContainText("arme à une main");
 });
 
 test("a Skill popover from an NPC sheet opens the Skill in the drawer", async ({

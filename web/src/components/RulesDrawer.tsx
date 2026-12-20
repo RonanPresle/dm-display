@@ -29,6 +29,7 @@ import { RuleOrigin } from "./RuleOrigin";
 import { SafeMarkdown } from "./SafeMarkdown";
 import { SkillMeta } from "./SkillMeta";
 import { Button } from "./ui/Button";
+import { Foldable } from "./ui/Foldable";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
@@ -60,46 +61,81 @@ export function RulesError({ error }: { error: string }) {
   return <ResourceError message={tx.rules.unavailable(error)} />;
 }
 
-function RuleCard(p: {
+type RuleCardProps = {
   rule: ListedRule;
   tag: string | null;
   highlighted: boolean;
   skill?: SkillEntry;
-}) {
-  const { rule, tag, highlighted, skill } = p;
+};
+
+/** The name, its Only badge and the search tag: the first row of a card header. */
+function RuleNameRow(p: RuleCardProps & { as: "h3" | "span" }) {
+  const { rule, tag, skill, as: Name } = p;
+  return (
+    <span className="flex items-baseline justify-between gap-2">
+      <Name
+        lang={rule.name.lang}
+        className="min-w-0 font-heading text-[18px] font-(--font-heading-weight)"
+      >
+        {rule.name.text}
+      </Name>
+      <span className="flex shrink-0 items-center gap-1.5">
+        <OnlyBadge
+          picks={
+            rule.description.text ? [rule.name, rule.description] : [rule.name]
+          }
+          className={FALLBACK}
+        />
+        {tag && <Tag variant="accent">{tag}</Tag>}
+        {!skill && <RuleOrigin source={rule.source} />}
+      </span>
+    </span>
+  );
+}
+
+function RuleDescription({ rule }: { rule: ListedRule }) {
+  if (!rule.description.text) return null;
+  return (
+    <SafeMarkdown
+      content={rule.description.text}
+      lang={rule.description.lang}
+      className="text-[13px] leading-normal"
+    />
+  );
+}
+
+/** A Rule card; a Skill's folds its description away (canvas folded Skill card). */
+function RuleCard(p: RuleCardProps) {
+  const { rule, highlighted, skill } = p;
+  const border = highlighted ? "border-accent" : "border-divider";
+  if (skill)
+    return (
+      <article
+        data-highlighted={highlighted ? "true" : undefined}
+        className={`flex flex-col rounded-md border ${border}`}
+      >
+        <Foldable
+          level={3}
+          defaultOpen={highlighted}
+          header={
+            <>
+              <RuleNameRow {...p} as="span" />
+              <SkillMeta skill={skill} />
+            </>
+          }
+          bodyClassName="px-3 pb-2.5"
+        >
+          <RuleDescription rule={rule} />
+        </Foldable>
+      </article>
+    );
   return (
     <article
       data-highlighted={highlighted ? "true" : undefined}
-      className={`flex flex-col gap-1 rounded-md border px-3 py-2.5 ${highlighted ? "border-accent" : "border-divider"}`}
+      className={`flex flex-col gap-1 rounded-md border px-3 py-2.5 ${border}`}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3
-          lang={rule.name.lang}
-          className="font-heading text-[18px] font-(--font-heading-weight)"
-        >
-          {rule.name.text}
-        </h3>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <OnlyBadge
-            picks={
-              rule.description.text
-                ? [rule.name, rule.description]
-                : [rule.name]
-            }
-            className={FALLBACK}
-          />
-          {tag && <Tag variant="accent">{tag}</Tag>}
-          {!skill && <RuleOrigin source={rule.source} />}
-        </span>
-      </div>
-      {skill && <SkillMeta skill={skill} />}
-      {rule.description.text && (
-        <SafeMarkdown
-          content={rule.description.text}
-          lang={rule.description.lang}
-          className="text-[13px] leading-normal"
-        />
-      )}
+      <RuleNameRow {...p} as="h3" />
+      <RuleDescription rule={rule} />
     </article>
   );
 }
