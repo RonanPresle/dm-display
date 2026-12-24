@@ -56,7 +56,7 @@ const TITLED_BY_FILTER_BAR: ReadonlySet<Page> = new Set([
 ]);
 
 /** Pages laid out edge to edge in columns that scroll on their own (canvas). */
-const FULL_BLEED: ReadonlySet<Page> = new Set(["combat"]);
+const FULL_BLEED: ReadonlySet<Page> = new Set(["scenario", "combat"]);
 
 type PagePanelProps = {
   label: string;

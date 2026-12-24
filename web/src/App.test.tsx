@@ -414,14 +414,15 @@ describe("App", () => {
     mountWith(json(sample()));
     await openNpcs();
     pickWorld("faerun");
-    // Combat is edge to edge (canvas): no title or scope line to check.
+    // Combat and Scénario are edge to edge (canvas): no title or scope line.
     fireEvent.click(screen.getByRole("tab", { name: "Combat" }));
-    for (const tab of ["Scénario", "PNJ"]) {
-      fireEvent.click(screen.getByRole("tab", { name: tab }));
-      const panel = screen.getByRole("tabpanel", { name: tab });
-      expect(within(panel).getByRole("heading", { name: tab })).toBeVisible();
-      expect(within(panel).getByText("faerun")).toBeVisible();
-    }
+    fireEvent.click(screen.getByRole("tab", { name: "Scénario" }));
+    const scenario = screen.getByRole("tabpanel", { name: "Scénario" });
+    expect(within(scenario).getByText(/^faerun/)).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
+    const npcs = screen.getByRole("tabpanel", { name: "PNJ" });
+    expect(within(npcs).getByRole("heading", { name: "PNJ" })).toBeVisible();
+    expect(within(npcs).getByText("faerun")).toBeVisible();
     expect(worldSelect()).toHaveValue("faerun");
   });
 

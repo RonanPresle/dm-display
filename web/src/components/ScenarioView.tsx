@@ -163,9 +163,10 @@ export const ScenarioView = memo(function ScenarioView({
       ? "grid-cols-[minmax(0,230px)_minmax(0,1fr)_280px]"
       : "grid-cols-[minmax(0,230px)_minmax(0,1fr)]";
   return (
-    <div className="space-y-2">
+    // The contents, the Scenario and its References each scroll on their own.
+    <div className="flex min-h-0 flex-1 flex-col">
       {hasReferences && (
-        <div className="flex justify-end">
+        <div className="flex flex-none justify-end px-6 pt-3">
           <button
             type="button"
             aria-pressed={column.open}
@@ -177,10 +178,12 @@ export const ScenarioView = memo(function ScenarioView({
           </button>
         </div>
       )}
-      <div className={`grid ${columns} gap-x-10`}>
+      <div
+        className={`grid ${columns} min-h-0 flex-1 grid-rows-[minmax(0,1fr)]`}
+      >
         <nav
           aria-label={t.toc}
-          className="sticky top-0 flex max-h-[calc(100vh-8rem)] flex-col gap-0.5 self-start overflow-y-auto border-r border-divider pr-4"
+          className="flex flex-col gap-0.5 overflow-y-auto border-r border-divider px-4 pt-5 pb-6"
         >
           <div className="mb-2 text-[10px] tracking-widest text-accent-700 uppercase">
             {worldLabel}
@@ -205,7 +208,7 @@ export const ScenarioView = memo(function ScenarioView({
             </button>
           ))}
         </nav>
-        <div ref={body} className="min-w-0 pb-12">
+        <div ref={body} className="min-w-0 overflow-y-auto px-8 pt-5 pb-12">
           {state.kind === "pickWorld" && (
             <p className={EMPTY_CLS}>{t.pickWorld}</p>
           )}
@@ -230,7 +233,7 @@ export const ScenarioView = memo(function ScenarioView({
           )}
         </div>
         {column.open && column.wide && (
-          <aside className="-my-2 -mr-4 min-w-0 border-l border-divider py-2 pr-4 pl-4">
+          <aside className="min-w-0 overflow-y-auto border-l border-divider p-4 pb-12">
             {references}
           </aside>
         )}

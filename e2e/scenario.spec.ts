@@ -119,6 +119,22 @@ test("the References column lists the cited PNJ and Illustrations in order of me
   ).toBeVisible();
 });
 
+test("the Scenario and its References scroll apart", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 400 });
+  const panel = await openPage(page);
+  const title = panel.getByRole("heading", { name: "Siege of Eldoria" });
+  const entry = refs(page).locator("[data-illustration-entry]").last();
+  await expect(title).toBeInViewport();
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toBeInViewport();
+  await expect(title).toBeInViewport();
+  await panel.getByRole("button", { name: "the captain" }).last().click();
+  await expect(refs(page).locator("[data-npc-entry]")).toBeInViewport();
+  await expect(
+    panel.getByRole("button", { name: "the captain" }).last(),
+  ).toBeInViewport();
+});
+
 test("a body reference expands its NPC entry, which adds to Combat", async ({
   page,
 }) => {
