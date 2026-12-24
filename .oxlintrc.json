@@ -73,7 +73,6 @@
       "files": [
         "web/src/App.tsx",
         "web/src/components/NamesDrawer.tsx",
-        "web/src/components/PortraitModal.tsx",
         "web/src/components/ResourceError.tsx",
         "web/src/components/RuleMarkupText.tsx"
       ],
