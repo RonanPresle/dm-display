@@ -12,13 +12,12 @@ export type NpcAddFormProps = {
 };
 
 const QTY =
-  "w-14 rounded border border-divider bg-bg px-2 py-1 text-xs text-text focus:border-accent dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-amber-400 focus:outline-none";
+  "w-14 rounded border border-divider bg-bg px-2 py-1 text-xs text-text focus:border-accent focus:outline-none";
 const BTN =
   "rounded px-2.5 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50";
 const BTN_VARIANT = {
-  card: "border border-amber-500/60 text-amber-200 hover:bg-amber-500/10",
-  sheet:
-    "bg-accent text-neutral-900 hover:bg-accent-400 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400",
+  card: "border border-accent text-accent-800 hover:bg-accent-100",
+  sheet: "bg-accent text-neutral-900 hover:bg-accent-400",
 } as const;
 
 /** Quantity and **Au combat**, with the inline "Ajouté au combat ×N". */
@@ -48,7 +47,7 @@ export function NpcAddForm({ name, control, variant }: NpcAddFormProps) {
         {tx.npcs.addToCombat}
       </button>
       {control.added !== null && (
-        <output className="text-xs font-medium text-emerald-300">
+        <output className="text-xs font-medium text-accent-700">
           {tx.npcs.added(control.added)}
         </output>
       )}

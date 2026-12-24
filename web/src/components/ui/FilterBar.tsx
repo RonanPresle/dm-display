@@ -26,7 +26,7 @@ export type FilterBarProps = {
 };
 
 const EMPTY_CLS =
-  "rounded-lg border border-slate-800 bg-slate-900/50 p-4 text-sm text-slate-400";
+  "rounded-md border border-divider p-4 text-sm text-neutral-700";
 
 /** The empty state of a list; with `onClear`, it offers `Effacer` next to the message. */
 export function ListEmpty({

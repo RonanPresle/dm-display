@@ -27,7 +27,7 @@ export function NpcSheetPanel({
 }: NpcSheetPanelProps) {
   const { tx, language } = useCatalog();
   if (!npc)
-    return <p className="text-sm text-slate-400">{tx.npcs.selectPrompt}</p>;
+    return <p className="text-sm text-neutral-700">{tx.npcs.selectPrompt}</p>;
   const name = npcName(npc, language);
   return (
     <div className="@container space-y-3">

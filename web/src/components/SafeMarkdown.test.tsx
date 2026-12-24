@@ -20,7 +20,7 @@ describe("SafeMarkdown", () => {
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]).toHaveClass("leading-relaxed");
     expect(container.querySelector("strong")).toHaveTextContent("bold");
-    expect(container.querySelector("strong")).toHaveClass("text-slate-100");
+    expect(container.querySelector("strong")).toHaveClass("font-semibold");
     expect(container.querySelector("em")).toHaveTextContent("italic");
     expect(container.querySelector("em")).toHaveClass("italic");
   });
@@ -47,13 +47,13 @@ describe("SafeMarkdown", () => {
     render(<SafeMarkdown content={"# Title\n\n## Section\n\n### Detail"} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Title" }),
-    ).toHaveClass("font-semibold", "text-slate-100");
+    ).toHaveClass("font-semibold");
     expect(
       screen.getByRole("heading", { level: 2, name: "Section" }),
-    ).toHaveClass("font-semibold", "text-slate-100");
+    ).toHaveClass("font-semibold");
     expect(
       screen.getByRole("heading", { level: 3, name: "Detail" }),
-    ).toHaveClass("font-semibold", "text-slate-100");
+    ).toHaveClass("font-semibold");
   });
 
   it("renders inline code with monospace styling", () => {

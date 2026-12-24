@@ -32,9 +32,9 @@ export type NpcCardsViewProps = {
 
 /** Where grid and panel fit side by side; below it the sheet is a drawer. */
 const WIDE_QUERY = "(min-width: 64rem)";
-const PANEL = "min-w-0 rounded-lg border border-slate-800 bg-slate-900/80 p-3";
+const PANEL = "min-w-0 rounded-md border border-divider p-3";
 const DRAWER =
-  "fixed inset-y-0 right-0 z-40 w-[min(28rem,100vw)] overflow-y-auto border-l border-slate-800 bg-slate-950 p-3 shadow-2xl";
+  "fixed inset-y-0 right-0 z-40 w-[min(28rem,100vw)] overflow-y-auto border-l border-divider bg-bg p-3 shadow-(--shadow-lg)";
 
 const TYPE_VALUES = ["all", ...adversaryTypeSchema.options] as const;
 
@@ -127,20 +127,12 @@ export const NpcCardsView = memo(function NpcCardsView({
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">{list}</div>
         {wide ? (
-          <aside
-            data-theme="dark"
-            aria-label={tx.npcs.sheet}
-            className={`${PANEL} w-96`}
-          >
+          <aside aria-label={tx.npcs.sheet} className={`${PANEL} w-96`}>
             {panel}
           </aside>
         ) : (
           drawerShown && (
-            <aside
-              data-theme="dark"
-              aria-label={tx.npcs.sheet}
-              className={DRAWER}
-            >
+            <aside aria-label={tx.npcs.sheet} className={DRAWER}>
               {panel}
             </aside>
           )
