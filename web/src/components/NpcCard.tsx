@@ -35,7 +35,7 @@ export const NpcCard = memo(function NpcCard({
 }: NpcCardProps) {
   const { tx, language } = useCatalog();
   const name = npcName(npc, language);
-  // A click anywhere selects; the zoom button and the form stop theirs.
+  // A click anywhere selects; the portrait (zoom) and the form stop theirs.
   const handleSelect = () => onSelect(npc);
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the name button is the keyboard target

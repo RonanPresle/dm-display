@@ -21,6 +21,8 @@ export type NpcSheetProps = {
   ruleLookup?: RuleLookup;
   /** Rank shown for skills that have none: a Minion group's standing − 1. */
   groupRank?: number;
+  /** Characteristics three per row (the Scenario's References column). */
+  threeColumns?: boolean;
 };
 
 const STATS: (keyof Npc["characteristics"])[] = [
@@ -37,7 +39,8 @@ const H4_BASE =
   "mb-1 font-heading text-[11px] font-(--font-heading-weight) uppercase tracking-[0.08em]";
 const H4 = `${H4_BASE} text-neutral-700`;
 const GRID =
-  "grid grid-cols-[repeat(auto-fit,minmax(58px,1fr))] gap-px overflow-hidden rounded-md border border-divider bg-divider";
+  "grid gap-px overflow-hidden rounded-md border border-divider bg-divider";
+const GRID_FIT = "grid-cols-[repeat(auto-fit,minmax(58px,1fr))]";
 const CHIPS = "flex flex-wrap gap-1";
 const STACK = "flex flex-col gap-1 text-[13px] leading-normal";
 const BOX = "flex flex-col-reverse bg-bg px-px py-1.5 text-center";
@@ -201,6 +204,7 @@ const weapon = (rl: RuleLookup) => (w: NpcWeapon, i: number) => (
 
 export function NpcSheet(props: NpcSheetProps) {
   const { npc, ruleLookup = EMPTY_RULE_LOOKUP, groupRank } = props;
+  const columns = props.threeColumns ? "grid-cols-3" : GRID_FIT;
   const { tx, language } = useCatalog();
   const t = tx.npcSheet;
   const skills = npc.skills.map((s) => (
@@ -220,7 +224,7 @@ export function NpcSheet(props: NpcSheetProps) {
     notes !== undefined && pickText(notes, language).text.trim() !== "";
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <dl aria-label={t.characteristics} className={GRID}>
+      <dl aria-label={t.characteristics} className={`${GRID} ${columns}`}>
         {STATS.map((key) => (
           <div key={key} className={BOX}>
             <dt className={DT}>{t.characteristicNames[key]}</dt>

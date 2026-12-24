@@ -160,7 +160,7 @@ export const ScenarioView = memo(function ScenarioView({
   );
   const columns =
     column.open && column.wide
-      ? "grid-cols-[minmax(0,230px)_minmax(0,1fr)_280px]"
+      ? "grid-cols-[minmax(0,230px)_minmax(0,1fr)_336px]"
       : "grid-cols-[minmax(0,230px)_minmax(0,1fr)]";
   return (
     // The contents, the Scenario and its References each scroll on their own.
@@ -239,7 +239,7 @@ export const ScenarioView = memo(function ScenarioView({
         )}
       </div>
       {drawerOpen && (
-        <aside className="fixed inset-y-0 right-0 z-40 w-[300px] overflow-y-auto border-l border-divider bg-bg p-4 shadow-(--shadow-lg)">
+        <aside className="fixed inset-y-0 right-0 z-40 w-[360px] overflow-y-auto border-l border-divider bg-bg p-4 shadow-(--shadow-lg)">
           <button
             type="button"
             aria-label={t.references.close}
