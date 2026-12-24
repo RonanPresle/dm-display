@@ -73,16 +73,9 @@
       "files": [
         "web/src/App.tsx",
         "web/src/components/NamesDrawer.tsx",
-        "web/src/components/NpcAddForm.tsx",
-        "web/src/components/NpcCard.tsx",
-        "web/src/components/NpcCardsView.tsx",
-        "web/src/components/NpcSheetPanel.tsx",
         "web/src/components/PortraitModal.tsx",
         "web/src/components/ResourceError.tsx",
-        "web/src/components/RuleMarkupText.tsx",
-        "web/src/components/SafeMarkdown.tsx",
-        "web/src/components/TalentCard.tsx",
-        "web/src/components/ui/FilterBar.tsx"
+        "web/src/components/RuleMarkupText.tsx"
       ],
       "rules": {
         "dm-display/theme-colors": "off"

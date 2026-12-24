@@ -12,17 +12,13 @@ import type { Timers } from "../utils/timers";
 /** A heading counts as reached once its top is this far from the scroll top. */
 const READ_LINE_PX = 60;
 
-const scrollerOf = (body: HTMLElement | null) =>
-  body?.closest<HTMLElement>('[role="tabpanel"]') ?? null;
+/** The element rendering the Scenario is the one that scrolls it. */
+const scrollerOf = (body: RefObject<HTMLElement | null>) => body.current;
 
-function readAnchor(
-  body: HTMLElement,
-  scroller: HTMLElement,
-  anchors: string[],
-) {
+function readAnchor(scroller: HTMLElement, anchors: string[]) {
   const origin = scroller.getBoundingClientRect().top;
   const tops = anchors.flatMap((anchor) => {
-    const el = body.querySelector(`[data-anchor="${anchor}"]`);
+    const el = scroller.querySelector(`[data-anchor="${anchor}"]`);
     return el ? [{ anchor, top: el.getBoundingClientRect().top - origin }] : [];
   });
   return currentAnchor(tops, READ_LINE_PX);
@@ -30,8 +26,7 @@ function readAnchor(
 
 /**
  * The section being read, and the scroll position kept per World while the
- * app runs. `body` holds the rendered Scenario; the Page panel around it
- * scrolls (ADR 0001).
+ * app runs. `body` holds the rendered Scenario and scrolls it.
  */
 export function useScenarioScroll(
   body: RefObject<HTMLElement | null>,
@@ -45,14 +40,13 @@ export function useScenarioScroll(
   const anchors = entries.map((e) => e.anchor).join(",");
 
   const sync = useCallback(() => {
-    const el = body.current;
-    const scroller = scrollerOf(el);
-    if (!el || !scroller) return;
-    setActive(readAnchor(el, scroller, anchors ? anchors.split(",") : []));
+    const scroller = scrollerOf(body);
+    if (!scroller) return;
+    setActive(readAnchor(scroller, anchors ? anchors.split(",") : []));
   }, [body, anchors]);
 
   useEffect(() => {
-    const scroller = scrollerOf(body.current);
+    const scroller = scrollerOf(body);
     if (!scroller || !ready) return;
     scroller.scrollTop = positions.current.get(world) ?? 0;
     // The section is read at most once per frame; the position is kept at once.

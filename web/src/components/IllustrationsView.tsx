@@ -1,5 +1,4 @@
 import { ILLUSTRATION_CATEGORIES, pickText } from "@dm-display/shared";
-import { Maximize2 } from "lucide-react";
 import { memo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -59,10 +58,8 @@ function IllustrationCard({
           aria-label={tx.illustrations.showLarge}
           title={tx.illustrations.showLarge}
           onClick={() => onZoom(illustration)}
-          className="absolute top-3 right-3 grid size-[30px] cursor-pointer place-items-center rounded-sm border border-divider bg-bg p-0 text-text"
-        >
-          <Maximize2 size={15} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+          className="absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        />
       </div>
       <figcaption className="flex items-baseline gap-2 text-[13px]">
         <h3 className="mr-auto font-heading text-[18px] font-(--font-heading-weight)">

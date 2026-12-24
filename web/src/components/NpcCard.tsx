@@ -19,11 +19,11 @@ export type NpcCardProps = {
   addControl?: NpcAddControl;
 };
 
-const CARD = "rounded-lg border bg-slate-900/80 text-slate-100";
-const CARD_IDLE = "cursor-pointer border-slate-800";
+const CARD = "rounded-md border bg-transparent";
+const CARD_IDLE = "cursor-pointer border-divider";
 const CARD_SELECTED = "cursor-pointer border-accent shadow-md";
 const BTN =
-  "flex w-full min-w-0 flex-col gap-1 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
+  "flex w-full min-w-0 flex-col gap-1 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export const NpcCard = memo(function NpcCard({
   npc,
@@ -35,7 +35,7 @@ export const NpcCard = memo(function NpcCard({
 }: NpcCardProps) {
   const { tx, language } = useCatalog();
   const name = npcName(npc, language);
-  // A click anywhere selects; the zoom button and the form stop theirs.
+  // A click anywhere selects; the portrait (zoom) and the form stop theirs.
   const handleSelect = () => onSelect(npc);
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the name button is the keyboard target
@@ -75,7 +75,7 @@ export const NpcCard = memo(function NpcCard({
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only keeps a click in the form from selecting the card
         <div
           onClick={(e) => e.stopPropagation()}
-          className="border-t border-slate-800/80 pt-2"
+          className="border-t border-divider pt-2"
         >
           <NpcAddForm name={name.text} control={addControl} variant="card" />
         </div>

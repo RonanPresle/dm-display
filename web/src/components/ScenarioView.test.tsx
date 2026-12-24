@@ -386,22 +386,21 @@ describe("ScenarioView table of contents", () => {
     timers = createFakeTimers(),
   ) => (
     <LanguageContext value="fr">
-      <div role="tabpanel">
-        <ScenarioView
-          world={world}
-          state={state}
-          ruleLookup={EMPTY_RULE_LOOKUP}
-          npcs={[]}
-          illustrations={[]}
-          onPortraitClick={() => {}}
-          onAddToCombat={() => {}}
-          timers={timers}
-        />
-      </div>
+      <ScenarioView
+        world={world}
+        state={state}
+        ruleLookup={EMPTY_RULE_LOOKUP}
+        npcs={[]}
+        illustrations={[]}
+        onPortraitClick={() => {}}
+        onAddToCombat={() => {}}
+        timers={timers}
+      />
     </LanguageContext>
   );
   const toc = () => screen.getByRole("navigation", { name: "Sommaire" });
-  const panel = () => screen.getByRole("tabpanel");
+  // The Scenario's own scroller, beside the contents.
+  const panel = () => toc().nextElementSibling as HTMLElement;
 
   it("lists h2 and h3 headings, not the h1", () => {
     render(mount("eldoria", ok(MD)));

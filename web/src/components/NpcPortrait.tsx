@@ -25,8 +25,9 @@ const INITIALS_SIZE = {
   sheet: "text-[32px]",
   reference: "text-[28px]",
 } as const;
+/* The whole picture is the zoom button (canvas). */
 const ZOOM_BTN =
-  "absolute right-2 top-2 grid h-6 w-6 cursor-zoom-in place-items-center rounded-sm border border-divider bg-bg text-text";
+  "absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
 
 const initials = (name: string) =>
   name
@@ -35,7 +36,7 @@ const initials = (name: string) =>
     .reduce((acc, w) => acc + (w[0] ?? ""), "")
     .toUpperCase();
 
-/** The 4:5 portrait with its zoom button, or the initials when it is missing or fails. */
+/** The 4:5 portrait, which zooms on click, or the initials when it is missing or fails. */
 export function NpcPortrait({
   npc,
   name,
@@ -77,22 +78,7 @@ export function NpcPortrait({
             onPortraitClick(src);
           }}
           className={ZOOM_BTN}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="12"
-            height="12"
-            aria-hidden="true"
-            className="fill-none stroke-current stroke-[1.5]"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M15 3h6v6" />
-            <path d="M9 21H3v-6" />
-            <path d="M21 3l-7 7" />
-            <path d="M3 21l7-7" />
-          </svg>
-        </button>
+        />
       )}
     </div>
   );

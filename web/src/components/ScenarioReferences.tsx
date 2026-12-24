@@ -103,7 +103,7 @@ function NpcCard(p: {
           <NpcAddForm name={p.name} control={p.addControl} variant="sheet" />
         </div>
       </div>
-      <NpcSheet npc={p.npc} ruleLookup={p.ruleLookup} />
+      <NpcSheet npc={p.npc} ruleLookup={p.ruleLookup} threeColumns />
     </div>
   );
 }
