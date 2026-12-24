@@ -13,7 +13,7 @@ describe("PortraitModal", () => {
   it("renders a full-screen blurred dialog containing only the portrait image", () => {
     render(<PortraitModal src={SRC} onClose={spy()} />);
     expect(dlg()).toHaveAttribute("aria-modal", "true");
-    expect(dlg()).toHaveClass("fixed", "inset-0", "backdrop-blur-xl");
+    expect(dlg()).toHaveClass("fixed", "inset-0", "backdrop-blur-[30px]");
     expect(dlg()).toHaveTextContent("");
     expect(dlg().children).toHaveLength(1);
     expect(modalImg()).toHaveAttribute("src", SRC);

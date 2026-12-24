@@ -10,9 +10,12 @@ export type IllustrationZoomProps = {
   onClose: () => void;
 };
 
+/** The veil behind every zoomed picture, portraits included (canvas). */
+export const ZOOM_VEIL =
+  "bg-[rgb(10_9_8/0.55)] backdrop-blur-[30px] backdrop-saturate-60";
+
 /** Like the canvas, a click anywhere closes: the image box is the whole screen. */
-const BACKDROP =
-  "fixed inset-0 z-50 m-0 grid size-full max-h-none max-w-none cursor-zoom-out place-items-center border-0 bg-[rgb(10_9_8/0.55)] p-0 text-[#f3eee6] backdrop-blur-[30px] backdrop-saturate-60 focus:outline-none";
+const BACKDROP = `fixed inset-0 z-50 m-0 grid size-full max-h-none max-w-none cursor-zoom-out place-items-center border-0 p-0 text-[#f3eee6] focus:outline-none ${ZOOM_VEIL}`;
 const IMG =
   "h-[94vh] w-[96vw] object-contain drop-shadow-[0_24px_60px_rgba(0,0,0,.55)]";
 const CAPTION =

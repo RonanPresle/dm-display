@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import { ZOOM_VEIL } from "./IllustrationZoom";
 
 export type PortraitModalProps = { src: string; onClose: () => void };
 
-const BACKDROP =
-  "fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none items-center justify-center border-0 bg-slate-950/75 p-6 backdrop-blur-xl focus:outline-none";
+const BACKDROP = `fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none items-center justify-center border-0 p-6 focus:outline-none ${ZOOM_VEIL}`;
 const IMG = "max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl";
 
 export function PortraitModal({ src, onClose }: PortraitModalProps) {
