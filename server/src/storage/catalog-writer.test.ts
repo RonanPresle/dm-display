@@ -1,0 +1,133 @@
+import * as fs from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { talentSchema } from "@dm-display/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import { readCatalogFile } from "./catalog-file.ts";
+import {
+  appendEntry,
+  removeEntry,
+  replaceEntries,
+  replaceEntry,
+} from "./catalog-writer.ts";
+import { fileEtag } from "./etag.ts";
+import { canonicalJson } from "./writer.ts";
+
+const dirs: string[] = [];
+afterEach(async () => {
+  const o = { recursive: true, force: true };
+  for (const d of dirs.splice(0)) await fs.rm(d, o);
+});
+
+const FILE = "common/talents.json";
+const talent = (id: string, name = id) => ({
+  id,
+  tier: 1,
+  activation: "passive" as const,
+  ranked: false,
+  name,
+  description: "d",
+});
+// Out of schema order, with a key the schema does not know.
+const messy = { note: "kept", name: "A", id: "a", tier: 9 };
+const catalog = (...entries: unknown[]) => ({
+  $schema: "../s.json",
+  label: "Mine",
+  entries,
+});
+
+async function dataDir(content?: unknown) {
+  const root = await fs.mkdtemp(join(tmpdir(), "dm-writer-"));
+  dirs.push(root);
+  await fs.mkdir(join(root, dirname(FILE)), { recursive: true });
+  if (content !== undefined) {
+    const text = typeof content === "string" ? content : canonicalJson(content);
+    await fs.writeFile(join(root, FILE), text);
+  }
+  return root;
+}
+const text = (root: string, path = FILE) =>
+  fs.readFile(join(root, path), "utf8");
+const etagOf = async (root: string, id: string) => {
+  const { entries } = await readCatalogFile(root, FILE, talentSchema);
+  return entries.find((e) => e.value.id === id)?.etag ?? "none";
+};
+
+describe("catalog entry writes", () => {
+  it("replaces one entry in schema order, keeping all the rest", async () => {
+    const root = await dataDir(catalog(messy, talent("b")));
+    const b = await etagOf(root, "b");
+    const edited = { extra: 1, ...talent("b", "New") };
+    const result = await replaceEntry(root, FILE, "b", edited, talentSchema, b);
+    expect(result).toEqual({ ok: true, etag: await etagOf(root, "b") });
+    expect(await text(root)).toBe(
+      canonicalJson(catalog(messy, talent("b", "New"))),
+    );
+  });
+
+  it("changes an entry's ETag only when that entry changes", async () => {
+    const root = await dataDir(catalog(talent("a"), talent("b")));
+    const [a, b] = [await etagOf(root, "a"), await etagOf(root, "b")];
+    await replaceEntry(root, FILE, "b", talent("b", "B2"), talentSchema, b);
+    expect(await etagOf(root, "a")).toBe(a);
+    expect(await etagOf(root, "b")).not.toBe(b);
+  });
+
+  it("lets one of two concurrent replaces with one ETag win", async () => {
+    const root = await dataDir(catalog(talent("a")));
+    const etag = await etagOf(root, "a");
+    const write = (name: string) =>
+      replaceEntry(root, FILE, "a", talent("a", name), talentSchema, etag);
+    const results = await Promise.all([write("x"), write("y")]);
+    expect(results[0].ok).toBe(true);
+    expect(results[1]).toEqual({
+      ok: false,
+      code: "preconditionFailed",
+      etag: await etagOf(root, "a"),
+    });
+  });
+
+  it("creates a missing catalog, and keeps concurrent appends", async () => {
+    const root = await dataDir();
+    await Promise.all(
+      ["a", "b"].map((id) => appendEntry(root, FILE, talent(id), talentSchema)),
+    );
+    expect(await text(root)).toBe(
+      canonicalJson({ entries: [talent("a"), talent("b")] }),
+    );
+  });
+
+  it("does not append an id already in the file, even on a bad entry", async () => {
+    const root = await dataDir(catalog(messy));
+    expect(await appendEntry(root, FILE, talent("a"), talentSchema)).toEqual({
+      ok: false,
+      code: "idTaken",
+    });
+  });
+
+  it("removes one entry", async () => {
+    const root = await dataDir(catalog(talent("a"), talent("b")));
+    const etag = await etagOf(root, "a");
+    await removeEntry(root, FILE, "a", talentSchema, etag);
+    expect(await text(root)).toBe(canonicalJson(catalog(talent("b"))));
+  });
+
+  it("never overwrites a catalog it cannot read", async () => {
+    const root = await dataDir("{ broken");
+    await expect(
+      appendEntry(root, FILE, talent("a"), talentSchema),
+    ).rejects.toMatchObject({ warning: { code: "invalidJson" } });
+    expect(await text(root)).toBe("{ broken");
+  });
+
+  it("replaces a whole list, keeping the other top-level keys", async () => {
+    const root = await dataDir(catalog(talent("a")));
+    const bytes = await fs.readFile(join(root, FILE));
+    const list = [talent("c"), talent("b")];
+    const write = () =>
+      replaceEntries(root, FILE, list, talentSchema, fileEtag(bytes));
+    expect((await write()).ok).toBe(true);
+    expect(await text(root)).toBe(canonicalJson(catalog(...list)));
+    expect((await write()).ok).toBe(false);
+  });
+});
