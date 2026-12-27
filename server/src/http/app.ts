@@ -1,4 +1,4 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import {
   createServer,
@@ -7,7 +7,10 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { OpenAPIBackend, type Context, type Document } from "openapi-backend";
 import { IMAGE_TYPES } from "@dm-display/shared";
+import type { OperationId } from "@dm-display/shared/openapi";
 import { COMMON, WORLDS, openDataDir } from "../storage/layout.ts";
 import { decodeSafeSegment, resolveSafeFile } from "../storage/paths.ts";
 import { openContent, type Content } from "../domain/content.ts";
@@ -15,23 +18,12 @@ import { LIST_VIEWS } from "../domain/list-views.ts";
 import { scenarioView, scenarioWarnings } from "../domain/views.ts";
 import { fail, send, sendError } from "./send.ts";
 
-const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
-const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
-const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
-
-/** The list view behind each collection path. */
-export const ENDPOINTS = {
-  "/api/worlds": LIST_VIEWS.worlds,
-  "/api/skills": LIST_VIEWS.skills,
-  "/api/rules": LIST_VIEWS.rules,
-  "/api/talents": LIST_VIEWS.talents,
-  "/api/npcs": LIST_VIEWS.npcs,
-  "/api/music": LIST_VIEWS.music,
-  "/api/illustrations": LIST_VIEWS.illustrations,
-  "/api/translations": LIST_VIEWS.translations,
-};
-const ROUTES = new Map<string, (content: Content) => Promise<unknown>>(
-  Object.entries(ENDPOINTS),
+/** The committed contract (ADR 0006): its paths are the server's routes. */
+const DEFINITION: Document = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../../openapi.json", import.meta.url)),
+    "utf8",
+  ),
 );
 
 /** Whether the request's validators match: `If-None-Match` wins over `If-Modified-Since`. */
@@ -120,35 +112,108 @@ async function serveScenario(
   send(res, 200, { ...scenarioView(markdown), warnings });
 }
 
+/** What a handler answers on; `path` is the raw request path, query aside. */
+interface Exchange {
+  req: IncomingMessage;
+  res: ServerResponse;
+  dataDir: string | undefined;
+  path: string;
+}
+type Handler = (context: Context, exchange: Exchange) => unknown;
+
+/**
+ * The still-encoded value of one of the operation's path parameters. The last
+ * one takes the rest of the path, as an image's `{path}` holds `/`.
+ */
+function rawParam(context: Context, { path }: Exchange, name: string): string {
+  const template = context.operation.path.split("/");
+  const at = template.indexOf(`{${name}}`);
+  const parts = path.split("/");
+  return at === template.length - 1
+    ? parts.slice(at).join("/")
+    : (parts[at] ?? "");
+}
+
+/** A list view of the whole DATA_DIR. */
+const view =
+  (list: (content: Content) => Promise<unknown>): Handler =>
+  async (_, { res, dataDir }) => {
+    const open = await openDataDir(dataDir);
+    if (!open.ok) return sendError(res, open.error);
+    send(res, 200, await list(openContent(open.data)));
+  };
+
+export const handlers: Record<OperationId, Handler> = {
+  listWorlds: view(LIST_VIEWS.worlds),
+  listSkills: view(LIST_VIEWS.skills),
+  listRules: view(LIST_VIEWS.rules),
+  listTalents: view(LIST_VIEWS.talents),
+  listNpcs: view(LIST_VIEWS.npcs),
+  listMusic: view(LIST_VIEWS.music),
+  listIllustrations: view(LIST_VIEWS.illustrations),
+  getTranslationReport: view(LIST_VIEWS.translations),
+  getScenario: (context, x) =>
+    serveScenario(x.res, x.dataDir, rawParam(context, x, "world")),
+  getCommonImage: (context, x) =>
+    serveImage(x.req, x.res, x.dataDir, [COMMON], rawParam(context, x, "path")),
+  getWorldImage: (context, x) =>
+    serveImage(
+      x.req,
+      x.res,
+      x.dataDir,
+      [WORLDS, rawParam(context, x, "world")],
+      rawParam(context, x, "path"),
+    ),
+};
+
+/**
+ * The path openapi-backend matches, which only has to have the request's shape:
+ * handlers read their parameters from the raw path. The router takes one
+ * non-empty segment per parameter and percent-decodes it, so an image's path is
+ * folded into one, an empty World is filled in, and no escape is left to make
+ * it throw. The handler then refuses what is unsafe.
+ */
+const routingPath = (path: string) =>
+  path
+    .replace(/^(\/api\/(?:common|worlds\/[^/]*)\/images\/).*$/s, "$1_")
+    .replace(/^\/api\/worlds\/\//, "/api/worlds/_/")
+    .replaceAll("%", "_");
+
+/** The methods the contract declares on `path`, as an `Allow` header. */
+const allowedMethods = (path: string) =>
+  [...new Set(api.getOperations().map((operation) => operation.method))]
+    .filter((method) => api.matchOperation({ method, path, headers: {} }))
+    .map((method) => method.toUpperCase())
+    .join(", ");
+
+const api = new OpenAPIBackend({
+  definition: DEFINITION,
+  // Skips its document check, which only knows OpenAPI 3.0: ours is 3.1.
+  quick: true,
+  strict: true,
+  // Handlers parse their input with zod (ADR 0006).
+  validate: false,
+  ignoreTrailingSlashes: false,
+  handlers: {
+    ...handlers,
+    notFound: (_: Context, { res }: Exchange) => fail(res, "notFound"),
+    methodNotAllowed: (context: Context, { res }: Exchange) => {
+      res.setHeader("Allow", allowedMethods(context.request.path));
+      fail(res, "methodNotAllowed");
+    },
+  },
+});
+let initialised: Promise<unknown> | undefined;
+
 export function createAppServer(dataDir: string | undefined): Server {
   return createServer((req, res) => {
     void (async () => {
-      if (req.method !== "GET") {
-        res.setHeader("Allow", "GET");
-        return fail(res, "methodNotAllowed");
-      }
       const path = (req.url ?? "/").split("?")[0] ?? "/";
-      const route = ROUTES.get(path);
-      if (route) {
-        const open = await openDataDir(dataDir);
-        if (!open.ok) return sendError(res, open.error);
-        return send(res, 200, await route(openContent(open.data)));
-      }
-      const m = SCENARIO_RE.exec(path);
-      if (m) return serveScenario(res, dataDir, m[1] ?? "");
-      const img = IMAGE_RE.exec(path);
-      if (img)
-        return serveImage(
-          req,
-          res,
-          dataDir,
-          [WORLDS, img[1] ?? ""],
-          img[2] ?? "",
-        );
-      const common = COMMON_IMAGE_RE.exec(path);
-      if (common)
-        return serveImage(req, res, dataDir, [COMMON], common[1] ?? "");
-      fail(res, "notFound");
+      await (initialised ??= api.init());
+      await api.handleRequest(
+        { method: req.method ?? "GET", path: routingPath(path), headers: {} },
+        { req, res, dataDir, path } satisfies Exchange,
+      );
     })().catch(() => {
       if (!res.headersSent) fail(res, "internalError");
     });

@@ -40,7 +40,11 @@ const errors = (...statuses: (keyof typeof ERRORS)[]) =>
   );
 
 /** A GET of one collection: a read view of DATA_DIR. */
-const view = (operationId: string, summary: string, body: z.ZodType) => ({
+const view = <Id extends string>(
+  operationId: Id,
+  summary: string,
+  body: z.ZodType,
+) => ({
   get: {
     operationId,
     summary,
@@ -63,7 +67,10 @@ const image: ZodOpenApiResponseObject = {
 };
 
 /** A GET of one image under a scope's `images/` folder. */
-const imageGet = (operationId: string, scope: z.ZodRawShape) => ({
+const imageGet = <Id extends string>(
+  operationId: Id,
+  scope: z.ZodRawShape,
+) => ({
   get: {
     operationId,
     summary: "An image",
@@ -106,7 +113,7 @@ export const API_PATHS = {
   ),
   "/api/worlds/{world}/scenario": {
     get: {
-      operationId: "getScenario",
+      operationId: "getScenario" as const,
       summary: "A World's Scenario",
       requestParams: { path: z.object({ world }) },
       responses: {
@@ -118,6 +125,14 @@ export const API_PATHS = {
   "/api/common/images/{path}": imageGet("getCommonImage", {}),
   "/api/worlds/{world}/images/{path}": imageGet("getWorldImage", { world }),
 };
+
+type OperationsOf<Item> = Item extends unknown ? Item[keyof Item] : never;
+type IdOf<Operation> = Operation extends { operationId: infer Id } ? Id : never;
+
+/** Every `operationId` above: the server has one handler for each (ADR 0007). */
+export type OperationId = IdOf<
+  OperationsOf<(typeof API_PATHS)[keyof typeof API_PATHS]>
+>;
 
 export const openApiDocument = () =>
   createDocument({

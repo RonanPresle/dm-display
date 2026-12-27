@@ -39,6 +39,17 @@ describe("routing", () => {
     expect(await send("GET", path)).toEqual([404, "notFound", undefined]);
   });
 
+  it.each(["POST", "DELETE"])(
+    "answers 404 to %s on an unknown path",
+    async (method) => {
+      expect(await send(method, "/api/unknown")).toEqual([
+        404,
+        "notFound",
+        undefined,
+      ]);
+    },
+  );
+
   it.each([
     "/api/worlds//scenario",
     "/api/worlds/%ZZ/scenario",

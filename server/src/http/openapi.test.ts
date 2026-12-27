@@ -26,7 +26,7 @@ import {
   translationReportSchema,
 } from "@dm-display/shared";
 import { API_PATHS } from "@dm-display/shared/openapi";
-import { createAppServer } from "./app.ts";
+import { createAppServer, handlers } from "./app.ts";
 
 interface Declared {
   operationId: string;
@@ -135,6 +135,12 @@ const REQUESTS: Record<string, (readonly [number, string])[]> = {
 };
 
 describe("the API contract", () => {
+  it("has one handler per operation of openapi.json, and no other", () => {
+    expect(Object.keys(handlers).sort()).toEqual(
+      operations.map((o) => o.operationId).sort(),
+    );
+  });
+
   it("has a contract test for every operation of openapi.json", () => {
     expect(Object.keys(REQUESTS).sort()).toEqual(
       operations.map((o) => o.operationId).sort(),

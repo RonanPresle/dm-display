@@ -11,7 +11,8 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@dm-display/shared": "workspace:*"
+    "@dm-display/shared": "workspace:*",
+    "openapi-backend": "^5.26.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
