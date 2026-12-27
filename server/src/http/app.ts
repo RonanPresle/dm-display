@@ -57,7 +57,7 @@ const fail = (res: ServerResponse, status: number, code: HttpCode) =>
   sendError(res, status, apiError(code, {}));
 
 /** The list view behind each collection path. */
-const ENDPOINTS = {
+export const ENDPOINTS = {
   "/api/worlds": LIST_VIEWS.worlds,
   "/api/skills": LIST_VIEWS.skills,
   "/api/rules": LIST_VIEWS.rules,
