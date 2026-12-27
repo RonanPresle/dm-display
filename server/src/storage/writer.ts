@@ -14,11 +14,16 @@ export type StaleWrite = {
   code: "preconditionFailed";
   etag: string | null;
 };
-export const stale = (etag: string | null): StaleWrite => ({
-  ok: false,
-  code: "preconditionFailed",
-  etag,
-});
+
+/** Runs `change` if the stored `etag` is still the `expected` one. */
+export const ifCurrent = async <R>(
+  etag: string | null,
+  expected: string | null,
+  change: () => Promise<R>,
+): Promise<R | StaleWrite> =>
+  etag === expected
+    ? change()
+    : { ok: false, code: "preconditionFailed", etag };
 
 /** Where deleted data goes, at the root of DATA_DIR, mirroring each path. */
 export const TRASH = ".trash";
@@ -118,6 +123,12 @@ export async function readBytes(path: string): Promise<Buffer | undefined> {
   }
 }
 
+/** The ETag of the file's bytes, `null` when there is no file. */
+export async function currentFileEtag(path: string): Promise<string | null> {
+  const bytes = await readBytes(path);
+  return bytes === undefined ? null : fileEtag(bytes);
+}
+
 /** A whole file (the Scenario) and its ETag, or `undefined` when missing. */
 export async function readTextFile(dataDir: string, relPath: string) {
   const bytes = await readBytes(dataPath(dataDir, relPath));
@@ -139,12 +150,11 @@ export async function writeTextFile(
   fs: WriterFs = NODE_FS,
 ): Promise<{ ok: true; etag: string } | StaleWrite> {
   const path = dataPath(dataDir, relPath);
-  return withFileLock(path, async () => {
-    const current = await readBytes(path);
-    const etag = current === undefined ? null : fileEtag(current);
-    if (etag !== expected) return stale(etag);
-    const data = normalized(text);
-    await writeAtomic(path, data, fs);
-    return { ok: true, etag: fileEtag(data) };
-  });
+  return withFileLock(path, async () =>
+    ifCurrent(await currentFileEtag(path), expected, async () => {
+      const data = normalized(text);
+      await writeAtomic(path, data, fs);
+      return { ok: true as const, etag: fileEtag(data) };
+    }),
+  );
 }

@@ -10,6 +10,7 @@ import {
   type FormatReport,
 } from "./format-file.ts";
 import { COMMON, TALENTS_FILE } from "./layout.ts";
+import { asCatalog, type Catalog } from "./stored.ts";
 import { warning } from "./warnings.ts";
 import { dataPath, moveToTrash, NODE_FS, withFileLock } from "./writer.ts";
 
@@ -49,21 +50,18 @@ async function talentFiles(
   return files;
 }
 
-type Catalog = { doc: object; entries: unknown[]; text?: string };
-
-/** The entries of a file as stored, unknown keys kept. */
-const rawEntries = (raw: unknown): unknown[] => Object(raw).entries;
-
 /** The catalog as stored, empty when missing, `undefined` when unusable. */
-async function readCatalog(dataDir: string): Promise<Catalog | undefined> {
+async function readCatalog(
+  dataDir: string,
+): Promise<(Catalog & { text?: string }) | undefined> {
   // Its own warnings are left to the formatting of the file.
   const own: FormatReport = { written: [], warnings: [] };
   const file = { path: TALENTS_FILE, schema: talentFileSchema };
   const read = await readValid(dataDir, file, own);
   if (own.warnings.length) return undefined;
   if (!read) return { doc: {}, entries: [] };
-  const { raw, text } = read;
-  return { doc: Object(raw), entries: rawEntries(raw), text };
+  const catalog = asCatalog(read.raw);
+  return catalog && { ...catalog, text: read.text };
 }
 
 const idOf = (entry: unknown) => talentSchema.parse(entry).id;
@@ -114,8 +112,8 @@ async function mergeInto(
   for (const path of files) {
     const file = { path, schema: talentFileSchema };
     const read = await readValid(dataDir, file, report);
-    if (read && addEntries(byId, path, rawEntries(read.raw), report))
-      merged.push(path);
+    const entries = asCatalog(read?.raw)?.entries;
+    if (entries && addEntries(byId, path, entries, report)) merged.push(path);
   }
   if (byId.size > before) {
     const added = [...byId.values()].slice(before);

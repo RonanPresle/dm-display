@@ -1,18 +1,16 @@
-import { lstat, readdir } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { EntrySchema } from "./catalog-file.ts";
-import { BrokenFileError } from "./catalog-writer.ts";
 import { isJsonFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
 import { entryEtag } from "./etag.ts";
-import { readJsonFile } from "./json-file.ts";
-import { fileWarning, warning } from "./warnings.ts";
+import { readStored, toStore, type NotFound, type Written } from "./stored.ts";
 import {
   canonicalJson,
   dataPath,
+  ifCurrent,
   moveToTrash,
   NODE_FS,
-  stale,
   TRASH,
   withFileLock,
   writeAtomic,
@@ -21,21 +19,6 @@ import {
 } from "./writer.ts";
 
 /** A file that is one entry (an NPC): read, replaced and trashed whole. */
-type Written = { ok: true; etag: string };
-type NotFound = { ok: false; code: "notFound" };
-
-/** The parsed file, or `undefined` when there is none. */
-async function readStored(path: string, relPath: string) {
-  try {
-    if (!(await lstat(path)).isFile())
-      throw new BrokenFileError(warning(relPath, "notAFile", {}));
-    return { raw: await readJsonFile(path) };
-  } catch (err) {
-    if (err instanceof BrokenFileError) throw err;
-    if (errCode(err) === "ENOENT") return undefined;
-    throw new BrokenFileError(fileWarning(relPath, err));
-  }
-}
 
 /** The `$schema` of the stored file, to be kept: one is never added. */
 const keptSchema = (raw: unknown) =>
@@ -50,9 +33,7 @@ async function write(
   kept: object,
   fs: WriterFs,
 ): Promise<Written> {
-  const parsed = schema.safeParse(value);
-  if (!parsed.success) throw new Error("Entry to write fails its schema");
-  const doc = { ...kept, ...parsed.data };
+  const doc = { ...kept, ...toStore(schema, value) };
   await writeAtomic(path, canonicalJson(doc), fs);
   return { ok: true, etag: entryEtag(doc) };
 }
@@ -84,7 +65,7 @@ async function onDocument<R>(
     const file = await readStored(path, relPath);
     if (!file) return { ok: false, code: "notFound" };
     const etag = entryEtag(file.raw);
-    return etag === expected ? change(path, file.raw) : stale(etag);
+    return ifCurrent(etag, expected, () => change(path, file.raw));
   });
 }
 

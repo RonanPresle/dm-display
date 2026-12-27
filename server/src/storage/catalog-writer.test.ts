@@ -57,12 +57,20 @@ const etagOf = async (root: string, id: string) => {
   return entries.find((e) => e.value.id === id)?.etag ?? "none";
 };
 
+const target = (dataDir: string, id: string, expected: string) => ({
+  dataDir,
+  relPath: FILE,
+  id,
+  schema: talentSchema,
+  expected,
+});
+
 describe("catalog entry writes", () => {
   it("replaces one entry in schema order, keeping all the rest", async () => {
     const root = await dataDir(catalog(messy, talent("b")));
     const b = await etagOf(root, "b");
     const edited = { extra: 1, ...talent("b", "New") };
-    const result = await replaceEntry(root, FILE, "b", edited, talentSchema, b);
+    const result = await replaceEntry(target(root, "b", b), edited);
     expect(result).toEqual({ ok: true, etag: await etagOf(root, "b") });
     expect(await text(root)).toBe(
       canonicalJson(catalog(messy, talent("b", "New"))),
@@ -72,7 +80,7 @@ describe("catalog entry writes", () => {
   it("changes an entry's ETag only when that entry changes", async () => {
     const root = await dataDir(catalog(talent("a"), talent("b")));
     const [a, b] = [await etagOf(root, "a"), await etagOf(root, "b")];
-    await replaceEntry(root, FILE, "b", talent("b", "B2"), talentSchema, b);
+    await replaceEntry(target(root, "b", b), talent("b", "B2"));
     expect(await etagOf(root, "a")).toBe(a);
     expect(await etagOf(root, "b")).not.toBe(b);
   });
@@ -81,7 +89,7 @@ describe("catalog entry writes", () => {
     const root = await dataDir(catalog(talent("a")));
     const etag = await etagOf(root, "a");
     const write = (name: string) =>
-      replaceEntry(root, FILE, "a", talent("a", name), talentSchema, etag);
+      replaceEntry(target(root, "a", etag), talent("a", name));
     const results = await Promise.all([write("x"), write("y")]);
     expect(results[0].ok).toBe(true);
     expect(results[1]).toEqual({
@@ -112,7 +120,7 @@ describe("catalog entry writes", () => {
   it("removes one entry without trashing it", async () => {
     const root = await dataDir(catalog(talent("a"), talent("b")));
     const etag = await etagOf(root, "a");
-    await removeEntry(root, FILE, "a", talentSchema, etag);
+    await removeEntry(target(root, "a", etag));
     expect(await text(root)).toBe(canonicalJson(catalog(talent("b"))));
     expect(await trashedIds(root, FILE)).toEqual(new Set());
   });
@@ -121,7 +129,7 @@ describe("catalog entry writes", () => {
     const stored = { ...talent("a"), note: "kept" };
     const root = await dataDir(catalog(stored, talent("b")));
     for (const id of ["a", "b"]) {
-      await trashEntry(root, FILE, id, talentSchema, await etagOf(root, id));
+      await trashEntry(target(root, id, await etagOf(root, id)));
     }
     expect(await text(root)).toBe(canonicalJson(catalog()));
     expect(await text(root, `.trash/${FILE}`)).toBe(
@@ -133,11 +141,11 @@ describe("catalog entry writes", () => {
   it("answers notFound or a stale ETag without writing", async () => {
     const content = catalog(talent("a"));
     const root = await dataDir(content);
-    expect(await trashEntry(root, FILE, "z", talentSchema, "e")).toEqual({
+    expect(await trashEntry(target(root, "z", "e"))).toEqual({
       ok: false,
       code: "notFound",
     });
-    expect(await trashEntry(root, FILE, "a", talentSchema, "e")).toEqual({
+    expect(await trashEntry(target(root, "a", "e"))).toEqual({
       ok: false,
       code: "preconditionFailed",
       etag: await etagOf(root, "a"),
@@ -178,7 +186,13 @@ describe("Illustration ETags", () => {
     const read = await readIllustrations(root, [COMMON_SCOPE]);
     const [found] = read.illustrations;
     const etag = (found && read.etags.get(found)) ?? "none";
-    const removed = await removeEntry(root, file, "map", schema, etag);
+    const removed = await removeEntry({
+      dataDir: root,
+      relPath: file,
+      id: "map",
+      schema,
+      expected: etag,
+    });
     expect(removed).toEqual({ ok: true });
   });
 });
