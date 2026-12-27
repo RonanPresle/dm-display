@@ -1,4 +1,5 @@
 /** The blocks of a Markdown document, on top of the textarea helpers. */
+import { CATALOGS } from "../i18n/catalog";
 import type { LinePrefix } from "./markdownEdit";
 
 /** What a line reads as. */
@@ -39,8 +40,17 @@ export function lineKind(text: string, position: number): LineKind {
 
 const NUMERALS = "I II III IV V VI VII VIII IX X".split(" ");
 
+/** What each catalog's act block writes before the numeral. */
+const actHeadings = Object.values(CATALOGS).map(
+  ({ markdownField }) => markdownField.document.actBlock("\0").split("\0")[0],
+);
+
 /** The number of the act that follows those `text` already heads. */
 export function nextActNumeral(text: string): string {
-  const acts = text.match(/^### (Acte|Act) /gm)?.length ?? 0;
+  const acts = text
+    .split("\n")
+    .filter((line) =>
+      actHeadings.some((heading) => heading && line.startsWith(heading)),
+    ).length;
   return NUMERALS[acts] ?? String(acts + 1);
 }

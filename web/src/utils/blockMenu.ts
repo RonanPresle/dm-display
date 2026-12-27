@@ -35,19 +35,20 @@ export function searchBlocks(query: string, tx: Catalog): Block[] {
 }
 
 /**
- * Writes the block of `kind` in place of the typed `/query`. A `ref` only
- * removes it: the Reference picker writes the rest.
+ * Writes the block of `kind` in place of the typed `/query`, its words taken
+ * from the catalog of the text's Language. A `ref` only removes it: the
+ * Reference picker writes the rest.
  */
 export function applyBlock(
   input: Edit,
   trigger: Trigger,
   kind: BlockKind,
-  tx: Catalog,
+  content: Catalog,
 ): Edit {
   const { start, end } = trigger;
   const text = input.text.slice(0, start) + input.text.slice(end);
   const stripped = { text, selection: { start, end: start } };
-  const t = tx.markdownField.document;
+  const t = content.markdownField.document;
   if (kind === "ref") return stripped;
   if (kind === "table") return insertBlock(stripped, t.tableBlock);
   if (kind === "act") {

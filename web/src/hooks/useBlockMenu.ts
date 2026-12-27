@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
+import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import { applyBlock, searchBlocks, type BlockKind } from "../utils/blockMenu";
 import { editOf } from "../utils/applyEdit";
@@ -22,12 +23,18 @@ function stillTyped(open: Trigger, area: HTMLTextAreaElement) {
 
 type BlockMenuOptions = {
   apply: (edit: (input: Edit) => Edit) => void;
+  /** The catalog of the text's Language, which the blocks are written in. */
+  content: Catalog;
   /** Called once a `ref` has removed its `/query`. */
   onReference: () => void;
 };
 
 /** The state and keys of a textarea's `/` menu; focus stays in the textarea. */
-export function useBlockMenu({ apply, onReference }: BlockMenuOptions) {
+export function useBlockMenu({
+  apply,
+  content,
+  onReference,
+}: BlockMenuOptions) {
   const { tx } = useCatalog();
   const id = useId();
   const [trigger, setTrigger] = useState<Trigger>();
@@ -38,7 +45,7 @@ export function useBlockMenu({ apply, onReference }: BlockMenuOptions) {
 
   const pick = (kind: BlockKind) => {
     if (!trigger) return;
-    apply((input) => applyBlock(input, trigger, kind, tx));
+    apply((input) => applyBlock(input, trigger, kind, content));
     close();
     if (kind === "ref") onReference();
   };

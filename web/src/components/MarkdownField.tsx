@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useBlockMenu } from "../hooks/useBlockMenu";
-import type { Catalog } from "../i18n/catalog";
+import { CATALOGS, type Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import { applyEdit, editOf } from "../utils/applyEdit";
 import type { Language } from "../utils/language";
@@ -99,6 +99,9 @@ export function MarkdownField({
 }: MarkdownFieldProps) {
   const { tx } = useCatalog();
   const t = tx.markdownField;
+  // What is written into the text is in its Language, not the screen's.
+  const content = CATALOGS[lang];
+  const written = content.markdownField;
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const missing = useMemo(
@@ -117,6 +120,7 @@ export function MarkdownField({
 
   const menu = useBlockMenu({
     apply,
+    content,
     onReference: () => setPicking({ selection: "" }),
   });
 
@@ -155,7 +159,7 @@ export function MarkdownField({
   };
 
   const wrap = (mark: WrapMark) => {
-    const placeholder = mark === "**" ? t.boldPlaceholder : t.italicPlaceholder;
+    const placeholder = mark === "**" ? written.boldPlaceholder : written.italicPlaceholder;
     apply((input) => toggleWrap(input, mark, placeholder));
   };
 
@@ -167,7 +171,7 @@ export function MarkdownField({
     onKind: setKind,
     onBullet: () => setKind("li"),
     onQuote: () => setKind("quote"),
-    onTable: () => apply((input) => insertBlock(input, t.document.tableBlock)),
+    onTable: () => apply((input) => insertBlock(input, written.document.tableBlock)),
   };
 
   /** Enter in a list starts the next item. */

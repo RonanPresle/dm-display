@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { CATALOGS } from "../i18n/catalog";
+import { LANGUAGES } from "./language";
 import { lineKind, nextActNumeral } from "./markdownBlocks";
 
 describe("lineKind", () => {
@@ -18,6 +20,11 @@ describe("lineKind", () => {
 });
 
 describe("nextActNumeral", () => {
+  it.each(LANGUAGES)("counts the act the %s catalog writes", (language) => {
+    const { actBlock } = CATALOGS[language].markdownField.document;
+    expect(nextActNumeral(`### Scene\n\n${actBlock("I")}`)).toBe("II");
+  });
+
   it("follows the acts headed in either Language", () => {
     expect(nextActNumeral("## Acts")).toBe("I");
     expect(nextActNumeral("### Acte I\n### Act II\n")).toBe("III");

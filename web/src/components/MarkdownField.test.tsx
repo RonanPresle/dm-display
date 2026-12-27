@@ -46,7 +46,9 @@ function Editor({ onClose }: { onClose: () => void }) {
   return <p>{"editor open"}</p>;
 }
 
-function Harness({ initial, profile }: { initial: string; profile: Profile }) {
+type HarnessProps = { initial: string; profile: Profile; lang: Language };
+
+function Harness({ initial, profile, lang }: HarnessProps) {
   const [value, setValue] = useState(initial);
   // The shell's Escape closes the top Overlay.
   const overlays = useOverlayStack();
@@ -59,7 +61,7 @@ function Harness({ initial, profile }: { initial: string; profile: Profile }) {
         label="Description"
         value={value}
         onChange={setValue}
-        lang="fr"
+        lang={lang}
         references={references}
         profile={profile}
       />
@@ -71,11 +73,12 @@ const renderField = (
   initial = "",
   language: Language = "fr",
   profile: Profile = "inline",
+  lang: Language = "fr",
 ) => {
   const user = userEvent.setup();
   render(
     <LanguageContext value={language}>
-      <Harness initial={initial} profile={profile} />
+      <Harness initial={initial} profile={profile} lang={lang} />
     </LanguageContext>,
   );
   const area = screen.getByRole<HTMLTextAreaElement>("textbox", {
@@ -148,7 +151,7 @@ describe("MarkdownField", () => {
       "1 reference not found",
     );
     await user.click(screen.getByRole("button", { name: "Italic" }));
-    expect(area.value).toContain("_italic text_");
+    expect(area.value).toContain("_texte en italique_");
   });
 
   const picker = () => screen.getByRole("dialog");
@@ -217,6 +220,28 @@ describe("MarkdownField", () => {
     expect(options[0]).toHaveTextContent("Condition");
     await user.type(screen.getByRole("combobox"), "zzz");
     expect(picker()).toHaveTextContent("No rule matches.");
+  });
+});
+
+describe("MarkdownField, text in another Language than the screen", () => {
+  const renderEnglish = () => renderField("", "fr", "document", "en");
+
+  it("writes its placeholders and table in the text's Language", async () => {
+    const { user, area } = renderEnglish();
+    await user.click(screen.getByRole("button", { name: "Gras" }));
+    expect(area).toHaveValue("**bold text**");
+    await user.clear(area);
+    await user.click(
+      screen.getByRole("button", { name: "Insérer un tableau" }),
+    );
+    expect(area.value).toContain("| Column 1 |");
+  });
+
+  it("writes an act in the text's Language, from the screen's menu", async () => {
+    const { user, area } = renderEnglish();
+    await user.type(area, "/");
+    await user.click(screen.getByRole("option", { name: /Acte/ }));
+    expect(area.value).toContain("### Act I — Title");
   });
 });
 
