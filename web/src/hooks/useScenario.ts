@@ -3,13 +3,9 @@ import {
   type ApiScenarioResponse,
 } from "@dm-display/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getScenario } from "../api/client";
 import { NETWORK_ERRORS } from "../i18n/catalog";
-import {
-  type Fetch,
-  parseApiBody,
-  readApiError,
-  type LoadOutcome,
-} from "../utils/apiResponse";
+import { type Fetch, readReply, type LoadOutcome } from "../utils/apiResponse";
 import { ALL_WORLDS } from "../utils/pages";
 import {
   keepOnly,
@@ -35,24 +31,13 @@ async function fetchScenario(
   signal: AbortSignal,
 ): Promise<ScenarioEntry | null> {
   try {
-    const res = await fetchFn(
-      `/api/worlds/${encodeURIComponent(world)}/scenario`,
-      {
-        cache: "no-store",
-        signal,
-      },
-    );
+    const reply = await getScenario(world, fetchFn, signal);
     if (signal.aborted) return null;
-    if (!res.ok) {
-      const error = await readApiError(res);
-      if (signal.aborted) return null;
-      return error.code === NOT_FOUND
-        ? { kind: "absent" }
-        : { kind: "error", error };
-    }
-    const body = await parseApiBody(res, apiScenarioResponseSchema);
-    if (signal.aborted) return null;
-    return body.ok ? okEntry(body.data) : { kind: "error", error: body.error };
+    const body = readReply(reply, apiScenarioResponseSchema);
+    if (body.ok) return okEntry(body.data);
+    return body.error.code === NOT_FOUND
+      ? { kind: "absent" }
+      : { kind: "error", error: body.error };
   } catch {
     return signal.aborted
       ? null

@@ -1,0 +1,44 @@
+/**
+ * The only way the web app reaches the API: openapi-fetch over the types of
+ * `openapi.json` (ADR 0006). Bodies come back as text, for zod to parse.
+ */
+import createClient from "openapi-fetch";
+import type { Fetch } from "../utils/apiResponse";
+import type { paths } from "./schema";
+
+/** A path of the contract whose GET takes no path parameter: a read view. */
+export type ViewPath = {
+  [P in keyof paths]: paths[P]["get"] extends { parameters: { path?: never } }
+    ? P
+    : never;
+}[keyof paths];
+
+// Absolute, as `Request` requires outside a browser.
+const client = createClient<paths>({ baseUrl: globalThis.location.origin });
+
+/**
+ * openapi-fetch's `fetch` over ours, which takes a same-origin URL. It gets
+ * the load's own `signal`, not the one `Request` derives from it.
+ */
+const through = (fetchFn: Fetch, signal: AbortSignal) => (request: Request) => {
+  const { pathname, search } = new URL(request.url);
+  return fetchFn(pathname + search, { cache: "no-store", signal });
+};
+
+const options = (fetchFn: Fetch, signal: AbortSignal) => ({
+  parseAs: "text" as const,
+  fetch: through(fetchFn, signal),
+});
+
+export const getView = (path: ViewPath, fetchFn: Fetch, signal: AbortSignal) =>
+  client.GET(path, options(fetchFn, signal));
+
+export const getScenario = (
+  world: string,
+  fetchFn: Fetch,
+  signal: AbortSignal,
+) =>
+  client.GET("/api/worlds/{world}/scenario", {
+    ...options(fetchFn, signal),
+    params: { path: { world } },
+  });
