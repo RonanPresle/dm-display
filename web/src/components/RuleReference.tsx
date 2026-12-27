@@ -45,7 +45,7 @@ const MW = [F.offset(8), F.flip(), F.shift({ padding: 8 })];
 const TRIGGER_CLS =
   "cursor-pointer rounded-xs text-accent-700 underline decoration-dotted decoration-accent-500 underline-offset-2 hover:text-accent-800 dark:text-amber-200 dark:decoration-amber-400/80 dark:hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400";
 const POPOVER_CLS =
-  "z-50 m-0 flex w-[310px] max-w-[calc(100vw-1rem)] flex-col gap-1.5 rounded-md border border-divider bg-bg px-3 pt-2.5 pb-2 text-left font-body text-[13px] text-text shadow-(--shadow-lg) data-[pinned=true]:border-accent";
+  "z-58 m-0 flex w-[310px] max-w-[calc(100vw-1rem)] flex-col gap-1.5 rounded-md border border-divider bg-bg px-3 pt-2.5 pb-2 text-left font-body text-[13px] text-text shadow-(--shadow-lg) data-[pinned=true]:border-accent";
 const ONLY_CLS =
   "inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] bg-neutral-100 px-[7px] py-px text-[10.5px] tracking-[0.02em] text-neutral-800";
 const CLOSE_CLS =
