@@ -230,6 +230,29 @@ export const fr = {
     illustrations: { segment: "Illustrations", tag: "Illustration" },
     notFound: (n: number) =>
       frCount(n, "référence introuvable", "références introuvables"),
+    document: {
+      lineType: "Type de ligne",
+      p: "Texte",
+      h1: "Titre",
+      h2: "Section",
+      h3: "Sous-section",
+      li: "Puce",
+      quote: "Citation à lire",
+      bulletList: "Liste à puces",
+      quoteButton: "Citation à lire aux joueurs",
+      tableButton: "Insérer un tableau",
+      link: "Référence",
+      linkTitle:
+        "Insérer un PNJ, une illustration ou une règle (Ctrl+K, ou tapez [[ ou @)",
+      search: "Chercher un PNJ, une illustration, une règle…",
+      pickerHint:
+        "Entrée insère le premier résultat. Un PNJ ou une illustration s’affiche avec son nom ; sélectionnez des mots avant d’ouvrir pour un autre texte.",
+      hint: "/ en début de ligne : blocs · [[ ou @ : références · Entrée continue une liste, deux fois la termine · Ctrl+B, Ctrl+I, Ctrl+K",
+      tableBlock:
+        "| Colonne 1 | Colonne 2 | Colonne 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |",
+      actBlock: (numeral: string) =>
+        `### Acte ${numeral} — Titre\n\n- **Déclencheur** : \n- **Indices / Pistes** : \n- **Transition** : `,
+    },
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -741,6 +764,29 @@ export const en: Catalog = {
     npcs: { segment: "NPCs", tag: "NPC" },
     illustrations: { segment: "Illustrations", tag: "Illustration" },
     notFound: (n) => enCount(n, "reference not found", "references not found"),
+    document: {
+      lineType: "Line type",
+      p: "Text",
+      h1: "Title",
+      h2: "Section",
+      h3: "Sub-section",
+      li: "Bullet",
+      quote: "Read-aloud quote",
+      bulletList: "Bullet list",
+      quoteButton: "Quote to read to the players",
+      tableButton: "Insert a table",
+      link: "Reference",
+      linkTitle:
+        "Insert an NPC, illustration or rule (Ctrl+K, or type [[ or @)",
+      search: "Search an NPC, illustration, rule…",
+      pickerHint:
+        "Enter inserts the first result. An NPC or illustration shows with its name; select words before opening for other text.",
+      hint: "/ at the start of a line: blocks · [[ or @: references · Enter continues a list, twice ends it · Ctrl+B, Ctrl+I, Ctrl+K",
+      tableBlock:
+        "| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |",
+      actBlock: (numeral) =>
+        `### Act ${numeral} — Title\n\n- **Trigger**: \n- **Clues / Leads**: \n- **Transition**: `,
+    },
   },
   freeText: {
     only: (lang) => `${lang} only`,
