@@ -20,6 +20,9 @@ export const stale = (etag: string | null): StaleWrite => ({
   etag,
 });
 
+/** Where deleted data goes, at the root of DATA_DIR, mirroring each path. */
+export const TRASH = ".trash";
+
 /** The form of every JSON file the server writes (ADR 0002 amendment). */
 export const canonicalJson = (value: unknown) =>
   `${JSON.stringify(value, null, 2)}\n`;

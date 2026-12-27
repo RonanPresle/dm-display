@@ -1,4 +1,5 @@
 import { lstat } from "node:fs/promises";
+import { join } from "node:path";
 import {
   catalogFileShellSchema,
   type ValidationWarning,
@@ -14,6 +15,7 @@ import {
   NODE_FS,
   readBytes,
   stale,
+  TRASH,
   withFileLock,
   writeAtomic,
   type StaleWrite,
@@ -164,6 +166,43 @@ export const removeEntry = (
     await save(path, { ...file, entries }, fs);
     return { ok: true as const };
   });
+
+/**
+ * Deletes the entry `id`: appends it to the catalog at the same path under
+ * `.trash/`, then removes it, so a failure between the two loses nothing.
+ */
+export const trashEntry = (
+  dataDir: string,
+  relPath: string,
+  id: string,
+  schema: Identified,
+  expected: string,
+  fs: WriterFs = NODE_FS,
+) =>
+  onEntry(dataDir, relPath, id, schema, expected, async (path, file, index) => {
+    const trashPath = join(dataDir, TRASH, relPath);
+    await withFileLock(trashPath, async () => {
+      const trash = (await readCatalog(trashPath, `${TRASH}/${relPath}`)) ?? {
+        doc: {},
+        entries: [],
+      };
+      const entries = [...trash.entries, file.entries[index]];
+      await save(trashPath, { ...trash, entries }, fs);
+    });
+    const entries = file.entries.toSpliced(index, 1);
+    await save(path, { ...file, entries }, fs);
+    return { ok: true as const };
+  });
+
+/** The ids of the deleted entries of a catalog, which stay taken. */
+export async function trashedIds(dataDir: string, relPath: string) {
+  dataPath(dataDir, relPath);
+  const trash = await readCatalog(
+    join(dataDir, TRASH, relPath),
+    `${TRASH}/${relPath}`,
+  );
+  return new Set(trash?.entries.map(rawId).filter((id) => id !== undefined));
+}
 
 /**
  * Replaces the whole list of a catalog (a track list), keeping its other

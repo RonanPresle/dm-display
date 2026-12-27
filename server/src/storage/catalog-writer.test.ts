@@ -9,6 +9,8 @@ import {
   removeEntry,
   replaceEntries,
   replaceEntry,
+  trashEntry,
+  trashedIds,
 } from "./catalog-writer.ts";
 import { fileEtag } from "./etag.ts";
 import { canonicalJson } from "./writer.ts";
@@ -105,11 +107,41 @@ describe("catalog entry writes", () => {
     });
   });
 
-  it("removes one entry", async () => {
+  it("removes one entry without trashing it", async () => {
     const root = await dataDir(catalog(talent("a"), talent("b")));
     const etag = await etagOf(root, "a");
     await removeEntry(root, FILE, "a", talentSchema, etag);
     expect(await text(root)).toBe(canonicalJson(catalog(talent("b"))));
+    expect(await trashedIds(root, FILE)).toEqual(new Set());
+  });
+
+  it("appends a deleted entry, as stored, to the mirrored catalog", async () => {
+    const stored = { ...talent("a"), note: "kept" };
+    const root = await dataDir(catalog(stored, talent("b")));
+    for (const id of ["a", "b"]) {
+      await trashEntry(root, FILE, id, talentSchema, await etagOf(root, id));
+    }
+    expect(await text(root)).toBe(canonicalJson(catalog()));
+    expect(await text(root, `.trash/${FILE}`)).toBe(
+      canonicalJson({ entries: [stored, talent("b")] }),
+    );
+    expect(await trashedIds(root, FILE)).toEqual(new Set(["a", "b"]));
+  });
+
+  it("answers notFound or a stale ETag without writing", async () => {
+    const content = catalog(talent("a"));
+    const root = await dataDir(content);
+    expect(await trashEntry(root, FILE, "z", talentSchema, "e")).toEqual({
+      ok: false,
+      code: "notFound",
+    });
+    expect(await trashEntry(root, FILE, "a", talentSchema, "e")).toEqual({
+      ok: false,
+      code: "preconditionFailed",
+      etag: await etagOf(root, "a"),
+    });
+    expect(await text(root)).toBe(canonicalJson(content));
+    expect(await trashedIds(root, FILE)).toEqual(new Set());
   });
 
   it("never overwrites a catalog it cannot read", async () => {
