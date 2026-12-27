@@ -1,0 +1,132 @@
+/**
+ * The one resource of talents, Skills, states, qualities and Illustrations
+ * (ADR 0007): what differs between them is its descriptor.
+ */
+import {
+  illustrationEntrySchema,
+  OFFICIAL_RULES,
+  OFFICIAL_SKILLS,
+  OFFICIAL_TALENTS,
+  ruleEntrySchema,
+  skillEntrySchema,
+  talentSchema,
+  type IllustrationEntry,
+  type RuleEntry,
+  type SkillEntry,
+  type Talent,
+  type TalentRecord,
+  type ValidationWarning,
+} from "@dm-display/shared";
+import type { EntrySchema } from "../storage/catalog-file.ts";
+import type { Illustration } from "../storage/illustrations-scanner.ts";
+import {
+  illustrationsCatalog,
+  RULES_DIR,
+  SKILLS_FILE,
+  TALENTS_FILE,
+} from "../storage/layout.ts";
+import type { Content } from "./content.ts";
+import {
+  illustrationEntryWarnings,
+  ruleEntryWarnings,
+  skillEntryWarnings,
+  talentEntryWarnings,
+} from "./entry-warnings.ts";
+import { notFound, type EntryResult } from "./result.ts";
+
+/** An Illustration as the API gives it: its catalog entry, and its World. */
+export type IllustrationEntity = IllustrationEntry & { world: string | null };
+
+/** `Item` is what `Content` holds, `Entity` what the data file does. */
+export type CatalogResource<Item extends { id: string }, Entity> = {
+  /** The catalog's path under DATA_DIR; `world` is null for Common. */
+  catalog: (world: string | null) => string;
+  schema: EntrySchema<unknown>;
+  officialIds: ReadonlySet<string>;
+  /** The field a new entry's id is derived from. */
+  slugField: keyof Item & string;
+  /** The id of a new entry whose slug is empty. */
+  typeName: string;
+  read: (content: Content) => Promise<{
+    items: Item[];
+    etagOf: (item: Item) => string | undefined;
+  }>;
+  entity: (item: Item) => Entity;
+  entryWarnings: (content: Content, item: Item) => Promise<ValidationWarning[]>;
+};
+
+const ids = (official: readonly { id: string }[]) =>
+  new Set(official.map((o) => o.id));
+
+export const TALENTS: CatalogResource<TalentRecord, Talent> = {
+  catalog: () => TALENTS_FILE,
+  schema: talentSchema,
+  officialIds: ids(OFFICIAL_TALENTS),
+  slugField: "name",
+  typeName: "talent",
+  read: (content) => content.talents(),
+  // Drops what the read model adds: `isCustom`.
+  entity: (record) => talentSchema.parse(record),
+  entryWarnings: talentEntryWarnings,
+};
+
+export const SKILLS: CatalogResource<SkillEntry, SkillEntry> = {
+  catalog: () => SKILLS_FILE,
+  schema: skillEntrySchema,
+  officialIds: ids(OFFICIAL_SKILLS),
+  slugField: "name",
+  typeName: "skill",
+  read: (content) => content.skills(),
+  entity: (skill) => skill,
+  entryWarnings: skillEntryWarnings,
+};
+
+const ruleResource = (
+  stem: "states" | "qualities",
+  typeName: string,
+): CatalogResource<RuleEntry, RuleEntry> => ({
+  catalog: () => `${RULES_DIR}/${stem}.json`,
+  schema: ruleEntrySchema,
+  officialIds: ids(OFFICIAL_RULES[stem]),
+  slugField: "name",
+  typeName,
+  read: async (content) => {
+    const rules = await content.rules();
+    return { items: rules[stem], etagOf: rules.etagOf };
+  },
+  entity: (rule) => rule,
+  entryWarnings: ruleEntryWarnings,
+});
+
+export const STATES = ruleResource("states", "state");
+export const QUALITIES = ruleResource("qualities", "quality");
+
+export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
+  {
+    catalog: illustrationsCatalog,
+    schema: illustrationEntrySchema,
+    officialIds: new Set(),
+    slugField: "title",
+    typeName: "illustration",
+    read: (content) => content.illustrations(),
+    // Drops what the read model adds: `unresolvable`.
+    entity: (i) => ({ ...illustrationEntrySchema.parse(i), world: i.world }),
+    entryWarnings: illustrationEntryWarnings,
+  };
+
+/** The entry `id` of `resource`; of two with one id, the first. */
+export async function getEntry<Item extends { id: string }, Entity>(
+  resource: CatalogResource<Item, Entity>,
+  content: Content,
+  id: string,
+): Promise<EntryResult<Entity>> {
+  const { items, etagOf } = await resource.read(content);
+  const item = items.find((i) => i.id === id);
+  if (!item) return notFound;
+  return {
+    ok: true,
+    entity: resource.entity(item),
+    etag: etagOf(item),
+    warnings: await resource.entryWarnings(content, item),
+  };
+}

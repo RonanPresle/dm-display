@@ -1,0 +1,71 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { OFFICIAL_TALENTS } from "@dm-display/shared";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { entryEtag } from "../storage/etag.ts";
+import { getEntry, ILLUSTRATIONS, TALENTS } from "./catalog-resource.ts";
+import { openContent } from "./content.ts";
+import { getNpc } from "./npcs.ts";
+
+const talent = {
+  id: "mine",
+  tier: 1,
+  activation: "passive",
+  ranked: false,
+  name: "Mine",
+  description: "d",
+};
+const map = { id: "map", file: "a.png", title: "Map", category: "map" };
+
+let dataDir = "";
+beforeAll(async () => {
+  dataDir = await mkdtemp(join(tmpdir(), "dm-resource-"));
+  const world = join(dataDir, "worlds", "w");
+  await mkdir(join(world, "images"), { recursive: true });
+  await mkdir(join(world, "npcs"), { recursive: true });
+  await mkdir(join(dataDir, "common"), { recursive: true });
+  await writeFile(
+    join(dataDir, "common", "talents.json"),
+    JSON.stringify({ entries: [talent] }),
+  );
+  await writeFile(join(world, "images", "a.png"), "png");
+  await writeFile(
+    join(world, "illustrations.json"),
+    JSON.stringify({ entries: [map] }),
+  );
+  await writeFile(join(world, "npcs", "broken.json"), "{");
+});
+afterAll(() => rm(dataDir, { recursive: true, force: true }));
+
+it("reads a Custom entry in its data-file shape, with its stored ETag", async () => {
+  expect(await getEntry(TALENTS, openContent(dataDir), "mine")).toEqual({
+    ok: true,
+    entity: talent,
+    etag: entryEtag(talent),
+    warnings: [],
+  });
+});
+
+it("reads an Official entry without an ETag", async () => {
+  const id = OFFICIAL_TALENTS[0]?.id ?? "";
+  const got = await getEntry(TALENTS, openContent(dataDir), id);
+  expect(got).toMatchObject({ ok: true, entity: { id }, etag: undefined });
+});
+
+it("names an Illustration's World beside its catalog entry", async () => {
+  expect(
+    await getEntry(ILLUSTRATIONS, openContent(dataDir), "map"),
+  ).toMatchObject({
+    entity: { ...map, world: "w" },
+    etag: entryEtag(map),
+  });
+});
+
+it("answers notFound for an unknown id, World or broken NPC file", async () => {
+  const content = openContent(dataDir);
+  const missing = { ok: false, code: "notFound" };
+  expect(await getEntry(TALENTS, content, "nope")).toEqual(missing);
+  expect(await getNpc(content, "nowhere", "broken")).toEqual(missing);
+  expect(await getNpc(content, "w", "broken")).toEqual(missing);
+});
