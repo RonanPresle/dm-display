@@ -1,0 +1,156 @@
+import type { Talent } from "@dm-display/shared";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastContext } from "../hooks/useToast";
+import { LanguageContext } from "../i18n/useCatalog";
+import { fakeApi } from "../test/fakeApi";
+import { fakeExecCommand } from "../test/fakeExecCommand";
+import { ruleLookupOf } from "../test/ruleLookup";
+import { TalentEditor } from "./TalentEditor";
+
+const URL = "/api/talents/grit";
+const DESCRIPTION = "Tient bon face à [[talents:parry|la parade]].";
+const GRIT: Talent = {
+  id: "grit",
+  tier: 1,
+  activation: "passive",
+  ranked: false,
+  source: "Table",
+  name: { fr: "Cran", en: "Grit" },
+  description: DESCRIPTION,
+};
+const PARRY = { ...GRIT, id: "parry", name: "Parade", isCustom: false };
+const lookup = ruleLookupOf({
+  talents: [{ ...GRIT, isCustom: true }, PARRY],
+});
+
+let api: ReturnType<typeof fakeApi>;
+const toast = vi.fn<(message: string) => void>();
+const onSaved = vi.fn<(id: string) => void>();
+
+beforeEach(() => {
+  api = fakeApi();
+  api.serve(URL, { talent: GRIT, warnings: [] }, 200, { ETag: '"v1"' });
+  fakeExecCommand();
+  toast.mockClear();
+  onSaved.mockClear();
+});
+
+const open = async () => {
+  const view = render(
+    <StrictMode>
+      <LanguageContext value="fr">
+        <ToastContext value={toast}>
+          <TalentEditor
+            id="grit"
+            ruleLookup={lookup}
+            active
+            onClose={() => {}}
+            onSaved={onSaved}
+            fetchFn={api.fetch}
+          />
+        </ToastContext>
+      </LanguageContext>
+    </StrictMode>,
+  );
+  await screen.findByDisplayValue("Cran");
+  return view;
+};
+const field = (name: string) => screen.getByRole("textbox", { name });
+const nameFr = () => field("Nom en français (obligatoire)");
+const save = () =>
+  userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+const preview = () => within(screen.getByRole("region", { name: "Aperçu" }));
+
+describe("TalentEditor", () => {
+  it("previews the draft as it is typed, broken References marked", async () => {
+    await open();
+    expect(screen.getByRole("combobox", { name: "Rang" })).toHaveValue("1");
+    expect(field("Description en anglais")).toHaveValue("");
+
+    await userEvent.clear(nameFr());
+    await userEvent.type(nameFr(), "Aplomb");
+    fireEvent.change(field("Description en français"), {
+      target: { value: `${DESCRIPTION} [[states:x]]` },
+    });
+
+    expect(preview().getByRole("heading")).toHaveTextContent("Aplomb");
+    expect(preview().getByText("x")).toHaveAttribute("title", "Introuvable");
+    expect(preview().getByRole("button", { name: "la parade" })).toBeVisible();
+  });
+
+  it("saves over the version it opened and confirms with its warnings", async () => {
+    api.serve(`PUT ${URL}`, {
+      talent: { ...GRIT, name: "Aplomb" },
+      warnings: [
+        {
+          path: "common/talents.json",
+          code: "unknownTalent",
+          params: { ref: "talents:x" },
+        },
+      ],
+    });
+    await open();
+    await userEvent.clear(nameFr());
+    await userEvent.type(nameFr(), "Aplomb");
+    await save();
+
+    expect(api.writes).toEqual([
+      {
+        url: URL,
+        method: "PUT",
+        ifMatch: '"v1"',
+        body: {
+          ...GRIT,
+          name: { fr: "Aplomb", en: "Grit" },
+          description: { fr: GRIT.description, en: "" },
+        },
+      },
+    ]);
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringMatching(/^Talent « Aplomb » enregistré\. · .*talents:x/),
+    );
+    expect(onSaved).toHaveBeenCalledWith("grit");
+  });
+
+  it("shows a refused field's reason and keeps the draft", async () => {
+    const issue = {
+      path: "/description",
+      code: "invalidField",
+      params: { field: "description" },
+    };
+    const error = { code: "invalidBody", params: {} };
+    api.serve(`PUT ${URL}`, { error, issues: [issue] }, 400);
+    await open();
+    await userEvent.clear(field("Description en français"));
+    await save();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Champ « description » invalide",
+    );
+    expect(field("Description en français")).toHaveValue("");
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("says why when the refusal names no field", async () => {
+    api.fail(`PUT ${URL}`, "preconditionFailed", 412);
+    await open();
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Les données ont changé depuis leur lecture",
+    );
+  });
+
+  it("asks for the French name before sending anything", async () => {
+    await open();
+    await userEvent.clear(nameFr());
+    await save();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Indiquez au moins le nom en français.",
+    );
+    expect(api.writes).toEqual([]);
+  });
+});

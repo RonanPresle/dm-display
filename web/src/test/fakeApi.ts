@@ -17,10 +17,20 @@ const EMPTY_BODIES: Record<string, unknown> = {
   "/api/illustrations": { illustrations: [], warnings: [] },
 };
 
-type Reply = { body: unknown; status: number } | "unreachable";
+type Reply =
+  | { body: unknown; status: number; headers?: Record<string, string> }
+  | "unreachable";
+
+/** A request other than a GET, as sent. */
+export type Write = {
+  url: string;
+  method: string;
+  body: unknown;
+  ifMatch: string | null;
+};
 
 /**
- * An in-memory API keyed by URL. Like the real `fetch`, it rejects when the
+ * An in-memory API keyed by URL, or `<METHOD> <url>` for a write. Like the real `fetch`, it rejects when the
  * request is aborted and replies with a fresh `Response` on every call. A
  * URL it does not know is unreachable.
  */
@@ -33,23 +43,43 @@ export function fakeApi() {
   );
   const held = new Map<string, Promise<void>>();
   const calls: string[] = [];
+  const writes: Write[] = [];
+
+  const record = (url: string, { method = "GET", ...init }: RequestInit) => {
+    if (method === "GET") return url;
+    const body: unknown =
+      typeof init.body === "string" && init.body
+        ? JSON.parse(init.body)
+        : undefined;
+    const ifMatch = new Headers(init.headers).get("If-Match");
+    writes.push({ url, method, body, ifMatch });
+    return `${method} ${url}`;
+  };
 
   const fetch: Fetch = async (url, init) => {
     calls.push(url);
+    const key = record(url, init);
     await held.get(url);
     if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    const reply = replies.get(url) ?? "unreachable";
+    const reply = replies.get(key) ?? "unreachable";
     if (reply === "unreachable") throw new TypeError("Failed to fetch");
-    return Response.json(reply.body, { status: reply.status });
+    const { status, headers } = reply;
+    return Response.json(reply.body, { status, headers });
   };
 
   return {
     fetch,
     /** The URLs requested so far, in order. */
     calls,
+    /** The writes requested so far. */
+    writes,
     /** Serves `body` at `url` from now on. */
-    serve: (url: string, body: unknown, status = 200) =>
-      void replies.set(url, { body, status }),
+    serve: (
+      url: string,
+      body: unknown,
+      status = 200,
+      headers?: Record<string, string>,
+    ) => void replies.set(url, { body, status, headers }),
     /** Serves an API error body with `code` at `url` from now on. */
     fail: (url: string, code: string, status = 500) =>
       void replies.set(url, { body: { error: { code, params: {} } }, status }),
