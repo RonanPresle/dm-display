@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "format:data": "node server/src/format-data.ts",
     "validate:data": "node server/src/validate-data.ts",
     "validate:npc": "node server/src/validate-data.ts",
     "validate:talent": "node server/src/validate-data.ts",

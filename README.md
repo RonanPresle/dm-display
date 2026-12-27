@@ -94,6 +94,7 @@ measure performance. Rerun `pnpm start` after a code change to rebuild.
 | `pnpm test`                             | Run tests with Vitest                                                                                              |
 | `pnpm check`                            | Lint, format check, typecheck and test; the `pre-push` git hook runs it                                            |
 | `pnpm build`                            | Type-check and build workspaces                                                                                    |
+| `pnpm format:data`                      | Rewrite every JSON file of `DATA_DIR` in canonical form (stop the server first)                                    |
 | `pnpm validate:data [<path>…] [--json]` | Print the app's warnings about the given files or folders of `DATA_DIR` (all of them without a path)               |
 | `pnpm validate:npc <path>`              | Alias of `validate:data`                                                                                           |
 | `pnpm validate:talent <path>`           | Alias of `validate:data`                                                                                           |
