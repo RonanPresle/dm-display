@@ -217,6 +217,7 @@ function TalentTrigger(p: {
         lang={description.lang}
         className={BODY_CLS}
         renderReference={renderReference}
+        markUnresolved={false}
       />
     </PopoverTrigger>
   );
@@ -299,6 +300,7 @@ export function RuleReference(props: RuleReferenceProps) {
           lang={description.lang}
           className={BODY_CLS}
           renderReference={renderReference}
+          markUnresolved={false}
         />
       )}
     </PopoverTrigger>

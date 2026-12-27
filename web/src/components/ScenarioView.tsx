@@ -223,6 +223,7 @@ export const ScenarioView = memo(function ScenarioView({
               variant="scenario"
               content={state.markdown}
               renderReference={renderReference}
+              markUnresolved={false}
             />
           )}
         </div>

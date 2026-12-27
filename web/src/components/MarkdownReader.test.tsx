@@ -10,7 +10,11 @@ describe("MarkdownReader", () => {
     const html =
       '<script>alert(1)</script>\n\n<img src="x" onerror="alert(1)" />';
     const { container } = render(
-      <MarkdownReader content={html} renderReference={none} />,
+      <MarkdownReader
+        markUnresolved={false}
+        content={html}
+        renderReference={none}
+      />,
     );
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
@@ -21,7 +25,11 @@ describe("MarkdownReader", () => {
   it("renders paragraphs with styled bold and italic emphasis", () => {
     const md = "First **bold** and *italic*.\n\nSecond paragraph.";
     const { container } = render(
-      <MarkdownReader renderReference={none} content={md} />,
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content={md}
+      />,
     );
     const paragraphs = container.querySelectorAll("p");
     expect(paragraphs).toHaveLength(2);
@@ -35,6 +43,7 @@ describe("MarkdownReader", () => {
   it("applies optional className to the root container", () => {
     const { container } = render(
       <MarkdownReader
+        markUnresolved={false}
         renderReference={none}
         content="Hello"
         className="text-xs custom-class"
@@ -46,7 +55,11 @@ describe("MarkdownReader", () => {
   it("renders unordered and ordered lists with list markers", () => {
     const md = "- Alpha\n- Beta\n\n1. First\n2. Second";
     const { container } = render(
-      <MarkdownReader renderReference={none} content={md} />,
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content={md}
+      />,
     );
     expect(container.querySelector("ul")).toHaveClass("list-disc");
     expect(container.querySelector("ol")).toHaveClass("list-decimal");
@@ -59,6 +72,7 @@ describe("MarkdownReader", () => {
   it("renders headings with dark-theme typography", () => {
     render(
       <MarkdownReader
+        markUnresolved={false}
         renderReference={none}
         content={"# Title\n\n## Section\n\n### Detail"}
       />,
@@ -76,7 +90,11 @@ describe("MarkdownReader", () => {
 
   it("renders inline code with monospace styling", () => {
     const { container } = render(
-      <MarkdownReader renderReference={none} content="Roll `2d6 + 1`." />,
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content="Roll `2d6 + 1`."
+      />,
     );
     const code = container.querySelector("code");
     expect(code).toHaveTextContent("2d6 + 1");
@@ -85,7 +103,11 @@ describe("MarkdownReader", () => {
 
   it("renders blockquotes with left border styling", () => {
     const { container } = render(
-      <MarkdownReader renderReference={none} content="> Optional rule." />,
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content="> Optional rule."
+      />,
     );
     const quote = container.querySelector("blockquote");
     expect(quote).toHaveTextContent("Optional rule.");
@@ -94,14 +116,24 @@ describe("MarkdownReader", () => {
 
   it("renders GFM strikethrough text", () => {
     const { container } = render(
-      <MarkdownReader renderReference={none} content="~~outdated~~" />,
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content="~~outdated~~"
+      />,
     );
     expect(container.querySelector("del")).toHaveTextContent("outdated");
   });
 
   it("renders GFM tables with styled headers and cells", () => {
     const tableMd = "| Die | Effect |\n| --- | --- |\n| Triumph | Bonus |";
-    render(<MarkdownReader renderReference={none} content={tableMd} />);
+    render(
+      <MarkdownReader
+        markUnresolved={false}
+        renderReference={none}
+        content={tableMd}
+      />,
+    );
     expect(screen.getByRole("table")).toHaveClass("border-collapse");
     expect(screen.getByRole("columnheader", { name: "Die" })).toHaveClass(
       "text-left",
@@ -112,6 +144,7 @@ describe("MarkdownReader", () => {
   it("renders https links with target _blank and rel noopener noreferrer", () => {
     render(
       <MarkdownReader
+        markUnresolved={false}
         renderReference={none}
         content="[Reference](https://example.com/rules)"
       />,
@@ -125,6 +158,7 @@ describe("MarkdownReader", () => {
   it("neutralizes javascript: URLs without rendering an anchor element", () => {
     const { container } = render(
       <MarkdownReader
+        markUnresolved={false}
         renderReference={none}
         content="[Click me](javascript:alert(1))"
       />,
@@ -137,6 +171,7 @@ describe("MarkdownReader", () => {
   const renderRt = (content: string) =>
     render(
       <MarkdownReader
+        markUnresolved={false}
         content={content}
         renderReference={(ref) => <span data-rt={ref.id}>{ref.display}</span>}
       />,
@@ -171,7 +206,11 @@ describe("MarkdownReader", () => {
 
   it("shows an unresolved Reference as its label or id, unmarked", () => {
     const { container } = render(
-      <MarkdownReader content={broken} renderReference={() => null} />,
+      <MarkdownReader
+        markUnresolved={false}
+        content={broken}
+        renderReference={() => null}
+      />,
     );
     expect(container).toHaveTextContent("Is gone and Lost 2.");
     expect(screen.queryByTitle("Introuvable")).toBeNull();

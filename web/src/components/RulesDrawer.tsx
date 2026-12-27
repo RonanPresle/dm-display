@@ -111,6 +111,7 @@ function RuleDescription({ rule, renderReference }: DescriptionProps) {
       lang={rule.description.lang}
       className="text-[13px] leading-normal"
       renderReference={renderReference}
+      markUnresolved={false}
     />
   );
 }

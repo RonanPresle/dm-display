@@ -21,7 +21,13 @@ import { RuleReference, useRuleReferences } from "./RuleReference";
 /** Game text as the reader shows it, with Rule and talent References. */
 function Text(p: { text: string; ruleLookup?: RuleLookup }) {
   const render = useRuleReferences(p.ruleLookup ?? EMPTY_RULE_LOOKUP);
-  return <MarkdownReader content={p.text} renderReference={render} />;
+  return (
+    <MarkdownReader
+      content={p.text}
+      renderReference={render}
+      markUnresolved={false}
+    />
+  );
 }
 
 /** The shell's Escape: closes the topmost Overlay of the stack. */

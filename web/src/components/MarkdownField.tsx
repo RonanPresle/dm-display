@@ -46,7 +46,7 @@ type MarkdownFieldProps = {
   /** What the text may cite. */
   references: readonly PickerReference[];
   /** `document` adds the blocks and fills its container, for a long text. */
-  profile?: "inline" | "document";
+  profile: "inline" | "document";
 };
 
 const DOCUMENT_AREA =
@@ -95,7 +95,7 @@ export function MarkdownField({
   onChange,
   lang,
   references,
-  profile = "inline",
+  profile,
 }: MarkdownFieldProps) {
   const { tx } = useCatalog();
   const t = tx.markdownField;
@@ -159,7 +159,8 @@ export function MarkdownField({
   };
 
   const wrap = (mark: WrapMark) => {
-    const placeholder = mark === "**" ? written.boldPlaceholder : written.italicPlaceholder;
+    const placeholder =
+      mark === "**" ? written.boldPlaceholder : written.italicPlaceholder;
     apply((input) => toggleWrap(input, mark, placeholder));
   };
 
@@ -171,7 +172,8 @@ export function MarkdownField({
     onKind: setKind,
     onBullet: () => setKind("li"),
     onQuote: () => setKind("quote"),
-    onTable: () => apply((input) => insertBlock(input, written.document.tableBlock)),
+    onTable: () =>
+      apply((input) => insertBlock(input, written.document.tableBlock)),
   };
 
   /** Enter in a list starts the next item. */

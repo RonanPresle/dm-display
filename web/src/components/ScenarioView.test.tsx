@@ -298,9 +298,7 @@ describe("ScenarioView References column", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Aller à la mention de Garde" }),
     );
-    expect(scrolled.at(-1)).toBe(
-      screen.getByRole("button", { name: "Garde" }),
-    );
+    expect(scrolled.at(-1)).toBe(screen.getByRole("button", { name: "Garde" }));
   });
 
   it("zooms the portrait", () => {

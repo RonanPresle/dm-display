@@ -25,8 +25,16 @@ describe("References in Markdown", () => {
     ["a bold label", "a [[states:stun|**dazed**]] b", ["states stun dazed"]],
     ["a code label", "[[states:stun|`dazed`]]", ["states stun dazed"]],
     ["a struck label", "[[states:stun|~dazed~]]", ["states stun dazed"]],
-    ["a partly bold label", "[[states:stun|so **dazed** now]]", ["states stun so dazed now"]],
-    ["a web address label", "[[states:stun|www.x.com]]", ["states stun www.x.com"]],
+    [
+      "a partly bold label",
+      "[[states:stun|so **dazed** now]]",
+      ["states stun so dazed now"],
+    ],
+    [
+      "a web address label",
+      "[[states:stun|www.x.com]]",
+      ["states stun www.x.com"],
+    ],
     [
       "two marked labels and a plain one",
       "[[a:b|*x*]] [[c:d]] [[e:f|**y**]]",

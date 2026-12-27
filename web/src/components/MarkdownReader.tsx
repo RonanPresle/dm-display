@@ -21,7 +21,7 @@ export type MarkdownReaderProps = {
   lang?: string;
   renderReference: ReferenceRenderer;
   /** For editor previews: a broken Reference shows as "Not found". */
-  markUnresolved?: boolean;
+  markUnresolved: boolean;
   /**
    * `scenario`: the long-form reading style of the Scenario Page.
    * `run-in`: the first paragraph continues the line it sits on.
@@ -199,7 +199,7 @@ export function MarkdownReader({
   className,
   lang,
   renderReference,
-  markUnresolved = false,
+  markUnresolved,
   variant = "compact",
 }: MarkdownReaderProps) {
   const { root, components } = VARIANTS[variant];

@@ -65,7 +65,7 @@ type MarkdownToolbarProps = {
   picking: boolean;
   onWrap: (mark: WrapMark) => void;
   onLink: () => void;
-  className?: string;
+  className: string;
 };
 
 export function MarkdownToolbar({
@@ -73,7 +73,7 @@ export function MarkdownToolbar({
   picking,
   onWrap,
   onLink,
-  className = "",
+  className,
 }: MarkdownToolbarProps) {
   const { tx } = useCatalog();
   const t = tx.markdownField;

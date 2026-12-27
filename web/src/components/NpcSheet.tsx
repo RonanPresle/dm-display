@@ -116,6 +116,7 @@ function RichText(props: {
       variant={props.variant}
       className={props.className}
       renderReference={renderReference}
+      markUnresolved={false}
     />
   );
 }

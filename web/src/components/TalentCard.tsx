@@ -55,6 +55,7 @@ export const TalentCard = memo(function TalentCard({
         lang={description.lang}
         className="mt-2"
         renderReference={renderReference}
+        markUnresolved={false}
       />
     </article>
   );
