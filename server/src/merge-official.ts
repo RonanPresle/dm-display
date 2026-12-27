@@ -1,6 +1,6 @@
 import type { ValidationWarning } from "@dm-display/shared";
-import type { CatalogEntry } from "./catalog-file.ts";
-import { warning } from "./warnings.ts";
+import type { CatalogEntry } from "./storage/catalog-file.ts";
+import { warning } from "./storage/warnings.ts";
 
 /** A valid entry of a catalog file, and the file it comes from. */
 export type CustomEntry<T> = CatalogEntry<T> & { path: string };

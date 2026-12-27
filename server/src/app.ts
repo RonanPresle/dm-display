@@ -13,9 +13,9 @@ import {
   type ErrorCode,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { apiError } from "./errors.ts";
-import { COMMON, WORLDS, openDataDir } from "./layout.ts";
-import { decodeSafeSegment, resolveSafeFile } from "./paths.ts";
+import { apiError } from "./storage/errors.ts";
+import { COMMON, WORLDS, openDataDir } from "./storage/layout.ts";
+import { decodeSafeSegment, resolveSafeFile } from "./storage/paths.ts";
 import { openContent, type Content } from "./content.ts";
 import {
   illustrationsView,
@@ -48,6 +48,19 @@ function send(res: ServerResponse, status: number, body: unknown) {
 /** Every error body is `{ error: { code, params } }` (ADR 0003). */
 const sendError = (res: ServerResponse, status: number, error: ApiError) =>
   send(res, status, { error });
+
+/** The status of each error a DATA_DIR file can be refused with. */
+const FILE_STATUS: Readonly<Record<string, number>> = {
+  invalidPath: 400,
+  forbidden: 403,
+  notFound: 404,
+  dataDirNotConfigured: 503,
+  dataDirMissing: 503,
+  dataDirNotDirectory: 503,
+  dataDirUnreadable: 503,
+};
+const sendFileError = (res: ServerResponse, error: ApiError) =>
+  sendError(res, FILE_STATUS[error.code] ?? 500, error);
 
 type HttpCode = Extract<
   ErrorCode,
@@ -159,7 +172,7 @@ async function serveImage(
     "images",
     ...rawPath.split("/"),
   ]);
-  if (!r.ok) return sendError(res, r.status, r.error);
+  if (!r.ok) return sendFileError(res, r.error);
   const info = await stat(r.filePath).catch(() => null);
   if (!info) return fail(res, 404, "notFound");
   const validators = {
@@ -197,7 +210,7 @@ async function serveScenario(
   rawWorld: string,
 ) {
   const r = await resolveSafeFile(dataDir, [WORLDS, rawWorld, "scenario.md"]);
-  if (!r.ok) return sendError(res, r.status, r.error);
+  if (!r.ok) return sendFileError(res, r.error);
   const open = await openDataDir(dataDir);
   if (!open.ok) return sendError(res, 503, open.error);
   const world = decodeSafeSegment(rawWorld) ?? "";

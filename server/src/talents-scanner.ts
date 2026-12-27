@@ -4,8 +4,8 @@ import {
   type Talent,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { readCatalogFile } from "./catalog-file.ts";
-import { TALENTS_FILE } from "./layout.ts";
+import { readCatalogFile } from "./storage/catalog-file.ts";
+import { TALENTS_FILE } from "./storage/layout.ts";
 import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
 
 /**

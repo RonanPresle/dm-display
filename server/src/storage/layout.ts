@@ -52,7 +52,7 @@ export async function imageExists(
   }
 }
 
-/** A resource read from DATA_DIR, or the error that stopped it (a 503). */
+/** A resource read from DATA_DIR, or the error that stopped it. */
 export type ScanResult<T> =
   { ok: true; data: T } | { ok: false; error: ApiError };
 

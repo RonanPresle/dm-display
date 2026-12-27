@@ -4,20 +4,12 @@ import type { ApiError } from "@dm-display/shared";
 import { apiError, errCode } from "./errors.ts";
 import { openDataDir } from "./layout.ts";
 
-type Err = 400 | 403 | 404 | 503;
 export type ResolveFileResult =
-  { ok: true; filePath: string } | { ok: false; status: Err; error: ApiError };
+  { ok: true; filePath: string } | { ok: false; error: ApiError };
 
-const ERR_CODES = {
-  400: "invalidPath",
-  403: "forbidden",
-  404: "notFound",
-} as const;
-const err = (status: Exclude<Err, 503>): ResolveFileResult => ({
-  ok: false,
-  status,
-  error: apiError(ERR_CODES[status], {}),
-});
+const err = (
+  code: "invalidPath" | "forbidden" | "notFound",
+): ResolveFileResult => ({ ok: false, error: apiError(code, {}) });
 
 export function decodeSafeSegment(raw: string): string | null {
   try {
@@ -36,22 +28,25 @@ export async function resolveSafeFile(
 ): Promise<ResolveFileResult> {
   const decoded = rawSegments.map(decodeSafeSegment);
   const segments = decoded.filter((s): s is string => s !== null);
-  if (!segments.length || segments.length !== decoded.length) return err(400);
+  if (!segments.length || segments.length !== decoded.length)
+    return err("invalidPath");
   const open = await openDataDir(dataDir);
-  if (!open.ok) return { ok: false, status: 503, error: open.error };
+  if (!open.ok) return { ok: false, error: open.error };
   const root = open.data;
   const prefix = root.endsWith(sep) ? root : root + sep;
   const candidate = resolve(root, ...segments);
-  if (!candidate.startsWith(prefix)) return err(403);
+  if (!candidate.startsWith(prefix)) return err("forbidden");
   let target: string;
   try {
     target = await realpath(candidate);
   } catch (e) {
     const c = errCode(e);
-    return c === "ENOENT" || c === "ENOTDIR" ? err(404) : err(403);
+    return c === "ENOENT" || c === "ENOTDIR"
+      ? err("notFound")
+      : err("forbidden");
   }
-  if (!target.startsWith(prefix)) return err(403);
+  if (!target.startsWith(prefix)) return err("forbidden");
   return (await stat(target)).isFile()
     ? { ok: true, filePath: target }
-    : err(404);
+    : err("notFound");
 }

@@ -3,8 +3,8 @@ import {
   type NpcRecord,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { scopeOf, scopePath } from "./layout.ts";
-import { warning } from "./warnings.ts";
+import { scopeOf, scopePath } from "./storage/layout.ts";
+import { warning } from "./storage/warnings.ts";
 
 const CODES = {
   npcs: "unknownNpcReference",

@@ -16,12 +16,12 @@ import {
   type UnresolvedReference,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { readCatalogFile } from "./catalog-file.ts";
-import { cmp, isVisibleFile } from "./dir-entries.ts";
-import { errCode } from "./errors.ts";
-import { RULES_DIR as RULES } from "./layout.ts";
+import { readCatalogFile } from "./storage/catalog-file.ts";
+import { cmp, isVisibleFile } from "./storage/dir-entries.ts";
+import { errCode } from "./storage/errors.ts";
+import { RULES_DIR as RULES } from "./storage/layout.ts";
 import { mergeOfficial, type CustomEntry } from "./merge-official.ts";
-import { fileWarning, warning } from "./warnings.ts";
+import { fileWarning, warning } from "./storage/warnings.ts";
 
 /** The only files `common/rules/` holds (#189), by lowercase stem. */
 const RULE_FILES = ["states", "qualities"] as const;

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { TranslationReport } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
-import { openDataDir } from "./layout.ts";
+import { openDataDir } from "./storage/layout.ts";
 import { openContent } from "./content.ts";
 
 const USAGE = "Usage: pnpm validate:translations [--json]";

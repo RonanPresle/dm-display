@@ -5,8 +5,8 @@ import type { ValidationWarning } from "@dm-display/shared";
 import { contentWarnings } from "./app.ts";
 import { openContent } from "./content.ts";
 import { readDataDir } from "./data-dir-env.ts";
-import { openDataDir } from "./layout.ts";
-import { formatWarning } from "./warnings.ts";
+import { openDataDir } from "./storage/layout.ts";
+import { formatWarning } from "./storage/warnings.ts";
 
 const USAGE = "Usage: pnpm validate:data [<path>…] [--json]";
 

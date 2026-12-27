@@ -92,11 +92,3 @@ export async function readIllustrations(
     warnings: [...catalogs.flatMap((c) => c.warnings), ...duplicates],
   };
 }
-
-/** The URL of an Illustration's image: the World route, or Common's. */
-export function illustrationUrl(world: string | null, file: string): string {
-  const path = file.split("/").map(encodeURIComponent).join("/");
-  const base =
-    world === null ? "/api/common" : `/api/worlds/${encodeURIComponent(world)}`;
-  return `${base}/images/${path}`;
-}

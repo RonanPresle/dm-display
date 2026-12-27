@@ -12,7 +12,6 @@ import type {
   ValidationWarning,
 } from "@dm-display/shared";
 import type { Content, MergedPart, RulesPart } from "./content.ts";
-import { illustrationUrl } from "./illustrations-scanner.ts";
 import { validateNpcIds } from "./npc-refs.ts";
 import {
   validateNpcRuleRefs,
@@ -26,6 +25,14 @@ import { unresolvedScenarioWarnings } from "./scenario-scanner.ts";
  * each endpoint returns.
  */
 type Body<T> = Omit<T, "warnings">;
+
+/** The URL of an Illustration's image: the World route, or Common's. */
+export function illustrationUrl(world: string | null, file: string): string {
+  const path = file.split("/").map(encodeURIComponent).join("/");
+  const base =
+    world === null ? "/api/common" : `/api/worlds/${encodeURIComponent(world)}`;
+  return `${base}/images/${path}`;
+}
 
 /** What NPCs and talents can cite: Rules and Skills, Official plus Custom. */
 const citable = (rules: RulesPart, skills: MergedPart<SkillEntry>): Rules => ({
