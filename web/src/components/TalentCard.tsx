@@ -1,4 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
+import { Pencil } from "lucide-react";
 import { memo } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
@@ -7,12 +8,15 @@ import { BADGE } from "./npcBadges";
 import { OnlyBadge } from "./OnlyBadge";
 import { MarkdownReader } from "./MarkdownReader";
 import { useRuleReferences } from "./RuleReference";
+import { Button } from "./ui/Button";
 
 export type TalentCardProps = {
   talent: TalentRecord;
   ruleLookup?: RuleLookup;
   /** The go-to target: accent border. */
   highlighted: boolean;
+  /** Opens the editor; only a Custom talent offers it. */
+  onEdit: (id: string) => void;
 };
 
 const CARD = "rounded-md border border-divider bg-transparent p-4";
@@ -23,6 +27,7 @@ export const TalentCard = memo(function TalentCard({
   talent,
   ruleLookup = EMPTY_RULE_LOOKUP,
   highlighted,
+  onEdit,
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
@@ -57,6 +62,18 @@ export const TalentCard = memo(function TalentCard({
         renderReference={renderReference}
         markUnresolved={false}
       />
+      {talent.isCustom && (
+        <div className="mt-2 flex justify-end">
+          <Button
+            variant="icon"
+            icon={Pencil}
+            aria-label={tx.talentEditor.editOf(name.text)}
+            title={tx.talentEditor.editOf(name.text)}
+            onClick={() => onEdit(talent.id)}
+            className="size-7"
+          />
+        </div>
+      )}
     </article>
   );
 });

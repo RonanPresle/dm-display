@@ -18,6 +18,7 @@ import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
+import { TalentEditor } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
@@ -194,6 +195,29 @@ function NamesDrawerSlot({
   ) : null;
 }
 
+type TalentEditorSlotProps = {
+  /** The talent edited; none keeps the editor closed. */
+  id: string | null;
+  ruleLookup: GameData["ruleLookup"];
+  active: boolean;
+  onClose: () => void;
+  onSaved: (id: string) => void;
+};
+
+/** The talent editor over its Page, hidden with it so the draft stays. */
+function TalentEditorSlot({ id, ...p }: TalentEditorSlotProps) {
+  if (id === null) return null;
+  return (
+    <div
+      className="contents"
+      inert={!p.active}
+      style={{ visibility: p.active ? "visible" : "hidden" }}
+    >
+      <TalentEditor key={id} id={id} {...p} />
+    </div>
+  );
+}
+
 /** The catalog once its first load has ended (a failure leaves it empty). */
 const loadedIllustrations = (r: GameData["illustrations"]) =>
   r.isLoading ? null : r.illustrations;
@@ -294,6 +318,14 @@ function Shell({
     () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
     [changeTalentFilters],
   );
+  const [editedTalent, setEditedTalent] = useState<string | null>(null);
+  // Every mounted Page reads these resources, so each shows the saved talent.
+  const onTalentSaved = (id: string) => {
+    setEditedTalent(null);
+    setHighlightedTalent(id);
+    void talents.refresh();
+    void data.translations.refresh();
+  };
   const goToTalents = useCallback(
     (talent: TalentFocus) => {
       setTalentFilters(filtersForTalent(talent.name));
@@ -430,6 +462,7 @@ function Shell({
           onFiltersChange={changeTalentFilters}
           onClearFilters={clearTalentFilters}
           highlightedId={highlightedTalent}
+          onEdit={setEditedTalent}
         />
       </>
     ),
@@ -494,6 +527,13 @@ function Shell({
                         {pages[page]}
                       </PagePanel>
                     ))}
+                    <TalentEditorSlot
+                      id={editedTalent}
+                      ruleLookup={markupLookup}
+                      active={activePage === "talents"}
+                      onClose={() => setEditedTalent(null)}
+                      onSaved={onTalentSaved}
+                    />
                     <Toast message={toast.message} />
                   </main>
                   {showMusicBar && (

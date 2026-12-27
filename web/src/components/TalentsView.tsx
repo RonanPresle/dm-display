@@ -19,6 +19,8 @@ export type TalentsViewProps = {
   onClearFilters: () => void;
   /** The talent a go-to link targets: first, with the accent highlight. */
   highlightedId: string | null;
+  /** Opens a Custom talent's editor. */
+  onEdit: (id: string) => void;
 };
 
 const TIERS = [1, 2, 3, 4, 5];
@@ -54,6 +56,7 @@ export const TalentsView = memo(function TalentsView({
   onFiltersChange,
   onClearFilters,
   highlightedId,
+  onEdit,
 }: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
@@ -137,6 +140,7 @@ export const TalentsView = memo(function TalentsView({
               talent={t}
               ruleLookup={ruleLookup}
               highlighted={t.id === highlightedId}
+              onEdit={onEdit}
             />
           ))}
         </div>
