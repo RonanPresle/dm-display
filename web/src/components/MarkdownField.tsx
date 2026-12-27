@@ -6,6 +6,8 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
+import { useBlockMenu } from "../hooks/useBlockMenu";
+import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import { applyEdit, editOf } from "../utils/applyEdit";
 import type { Language } from "../utils/language";
@@ -29,8 +31,9 @@ import {
   countUnresolved,
   type PickerReference,
 } from "../utils/referencePicker";
+import { BlockMenu } from "./BlockMenu";
 import { MarkdownToolbar, type BlockTools } from "./MarkdownToolbar";
-import { ReferencePicker } from "./ReferencePicker";
+import { ReferencePicker, type PickerTexts } from "./ReferencePicker";
 import { fieldClass } from "./ui/Field";
 
 type MarkdownFieldProps = {
@@ -73,6 +76,18 @@ function typedTrigger(
   return trigger?.kind === "reference" ? trigger : undefined;
 }
 
+const pickerTexts = (
+  t: Catalog["markdownField"],
+  isDocument: boolean,
+): PickerTexts =>
+  isDocument
+    ? {
+        title: t.document.link,
+        search: t.document.search,
+        hint: t.document.pickerHint,
+      }
+    : { title: t.link, search: t.search, hint: t.hint };
+
 /** One string of game text in one Language, edited as Markdown source. */
 export function MarkdownField({
   label,
@@ -99,6 +114,11 @@ export function MarkdownField({
     applyEdit(field.current, edit(editOf(field.current)));
     setCaret(field.current.selectionStart);
   };
+
+  const menu = useBlockMenu({
+    apply,
+    onReference: () => setPicking({ selection: "" }),
+  });
 
   const openPicker = () => {
     if (!field.current) return;
@@ -130,6 +150,7 @@ export function MarkdownField({
     const trigger = typedTrigger(value, e.target);
     // Any other edit moves what an open picker would replace, so it closes.
     setPicking(trigger ? { trigger, selection: "" } : null);
+    if (isDocument) menu.onText(value, e.target);
     onChange(e.target.value);
   };
 
@@ -159,6 +180,7 @@ export function MarkdownField({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (menu.onKeyDown(e)) return;
     if (isDocument && e.key === "Enter") onEnter(e);
     const key = shortcutKey(e);
     if (key === "k") {
@@ -185,15 +207,7 @@ export function MarkdownField({
     <ReferencePicker
       // A new trigger starts a fresh search.
       key={picking.trigger?.start}
-      texts={
-        isDocument
-          ? {
-              title: t.document.link,
-              search: t.document.search,
-              hint: t.document.pickerHint,
-            }
-          : { title: t.link, search: t.search, hint: t.hint }
-      }
+      texts={pickerTexts(t, isDocument)}
       references={references}
       lang={lang}
       selection={picking.selection}
@@ -209,7 +223,12 @@ export function MarkdownField({
       value={value}
       onChange={onText}
       onKeyDown={onKeyDown}
-      onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+      onSelect={(e) => {
+        setCaret(e.currentTarget.selectionStart);
+        menu.onSelect(e.currentTarget);
+      }}
+      aria-controls={menu.open ? menu.id : undefined}
+      aria-activedescendant={menu.activeId}
       className={
         isDocument
           ? DOCUMENT_AREA
@@ -230,6 +249,15 @@ export function MarkdownField({
           {label}
         </label>
         {toolbar}
+        {menu.open && (
+          <BlockMenu
+            id={menu.id}
+            items={menu.items}
+            highlight={menu.highlight}
+            onPick={menu.pick}
+            onClose={menu.close}
+          />
+        )}
         {picker && <div className="mx-3.5 mt-2">{picker}</div>}
         {area}
         <div className="border-t border-divider px-3.5 py-1.5 text-[11.5px] leading-[1.45] text-neutral-700">

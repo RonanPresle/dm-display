@@ -2,7 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
+import {
+  OverlayStackContext,
+  useOverlay,
+  useOverlayStack,
+} from "../hooks/useOverlay";
 import { useShellShortcuts } from "../hooks/useShellShortcuts";
 import { LanguageContext } from "../i18n/useCatalog";
 import { fakeExecCommand } from "../test/fakeExecCommand";
@@ -36,13 +40,21 @@ const references: PickerReference[] = [
 
 type Profile = "inline" | "document";
 
+/** Stands for the editor Overlay around the field. */
+function Editor({ onClose }: { onClose: () => void }) {
+  useOverlay(true, onClose);
+  return <p>{"editor open"}</p>;
+}
+
 function Harness({ initial, profile }: { initial: string; profile: Profile }) {
   const [value, setValue] = useState(initial);
   // The shell's Escape closes the top Overlay.
   const overlays = useOverlayStack();
   useShellShortcuts(overlays.closeTop);
+  const [editing, setEditing] = useState(true);
   return (
     <OverlayStackContext value={overlays}>
+      {editing && <Editor onClose={() => setEditing(false)} />}
       <MarkdownField
         label="Description"
         value={value}
@@ -289,5 +301,125 @@ describe("MarkdownField, document profile", () => {
       }),
     ).toHaveFocus();
     expect(screen.getByRole("dialog", { name: "Référence" })).toBeVisible();
+  });
+});
+
+describe("MarkdownField, / menu", () => {
+  const openMenu = async (initial = "", typed = "/") => {
+    const rendered = renderField(initial, "fr", "document");
+    await rendered.user.type(rendered.area, typed);
+    return rendered;
+  };
+  const menu = () => screen.queryByRole("listbox", { name: "Blocs" });
+  const labels = () =>
+    screen
+      .getAllByRole("option")
+      .filter((o) => menu()?.contains(o))
+      .map((o) => o.firstChild?.textContent);
+
+  it("lists the canvas's blocks at the start of a line", async () => {
+    await openMenu("a\n");
+    expect(labels()).toEqual([
+      "Section",
+      "Sous-section",
+      "Titre",
+      "Puce",
+      "Citation à lire",
+      "Tableau",
+      "Acte",
+      "Référence",
+    ]);
+  });
+
+  it("stays closed inside a line, on a pasted slash and inline", async () => {
+    const { user, area } = await openMenu("a ", "/");
+    expect(menu()).toBeNull();
+    await user.clear(area);
+    await user.paste("/ta");
+    expect(menu()).toBeNull();
+  });
+
+  it("is not offered by the inline profile", async () => {
+    const { user, area } = renderField();
+    await user.type(area, "/");
+    expect(menu()).toBeNull();
+  });
+
+  it("filters by the typed query, accents aside", async () => {
+    const { user } = await openMenu("", "/reference");
+    expect(labels()).toEqual(["Référence"]);
+    await user.keyboard("{Backspace>9/}tab");
+    expect(labels()).toEqual(["Tableau"]);
+    await user.keyboard("zz");
+    expect(menu()?.parentElement).toHaveTextContent(
+      "Aucun bloc ne correspond.",
+    );
+    await user.keyboard(" ");
+    expect(menu()).toBeNull();
+  });
+
+  it.each([
+    ["sec", "## "],
+    ["sous", "### "],
+    ["titre", "# "],
+    ["puce", "- "],
+    ["cit", "> "],
+  ])("writes the block of /%s", async (query, text) => {
+    const { user, area } = await openMenu("", `/${query}`);
+    await user.keyboard("{Enter}");
+    expect(area).toHaveValue(text);
+    expect(area.selectionStart).toBe(text.length);
+    expect(menu()).toBeNull();
+  });
+
+  it("inserts a table with Tab, the caret in its first empty cell", async () => {
+    const { user, area } = await openMenu("", "/tab");
+    await user.keyboard("{Tab}x");
+    expect(area.value).toMatch(/^\| Colonne 1 .*\n.*\n\| x \|/);
+  });
+
+  it("numbers the act after the last one, when clicked", async () => {
+    const { user, area } = await openMenu("### Acte I — Début\n", "/act");
+    await user.click(screen.getByRole("option", { name: /Acte/ }));
+    expect(area).toHaveValue(
+      "### Acte I — Début\n\n### Acte II — Titre\n\n- **Déclencheur** : \n- **Indices / Pistes** : \n- **Transition** : ",
+    );
+    expect(area).toHaveFocus();
+  });
+
+  it("moves the highlight with the arrows, around the ends", async () => {
+    const { user, area } = await openMenu();
+    await user.keyboard("{ArrowUp}");
+    const last = screen.getByRole("option", { name: /^Référence/ });
+    expect(last).toHaveAttribute("aria-selected", "true");
+    expect(area).toHaveAttribute("aria-activedescendant", last.id);
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(area).toHaveValue("### ");
+  });
+
+  it("opens the picker for a Reference, in place of /ref", async () => {
+    const { user, area } = await openMenu("", "/ref");
+    await user.keyboard("{Enter}");
+    expect(area).toHaveValue("");
+    expect(screen.getByRole("dialog", { name: "Référence" })).toBeVisible();
+    await user.keyboard("par{Enter}");
+    expect(area).toHaveValue("[[talents:parade|Parade]]");
+  });
+
+  it("closes when the caret leaves the query", async () => {
+    const { user } = await openMenu("a\n");
+    await user.keyboard("{ArrowLeft}");
+    expect(menu()).toBeNull();
+  });
+
+  it("closes on Escape before the editor Overlay", async () => {
+    const { user, area } = await openMenu();
+    await user.keyboard("{Escape}");
+    expect(menu()).toBeNull();
+    expect(screen.getByText("editor open")).toBeVisible();
+    expect(area).toHaveValue("/");
+    expect(area).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("editor open")).toBeNull();
   });
 });
