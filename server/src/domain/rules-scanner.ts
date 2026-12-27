@@ -69,6 +69,14 @@ const refWarnings = (
     resolver.unresolved(texts).map((r) => refWarning(path, r));
 };
 
+/** The warnings of the References of one entry's `texts`, on its file. */
+export const validateRefs = (
+  texts: string[],
+  path: string,
+  rules: Rules,
+  talents: readonly TalentRecord[],
+): ValidationWarning[] => refWarnings(rules, talents)(texts, path);
+
 /** Each NPC's references to unknown Rules or talents, on `fileOf(npc)`. */
 export function validateNpcRuleRefs(
   npcs: NpcRecord[],

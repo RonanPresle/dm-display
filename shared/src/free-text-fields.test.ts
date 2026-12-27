@@ -59,10 +59,10 @@ describe("free-text fields", () => {
     expect(markupPaths(fields)).toEqual(["description"]);
   });
 
-  it("lists a rule's name and description, without Rule markup", () => {
+  it("lists a rule's name, and its description in Rule markup", () => {
     const fields = ruleTextFields({ name: "Couché", description: "Au sol" });
     expect(fields.map((f) => f.path)).toEqual(["name", "description"]);
-    expect(markupPaths(fields)).toEqual([]);
+    expect(markupPaths(fields)).toEqual(["description"]);
   });
 
   it("lists a Skill's description only when it has one", () => {
@@ -71,7 +71,7 @@ describe("free-text fields", () => {
     ]);
     const full = skillTextFields({ name: "Vigilance", description: "Garde" });
     expect(full.map((f) => f.path)).toEqual(["name", "description"]);
-    expect(markupPaths(full)).toEqual([]);
+    expect(markupPaths(full)).toEqual(["description"]);
   });
 
   it("lists an Illustration's title", () => {
