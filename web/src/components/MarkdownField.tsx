@@ -29,6 +29,7 @@ import {
 } from "../utils/markdownEdit";
 import {
   countUnresolved,
+  isWorldType,
   type PickerReference,
 } from "../utils/referencePicker";
 import { BlockMenu } from "./BlockMenu";
@@ -139,7 +140,7 @@ export function MarkdownField({
 
   const pick = ({ type, id: target, name }: PickerReference) => {
     // NPCs and Illustrations read as their target when no words are selected.
-    const named = type !== "npcs" && type !== "illustrations";
+    const named = !isWorldType(type);
     apply((input) =>
       insertReference(
         input,

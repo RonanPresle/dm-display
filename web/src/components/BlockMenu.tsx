@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useScrollToHighlight } from "../hooks/useHighlight";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Block, BlockKind } from "../utils/blockMenu";
@@ -23,12 +23,7 @@ export function BlockMenu({
   const { tx } = useCatalog();
   const t = tx.markdownField.document;
   useOverlay(true, onClose);
-  useEffect(() => {
-    // jsdom has no layout, hence no scrolling.
-    document
-      .getElementById(`${id}-${highlight}`)
-      ?.scrollIntoView?.({ block: "nearest" });
-  }, [id, highlight]);
+  useScrollToHighlight(id, highlight);
 
   return (
     <div className="mx-3.5 mt-2 flex max-h-[260px] shrink-0 flex-col overflow-y-auto rounded-md border border-accent bg-bg shadow-sm">

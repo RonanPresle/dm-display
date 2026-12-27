@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from "react";
+import { steppedHighlight } from "./useHighlight";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import { applyBlock, searchBlocks, type BlockKind } from "../utils/blockMenu";
@@ -66,9 +67,9 @@ export function useBlockMenu({
   /** Whether the menu took the key. */
   const onKeyDown = (e: KeyboardEvent) => {
     if (items.length === 0) return false;
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (step !== undefined) {
-      setHighlight((highlight + step + items.length) % items.length);
+    const next = steppedHighlight(e.key, highlight, items.length);
+    if (next !== null) {
+      setHighlight(next);
     } else if (e.key === "Enter" || e.key === "Tab") {
       const item = items[highlight];
       if (item) pick(item.kind);

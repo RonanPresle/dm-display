@@ -2,9 +2,11 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
+import { steppedHighlight, useScrollToHighlight } from "../hooks/useHighlight";
 import { useOverlay } from "../hooks/useOverlay";
 import type { Language } from "../utils/language";
 import {
+  isWorldType,
   referenceTypes,
   searchReferences,
   type PickerReference,
@@ -17,15 +19,11 @@ import { Tag } from "./ui/Tag";
 
 type Filter = ReferenceType | "all";
 
-const segmentOf = (type: ReferenceType, tx: Catalog) =>
-  type === "talents" || type === "npcs" || type === "illustrations"
-    ? tx.markdownField[type].segment
-    : tx.rules[type];
-
-const tagOf = (type: ReferenceType, tx: Catalog) =>
-  type === "talents" || type === "npcs" || type === "illustrations"
-    ? tx.markdownField[type].tag
-    : tx.rules.tag[type];
+/** A type's filter segment and tag: the Rule types take the Rules' words. */
+const wordsOf = (type: ReferenceType, tx: Catalog) =>
+  type === "talents" || isWorldType(type)
+    ? tx.markdownField[type]
+    : { segment: tx.rules[type], tag: tx.rules.tag[type] };
 
 /** The wording of a profile's picker. */
 export type PickerTexts = { title: string; search: string; hint: string };
@@ -63,23 +61,18 @@ export function ReferencePicker({
 
   useOverlay(true, onClose);
   useEffect(() => input.current?.focus(), []);
-  useEffect(() => {
-    // jsdom has no layout, hence no scrolling.
-    document
-      .getElementById(`${listId}-${highlight}`)
-      ?.scrollIntoView?.({ block: "nearest" });
-  }, [listId, highlight]);
+  useScrollToHighlight(listId, highlight);
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
       if (active) onPick(active);
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const step = e.key === "ArrowDown" ? 1 : -1;
-      const n = items.length || 1;
-      setHighlight((highlight + step + n) % n);
+      return;
     }
+    const next = steppedHighlight(e.key, highlight, items.length);
+    if (next === null) return;
+    e.preventDefault();
+    setHighlight(next);
   };
 
   return (
@@ -121,7 +114,7 @@ export function ReferencePicker({
             { value: "all", label: t.all },
             ...referenceTypes(references).map((type) => ({
               value: type,
-              label: segmentOf(type, tx),
+              label: wordsOf(type, tx).segment,
             })),
           ]}
           onChange={(value) => {
@@ -157,7 +150,7 @@ export function ReferencePicker({
             </span>
             <span className="self-center">
               <Tag variant="neutral" compact>
-                {tagOf(item.type, tx)}
+                {wordsOf(item.type, tx).tag}
               </Tag>
             </span>
             <span className="col-span-full truncate text-xs text-neutral-700">

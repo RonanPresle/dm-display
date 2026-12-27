@@ -8,6 +8,12 @@ import { collatorFor, normalizeForSearch } from "./textSearch";
 export type ReferenceType =
   RuleMarkupType | "talents" | "npcs" | "illustrations";
 
+/** What the World holds, beside the rules: NPCs and Illustrations. */
+export const isWorldType = (
+  type: ReferenceType,
+): type is "npcs" | "illustrations" =>
+  type === "npcs" || type === "illustrations";
+
 /** One entry the Reference picker offers, its texts built by the caller. */
 export type PickerReference = {
   type: ReferenceType;
@@ -37,8 +43,7 @@ export const referenceTypes = (
   TYPES.filter((type) => references.some((r) => r.type === type));
 
 /** What the World holds is listed before the rules. */
-const groupOf = ({ type }: PickerReference) =>
-  type === "npcs" || type === "illustrations" ? 0 : 1;
+const groupOf = ({ type }: PickerReference) => (isWorldType(type) ? 0 : 1);
 
 const MAX_RESULTS = 50;
 

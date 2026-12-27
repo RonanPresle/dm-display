@@ -2,6 +2,8 @@
  * Pure editing of a Markdown source held by a textarea: each helper takes the
  * text and its selection and returns new ones.
  */
+import type { ReferenceType } from "./referencePicker";
+
 export type Selection = { readonly start: number; readonly end: number };
 export type Edit = { readonly text: string; readonly selection: Selection };
 
@@ -21,7 +23,8 @@ function trimmed({ text, selection }: Edit): Selection {
   };
 }
 
-const lineAt = (text: string, position: number): Selection => {
+/** The line holding `position`, without its break. */
+export const lineAt = (text: string, position: number): Selection => {
   const start = text.slice(0, position).lastIndexOf("\n") + 1;
   const next = text.indexOf("\n", position);
   return { start, end: next < 0 ? text.length : next };
@@ -101,7 +104,8 @@ export type LinePrefix = "# " | "## " | "### " | "- " | "> ";
 
 const ANY_PREFIX = /^(#{1,3} |\s*[-*] (\[[ x]\] )?|> ?)/;
 
-const HAS_PREFIX: Record<LinePrefix, RegExp> = {
+/** What a line carrying each prefix looks like. */
+export const HAS_PREFIX: Record<LinePrefix, RegExp> = {
   "# ": /^# /,
   "## ": /^## /,
   "### ": /^### /,
@@ -253,7 +257,7 @@ function inTableRow(text: string, position: number): boolean {
 }
 
 export type PickedReference = {
-  type: string;
+  type: ReferenceType;
   id: string;
   /** The default label; without one the Reference reads as its target. */
   name?: string;

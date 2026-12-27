@@ -1,6 +1,6 @@
 /** The blocks of a Markdown document, on top of the textarea helpers. */
 import { CATALOGS } from "../i18n/catalog";
-import type { LinePrefix } from "./markdownEdit";
+import { HAS_PREFIX, lineAt, type LinePrefix } from "./markdownEdit";
 
 /** What a line reads as. */
 export type LineKind = "p" | "h1" | "h2" | "h3" | "li" | "quote";
@@ -14,28 +14,20 @@ export const LINE_PREFIXES: Record<LineKind, LinePrefix | null> = {
   quote: "> ",
 };
 
-export const LINE_KINDS: readonly LineKind[] = [
-  "p",
-  "h1",
-  "h2",
-  "h3",
-  "li",
-  "quote",
-];
+const isLineKind = (kind: string): kind is LineKind => kind in LINE_PREFIXES;
 
-const KINDS: readonly [LineKind, RegExp][] = [
-  ["h1", /^# /],
-  ["h2", /^## /],
-  ["h3", /^### /],
-  ["li", /^\s*[-*] /],
-  ["quote", /^>/],
-];
+export const LINE_KINDS: readonly LineKind[] =
+  Object.keys(LINE_PREFIXES).filter(isLineKind);
 
 /** The kind of the line holding `position`. */
 export function lineKind(text: string, position: number): LineKind {
-  const start = text.slice(0, position).lastIndexOf("\n") + 1;
-  const line = text.slice(start).split("\n")[0] ?? "";
-  return KINDS.find(([, pattern]) => pattern.test(line))?.[0] ?? "p";
+  const { start, end } = lineAt(text, position);
+  const line = text.slice(start, end);
+  const kind = LINE_KINDS.find((k) => {
+    const prefix = LINE_PREFIXES[k];
+    return prefix !== null && HAS_PREFIX[prefix].test(line);
+  });
+  return kind ?? "p";
 }
 
 const NUMERALS = "I II III IV V VI VII VIII IX X".split(" ");

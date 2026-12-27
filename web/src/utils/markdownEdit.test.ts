@@ -213,8 +213,8 @@ describe("detectTrigger", () => {
 });
 
 describe("insertReference", () => {
-  const prone = { type: "states", id: "prone", name: "Prone" };
-  const guard = { type: "npcs", id: "guard" };
+  const prone: PickedReference = { type: "states", id: "prone", name: "Prone" };
+  const guard: PickedReference = { type: "npcs", id: "guard" };
   const insert = (marked: string, picked: PickedReference) =>
     run(marked, (input) => insertReference(input, picked));
 
