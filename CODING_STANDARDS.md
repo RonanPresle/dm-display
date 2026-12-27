@@ -4,7 +4,7 @@ These are the rules to keep in mind when writing or reviewing code in this repo.
 
 If a rule can be checked mechanically, it belongs in oxlint or CI as well as here. This file is for rules that need judgement.
 
-`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal, or a template string with words around its values, in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`. `no-restricted-globals` rejects `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` in `web/src` (rule 5.2) outside `web/src/utils/timers.ts`, tests aside.
+`.oxlintrc.json` enforces part of rule 1.1 (no `any`, no `as` or `!` outside tests, no `@ts-` comments), rule 2 (`complexity` max 15) the first point of rule 3.1 (`no-throw-literal`) and rule 3.2 (`no-floating-promises`, `no-misused-promises`). The last two need type information, so `pnpm lint` runs oxlint with `--type-aware` (via `oxlint-tsgolint`). It also enforces the literal part of rule 7 outside tests: `react/jsx-no-literals` rejects text written as JSX children, and the local `dm-display/no-literal-props` plugin (`web/lint/no-literal-props.ts`) rejects a string literal, or a template string with words around its values, in `aria-label`, `title`, `placeholder`, `alt` or `label`. A glyph that is not language (`×`, `+`, `:`) goes in an expression: `{"×"}`. `no-restricted-imports` keeps the server's layers one way, `http/` → `domain/` → `storage/` (ADR 0007). `no-restricted-globals` rejects `setTimeout`, `clearTimeout`, `setInterval` and `clearInterval` in `web/src` (rule 5.2) outside `web/src/utils/timers.ts`, tests aside.
 
 The same plugin enforces rule 9.1 outside tests: `dm-display/theme-colors` (`web/lint/theme-colors.ts`) rejects a Tailwind palette colour (`slate-800`, `red-300`…) or a `dark:` variant in any string. Files not yet restyled to GM Screen v2 are listed in the last override of `.oxlintrc.json`; take a file off that list when its page moves to the design.
 
@@ -15,7 +15,7 @@ The same plugin enforces rule 9.1 outside tests: `dm-display/theme-colors` (`web
 - Give a known shape a named type. Give an unknown shape `unknown`, then narrow it.
 - A type assertion (`as T`, `<T>x`, `x!`) is a hidden `any`: it silences the compiler without checking anything. Narrow instead. `as const` and `satisfies` are fine.
 - No `@ts-ignore` or `@ts-expect-error` in production code.
-- Narrow a third-party type once, in a small helper, rather than repeating the assertion at every call site. Example: Node errors are `unknown` in a `catch`. Read their `code` through one helper such as `errCode` in `server/src/music-scanner.ts`, not with `(err as NodeJS.ErrnoException)` in each scanner.
+- Narrow a third-party type once, in a small helper, rather than repeating the assertion at every call site. Example: Node errors are `unknown` in a `catch`. Read their `code` through one helper such as `errCode` in `server/src/storage/errors.ts`, not with `(err as NodeJS.ErrnoException)` in each scanner.
 - In tests, a cast to build a partial fake of a third-party type is tolerated.
 
 ### 1.2 Validate untrusted data once, at the edge
@@ -28,7 +28,7 @@ The same plugin enforces rule 9.1 outside tests: `dm-display/theme-colors` (`web
 ## 2. Functions stay simple
 
 - Keep cyclomatic complexity at or below 15.
-- Over the limit, extract helpers or move the decision into a lookup table (like `IMAGE_TYPES` in `server/src/app.ts`). Don't silence the linter.
+- Over the limit, extract helpers or move the decision into a lookup table (like `IMAGE_TYPES` in `shared/`). Don't silence the linter.
 
 ## 3. Errors and async
 

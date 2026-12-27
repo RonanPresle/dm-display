@@ -1,0 +1,2621 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "dm-display",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/worlds": {
+      "get": {
+        "operationId": "listWorlds",
+        "summary": "Every World",
+        "responses": {
+          "200": {
+            "description": "Every World",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "worlds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "hasScenario": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "hasScenario"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "worlds",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "summary": "Every Skill",
+        "responses": {
+          "200": {
+            "description": "Every Skill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "characteristic": {
+                            "type": "string",
+                            "enum": [
+                              "brawn",
+                              "agility",
+                              "intellect",
+                              "cunning",
+                              "willpower",
+                              "presence"
+                            ]
+                          },
+                          "description": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "core",
+                              "expanded-players-guide",
+                              "realms-of-terrinoth",
+                              "lesser-evils",
+                              "shadow-of-the-beanstalk",
+                              "talents-expanded"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "characteristic"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "skills",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "operationId": "listRules",
+        "summary": "The Rules",
+        "responses": {
+          "200": {
+            "description": "The Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "description": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "core",
+                              "expanded-players-guide",
+                              "realms-of-terrinoth",
+                              "lesser-evils",
+                              "shadow-of-the-beanstalk",
+                              "talents-expanded"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "qualities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "description": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "core",
+                              "expanded-players-guide",
+                              "realms-of-terrinoth",
+                              "lesser-evils",
+                              "shadow-of-the-beanstalk",
+                              "talents-expanded"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "criticalInjuries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "max": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "description": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "easy",
+                              "average",
+                              "hard",
+                              "daunting"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "core",
+                              "expanded-players-guide",
+                              "realms-of-terrinoth",
+                              "lesser-evils",
+                              "shadow-of-the-beanstalk",
+                              "talents-expanded"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "name",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "states",
+                    "qualities",
+                    "criticalInjuries",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talents": {
+      "get": {
+        "operationId": "listTalents",
+        "summary": "Every talent",
+        "responses": {
+          "200": {
+            "description": "Every talent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "talents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                          },
+                          "tier": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "activation": {
+                            "type": "string",
+                            "enum": [
+                              "passive",
+                              "active-action",
+                              "active-maneuver",
+                              "active-incidental",
+                              "active-incidental-out-of-turn"
+                            ]
+                          },
+                          "ranked": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "description": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "isCustom": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "tier",
+                          "activation",
+                          "ranked",
+                          "name",
+                          "description",
+                          "isCustom"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "talents",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/npcs": {
+      "get": {
+        "operationId": "listNpcs",
+        "summary": "Every NPC",
+        "responses": {
+          "200": {
+            "description": "Every NPC",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "npcs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "minion",
+                              "rival",
+                              "nemesis"
+                            ]
+                          },
+                          "characteristics": {
+                            "type": "object",
+                            "properties": {
+                              "brawn": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "agility": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "intellect": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "cunning": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "willpower": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "presence": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              }
+                            },
+                            "required": [
+                              "brawn",
+                              "agility",
+                              "intellect",
+                              "cunning",
+                              "willpower",
+                              "presence"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "soak": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "woundThreshold": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "strainThreshold": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "defense": {
+                            "type": "object",
+                            "properties": {
+                              "melee": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "ranged": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "melee",
+                              "ranged"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "skills": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                                },
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "talents": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                                },
+                                "rank": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "note": {
+                                  "$ref": "#/components/schemas/FreeText"
+                                }
+                              },
+                              "required": [
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "abilities": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "$ref": "#/components/schemas/FreeText"
+                                },
+                                "description": {
+                                  "$ref": "#/components/schemas/FreeText"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "weapons": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "$ref": "#/components/schemas/FreeText"
+                                },
+                                "skill": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                                },
+                                "damage": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "critical": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "range": {
+                                  "type": "string",
+                                  "enum": [
+                                    "engaged",
+                                    "short",
+                                    "medium",
+                                    "long",
+                                    "extreme"
+                                  ]
+                                },
+                                "qualities": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                                      },
+                                      "rating": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "id"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "skill",
+                                "damage",
+                                "range",
+                                "qualities"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "equipment": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/FreeText"
+                            }
+                          },
+                          "portrait": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "notes": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "world": {
+                            "type": "string"
+                          },
+                          "filename": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "type",
+                          "characteristics",
+                          "soak",
+                          "woundThreshold",
+                          "defense",
+                          "skills",
+                          "talents",
+                          "abilities",
+                          "weapons",
+                          "equipment",
+                          "id",
+                          "world",
+                          "filename"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "npcs",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/music": {
+      "get": {
+        "operationId": "listMusic",
+        "summary": "Every track",
+        "responses": {
+          "200": {
+            "description": "Every track",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "videoId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{11}$"
+                          },
+                          "world": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "videoId",
+                          "world"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tracks",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/illustrations": {
+      "get": {
+        "operationId": "listIllustrations",
+        "summary": "Every Illustration",
+        "responses": {
+          "200": {
+            "description": "Every Illustration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "illustrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                          },
+                          "world": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "$ref": "#/components/schemas/FreeText"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "map",
+                              "place",
+                              "npc",
+                              "lore",
+                              "handout"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "world",
+                          "url",
+                          "title",
+                          "category"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "illustrations",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/translations": {
+      "get": {
+        "operationId": "getTranslationReport",
+        "summary": "The Translation coverage",
+        "responses": {
+          "200": {
+            "description": "The Translation coverage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "complete": {
+                      "type": "boolean"
+                    },
+                    "coverage": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "resource": {
+                            "type": "string",
+                            "enum": [
+                              "talents",
+                              "rules",
+                              "skills",
+                              "npcs",
+                              "illustrations"
+                            ]
+                          },
+                          "translated": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "resource",
+                          "translated",
+                          "total"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "resource": {
+                            "type": "string",
+                            "enum": [
+                              "talents",
+                              "rules",
+                              "skills",
+                              "npcs",
+                              "illustrations"
+                            ]
+                          },
+                          "file": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string"
+                                },
+                                "fr": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "fr"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "resource",
+                          "file",
+                          "name",
+                          "fields"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "complete",
+                    "coverage",
+                    "missing"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/talents/{id}": {
+      "get": {
+        "operationId": "getTalent",
+        "summary": "A talent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The entry's id."
+            },
+            "required": true,
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A talent",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "talent": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                        },
+                        "tier": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "activation": {
+                          "type": "string",
+                          "enum": [
+                            "passive",
+                            "active-action",
+                            "active-maneuver",
+                            "active-incidental",
+                            "active-incidental-out-of-turn"
+                          ]
+                        },
+                        "ranked": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "name": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "description": {
+                          "$ref": "#/components/schemas/FreeText"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tier",
+                        "activation",
+                        "ranked",
+                        "name",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "talent",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/skills/{id}": {
+      "get": {
+        "operationId": "getSkill",
+        "summary": "A Skill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The entry's id."
+            },
+            "required": true,
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A Skill",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "skill": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                        },
+                        "name": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "characteristic": {
+                          "type": "string",
+                          "enum": [
+                            "brawn",
+                            "agility",
+                            "intellect",
+                            "cunning",
+                            "willpower",
+                            "presence"
+                          ]
+                        },
+                        "description": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "core",
+                            "expanded-players-guide",
+                            "realms-of-terrinoth",
+                            "lesser-evils",
+                            "shadow-of-the-beanstalk",
+                            "talents-expanded"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "characteristic"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "skill",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/states/{id}": {
+      "get": {
+        "operationId": "getState",
+        "summary": "A state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The entry's id."
+            },
+            "required": true,
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A state",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                        },
+                        "name": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "description": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "core",
+                            "expanded-players-guide",
+                            "realms-of-terrinoth",
+                            "lesser-evils",
+                            "shadow-of-the-beanstalk",
+                            "talents-expanded"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/qualities/{id}": {
+      "get": {
+        "operationId": "getQuality",
+        "summary": "A quality",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The entry's id."
+            },
+            "required": true,
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A quality",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "quality": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                        },
+                        "name": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "description": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "core",
+                            "expanded-players-guide",
+                            "realms-of-terrinoth",
+                            "lesser-evils",
+                            "shadow-of-the-beanstalk",
+                            "talents-expanded"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "quality",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/illustrations/{id}": {
+      "get": {
+        "operationId": "getIllustration",
+        "summary": "An Illustration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "description": "The entry's id."
+            },
+            "required": true,
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An Illustration",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "illustration": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                        },
+                        "file": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "map",
+                            "place",
+                            "npc",
+                            "lore",
+                            "handout"
+                          ]
+                        },
+                        "world": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "file",
+                        "title",
+                        "category",
+                        "world"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "illustration",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worlds/{world}/npcs/{stem}": {
+      "get": {
+        "operationId": "getNpc",
+        "summary": "An NPC",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world",
+            "schema": {
+              "type": "string",
+              "description": "A World: its folder's name."
+            },
+            "required": true,
+            "description": "A World: its folder's name."
+          },
+          {
+            "in": "path",
+            "name": "stem",
+            "schema": {
+              "type": "string",
+              "description": "An NPC file, without `.json`."
+            },
+            "required": true,
+            "description": "An NPC file, without `.json`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An NPC",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "npc": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "$ref": "#/components/schemas/FreeText"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "minion",
+                            "rival",
+                            "nemesis"
+                          ]
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "properties": {
+                            "brawn": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "agility": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "intellect": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "cunning": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "willpower": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "presence": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            }
+                          },
+                          "required": [
+                            "brawn",
+                            "agility",
+                            "intellect",
+                            "cunning",
+                            "willpower",
+                            "presence"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "soak": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "woundThreshold": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "strainThreshold": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "defense": {
+                          "type": "object",
+                          "properties": {
+                            "melee": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "ranged": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "melee",
+                            "ranged"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "skills": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                              },
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "talents": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                              },
+                              "rank": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "note": {
+                                "$ref": "#/components/schemas/FreeText"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "abilities": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "$ref": "#/components/schemas/FreeText"
+                              },
+                              "description": {
+                                "$ref": "#/components/schemas/FreeText"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "description"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "weapons": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "$ref": "#/components/schemas/FreeText"
+                              },
+                              "skill": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                              },
+                              "damage": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "critical": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "range": {
+                                "type": "string",
+                                "enum": [
+                                  "engaged",
+                                  "short",
+                                  "medium",
+                                  "long",
+                                  "extreme"
+                                ]
+                              },
+                              "qualities": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                                    },
+                                    "rating": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "id"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "skill",
+                              "damage",
+                              "range",
+                              "qualities"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "equipment": {
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/FreeText"
+                          }
+                        },
+                        "portrait": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "notes": {
+                          "$ref": "#/components/schemas/FreeText"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "type",
+                        "characteristics",
+                        "soak",
+                        "woundThreshold",
+                        "defense",
+                        "skills",
+                        "talents",
+                        "abilities",
+                        "weapons",
+                        "equipment"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "npc",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worlds/{world}/scenario": {
+      "get": {
+        "operationId": "getScenario",
+        "summary": "A World's Scenario",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world",
+            "schema": {
+              "type": "string",
+              "description": "A World: its folder's name."
+            },
+            "required": true,
+            "description": "A World: its folder's name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A World's Scenario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scenario": {
+                      "type": "object",
+                      "properties": {
+                        "markdown": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "markdown"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scenario",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The file is outside DATA_DIR or cannot be read (`forbidden`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/common/images/{path}": {
+      "get": {
+        "operationId": "getCommonImage",
+        "summary": "An image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "path",
+            "schema": {
+              "type": "string",
+              "description": "The path under `images/`; it may hold `/`."
+            },
+            "required": true,
+            "description": "The path under `images/`; it may hold `/`."
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Modified-Since",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image's bytes.",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Last-Modified": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/avif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified.",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Last-Modified": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The file is outside DATA_DIR or cannot be read (`forbidden`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not an image type (`unsupportedMediaType`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worlds/{world}/images/{path}": {
+      "get": {
+        "operationId": "getWorldImage",
+        "summary": "An image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world",
+            "schema": {
+              "type": "string",
+              "description": "A World: its folder's name."
+            },
+            "required": true,
+            "description": "A World: its folder's name."
+          },
+          {
+            "in": "path",
+            "name": "path",
+            "schema": {
+              "type": "string",
+              "description": "The path under `images/`; it may hold `/`."
+            },
+            "required": true,
+            "description": "The path under `images/`; it may hold `/`."
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Modified-Since",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image's bytes.",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Last-Modified": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/avif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified.",
+            "headers": {
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Last-Modified": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path segment is unsafe (`invalidPath`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The file is outside DATA_DIR or cannot be read (`forbidden`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not an image type (`unsupportedMediaType`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure (`internalError`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATA_DIR is not configured or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "code",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "FreeText": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "French text, or { \"fr\": ..., \"en\": ... } with at least one of them."
+      },
+      "ValidationWarning": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        },
+        "required": [
+          "path",
+          "code",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

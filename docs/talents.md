@@ -1,15 +1,13 @@
 # Genesys Talents & Bilingual Markup
 
-The **Official** talents ship with the app (ADR 0005), in the books' own wording, in French and English; each names its book (the Core Rulebook, the other Genesys books, or the fan compilation Genesys Talents Expanded). The **Custom** talents are the ones you add, in **Common**, in `<DATA_DIR>/common/talents/` (kept out of git). Both power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
+The **Official** talents ship with the app (ADR 0005), in the books' own wording, in French and English; each names its book (the Core Rulebook, the other Genesys books, or the fan compilation Genesys Talents Expanded). The **Custom** talents are the ones you add, in **Common**, in `<DATA_DIR>/common/talents.json` (kept out of git). Both power the global **Talents** tab (in the screen Language) and `[[talents:<id>]]` hover/pin popovers on NPC stat blocks.
 
 ## Folder layout
 
 ```text
 <DATA_DIR>/
   common/
-    talents/
-      homebrew.json
-      my-world.json
+    talents.json
     rules/
       qualities.json
       states.json
@@ -20,20 +18,20 @@ The **Official** talents ship with the app (ADR 0005), in the books' own wording
 ```
 
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
-- Every `<DATA_DIR>/common/talents/*.json` file holds Custom talents (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**). The Official talents (`isCustom: false`) come from the code and need no file.
+- `<DATA_DIR>/common/talents.json` holds every Custom talent (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**). The Official talents (`isCustom: false`) come from the code and need no file.
 - `GET /api/talents` returns the Official talents, then the Custom ones, sorted by tier and id.
-- Only regular, non-hidden `.json` files directly inside `talents/` are scanned; symlinks, non-`.json` files, and every subfolder (a leftover `talents/custom/` included) are ignored.
-- A missing `talents/` folder is valid and produces no warnings.
+- Only a regular file is read (anything else gives a warning). No talent folder is read: the old per-file layout is ignored without a warning, so merge its entries into `talents.json` with `pnpm format:data`.
+- A missing `talents.json` is valid and produces no warnings.
 - A Custom talent reusing an Official id is dropped with a `duplicateTalentId` warning: you can't replace an Official talent.
-- `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents/`; a `common/rules/talents.json` is ignored with an "unknown rules file" warning.
+- `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents.json`; a `common/rules/talents.json` is ignored with an "unknown rules file" warning.
 
-## Talent file JSON schema
+## Talent catalog JSON schema
 
-Each `.json` file is an object `{ "$schema", "entries" }` matching `talentFileSchema`: `entries` is the list of talents and `$schema` (optional) points the editor at `schemas/talents.schema.json`, as a path relative to the file. A file that is a top-level array, the old shape, is not loaded: it gives a warning. A bad entry costs only itself. Do **not** add `isCustom` in JSON files—the server sets it for every file in `talents/`.
+The file is an object `{ "$schema", "entries" }` matching `talentFileSchema`: `entries` is the list of talents and `$schema` (optional) points the editor at `schemas/talents.schema.json`, as a path relative to the file. A file that is a top-level array, the old shape, is not loaded: it gives a warning. A bad entry costs only itself. Do **not** add `isCustom` in JSON files—the server sets it on every talent of the file.
 
 | Field         | Required | Rules                                                                                                            |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique across all files)                            |
+| `id`          | Yes      | Slug `^[a-z0-9][a-z0-9_-]*$` (trimmed, normalized lowercase; unique in the file and not an Official talent id)   |
 | `tier`        | Yes      | Integer `1`–`5`                                                                                                  |
 | `activation`  | Yes      | `"passive"`, `"active-action"`, `"active-maneuver"`, `"active-incidental"`, or `"active-incidental-out-of-turn"` |
 | `ranked`      | Yes      | Boolean (`true` or `false`)                                                                                      |
@@ -43,11 +41,11 @@ Each `.json` file is an object `{ "$schema", "entries" }` matching `talentFileSc
 
 Each text field is translated on its own (ADR 0003): a plain string is French, the **Source language**. Talents follow the screen Language (the header **FR / EN** switch, shortcut `L`). A text missing in that Language shows its French (or, when only English exists, its English) with a "FR seul" / "EN only" badge.
 
-### Example: `common/talents/homebrew.json` (synthetic)
+### Example: `common/talents.json` (synthetic)
 
 ```json
 {
-  "$schema": "../../../dm-display/schemas/talents.schema.json",
+  "$schema": "../../dm-display/schemas/talents.schema.json",
   "entries": [
     {
       "id": "iron-stance",
@@ -70,17 +68,7 @@ Each text field is translated on its own (ADR 0003): a plain string is French, t
       "description": {
         "en": "Move one range band even while [[states:disoriented]]."
       }
-    }
-  ]
-}
-```
-
-### Example: `common/talents/my-world.json` (synthetic)
-
-```json
-{
-  "$schema": "../../../dm-display/schemas/talents.schema.json",
-  "entries": [
+    },
     {
       "id": "shield-ward",
       "tier": 2,
@@ -115,10 +103,10 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 
 ## Validation, warnings, and Refresh
 
-- **Per-entry isolation**: invalid JSON, an old top-level array (`catalogFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects only that file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents/<file>` warning.
-- **Duplicate IDs**: a Custom talent with an Official id is dropped; files are scanned alphabetically, the first entry wins and later case-insensitive duplicates are dropped. Each dropped talent emits a non-blocking `duplicateTalentId` warning naming its file and its `entries.<i>.id` field (Custom talents never override Official ones).
+- **Per-entry isolation**: invalid JSON, an old top-level array (`catalogFileIsArray`) or a root that is not `{ "entries": [...] }` (a schema warning) rejects the whole file; individual entry schema violations skip only the bad entry and emit a non-blocking `common/talents.json` warning.
+- **Duplicate IDs**: a Custom talent with an Official id is dropped; within the file, the first entry wins and later case-insensitive duplicates are dropped. Each dropped talent emits a non-blocking `duplicateTalentId` warning naming the file and its `entries.<i>.id` field (Custom talents never override Official ones).
 - **Broken links**: unresolved `[[talents:<id>]]` tokens in NPC free text, an unknown talent `id` in an NPC (`unknownTalentId`) and unresolved `[[type:id]]` tokens inside talent descriptions render as plain text without brackets and emit non-blocking warnings.
 - **CLI check**: `pnpm validate:talent <path>` (an alias of `pnpm validate:data`) prints the warnings above for that file, as `GET /api/talents` returns them, and exits `1` while any remains.
 - **Endpoint**: `GET /api/talents` serves `{ talents, warnings }`; it reads `common/rules/` to check the references in talent descriptions, and each warning names the citing file.
 - **Failure**: if `GET /api/talents` fails, the Combat, PNJ and Talents Pages show the error; other Pages keep working.
-- **Reload**: click **Refresh** in the top bar after editing files in `<DATA_DIR>/common/talents/` to reload immediately without restarting the server.
+- **Reload**: click **Refresh** in the top bar after editing `<DATA_DIR>/common/talents.json` to reload immediately without restarting the server.

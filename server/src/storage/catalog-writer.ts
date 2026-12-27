@@ -1,0 +1,200 @@
+import { join } from "node:path";
+import { catalogFileShellSchema } from "@dm-display/shared";
+import type { EntrySchema } from "./catalog-file.ts";
+import { entryEtag, fileEtag } from "./etag.ts";
+import {
+  asCatalog,
+  BrokenFileError,
+  readStored,
+  toStore,
+  type Catalog,
+  type NotFound,
+  type Written,
+} from "./stored.ts";
+import { schemaWarnings, warning } from "./warnings.ts";
+import {
+  canonicalJson,
+  currentFileEtag,
+  dataPath,
+  ifCurrent,
+  NODE_FS,
+  TRASH,
+  withFileLock,
+  writeAtomic,
+  type StaleWrite,
+  type WriterFs,
+} from "./writer.ts";
+
+type Identified = EntrySchema<{ id: string }>;
+
+async function readCatalog(
+  path: string,
+  relPath: string,
+): Promise<Catalog | undefined> {
+  const file = await readStored(path, relPath);
+  if (!file) return undefined;
+  const catalog = asCatalog(file.raw);
+  if (catalog) return catalog;
+  if (Array.isArray(file.raw))
+    throw new BrokenFileError(warning(relPath, "catalogFileIsArray", {}));
+  const shell = catalogFileShellSchema.safeParse(file.raw);
+  const [first] = shell.error ? schemaWarnings(relPath, shell.error, []) : [];
+  throw new BrokenFileError(first ?? warning(relPath, "fileNotObject", {}));
+}
+
+const save = (path: string, { doc, entries }: Catalog, fs: WriterFs) =>
+  writeAtomic(path, canonicalJson({ ...doc, entries }), fs);
+
+const rawId = (entry: unknown) =>
+  typeof entry === "object" &&
+  entry !== null &&
+  "id" in entry &&
+  typeof entry.id === "string"
+    ? entry.id.trim().toLowerCase()
+    : undefined;
+
+/** Adds `value` at the end of the catalog, creating the file if missing. */
+export async function appendEntry(
+  dataDir: string,
+  relPath: string,
+  value: unknown,
+  schema: Identified,
+  fs: WriterFs = NODE_FS,
+): Promise<Written | { ok: false; code: "idTaken" }> {
+  const path = dataPath(dataDir, relPath);
+  const entry = toStore(schema, value);
+  return withFileLock(path, async () => {
+    const file = (await readCatalog(path, relPath)) ?? { doc: {}, entries: [] };
+    if (file.entries.some((e) => rawId(e) === entry.id))
+      return { ok: false, code: "idTaken" };
+    await save(path, { ...file, entries: [...file.entries, entry] }, fs);
+    return { ok: true, etag: entryEtag(entry) };
+  });
+}
+
+/** One entry of a catalog, as a write names it. */
+export type EntryTarget<T extends { id: string }> = {
+  dataDir: string;
+  /** The catalog, relative to DATA_DIR. */
+  relPath: string;
+  id: string;
+  schema: EntrySchema<T>;
+  /**
+   * Which valid entries the reader shows, so that a write and a read agree on
+   * the entry: `everyEntry`, or `hasImage` for Illustrations.
+   */
+  shows: (entry: T) => Promise<boolean>;
+  /** The ETag the entry must still have. */
+  expected: string;
+  fs?: WriterFs;
+};
+
+export const everyEntry = () => Promise.resolve(true);
+
+/** Where the target entry is, the first one the reader shows; -1 if none. */
+async function entryIndex<T extends { id: string }>(
+  entries: unknown[],
+  { id, schema, shows }: EntryTarget<T>,
+) {
+  for (const [index, entry] of entries.entries()) {
+    const p = schema.safeParse(entry);
+    if (p.success && p.data.id === id && (await shows(p.data))) return index;
+  }
+  return -1;
+}
+
+/**
+ * Runs `change` under the file's lock on the target entry, the one the reader
+ * shows, if it still has the expected ETag.
+ */
+async function onEntry<T extends { id: string }, R>(
+  target: EntryTarget<T>,
+  change: (path: string, file: Catalog, index: number) => Promise<R>,
+): Promise<R | NotFound | StaleWrite> {
+  const { dataDir, relPath, expected } = target;
+  const path = dataPath(dataDir, relPath);
+  return withFileLock(path, async () => {
+    const file = await readCatalog(path, relPath);
+    const index = file ? await entryIndex(file.entries, target) : -1;
+    if (!file || index < 0) return { ok: false, code: "notFound" };
+    const etag = entryEtag(file.entries[index]);
+    return ifCurrent(etag, expected, () => change(path, file, index));
+  });
+}
+
+/** Swaps the target entry for `value`, whose id must be the same. */
+export async function replaceEntry<T extends { id: string }>(
+  target: EntryTarget<T>,
+  value: unknown,
+) {
+  const entry = toStore(target.schema, value);
+  if (entry.id !== target.id) throw new Error("An entry's id never changes");
+  return onEntry(target, async (path, file, index): Promise<Written> => {
+    const entries = file.entries.with(index, entry);
+    await save(path, { ...file, entries }, target.fs ?? NODE_FS);
+    return { ok: true, etag: entryEtag(entry) };
+  });
+}
+
+/** Removes the target entry for good: the source side of a move. */
+export const removeEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
+  onEntry(target, async (path, file, index) => {
+    const entries = file.entries.toSpliced(index, 1);
+    await save(path, { ...file, entries }, target.fs ?? NODE_FS);
+    return { ok: true as const };
+  });
+
+/**
+ * Deletes the target entry: appends it to the catalog at the same path under
+ * `.trash/`, then removes it, so a failure between the two loses nothing.
+ */
+export const trashEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
+  onEntry(target, async (path, file, index) => {
+    const { dataDir, relPath, fs = NODE_FS } = target;
+    const trashPath = join(dataDir, TRASH, relPath);
+    await withFileLock(trashPath, async () => {
+      const trash = (await readCatalog(trashPath, `${TRASH}/${relPath}`)) ?? {
+        doc: {},
+        entries: [],
+      };
+      const entries = [...trash.entries, file.entries[index]];
+      await save(trashPath, { ...trash, entries }, fs);
+    });
+    const entries = file.entries.toSpliced(index, 1);
+    await save(path, { ...file, entries }, fs);
+    return { ok: true as const };
+  });
+
+/** The ids of the deleted entries of a catalog, which stay taken. */
+export async function trashedIds(dataDir: string, relPath: string) {
+  dataPath(dataDir, relPath);
+  const trash = await readCatalog(
+    join(dataDir, TRASH, relPath),
+    `${TRASH}/${relPath}`,
+  );
+  return new Set(trash?.entries.map(rawId).filter((id) => id !== undefined));
+}
+
+/**
+ * Replaces the whole list of a catalog (a track list), keeping its other
+ * keys, if the file still has the ETag `expected` (`null`: no file yet).
+ */
+export async function replaceEntries(
+  dataDir: string,
+  relPath: string,
+  values: readonly unknown[],
+  schema: EntrySchema<unknown>,
+  expected: string | null,
+  fs: WriterFs = NODE_FS,
+): Promise<Written | StaleWrite> {
+  const path = dataPath(dataDir, relPath);
+  const entries = values.map((value) => toStore(schema, value));
+  return withFileLock(path, async () =>
+    ifCurrent(await currentFileEtag(path), expected, async () => {
+      const file = await readCatalog(path, relPath);
+      const data = canonicalJson({ ...file?.doc, entries });
+      await writeAtomic(path, data, fs);
+      return { ok: true as const, etag: fileEtag(data) };
+    }),
+  );
+}

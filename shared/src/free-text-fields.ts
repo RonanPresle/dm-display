@@ -49,19 +49,19 @@ export const talentTextFields = (t: Named): FreeTextField[] => [
   field("description", t.description, true),
 ];
 
-/** A state's or quality's name and description. */
+/** A state's or quality's name, and its description in Rule markup. */
 export const ruleTextFields = (r: Named): FreeTextField[] => [
   field("name", r.name, false),
-  field("description", r.description, false),
+  field("description", r.description, true),
 ];
 
-/** A Skill's name, and its description when it has one. */
+/** A Skill's name, and its description in Rule markup when it has one. */
 export const skillTextFields = (s: {
   name: FreeText;
   description?: FreeText | undefined;
 }): FreeTextField[] => [
   field("name", s.name, false),
-  ...optional("description", s.description, false),
+  ...optional("description", s.description, true),
 ];
 
 /** An Illustration's title. */

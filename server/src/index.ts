@@ -1,8 +1,8 @@
 import type { Server } from "node:http";
 import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAppServer } from "./app.ts";
-import { errCode } from "./errors.ts";
+import { createAppServer } from "./http/app.ts";
+import { errCode } from "./storage/errors.ts";
 
 export const HOST = "127.0.0.1";
 export const DEFAULT_PORT = 3001;

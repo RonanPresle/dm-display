@@ -20,7 +20,7 @@ Only when the user names a world or NPC (or asks to match a campaign's visual to
 
 1. Use the `DATA_DIR` environment variable; when it is unset or empty, read `DATA_DIR` from the repository `.env` file.
 2. Verify the resolved path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, ask the user for the path instead of guessing (or continue standalone if they prefer).
-3. Enforce the same safe-segment rules as `server/src/paths.ts` on both the `<world>` directory name and any NPC `<slug>`:
+3. Enforce the same safe-segment rules as `server/src/storage/paths.ts` on both the `<world>` directory name and any NPC `<slug>`:
    - Must be non-empty, must not start with `.`, and must not contain `..`, `/`, `\`, or `\0`.
    - Verify target directories and files with `lstat` (regular directory/file, not a symlink) and ensure resolved paths stay within `<DATA_DIR>`.
 4. Read `<DATA_DIR>/worlds/<world>/scenario.md` and/or `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` strictly **read-only** to extract visual and tone cues (setting, mood, appearance, attire, weapons, gear, notes). If a requested file is missing, mention it briefly and proceed with user input.

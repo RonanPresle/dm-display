@@ -14,7 +14,7 @@ Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
 ## 2. Choose the scope and the source file
 
 1. Ask the **scope**: a World or Common. For a World, list the immediate subdirectories of `<DATA_DIR>/worlds/` whose name does not start with `.`, and let the user pick one. If none exists, or the user wants a new one, suggest `rpg-new-world` first.
-2. Enforce the safe-segment rules of `server/src/paths.ts` on the world name: non-empty, no leading `.`, no `..`, `/`, `\`, or `\0`; `<DATA_DIR>/worlds/<world>` must be a regular directory (`lstat`, not a file or symlink).
+2. Enforce the safe-segment rules of `server/src/storage/paths.ts` on the world name: non-empty, no leading `.`, no `..`, `/`, `\`, or `\0`; `<DATA_DIR>/worlds/<world>` must be a regular directory (`lstat`, not a file or symlink).
 3. Ask for the **source file**: either a path on disk (e.g. a ChatGPT download in `~/Downloads`) or a file already under the scope's `images/` folder. Check with `lstat` that it is a regular file (not a directory or symlink) with a supported extension: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`. If the user has no image yet, suggest `rpg-chatgpt-image-prompt` to craft a prompt.
 
 ## 3. Ask the entry fields

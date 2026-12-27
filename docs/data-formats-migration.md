@@ -1,6 +1,6 @@
 # Moving the real DATA_DIR to the new data formats
 
-This checklist moves the real DATA_DIR to the data formats of [#185](https://github.com/RonanPresle/dm-display/issues/185) and [#187](https://github.com/RonanPresle/dm-display/issues/187): Skills, talent files, rule files, music files and NPC files, with optional English ([ADR 0003](adr/0003-translation-model.md)). Do it once, after the `common/` + `worlds/` move of [data-dir-migration.md](data-dir-migration.md). There is no compatibility path: the server rejects the old shapes with warnings.
+This checklist moves the real DATA_DIR to the data formats of [#185](https://github.com/RonanPresle/dm-display/issues/185) and [#187](https://github.com/RonanPresle/dm-display/issues/187): Skills, the talent catalog, rule files, music files and NPC files, with optional English ([ADR 0003](adr/0003-translation-model.md)). Do it once, after the `common/` + `worlds/` move of [data-dir-migration.md](data-dir-migration.md). There is no compatibility path: the server rejects the old shapes with warnings.
 
 Paths are relative to DATA_DIR. Do the steps in order: later ones refer to the ids defined by earlier ones.
 
@@ -18,16 +18,16 @@ Format: [skills.md](skills.md).
 - [ ] Check each name and characteristic against the book (both languages). Add the skills of any other book you use.
 - [ ] Check: start `pnpm dev`; the warnings banner has no `common/skills.json` entry (no `duplicateSkillId`, no field warning) and `GET /api/skills` lists every skill.
 
-## 2. Talent files: `common/talents/*.json`
+## 2. Talents: `common/talents.json`
 
 Format: [talents.md](talents.md).
 
-- [ ] Convert each file from a top-level array to `{ "$schema", "entries": [...] }`.
+- [ ] Merge the talent files of the old `talents` folder, `custom/` included, into one `common/talents.json` as `{ "$schema", "entries": [...] }`, then delete the folder.
 - [ ] Turn each `name` and `description` into a French string, or `{ "fr", "en" }` with at least one.
-- [ ] Keep only your Custom talents (Official ones ship with the app, ADR 0005); move the files of `custom/` up into `talents/`.
+- [ ] Keep only your Custom talents (Official ones ship with the app, ADR 0005).
 - [ ] Add the adversary-only talents your NPCs use to the common list if no Official talent covers them, as NPCs refer to talents by id only.
-- [ ] Check the files: `pnpm validate:data "<DATA_DIR>/common/talents"` passes.
-- [ ] Check ids: they are unique across all files, and each `ranked` matches the book.
+- [ ] Check the files: `pnpm validate:data "<DATA_DIR>/common/talents.json"` passes.
+- [ ] Check ids: they are unique in the file, and each `ranked` matches the book.
 
 ## 3. Rule files and music files
 

@@ -6,9 +6,9 @@ import {
   translationReport,
 } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
-import { openContent } from "./content.ts";
-import { openDataDir } from "./layout.ts";
-import { formatWarning } from "./warnings.ts";
+import { openContent } from "./domain/content.ts";
+import { openDataDir } from "./storage/layout.ts";
+import { formatWarning } from "./storage/warnings.ts";
 
 const USAGE = "Usage: pnpm validate:illustrations [--json]";
 

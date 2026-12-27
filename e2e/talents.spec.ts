@@ -17,6 +17,13 @@ const openTab = async (page: Page, name: string) => {
   return page.getByRole("tabpanel", { name });
 };
 
+async function readCatalog(path: string) {
+  const catalog: { entries: unknown[] } = JSON.parse(
+    await readFile(path, "utf8"),
+  );
+  return catalog;
+}
+
 test("hides talents world and follows the screen Language", async ({
   page,
 }) => {
@@ -125,9 +132,7 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
     await page.goto("/");
     const panel = await openTab(page, "Talents");
     await expect(panel.locator("article")).toHaveCount(ALL);
-    const corePath = join(tempDir, "common/talents/campaign.json");
-    const raw = await readFile(corePath, "utf8");
-    await writeFile(corePath, raw.replace("Posture de fer", "Posture d'acier"));
+    const path = join(tempDir, "common/talents.json");
     const spark = {
       id: "arcane-spark",
       tier: 3,
@@ -136,8 +141,10 @@ test("reloads edited and custom talents on Refresh", async ({ page }) => {
       name: "Étincelle arcanique",
       description: "Canalise l'éther.",
     };
-    const customJson = JSON.stringify({ entries: [spark] });
-    await writeFile(join(tempDir, "common/talents/extra.json"), customJson);
+    const catalog = await readCatalog(path);
+    catalog.entries.push(spark);
+    const edited = JSON.stringify(catalog);
+    await writeFile(path, edited.replace("Posture de fer", "Posture d'acier"));
     await btn(page, "Actualiser").click();
     await expect(panel.locator("article")).toHaveCount(ALL + 1);
     await expect(card(panel, "Posture d'acier")).toBeVisible();
@@ -202,10 +209,10 @@ test("Voir dans Talents opens the talent first, highlighted until a filter chang
       name: "Carrefour",
       description: "Voir [[talents:iron-stance]].",
     };
-    await writeFile(
-      join(tempDir, "common/talents/hub.json"),
-      JSON.stringify({ entries: [hub] }),
-    );
+    const path = join(tempDir, "common/talents.json");
+    const catalog = await readCatalog(path);
+    catalog.entries.push(hub);
+    await writeFile(path, JSON.stringify(catalog));
     await page.goto("/");
     const panel = await openTab(page, "Talents");
     await panel.getByLabel("Origine").selectOption("custom");

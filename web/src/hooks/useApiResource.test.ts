@@ -30,7 +30,7 @@ describe("useApiResource", () => {
   const fetchMock = vi.fn<Fetch>();
   beforeEach(() => fetchMock.mockReset());
   const useItems = () =>
-    useApiResource("/api/items", itemsSchema, EMPTY, fetchMock);
+    useApiResource("/api/talents", itemsSchema, EMPTY, fetchMock);
 
   const renderLoaded = async () => {
     const hook = renderHook(useItems);
@@ -42,7 +42,7 @@ describe("useApiResource", () => {
     fetchMock.mockResolvedValueOnce(json(body("a")));
     const { result } = await renderLoaded();
     const init = expect.objectContaining({ cache: "no-store" });
-    expect(fetchMock).toHaveBeenCalledWith("/api/items", init);
+    expect(fetchMock).toHaveBeenCalledWith("/api/talents", init);
     expect(result.current).toMatchObject({ ...body("a"), error: null });
   });
 

@@ -11,10 +11,13 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@dm-display/shared": "workspace:*"
+    "@dm-display/shared": "workspace:*",
+    "openapi-backend": "^5.26.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "ajv": "^8.20.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

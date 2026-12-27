@@ -13,12 +13,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "format:data": "node server/src/format-data.ts",
     "validate:data": "node server/src/validate-data.ts",
     "validate:npc": "node server/src/validate-data.ts",
     "validate:talent": "node server/src/validate-data.ts",
     "validate:illustrations": "node server/src/validate-illustrations.ts",
     "validate:translations": "node server/src/validate-translations.ts",
     "generate:schemas": "node server/src/generate-schemas.ts",
+    "generate:openapi": "node server/src/generate-openapi.ts",
+    "generate:api-types": "node server/src/generate-api-types.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

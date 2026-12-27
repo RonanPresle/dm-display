@@ -8,12 +8,10 @@ import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /** The code of an error body, else a fallback naming the HTTP status. */
-export async function readApiError(res: Response): Promise<LoadError> {
-  const body = apiErrorResponseSchema.safeParse(
-    await res.json().catch(() => null),
-  );
+function readApiError(status: number, errorBody: unknown): LoadError {
+  const body = apiErrorResponseSchema.safeParse(errorBody);
   if (!body.success)
-    return { code: NETWORK_ERRORS.httpError, params: { status: res.status } };
+    return { code: NETWORK_ERRORS.httpError, params: { status } };
   return body.data.error;
 }
 
@@ -23,11 +21,24 @@ export type Schema<T> = {
 export type ApiBody<T> =
   { ok: true; data: T } | { ok: false; error: LoadError };
 
-export async function parseApiBody<T>(
-  res: Response,
+function parseJson(text: unknown): unknown {
+  try {
+    return typeof text === "string" ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A reply of the API client: a success body as text, or the error body. */
+export type ApiReply = { data?: unknown; error?: unknown; response: Response };
+
+export function readReply<T>(
+  { data, error, response }: ApiReply,
   schema: Schema<T>,
-): Promise<ApiBody<T>> {
-  const body = schema.safeParse(await res.json().catch(() => null));
+): ApiBody<T> {
+  if (!response.ok)
+    return { ok: false, error: readApiError(response.status, error) };
+  const body = schema.safeParse(parseJson(data));
   return body.success
     ? { ok: true, data: body.data }
     : {

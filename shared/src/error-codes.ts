@@ -24,7 +24,7 @@ export const ERROR_CODES = {
   invalidJson: ["line", "column"],
   // A `{ entries }` catalog file written as a top-level array (the old shape)
   catalogFileIsArray: [],
-  // A subfolder of `common/talents/` (`custom/` before ADR 0005): never read
+  // A file in a subfolder of `common/talents/`, which `format:data` leaves
   talentSubfolderIgnored: [],
   fileNotObject: [],
   // Schema issues, `field` being the dotted path inside the file

@@ -29,6 +29,38 @@
   },
   "overrides": [
     {
+      "files": ["server/src/storage/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(domain|http)/",
+                "message": "storage/ never imports domain/ or http/ (ADR 0007)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/src/domain/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(http)/",
+                "message": "domain/ never imports http/ (ADR 0007)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["web/src/**"],
       "rules": {
         "eslint/no-restricted-globals": [
