@@ -21,6 +21,7 @@
     "validate:translations": "node server/src/validate-translations.ts",
     "generate:schemas": "node server/src/generate-schemas.ts",
     "generate:openapi": "node server/src/generate-openapi.ts",
+    "generate:api-types": "node server/src/generate-api-types.ts",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

@@ -102,6 +102,7 @@ measure performance. Rerun `pnpm start` after a code change to rebuild.
 | `pnpm validate:translations [--json]`   | List French texts with no English translation, per file and field                                                      |
 | `pnpm generate:schemas`                 | Rewrite the JSON Schemas in `schemas/` from the zod schemas                                                            |
 | `pnpm generate:openapi`                 | Rewrite the API contract `openapi.json` from `shared/src/openapi.ts`                                                   |
+| `pnpm generate:api-types`               | Rewrite the web client's types `web/src/api/schema.d.ts` from `openapi.json`                                           |
 
 ### JSON Schemas of data files
 
