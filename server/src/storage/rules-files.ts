@@ -17,6 +17,11 @@ const RULE_FILES = ["states", "qualities"] as const;
 type RuleStem = (typeof RULE_FILES)[number];
 const isFixedStem = (stem: string): stem is RuleStem =>
   RULE_FILES.some((f) => f === stem);
+const stemOf = (filename: string) =>
+  filename.toLowerCase().replace(/\.json$/, "");
+/** Whether `filename` is one of the rule files, as the reader reads them. */
+export const isRuleFileName = (filename: string) =>
+  filename.endsWith(".json") && isFixedStem(stemOf(filename));
 
 /** What one visible entry of `common/rules/`, or the folder itself, gave. */
 export type RuleFile = {
@@ -46,7 +51,7 @@ export async function readRuleFiles(dataDir: string): Promise<RuleFile[]> {
   const seen = new Set<string>();
   const readOne = async (filename: string): Promise<RuleFile> => {
     const path = `${RULES}/${filename}`;
-    const stem = filename.toLowerCase().replace(/\.json$/, "");
+    const stem = stemOf(filename);
     if (!filename.endsWith(".json") || !isFixedStem(stem))
       return skipped(warning(path, "unknownRulesFile", {}));
     if (seen.has(stem))
