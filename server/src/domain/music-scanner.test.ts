@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ENDPOINTS } from "./app.ts";
+import { LIST_VIEWS } from "./list-views.ts";
 import { openContent } from "./content.ts";
 
 const dirs: string[] = [];
@@ -38,7 +38,7 @@ async function mk(files: Record<string, unknown>) {
   }
   return root;
 }
-const scanOk = (root: string) => ENDPOINTS["/api/music"](openContent(root));
+const scanOk = (root: string) => LIST_VIEWS.music(openContent(root));
 const scanF = async (f: Record<string, unknown>) => scanOk(await mk(f));
 describe("GET /api/music", () => {
   it("leaves the warning on a worlds/ file to /api/worlds", async () => {

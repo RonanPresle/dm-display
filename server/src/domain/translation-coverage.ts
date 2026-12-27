@@ -9,7 +9,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import type { Content, MergedPart } from "./content.ts";
-import { RULES_DIR, SKILLS_FILE, TALENTS_FILE } from "./storage/layout.ts";
+import { RULES_DIR, SKILLS_FILE, TALENTS_FILE } from "../storage/layout.ts";
 
 /** The items of `part` read from a file: the Custom ones. */
 const customOf = <T>(part: MergedPart<T>, items: readonly T[]) =>

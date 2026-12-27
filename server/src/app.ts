@@ -7,30 +7,13 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname } from "node:path";
-import {
-  IMAGE_TYPES,
-  type ApiError,
-  type ErrorCode,
-  type ValidationWarning,
-} from "@dm-display/shared";
+import { IMAGE_TYPES, type ApiError, type ErrorCode } from "@dm-display/shared";
 import { apiError } from "./storage/errors.ts";
 import { COMMON, WORLDS, openDataDir } from "./storage/layout.ts";
 import { decodeSafeSegment, resolveSafeFile } from "./storage/paths.ts";
-import { openContent, type Content } from "./content.ts";
-import {
-  illustrationsView,
-  musicView,
-  npcWarnings,
-  npcsView,
-  rulesView,
-  scenarioView,
-  scenarioWarnings,
-  skillsView,
-  talentWarnings,
-  talentsView,
-  translationsView,
-  worldsView,
-} from "./views.ts";
+import { openContent, type Content } from "./domain/content.ts";
+import { LIST_VIEWS } from "./domain/list-views.ts";
+import { scenarioView, scenarioWarnings } from "./domain/views.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
@@ -73,62 +56,16 @@ type HttpCode = Extract<
 const fail = (res: ServerResponse, status: number, code: HttpCode) =>
   sendError(res, status, apiError(code, {}));
 
-type Warnings = (content: Content) => Promise<ValidationWarning[]>;
-const warningsOf =
-  (part: (content: Content) => Promise<{ warnings: ValidationWarning[] }>) =>
-  async (content: Content) =>
-    (await part(content)).warnings;
-
-/** An endpoint's body with the warnings it returns. */
-const withWarnings =
-  <B extends object>(view: (content: Content) => Promise<B>, own: Warnings) =>
-  async (content: Content) => {
-    const [body, warnings] = await Promise.all([view(content), own(content)]);
-    return { ...body, warnings };
-  };
-
-/** The warnings each endpoint returns: each warning belongs to one endpoint. */
-const WARNINGS = {
-  "/api/worlds": warningsOf((c) => c.worlds()),
-  "/api/skills": warningsOf((c) => c.skills()),
-  "/api/rules": warningsOf((c) => c.rules()),
-  "/api/talents": talentWarnings,
-  "/api/npcs": npcWarnings,
-  "/api/music": warningsOf((c) => c.music()),
-  "/api/illustrations": warningsOf((c) => c.illustrations()),
-} satisfies Record<string, Warnings>;
-
-/**
- * Every warning of DATA_DIR, each once: what the endpoints return, the
- * Scenarios' References aside. The `validate:*` commands print these.
- */
-export async function contentWarnings(
-  content: Content,
-): Promise<ValidationWarning[]> {
-  const all = Object.values(WARNINGS).map((own) => own(content));
-  return (await Promise.all(all)).flat();
-}
-
-/**
- * Every endpoint read from the request's {@link Content}, and the warnings it
- * returns. A warning is returned by one endpoint only, so the warnings drawer
- * lists it once: `worlds/` warnings come with `/api/worlds` alone, file
- * warnings with the endpoint of their kind. `/api/translations` returns none
- * (the report only); the Scenario route returns its unresolved References
- * ({@link scenarioWarnings}).
- */
-export const ENDPOINTS = {
-  "/api/worlds": withWarnings(worldsView, WARNINGS["/api/worlds"]),
-  "/api/skills": withWarnings(skillsView, WARNINGS["/api/skills"]),
-  "/api/rules": withWarnings(rulesView, WARNINGS["/api/rules"]),
-  "/api/talents": withWarnings(talentsView, WARNINGS["/api/talents"]),
-  "/api/npcs": withWarnings(npcsView, WARNINGS["/api/npcs"]),
-  "/api/music": withWarnings(musicView, WARNINGS["/api/music"]),
-  "/api/illustrations": withWarnings(
-    illustrationsView,
-    WARNINGS["/api/illustrations"],
-  ),
-  "/api/translations": translationsView,
+/** The list view behind each collection path. */
+const ENDPOINTS = {
+  "/api/worlds": LIST_VIEWS.worlds,
+  "/api/skills": LIST_VIEWS.skills,
+  "/api/rules": LIST_VIEWS.rules,
+  "/api/talents": LIST_VIEWS.talents,
+  "/api/npcs": LIST_VIEWS.npcs,
+  "/api/music": LIST_VIEWS.music,
+  "/api/illustrations": LIST_VIEWS.illustrations,
+  "/api/translations": LIST_VIEWS.translations,
 };
 const ROUTES = new Map<string, (content: Content) => Promise<unknown>>(
   Object.entries(ENDPOINTS),

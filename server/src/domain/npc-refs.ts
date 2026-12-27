@@ -4,7 +4,7 @@ import type {
   TalentRecord,
   ValidationWarning,
 } from "@dm-display/shared";
-import { warning } from "./storage/warnings.ts";
+import { warning } from "../storage/warnings.ts";
 
 /** What an NPC's ids can refer to (ADR 0003). */
 export type NpcVocabulary = {

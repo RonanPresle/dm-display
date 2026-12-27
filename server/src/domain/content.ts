@@ -14,11 +14,11 @@ import {
   type ValidationWarning,
   type WorldSummary,
 } from "@dm-display/shared";
-import { cmp } from "./storage/dir-entries.ts";
+import { cmp } from "../storage/dir-entries.ts";
 import {
   readIllustrations,
   type Illustration,
-} from "./storage/illustrations-scanner.ts";
+} from "../storage/illustrations-scanner.ts";
 import {
   COMMON_SCOPE,
   illustrationsCatalog,
@@ -28,14 +28,14 @@ import {
   scopeOf,
   scopePath,
   WORLDS,
-} from "./storage/layout.ts";
-import { readMusic } from "./storage/music-scanner.ts";
+} from "../storage/layout.ts";
+import { readMusic } from "../storage/music-scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
-import { scanWorldNpcs } from "./storage/scanner.ts";
+import { scanWorldNpcs } from "../storage/scanner.ts";
 import { readCustomSkills } from "./skills-scanner.ts";
 import { readCustomTalents } from "./talents-scanner.ts";
-import { readTranslations } from "./translations-scanner.ts";
-import { hasScenarioFile } from "./storage/worlds-scanner.ts";
+import { readTranslations } from "./translation-coverage.ts";
+import { hasScenarioFile } from "../storage/worlds-scanner.ts";
 
 /**
  * What one getter read: its items, the warnings of the files behind them,

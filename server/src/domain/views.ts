@@ -18,11 +18,11 @@ import {
   validateTalentRuleRefs,
   type Rules,
 } from "./rules-scanner.ts";
-import { unresolvedScenarioWarnings } from "./scenario-scanner.ts";
+import { unresolvedScenarioWarnings } from "./scenario-refs.ts";
 
 /**
- * An endpoint's body without its warnings: `app.ts` decides which warnings
- * each endpoint returns.
+ * An endpoint's body without its warnings: `list-views.ts` decides which
+ * warnings each one returns.
  */
 type Body<T> = Omit<T, "warnings">;
 

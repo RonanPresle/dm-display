@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { OFFICIAL_SKILLS } from "@dm-display/shared";
 import { openContent } from "./content.ts";
-import { ENDPOINTS } from "./app.ts";
+import { LIST_VIEWS } from "./list-views.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -41,7 +41,7 @@ async function dataDir(content?: unknown) {
   return root;
 }
 const scan = async (content?: unknown) =>
-  ENDPOINTS["/api/skills"](openContent(await dataDir(content)));
+  LIST_VIEWS.skills(openContent(await dataDir(content)));
 
 describe("GET /api/skills", () => {
   it("returns the Skills of common/skills.json, $schema accepted", async () => {

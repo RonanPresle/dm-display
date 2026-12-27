@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { RuleEntry } from "@dm-display/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { openContent } from "./content.ts";
-import { ENDPOINTS } from "./app.ts";
+import { LIST_VIEWS } from "./list-views.ts";
 
 const tempDirs: string[] = [];
 
@@ -56,9 +56,8 @@ async function mkRules(files: Record<string, unknown>, dir = "common/rules") {
   return root;
 }
 /** `GET /api/npcs` over the DATA_DIR at `root`. */
-const scanOk = (root: string) => ENDPOINTS["/api/npcs"](openContent(root));
-const scanWorlds = (root: string) =>
-  ENDPOINTS["/api/worlds"](openContent(root));
+const scanOk = (root: string) => LIST_VIEWS.npcs(openContent(root));
+const scanWorlds = (root: string) => LIST_VIEWS.worlds(openContent(root));
 /** The Custom Rules of the DATA_DIR at `root`, with the rule file warnings. */
 async function scanRulesDir(root: string) {
   const r = await openContent(root).rules();

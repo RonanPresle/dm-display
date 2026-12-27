@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { TranslationReport } from "@dm-display/shared";
 import { readDataDir } from "./data-dir-env.ts";
 import { openDataDir } from "./storage/layout.ts";
-import { openContent } from "./content.ts";
+import { openContent } from "./domain/content.ts";
 
 const USAGE = "Usage: pnpm validate:translations [--json]";
 
