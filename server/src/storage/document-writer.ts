@@ -1,5 +1,5 @@
-import { lstat, mkdir, readdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { lstat, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import type { EntrySchema } from "./catalog-file.ts";
 import { BrokenFileError } from "./catalog-writer.ts";
 import { isJsonFile } from "./dir-entries.ts";
@@ -10,6 +10,7 @@ import { fileWarning, warning } from "./warnings.ts";
 import {
   canonicalJson,
   dataPath,
+  moveToTrash,
   NODE_FS,
   stale,
   TRASH,
@@ -106,10 +107,8 @@ export const trashDocument = (
   expected: string,
   fs: WriterFs = NODE_FS,
 ) =>
-  onDocument(dataDir, relPath, expected, async (path) => {
-    const target = join(dataDir, TRASH, relPath);
-    await mkdir(dirname(target), { recursive: true });
-    await fs.rename(path, target);
+  onDocument(dataDir, relPath, expected, async () => {
+    await moveToTrash(dataDir, relPath, fs);
     return { ok: true as const };
   });
 

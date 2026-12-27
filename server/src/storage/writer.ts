@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
 import { errCode } from "./errors.ts";
 import { fileEtag } from "./etag.ts";
 
@@ -75,6 +75,37 @@ export async function writeAtomic(path: string, data: string, fs: WriterFs) {
   } finally {
     await rm(temp, { force: true });
   }
+}
+
+const exists = async (path: string) => {
+  try {
+    await lstat(path);
+    return true;
+  } catch (err) {
+    if (errCode(err) === "ENOENT") return false;
+    throw err;
+  }
+};
+
+/**
+ * Moves a file to the same path under `.trash/`, never over a file already
+ * there: a later one of the same name gets `-2`, `-3`…
+ */
+export async function moveToTrash(
+  dataDir: string,
+  relPath: string,
+  fs: WriterFs,
+) {
+  const source = dataPath(dataDir, relPath);
+  const ext = extname(relPath);
+  const stem = join(dataDir, TRASH, relPath.slice(0, -ext.length));
+  await mkdir(dirname(stem), { recursive: true });
+  // Held from the check to the rename, so two moves never pick one name.
+  await withFileLock(dirname(stem), async () => {
+    let target = `${stem}${ext}`;
+    for (let n = 2; await exists(target); n++) target = `${stem}-${n}${ext}`;
+    await fs.rename(source, target);
+  });
 }
 
 /** The bytes of the file at `path`, or `undefined` when there is none. */

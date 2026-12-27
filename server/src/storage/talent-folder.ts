@@ -1,5 +1,5 @@
-import { lstat, mkdir, rename, rmdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { rmdir } from "node:fs/promises";
+import { join } from "node:path";
 import { talentFileSchema, talentSchema } from "@dm-display/shared";
 import { cmp, isJsonFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
@@ -11,16 +11,12 @@ import {
 } from "./format-file.ts";
 import { COMMON, TALENTS_FILE } from "./layout.ts";
 import { warning } from "./warnings.ts";
-import { dataPath, TRASH, withFileLock } from "./writer.ts";
+import { dataPath, moveToTrash, NODE_FS, withFileLock } from "./writer.ts";
 
 /** The one-file-per-batch layout `common/talents.json` replaced (#520). */
 const FOLDER = `${COMMON}/talents`;
 
-const sorted = async (
-  dataDir: string,
-  relDir: string,
-  report: FormatReport,
-) =>
+const sorted = async (dataDir: string, relDir: string, report: FormatReport) =>
   (await entriesOf(dataDir, relDir, report)).sort((a, b) =>
     cmp(a.name, b.name),
   );
@@ -97,21 +93,6 @@ function addEntries(
   return true;
 }
 
-const exists = (path: string) =>
-  lstat(path).then(
-    () => true,
-    () => false,
-  );
-
-/** Moves a merged file under `.trash/`, never over a file already there. */
-async function trash(dataDir: string, path: string) {
-  const stem = join(dataDir, TRASH, path.slice(0, -".json".length));
-  let target = `${stem}.json`;
-  for (let n = 2; await exists(target); n++) target = `${stem}-${n}.json`;
-  await mkdir(dirname(target), { recursive: true });
-  await rename(dataPath(dataDir, path), target);
-}
-
 /** Removes a folder the merge emptied; one that still holds a file stays. */
 const removeIfEmpty = (path: string) =>
   rmdir(path).catch((err: unknown) => {
@@ -148,7 +129,7 @@ async function merge(dataDir: string, report: FormatReport) {
   const files = await talentFiles(dataDir, report);
   const merged = files.length ? await mergeInto(dataDir, files, report) : [];
   // Only once the catalog holds them: a run cut short can be run again.
-  for (const path of merged) await trash(dataDir, path);
+  for (const path of merged) await moveToTrash(dataDir, path, NODE_FS);
   await removeIfEmpty(join(dataDir, FOLDER));
 }
 

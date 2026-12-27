@@ -59,17 +59,12 @@ describe("format:data and a leftover common/talents/", () => {
 
     expect(await run()).toBe(0);
 
-    const merged = ["kept", "alpha", "bravo"].map((id) =>
-      talent(id),
-    );
+    const merged = ["kept", "alpha", "bravo"].map((id) => talent(id));
     expect(await text("common/talents.json")).toBe(
       canonical({ entries: merged, extra: 1 }),
     );
     expect(await list("common")).toEqual(["talents.json"]);
-    expect(await list(".trash/common/talents")).toEqual([
-      "a.json",
-      "b.json",
-    ]);
+    expect(await list(".trash/common/talents")).toEqual(["a.json", "b.json"]);
     out = [];
     expect(await run()).toBe(0);
     expect(out.join("")).toContain("0 file(s) written, no warning.");

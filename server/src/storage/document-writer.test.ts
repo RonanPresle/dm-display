@@ -91,6 +91,22 @@ describe("whole-document writes", () => {
     expect(await trashedStems(root, DIR)).toEqual(new Set(["orc"]));
   });
 
+  it("keeps earlier deletions of a file of the same name", async () => {
+    const root = await dataDir();
+    for (const name of ["First", "Second", "Third"]) {
+      await createDocument(root, FILE, npc(name), npcSchema);
+      await trashDocument(root, FILE, await etagOf(root));
+    }
+    const trashed = (file: string) => text(root, `.trash/${DIR}/${file}`);
+    expect(await trashed("orc.json")).toBe(canonicalJson(npc("First")));
+    expect(await trashed("orc-2.json")).toBe(canonicalJson(npc("Second")));
+    expect(await trashed("orc-3.json")).toBe(canonicalJson(npc("Third")));
+    // The suffixed names are taken too: an id is better skipped than reused.
+    expect(await trashedStems(root, DIR)).toEqual(
+      new Set(["orc", "orc-2", "orc-3"]),
+    );
+  });
+
   it("answers notFound or a stale ETag without writing", async () => {
     const root = await dataDir();
     expect(await trashDocument(root, FILE, "e")).toEqual({
