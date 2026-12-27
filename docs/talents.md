@@ -109,4 +109,5 @@ Hover, focus, or click a resolved talent token on an NPC card or Combat quick st
 - **CLI check**: `pnpm validate:talent <path>` (an alias of `pnpm validate:data`) prints the warnings above for that file, as `GET /api/talents` returns them, and exits `1` while any remains.
 - **Endpoint**: `GET /api/talents` serves `{ talents, warnings }`; it reads `common/rules/` to check the references in talent descriptions, and each warning names the citing file.
 - **Failure**: if `GET /api/talents` fails, the Combat, PNJ and Talents Pages show the error; other Pages keep working.
+- **Edit on the screen**: a Custom talent card on the Talents Page has Edit, which opens the talent editor (names, descriptions, tier, activation, ranked, live preview). A save rewrites the talent in `<DATA_DIR>/common/talents.json` and updates every Page; its id never changes. Official talents have no Edit.
 - **Reload**: click **Refresh** in the top bar after editing `<DATA_DIR>/common/talents.json` to reload immediately without restarting the server.
