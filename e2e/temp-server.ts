@@ -61,7 +61,9 @@ export async function withTempServer(
     await cp(FIXTURE_DIR, dataDir, { recursive: true });
     server = await startTempServer(dataDir);
     const apiBase = server.url;
-    await page.route("**/api/**", async (route) => {
+    // By path: a `**/api/**` glob would also take the web module `src/api/`.
+    const isApi = (url: URL) => url.pathname.startsWith("/api/");
+    await page.route(isApi, async (route) => {
       const { pathname, search } = new URL(route.request().url());
       const url = `${apiBase}${pathname}${search}`;
       await route.fulfill({
