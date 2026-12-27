@@ -193,6 +193,24 @@ describe("NpcSheet", () => {
     expect(regionItems("Capacités")).toEqual(["Darkvision: See in dim light."]);
   });
 
+  it("formats the Markdown of abilities, talent notes and GM notes", () => {
+    renderDetails({
+      abilities: [{ name: "Cri", description: "**Brutal** et _sourd_." }],
+      talents: [{ id: "x", note: "**Rare**" }],
+      notes: "Fuit à **0**.\nRevient.",
+    });
+    for (const [text, tag] of [
+      ["Brutal", "STRONG"],
+      ["sourd", "EM"],
+      ["Rare", "STRONG"],
+      ["0", "STRONG"],
+    ] as const)
+      expect(screen.getByText(text, { selector: "li *, p *" }).tagName).toBe(
+        tag,
+      );
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+  });
+
   it("falls back to French with no badge when a text has no English", () => {
     const abilities = [
       { name: { fr: "Vision", en: "Sight" }, description: "Voit." },
@@ -204,7 +222,10 @@ describe("NpcSheet", () => {
     );
     const item = within(screen.getByRole("region", { name: "Abilities" }));
     expect(item.getByText("Sight")).toHaveAttribute("lang", "en");
-    expect(item.getByText("Voit.")).toHaveAttribute("lang", "fr");
+    expect(item.getByText("Voit.").closest("[lang]")).toHaveAttribute(
+      "lang",
+      "fr",
+    );
     expect(screen.queryByText(/FR/)).toBeNull();
   });
 
