@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDataDir } from "./data-dir-env.ts";
-import { formatDataDir, type FormatReport } from "./storage/format.ts";
+import { formatDataDir } from "./storage/format.ts";
+import type { FormatReport } from "./storage/format-file.ts";
 import { openDataDir } from "./storage/layout.ts";
 import { formatWarning } from "./storage/warnings.ts";
 

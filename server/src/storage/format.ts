@@ -1,6 +1,4 @@
 import type { Dirent } from "node:fs";
-import { lstat, readdir } from "node:fs/promises";
-import { join } from "node:path";
 import {
   illustrationFileSchema,
   musicFileSchema,
@@ -8,12 +6,8 @@ import {
   ruleFileSchema,
   skillFileSchema,
   talentFileSchema,
-  type ValidationWarning,
 } from "@dm-display/shared";
-import type { EntrySchema } from "./catalog-file.ts";
 import { cmp, isJsonFile, isVisibleFile } from "./dir-entries.ts";
-import { errCode } from "./errors.ts";
-import { parseJson } from "./json-file.ts";
 import {
   COMMON,
   ILLUSTRATIONS_FILE,
@@ -27,71 +21,14 @@ import {
   TALENTS_FILE,
 } from "./layout.ts";
 import { isRuleFileName } from "./rules-files.ts";
-import { fileWarning, schemaWarnings, warning } from "./warnings.ts";
 import {
-  canonicalJson,
-  dataPath,
-  NODE_FS,
-  readBytes,
-  withFileLock,
-  writeAtomic,
-} from "./writer.ts";
-
-export type FormatReport = {
-  /** The files written, relative to DATA_DIR. */
-  written: string[];
-  warnings: ValidationWarning[];
-};
-
-type DataFile = { path: string; schema: EntrySchema<unknown> };
-
-// Rewriting bytes that are not UTF-8 would lose them for good, so they are
-// refused; a BOM is kept, to fail as JSON as it does when the app reads it.
-const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
-/**
- * The parsed content of a data file that passes its schema, with its text.
- * `undefined` when there is no file, or when it was reported and must be left.
- */
-async function readValid(
-  dataDir: string,
-  { path, schema }: DataFile,
-  report: FormatReport,
-) {
-  try {
-    const file = dataPath(dataDir, path);
-    if (!(await lstat(file)).isFile()) {
-      report.warnings.push(warning(path, "notAFile", {}));
-      return undefined;
-    }
-    const text = utf8.decode(await readBytes(file));
-    const raw = parseJson(text);
-    const parsed = schema.safeParse(raw);
-    if (parsed.success) return { raw, text };
-    report.warnings.push(
-      ...(Array.isArray(raw)
-        ? [warning(path, "catalogFileIsArray", {})]
-        : schemaWarnings(path, parsed.error, [])),
-    );
-  } catch (err) {
-    if (errCode(err) !== "ENOENT") report.warnings.push(fileWarning(path, err));
-  }
-  return undefined;
-}
-
-/** Writes `value` in canonical form, unless the file already holds it so. */
-async function write(
-  dataDir: string,
-  path: string,
-  value: unknown,
-  current: string | undefined,
-  report: FormatReport,
-) {
-  const data = canonicalJson(value);
-  if (data === current) return;
-  await writeAtomic(dataPath(dataDir, path), data, NODE_FS);
-  report.written.push(path);
-}
+  entriesOf,
+  readValid,
+  write,
+  type DataFile,
+  type FormatReport,
+} from "./format-file.ts";
+import { dataPath, withFileLock } from "./writer.ts";
 
 /** Every key and entry is kept: only the layout of the file changes. */
 const formatFile = (dataDir: string, file: DataFile, report: FormatReport) =>
@@ -107,22 +44,11 @@ async function fileNames(
   keep: (entry: Dirent) => boolean,
   report: FormatReport,
 ) {
-  try {
-    const dir = join(dataDir, relDir);
-    if (!(await lstat(dir)).isDirectory()) {
-      report.warnings.push(warning(relDir, "notADirectory", {}));
-      return [];
-    }
-    const entries = await readdir(dir, { withFileTypes: true });
-    return entries
-      .filter(keep)
-      .map((e) => e.name)
-      .sort(cmp);
-  } catch (err) {
-    if (errCode(err) !== "ENOENT")
-      report.warnings.push(fileWarning(relDir, err));
-    return [];
-  }
+  const entries = await entriesOf(dataDir, relDir, report);
+  return entries
+    .filter(keep)
+    .map((e) => e.name)
+    .sort(cmp);
 }
 
 /** The catalogs every scope (Common and each World) may hold. */
@@ -171,7 +97,8 @@ async function dataFiles(
 }
 
 /**
- * Rewrites every JSON data file of `dataDir` in canonical form. A file that
+ * Merges a leftover `common/talents/` into the talent catalog, then rewrites
+ * every JSON data file of `dataDir` in canonical form. A file that
  * cannot be read or fails its schema is reported and left as it is.
  */
 export async function formatDataDir(dataDir: string): Promise<FormatReport> {
