@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bothTexts, type FreeText } from "../free-text.ts";
-import { extractRuleRefs } from "../rule-markup.ts";
+import { extractRuleRefs } from "../remark-references.ts";
 import { OFFICIAL_BOOKS, OFFICIAL_CONTENT } from "./index.ts";
 import { bilingualTextSchema } from "./types.ts";
 

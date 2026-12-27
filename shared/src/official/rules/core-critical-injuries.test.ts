@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { criticalInjuryRangeProblems } from "../../critical-injury-schema.ts";
 import { bothTexts } from "../../free-text.ts";
-import { extractRuleRefs } from "../../rule-markup.ts";
+import { extractRuleRefs } from "../../remark-references.ts";
 import { OFFICIAL_CONTENT } from "../index.ts";
 import { officialCriticalInjurySchema } from "../types.ts";
 import { OFFICIAL_CRITICAL_INJURIES } from "./index.ts";

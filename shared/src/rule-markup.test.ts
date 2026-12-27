@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  extractRuleRefs,
-  parseRuleMarkup,
-  renderRuleMarkupPlainText,
-} from "./index.ts";
+import { parseRuleMarkup, renderRuleMarkupPlainText } from "./index.ts";
 
 const txt = (text: string) => ({ kind: "text" as const, text });
 
@@ -63,14 +59,6 @@ describe("rule markup parser", () => {
     expect(parseRuleMarkup(`[[a:b|x ${raw2}`)).toEqual([
       txt("[[a:b|x "),
       { kind: "ref", type: "qualities", id: "pierce", raw: raw2 },
-    ]);
-  });
-  it("extracts only rule references without segment kind", () => {
-    const r1 = "[[qualities:pierce]]";
-    const r2 = "[[states:stun|Stun 2]]";
-    expect(extractRuleRefs(`Uses ${r1} and ${r2}.`)).toEqual([
-      { type: "qualities", id: "pierce", raw: r1 },
-      { type: "states", id: "stun", display: "Stun 2", raw: r2 },
     ]);
   });
   it("renders plain text using display, resolveName, then id fallback", () => {
