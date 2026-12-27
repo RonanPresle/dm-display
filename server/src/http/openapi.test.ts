@@ -1,18 +1,8 @@
-import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   apiIllustrationResponseSchema,
@@ -33,28 +23,7 @@ import {
 } from "@dm-display/shared";
 import { API_PATHS } from "@dm-display/shared/openapi";
 import { createAppServer, handlers } from "./app.ts";
-
-interface Declared {
-  operationId: string;
-  responses: Record<
-    string,
-    { content?: Record<string, { schema?: object }> } | undefined
-  >;
-}
-interface Contract {
-  paths: Record<string, { get: Declared }>;
-  components: object;
-}
-
-const repoFile = (path: string) =>
-  fileURLToPath(new URL(`../../../${path}`, import.meta.url));
-const contract: Contract = JSON.parse(
-  await readFile(repoFile("openapi.json"), "utf8"),
-);
-const operations = Object.entries(contract.paths).map(([path, { get }]) => ({
-  path,
-  ...get,
-}));
+import { operations, repoFile, validated } from "./test/contract.ts";
 
 const dirs: string[] = [];
 const servers: Server[] = [];
@@ -98,21 +67,6 @@ afterAll(async () => {
 /** What the contract's validator says of the response to `GET url`. */
 async function check(operationId: string, url: string) {
   return validated(operationId, await fetch(url));
-}
-
-async function validated(operationId: string, res: Response) {
-  const declared = operations.find((o) => o.operationId === operationId)
-    ?.responses[res.status];
-  const type = res.headers.get("content-type")?.split(";")[0] ?? "";
-  const schema = declared?.content?.[type]?.schema;
-  if (!schema) return { status: res.status, errors: "undeclared response" };
-  if (type !== "application/json") return { status: res.status, errors: null };
-  const validate = new Ajv2020({ strict: false }).compile({
-    ...schema,
-    components: contract.components,
-  });
-  validate(await res.json());
-  return { status: res.status, errors: validate.errors ?? null };
 }
 
 /** Requests of every operation: the status each answers with. */
