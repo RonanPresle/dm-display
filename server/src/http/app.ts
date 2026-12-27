@@ -7,54 +7,17 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname } from "node:path";
-import { IMAGE_TYPES, type ApiError, type ErrorCode } from "@dm-display/shared";
-import { apiError } from "../storage/errors.ts";
+import { IMAGE_TYPES } from "@dm-display/shared";
 import { COMMON, WORLDS, openDataDir } from "../storage/layout.ts";
 import { decodeSafeSegment, resolveSafeFile } from "../storage/paths.ts";
 import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
 import { scenarioView, scenarioWarnings } from "../domain/views.ts";
+import { fail, send, sendError } from "./send.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;
 const IMAGE_RE = /^\/api\/worlds\/([^/]*)\/images\/(.*)$/;
-
-function send(res: ServerResponse, status: number, body: unknown) {
-  res
-    .writeHead(status, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    })
-    .end(JSON.stringify(body));
-}
-
-/** Every error body is `{ error: { code, params } }` (ADR 0003). */
-const sendError = (res: ServerResponse, status: number, error: ApiError) =>
-  send(res, status, { error });
-
-/** The status of each error a DATA_DIR file can be refused with. */
-const FILE_STATUS: Readonly<Record<string, number>> = {
-  invalidPath: 400,
-  forbidden: 403,
-  notFound: 404,
-  dataDirNotConfigured: 503,
-  dataDirMissing: 503,
-  dataDirNotDirectory: 503,
-  dataDirUnreadable: 503,
-};
-const sendFileError = (res: ServerResponse, error: ApiError) =>
-  sendError(res, FILE_STATUS[error.code] ?? 500, error);
-
-type HttpCode = Extract<
-  ErrorCode,
-  | "invalidPath"
-  | "unsupportedMediaType"
-  | "methodNotAllowed"
-  | "notFound"
-  | "internalError"
->;
-const fail = (res: ServerResponse, status: number, code: HttpCode) =>
-  sendError(res, status, apiError(code, {}));
 
 /** The list view behind each collection path. */
 export const ENDPOINTS = {
@@ -101,17 +64,17 @@ async function serveImage(
 ) {
   const decoded = [...scope, ...rawPath.split("/")].map(decodeSafeSegment);
   const file = decoded.at(-1);
-  if (!file || decoded.includes(null)) return fail(res, 400, "invalidPath");
+  if (!file || decoded.includes(null)) return fail(res, "invalidPath");
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
-  if (!mime) return fail(res, 415, "unsupportedMediaType");
+  if (!mime) return fail(res, "unsupportedMediaType");
   const r = await resolveSafeFile(dataDir, [
     ...scope,
     "images",
     ...rawPath.split("/"),
   ]);
-  if (!r.ok) return sendFileError(res, r.error);
+  if (!r.ok) return sendError(res, r.error);
   const info = await stat(r.filePath).catch(() => null);
-  if (!info) return fail(res, 404, "notFound");
+  if (!info) return fail(res, "notFound");
   const validators = {
     ETag: `"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`,
     "Last-Modified": new Date(info.mtimeMs).toUTCString(),
@@ -126,7 +89,7 @@ async function serveImage(
   }
   const s = createReadStream(r.filePath);
   s.on("error", () =>
-    res.headersSent ? res.destroy() : fail(res, 500, "internalError"),
+    res.headersSent ? res.destroy() : fail(res, "internalError"),
   );
   s.on("open", () => {
     res.writeHead(200, {
@@ -147,9 +110,9 @@ async function serveScenario(
   rawWorld: string,
 ) {
   const r = await resolveSafeFile(dataDir, [WORLDS, rawWorld, "scenario.md"]);
-  if (!r.ok) return sendFileError(res, r.error);
+  if (!r.ok) return sendError(res, r.error);
   const open = await openDataDir(dataDir);
-  if (!open.ok) return sendError(res, 503, open.error);
+  if (!open.ok) return sendError(res, open.error);
   const world = decodeSafeSegment(rawWorld) ?? "";
   const markdown = await readFile(r.filePath, "utf8");
   const content = openContent(open.data);
@@ -162,13 +125,13 @@ export function createAppServer(dataDir: string | undefined): Server {
     void (async () => {
       if (req.method !== "GET") {
         res.setHeader("Allow", "GET");
-        return fail(res, 405, "methodNotAllowed");
+        return fail(res, "methodNotAllowed");
       }
       const path = (req.url ?? "/").split("?")[0] ?? "/";
       const route = ROUTES.get(path);
       if (route) {
         const open = await openDataDir(dataDir);
-        if (!open.ok) return sendError(res, 503, open.error);
+        if (!open.ok) return sendError(res, open.error);
         return send(res, 200, await route(openContent(open.data)));
       }
       const m = SCENARIO_RE.exec(path);
@@ -185,9 +148,9 @@ export function createAppServer(dataDir: string | undefined): Server {
       const common = COMMON_IMAGE_RE.exec(path);
       if (common)
         return serveImage(req, res, dataDir, [COMMON], common[1] ?? "");
-      fail(res, 404, "notFound");
+      fail(res, "notFound");
     })().catch(() => {
-      if (!res.headersSent) fail(res, 500, "internalError");
+      if (!res.headersSent) fail(res, "internalError");
     });
   });
 }
