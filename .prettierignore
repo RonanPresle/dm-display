@@ -7,3 +7,4 @@ e2e/fixtures/data/
 pnpm-lock.yaml
 *.tsbuildinfo
 schemas/
+openapi.json

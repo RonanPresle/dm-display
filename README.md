@@ -100,6 +100,7 @@ measure performance. Rerun `pnpm start` after a code change to rebuild.
 | `pnpm validate:illustrations [--json]`  | Check every `illustrations.json` (entries, image files, duplicate ids); `--json` adds the title translation report |
 | `pnpm validate:translations [--json]`   | List French texts with no English translation, per file and field                                                  |
 | `pnpm generate:schemas`                 | Rewrite the JSON Schemas in `schemas/` from the zod schemas                                                        |
+| `pnpm generate:openapi`                 | Rewrite the API contract `openapi.json` from `shared/src/openapi.ts`                                               |
 
 ### JSON Schemas of data files
 
