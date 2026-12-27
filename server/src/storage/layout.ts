@@ -52,17 +52,20 @@ export async function imageExists(
   }
 }
 
+/** Why DATA_DIR itself cannot be used. */
+export type DataDirCode =
+  | "dataDirNotConfigured"
+  | "dataDirMissing"
+  | "dataDirNotDirectory"
+  | "dataDirUnreadable";
+
 /** A resource read from DATA_DIR, or the error that stopped it. */
 export type ScanResult<T> =
-  { ok: true; data: T } | { ok: false; error: ApiError };
+  | { ok: true; data: T }
+  | { ok: false; error: ApiError & { code: DataDirCode } };
 
-const dataDirError = (
-  code:
-    | "dataDirNotConfigured"
-    | "dataDirMissing"
-    | "dataDirNotDirectory"
-    | "dataDirUnreadable",
-) => ({ ok: false, error: apiError(code, {}) }) as const;
+const dataDirError = (code: DataDirCode) =>
+  ({ ok: false, error: apiError(code, {}) }) as const;
 
 /**
  * Checks that DATA_DIR is set and is a readable folder, and returns its real

@@ -1,6 +1,8 @@
 /** What the handlers of the operations share. */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Context } from "openapi-backend";
+import type { z } from "zod";
+import { decodeSafeSegment } from "../storage/paths.ts";
 
 /** What a handler answers on; `path` is the raw request path, query aside. */
 export interface Exchange {
@@ -26,4 +28,21 @@ export function rawParam(
   return at === template.length - 1
     ? parts.slice(at).join("/")
     : (parts[at] ?? "");
+}
+
+/**
+ * The operation's path parameters, decoded and parsed with the schema the
+ * contract names; `null` when one of them is unsafe.
+ */
+export function pathParams<T>(
+  schema: z.ZodType<T> & { shape: object },
+  context: Context,
+  exchange: Exchange,
+): T | null {
+  const decoded = Object.keys(schema.shape).map((name) => [
+    name,
+    decodeSafeSegment(rawParam(context, exchange, name)),
+  ]);
+  const parsed = schema.safeParse(Object.fromEntries(decoded));
+  return parsed.success ? parsed.data : null;
 }

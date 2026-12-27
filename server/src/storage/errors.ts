@@ -12,4 +12,4 @@ export const errCode = (e: unknown): string | undefined =>
 export const apiError = <C extends ErrorCode>(
   code: C,
   params: ErrorParams<C>,
-): ApiError => ({ code, params });
+): ApiError & { code: C } => ({ code, params });

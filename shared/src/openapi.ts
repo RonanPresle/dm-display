@@ -70,13 +70,13 @@ const etag = z.object({
 const entryGet = <Id extends string>(
   operationId: Id,
   summary: string,
-  path: z.ZodRawShape,
+  path: z.ZodObject,
   body: z.ZodType,
 ) => ({
   get: {
     operationId,
     summary,
-    requestParams: { path: z.object(path) },
+    requestParams: { path },
     responses: {
       200: { ...json(summary, body), headers: etag },
       ...errors(400, 404, 500, 503),
@@ -86,6 +86,11 @@ const entryGet = <Id extends string>(
 
 const id = z.string().meta({ description: "The entry's id." });
 const stem = z.string().meta({ description: "An NPC file, without `.json`." });
+
+/** The path parameters, which the server parses its requests with. */
+export const worldParams = z.object({ world });
+export const entryParams = z.object({ id });
+export const npcParams = z.object({ world, stem });
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
 const image: ZodOpenApiResponseObject = {
@@ -147,44 +152,44 @@ export const API_PATHS = {
   "/api/talents/{id}": entryGet(
     "getTalent",
     "A talent",
-    { id },
+    entryParams,
     apiTalentResponseSchema,
   ),
   "/api/skills/{id}": entryGet(
     "getSkill",
     "A Skill",
-    { id },
+    entryParams,
     apiSkillResponseSchema,
   ),
   "/api/states/{id}": entryGet(
     "getState",
     "A state",
-    { id },
+    entryParams,
     apiStateResponseSchema,
   ),
   "/api/qualities/{id}": entryGet(
     "getQuality",
     "A quality",
-    { id },
+    entryParams,
     apiQualityResponseSchema,
   ),
   "/api/illustrations/{id}": entryGet(
     "getIllustration",
     "An Illustration",
-    { id },
+    entryParams,
     apiIllustrationResponseSchema,
   ),
   "/api/worlds/{world}/npcs/{stem}": entryGet(
     "getNpc",
     "An NPC",
-    { world, stem },
+    npcParams,
     apiNpcResponseSchema,
   ),
   "/api/worlds/{world}/scenario": {
     get: {
       operationId: "getScenario" as const,
       summary: "A World's Scenario",
-      requestParams: { path: z.object({ world }) },
+      requestParams: { path: worldParams },
       responses: {
         200: json("A World's Scenario", apiScenarioResponseSchema),
         ...errors(400, 403, 404, 500, 503),

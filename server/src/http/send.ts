@@ -2,11 +2,21 @@
  * JSON responses and the only table from error code to status (ADR 0007).
  */
 import type { ServerResponse } from "node:http";
-import type { ApiError, ErrorCode } from "@dm-display/shared";
+import type { ApiError } from "@dm-display/shared";
+import type { DomainCode } from "../domain/result.ts";
 import { apiError } from "../storage/errors.ts";
+import type { DataDirCode } from "../storage/layout.ts";
 
-/** A code not listed here is a 500. */
-const STATUS: Readonly<Record<string, number | undefined>> = {
+/** Every code the server answers with: a new one must get a status below. */
+type SentCode =
+  | DomainCode
+  | DataDirCode
+  | "invalidPath"
+  | "unsupportedMediaType"
+  | "methodNotAllowed"
+  | "internalError";
+
+const STATUS: Readonly<Record<SentCode, number>> = {
   invalidPath: 400,
   forbidden: 403,
   notFound: 404,
@@ -17,7 +27,7 @@ const STATUS: Readonly<Record<string, number | undefined>> = {
   dataDirMissing: 503,
   dataDirNotDirectory: 503,
   dataDirUnreadable: 503,
-} satisfies Partial<Record<ErrorCode, number>>;
+};
 
 export function send(
   res: ServerResponse,
@@ -35,16 +45,11 @@ export function send(
 }
 
 /** Every error body is `{ error: { code, params } }` (ADR 0003). */
-export const sendError = (res: ServerResponse, error: ApiError) =>
-  send(res, STATUS[error.code] ?? 500, { error });
+export const sendError = (
+  res: ServerResponse,
+  error: ApiError & { code: SentCode },
+) => send(res, STATUS[error.code], { error });
 
-type HttpCode = Extract<
-  ErrorCode,
-  | "invalidPath"
-  | "unsupportedMediaType"
-  | "methodNotAllowed"
-  | "notFound"
-  | "internalError"
->;
-export const fail = (res: ServerResponse, code: HttpCode) =>
+/** An error whose code takes no params. */
+export const fail = (res: ServerResponse, code: SentCode) =>
   sendError(res, apiError(code, {}));

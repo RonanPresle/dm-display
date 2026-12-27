@@ -1,5 +1,5 @@
 import { createReadStream, readFileSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import {
   createServer,
   type IncomingMessage,
@@ -10,23 +10,34 @@ import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { OpenAPIBackend, type Context, type Document } from "openapi-backend";
 import { IMAGE_TYPES } from "@dm-display/shared";
-import type { OperationId } from "@dm-display/shared/openapi";
+import { worldParams, type OperationId } from "@dm-display/shared/openapi";
 import { COMMON, WORLDS, openDataDir } from "../storage/layout.ts";
-import { decodeSafeSegment, resolveSafeFile } from "../storage/paths.ts";
+import { decodeSafeSegment, resolveFile } from "../storage/paths.ts";
 import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
-import { scenarioView, scenarioWarnings } from "../domain/views.ts";
+import { getScenario } from "../domain/scenario.ts";
 import { entryHandlers } from "./entry-handlers.ts";
-import { rawParam, type Exchange, type Handler } from "./exchange.ts";
+import {
+  pathParams,
+  rawParam,
+  type Exchange,
+  type Handler,
+} from "./exchange.ts";
 import { fail, send, sendError } from "./send.ts";
 
+const isDocument = (value: unknown): value is Document =>
+  typeof value === "object" &&
+  value !== null &&
+  "openapi" in value &&
+  "paths" in value;
+
 /** The committed contract (ADR 0006): its paths are the server's routes. */
-const DEFINITION: Document = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL("../../../openapi.json", import.meta.url)),
-    "utf8",
-  ),
-);
+function readDefinition(): Document {
+  const url = new URL("../../../openapi.json", import.meta.url);
+  const value: unknown = JSON.parse(readFileSync(fileURLToPath(url), "utf8"));
+  if (!isDocument(value)) throw new Error("openapi.json is not OpenAPI");
+  return value;
+}
 
 /** Whether the request's validators match: `If-None-Match` wins over `If-Modified-Since`. */
 function isFresh(
@@ -61,12 +72,14 @@ async function serveImage(
   if (!file || decoded.includes(null)) return fail(res, "invalidPath");
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
   if (!mime) return fail(res, "unsupportedMediaType");
-  const r = await resolveSafeFile(dataDir, [
-    ...scope,
-    "images",
-    ...rawPath.split("/"),
-  ]);
-  if (!r.ok) return sendError(res, r.error);
+  const open = await openDataDir(dataDir);
+  if (!open.ok) return sendError(res, open.error);
+  const segments = decoded.filter((segment) => segment !== null);
+  const r = await resolveFile(
+    open.data,
+    segments.toSpliced(scope.length, 0, "images"),
+  );
+  if (!r.ok) return fail(res, r.code);
   const info = await stat(r.filePath).catch(() => null);
   if (!info) return fail(res, "notFound");
   const validators = {
@@ -97,22 +110,16 @@ async function serveImage(
   res.on("close", () => s.destroy());
 }
 
-/** `GET /api/worlds/<raw World>/scenario`: the envelope, or the file's error. */
-async function serveScenario(
-  res: ServerResponse,
-  dataDir: string | undefined,
-  rawWorld: string,
-) {
-  const r = await resolveSafeFile(dataDir, [WORLDS, rawWorld, "scenario.md"]);
-  if (!r.ok) return sendError(res, r.error);
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return sendError(res, open.error);
-  const world = decodeSafeSegment(rawWorld) ?? "";
-  const markdown = await readFile(r.filePath, "utf8");
-  const content = openContent(open.data);
-  const warnings = await scenarioWarnings(content, world, markdown);
-  send(res, 200, { ...scenarioView(markdown), warnings });
-}
+/** `GET /api/worlds/{world}/scenario`: the envelope, or the file's error. */
+const serveScenario: Handler = async (context, x) => {
+  const params = pathParams(worldParams, context, x);
+  if (!params) return fail(x.res, "invalidPath");
+  const open = await openDataDir(x.dataDir);
+  if (!open.ok) return sendError(x.res, open.error);
+  const got = await getScenario(open.data, params.world);
+  if (!got.ok) return fail(x.res, got.code);
+  send(x.res, 200, got.body);
+};
 
 /** A list view of the whole DATA_DIR. */
 const view =
@@ -133,8 +140,7 @@ export const handlers: Record<OperationId, Handler> = {
   listMusic: view(LIST_VIEWS.music),
   listIllustrations: view(LIST_VIEWS.illustrations),
   getTranslationReport: view(LIST_VIEWS.translations),
-  getScenario: (context, x) =>
-    serveScenario(x.res, x.dataDir, rawParam(context, x, "world")),
+  getScenario: serveScenario,
   getCommonImage: (context, x) =>
     serveImage(x.req, x.res, x.dataDir, [COMMON], rawParam(context, x, "path")),
   getWorldImage: (context, x) =>
@@ -168,7 +174,7 @@ const allowedMethods = (path: string) =>
     .join(", ");
 
 const api = new OpenAPIBackend({
-  definition: DEFINITION,
+  definition: readDefinition(),
   // Skips its document check, which only knows OpenAPI 3.0: ours is 3.1.
   quick: true,
   strict: true,

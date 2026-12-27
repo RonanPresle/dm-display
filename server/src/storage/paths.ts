@@ -1,15 +1,13 @@
 import { realpath, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
-import type { ApiError } from "@dm-display/shared";
-import { apiError, errCode } from "./errors.ts";
-import { openDataDir } from "./layout.ts";
+import { errCode } from "./errors.ts";
 
+/** Why a file of DATA_DIR cannot be served. */
+export type FileCode = "forbidden" | "notFound";
 export type ResolveFileResult =
-  { ok: true; filePath: string } | { ok: false; error: ApiError };
+  { ok: true; filePath: string } | { ok: false; code: FileCode };
 
-const err = (
-  code: "invalidPath" | "forbidden" | "notFound",
-): ResolveFileResult => ({ ok: false, error: apiError(code, {}) });
+const err = (code: FileCode): ResolveFileResult => ({ ok: false, code });
 
 export function decodeSafeSegment(raw: string): string | null {
   try {
@@ -22,17 +20,14 @@ export function decodeSafeSegment(raw: string): string | null {
   }
 }
 
-export async function resolveSafeFile(
-  dataDir: string | undefined,
-  rawSegments: string[],
+/**
+ * The real path of the file at `segments` (each one decoded and safe) under
+ * `root`, the real path `openDataDir` gave. A symlink may not leave it.
+ */
+export async function resolveFile(
+  root: string,
+  segments: string[],
 ): Promise<ResolveFileResult> {
-  const decoded = rawSegments.map(decodeSafeSegment);
-  const segments = decoded.filter((s): s is string => s !== null);
-  if (!segments.length || segments.length !== decoded.length)
-    return err("invalidPath");
-  const open = await openDataDir(dataDir);
-  if (!open.ok) return { ok: false, error: open.error };
-  const root = open.data;
   const prefix = root.endsWith(sep) ? root : root + sep;
   const candidate = resolve(root, ...segments);
   if (!candidate.startsWith(prefix)) return err("forbidden");
