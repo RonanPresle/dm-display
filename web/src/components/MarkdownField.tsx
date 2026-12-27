@@ -1,18 +1,27 @@
+import { Link } from "lucide-react";
 import {
   useId,
   useMemo,
   useRef,
+  useState,
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { applyEdit, editOf } from "../utils/applyEdit";
 import type { Language } from "../utils/language";
-import { toggleWrap, type WrapMark } from "../utils/markdownEdit";
+import {
+  detectTrigger,
+  insertReference,
+  toggleWrap,
+  type Trigger,
+  type WrapMark,
+} from "../utils/markdownEdit";
 import {
   countUnresolved,
   type PickerReference,
 } from "../utils/referencePicker";
+import { ReferencePicker } from "./ReferencePicker";
 import { fieldClass } from "./ui/Field";
 
 type MarkdownFieldProps = {
@@ -37,6 +46,22 @@ const shortcutKey = (e: KeyboardEvent) =>
     ? e.key.toLowerCase()
     : "";
 
+/** The open picker: the typed trigger it replaces, or the selected words. */
+type Picking = { trigger?: Trigger; selection: string };
+
+/** The `[[` or `@` that the last keystroke completed. */
+function typedTrigger(
+  previous: string,
+  area: HTMLTextAreaElement,
+): Trigger | undefined {
+  const { value, selectionStart } = area;
+  const typed = value[selectionStart - 1];
+  if (value.length !== previous.length + 1) return undefined;
+  if (typed !== "@" && typed !== "[") return undefined;
+  const trigger = detectTrigger(editOf(area));
+  return trigger?.kind === "reference" ? trigger : undefined;
+}
+
 /** One string of game text in one Language, edited as Markdown source. */
 export function MarkdownField({
   label,
@@ -53,6 +78,42 @@ export function MarkdownField({
     () => countUnresolved(value, references),
     [value, references],
   );
+  const [picking, setPicking] = useState<Picking | null>(null);
+
+  const openPicker = () => {
+    if (!field.current) return;
+    const { text, selection } = editOf(field.current);
+    setPicking({
+      selection: text.slice(selection.start, selection.end).trim(),
+    });
+  };
+
+  const closePicker = () => {
+    setPicking(null);
+    field.current?.focus();
+  };
+
+  const pick = ({ type, id: target, name }: PickerReference) => {
+    if (!field.current) return;
+    // NPCs and Illustrations read as their target when no words are selected.
+    const named = type !== "npcs" && type !== "illustrations";
+    applyEdit(
+      field.current,
+      insertReference(
+        editOf(field.current),
+        { type, id: target, name: named ? name : undefined },
+        picking?.trigger,
+      ),
+    );
+    setPicking(null);
+  };
+
+  const onText = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    const trigger = typedTrigger(value, e.target);
+    // Any other edit moves what an open picker would replace, so it closes.
+    setPicking(trigger ? { trigger, selection: "" } : null);
+    onChange(e.target.value);
+  };
 
   const wrap = (mark: WrapMark) => {
     if (!field.current) return;
@@ -64,7 +125,13 @@ export function MarkdownField({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    const mark = SHORTCUTS[shortcutKey(e)];
+    const key = shortcutKey(e);
+    if (key === "k") {
+      e.preventDefault();
+      openPicker();
+      return;
+    }
+    const mark = SHORTCUTS[key];
     if (mark === undefined) return;
     e.preventDefault();
     wrap(mark);
@@ -95,22 +162,41 @@ export function MarkdownField({
           >
             {"I"}
           </button>
+          <button
+            type="button"
+            className={`${TOOL} text-accent ${picking ? "border-accent" : ""}`}
+            title={t.linkTitle}
+            aria-expanded={picking !== null}
+            onClick={picking ? closePicker : openPicker}
+          >
+            <Link aria-hidden="true" size={13} />
+            {t.link}
+          </button>
         </div>
       </div>
+      {picking && (
+        <ReferencePicker
+          // A new trigger starts a fresh search.
+          key={picking.trigger?.start}
+          references={references}
+          lang={lang}
+          selection={picking.selection}
+          onPick={pick}
+          onClose={closePicker}
+        />
+      )}
       <textarea
         ref={field}
         id={id}
         lang={lang}
         value={value}
-        onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-          onChange(e.target.value)
-        }
+        onChange={onText}
         onKeyDown={onKeyDown}
         className={`${fieldClass} min-h-[110px] leading-normal`}
       />
-      <p role="status" className="m-0 text-[11.5px] text-neutral-700">
+      <output className="block text-[11.5px] text-neutral-700">
         {missing > 0 ? t.notFound(missing) : ""}
-      </p>
+      </output>
     </div>
   );
 }
