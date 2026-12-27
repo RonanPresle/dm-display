@@ -1,5 +1,4 @@
 import {
-  renderRuleMarkupPlainText,
   type MissingTranslation,
   type TranslatedResource,
   type TranslationReport,
@@ -9,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import type { Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
+import { MarkdownReader } from "./MarkdownReader";
 import { ResourceError } from "./ResourceError";
 import { Button } from "./ui/Button";
 import { Tag } from "./ui/Tag";
@@ -68,6 +68,9 @@ function CoverageRow(p: {
   );
 }
 
+/** The drawer follows no Reference: each reads as its label or id. */
+const noReference = () => null;
+
 function MissingItem({ item }: { item: MissingTranslation }) {
   const { tx } = useCatalog();
   return (
@@ -93,9 +96,15 @@ function MissingItem({ item }: { item: MissingTranslation }) {
             <code className="font-mono text-[11.5px] [overflow-wrap:anywhere] text-accent-800">
               {f.path}
             </code>
-            <span lang="fr" className="text-pretty text-neutral-800">
-              {renderRuleMarkupPlainText(f.fr)}
-            </span>
+            <div lang="fr" className="min-w-0 text-pretty text-neutral-800">
+              <MarkdownReader
+                content={f.fr}
+                lang="fr"
+                variant="run-in"
+                renderReference={noReference}
+                markUnresolved={false}
+              />
+            </div>
           </li>
         ))}
       </ul>

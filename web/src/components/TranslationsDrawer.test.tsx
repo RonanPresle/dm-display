@@ -67,7 +67,7 @@ describe("TranslationsDrawer", () => {
       "grit.descriptionIgnore staggered.",
     ]);
     expect(
-      within(grit).getByText("Cran", { selector: "li *" }),
+      within(grit).getByText("Cran", { selector: "li *" }).closest("[lang]"),
     ).toHaveAttribute("lang", "fr");
     const ward = within(dialog).getByRole("region", { name: "Garde" });
     expect(ward).toHaveTextContent("common/talents/custom/homebrew.json");
@@ -75,6 +75,28 @@ describe("TranslationsDrawer", () => {
     const stealth = within(dialog).getByRole("region", { name: "Discrétion" });
     expect(stealth).toHaveTextContent("Compétences");
     expect(stealth).toHaveTextContent("common/skills.json");
+  });
+
+  it("shows the Markdown of an NPC ability, never its raw marks", () => {
+    const fields = [
+      {
+        path: "abilities.0.description",
+        fr: "**Brutal** et [[states:x|_lent_]].",
+      },
+    ];
+    const missing = [
+      { resource: "npcs" as const, file: "n.json", name: "Ogre", fields },
+    ];
+    render(
+      <TranslationsDrawer
+        report={{ ...REPORT, missing }}
+        error={null}
+        onClose={() => {}}
+      />,
+    );
+    const ogre = screen.getByRole("region", { name: "Ogre" });
+    expect(fieldRows(ogre)).toEqual(["abilities.0.descriptionBrutal et lent."]);
+    expect(within(ogre).getByText("Brutal").tagName).toBe("STRONG");
   });
 
   it("shows the coverage per resource and filters the list by resource", () => {
