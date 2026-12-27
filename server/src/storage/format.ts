@@ -21,6 +21,7 @@ import {
   TALENTS_FILE,
 } from "./layout.ts";
 import { isRuleFileName } from "./rules-files.ts";
+import { mergeTalentFolder } from "./talent-folder.ts";
 import {
   entriesOf,
   readValid,
@@ -106,6 +107,7 @@ export async function formatDataDir(dataDir: string): Promise<FormatReport> {
   // A bad `common/` would otherwise be reported once per file in it.
   await fileNames(dataDir, COMMON, () => false, report);
   if (report.warnings.length) return report;
+  await mergeTalentFolder(dataDir, report);
   for (const file of await dataFiles(dataDir, report))
     await formatFile(dataDir, file, report);
   return report;

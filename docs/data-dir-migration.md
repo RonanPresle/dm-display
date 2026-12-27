@@ -49,7 +49,7 @@ Official content ships with the app: the Official Skills, talents, states, quali
 
 - [ ] `common/skills.json`: delete every entry whose `id` is an Official Skill (see `shared/src/official/skills/`). Keep the Custom ones, such as `knowledge-limbes`.
 - [ ] `common/talents.json`: delete every entry whose `id` is an Official talent. Keep the homebrew talents.
-- [ ] A `talents` folder left in `common/` is no longer read, and gives no warning: merge the entries of its files (its `custom/` subfolder included) into `common/talents.json`, then delete the folder.
+- [ ] A `talents` folder left in `common/` is no longer read, and gives no warning. With the server stopped, run `pnpm format:data`: it merges its files (subfolders included) into `common/talents.json`, moves them to `.trash/common/talents/` and rewrites every JSON file of DATA_DIR in canonical form. It reports and leaves a file that fails its schema, or whose talent id is already taken by a different text: fix it and run the command again.
 - [ ] `common/rules/states.json` and `qualities.json`: delete the Official entries (the states `staggered`, `immobilized`, `disoriented` and the Core Rulebook qualities). Keep the Custom ones. Delete a file that is left with no entry.
 - [ ] Delete `common/rules/critical-injuries.json`: the table is Official only.
 - [ ] Before deleting an entry, compare its hand-written text with the Official one. If you changed the wording on purpose, make it a Custom entry with a new id and point the NPCs at it.

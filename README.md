@@ -85,23 +85,23 @@ measure performance. Rerun `pnpm start` after a code change to rebuild.
 
 ## Quality checks
 
-| Command                                 | Description                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `pnpm lint`                             | Run oxlint across workspaces                                                                                       |
-| `pnpm format`                           | Format files with Prettier                                                                                         |
-| `pnpm format:check`                     | Check formatting with Prettier                                                                                     |
-| `pnpm typecheck`                        | Run TypeScript type checking                                                                                       |
-| `pnpm test`                             | Run tests with Vitest                                                                                              |
-| `pnpm check`                            | Lint, format check, typecheck and test; the `pre-push` git hook runs it                                            |
-| `pnpm build`                            | Type-check and build workspaces                                                                                    |
-| `pnpm format:data`                      | Rewrite every JSON file of `DATA_DIR` in canonical form (stop the server first)                                    |
-| `pnpm validate:data [<path>…] [--json]` | Print the app's warnings about the given files or folders of `DATA_DIR` (all of them without a path)               |
-| `pnpm validate:npc <path>`              | Alias of `validate:data`                                                                                           |
-| `pnpm validate:talent <path>`           | Alias of `validate:data`                                                                                           |
-| `pnpm validate:illustrations [--json]`  | Check every `illustrations.json` (entries, image files, duplicate ids); `--json` adds the title translation report |
-| `pnpm validate:translations [--json]`   | List French texts with no English translation, per file and field                                                  |
-| `pnpm generate:schemas`                 | Rewrite the JSON Schemas in `schemas/` from the zod schemas                                                        |
-| `pnpm generate:openapi`                 | Rewrite the API contract `openapi.json` from `shared/src/openapi.ts`                                               |
+| Command                                 | Description                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                             | Run oxlint across workspaces                                                                                           |
+| `pnpm format`                           | Format files with Prettier                                                                                             |
+| `pnpm format:check`                     | Check formatting with Prettier                                                                                         |
+| `pnpm typecheck`                        | Run TypeScript type checking                                                                                           |
+| `pnpm test`                             | Run tests with Vitest                                                                                                  |
+| `pnpm check`                            | Lint, format check, typecheck and test; the `pre-push` git hook runs it                                                |
+| `pnpm build`                            | Type-check and build workspaces                                                                                        |
+| `pnpm format:data`                      | Merge a leftover `common/talents/` and rewrite every JSON file of `DATA_DIR` in canonical form (stop the server first) |
+| `pnpm validate:data [<path>…] [--json]` | Print the app's warnings about the given files or folders of `DATA_DIR` (all of them without a path)                   |
+| `pnpm validate:npc <path>`              | Alias of `validate:data`                                                                                               |
+| `pnpm validate:talent <path>`           | Alias of `validate:data`                                                                                               |
+| `pnpm validate:illustrations [--json]`  | Check every `illustrations.json` (entries, image files, duplicate ids); `--json` adds the title translation report     |
+| `pnpm validate:translations [--json]`   | List French texts with no English translation, per file and field                                                      |
+| `pnpm generate:schemas`                 | Rewrite the JSON Schemas in `schemas/` from the zod schemas                                                            |
+| `pnpm generate:openapi`                 | Rewrite the API contract `openapi.json` from `shared/src/openapi.ts`                                                   |
 
 ### JSON Schemas of data files
 

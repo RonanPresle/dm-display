@@ -20,7 +20,7 @@ The **Official** talents ship with the app (ADR 0005), in the books' own wording
 - `common/` and each `worlds/<world>/` also hold an `images/` folder for image files such as NPC portraits; the [README](../README.md#data-folder-layout) shows the full tree.
 - `<DATA_DIR>/common/talents.json` holds every Custom talent (`isCustom: true`, shown with a `Custom` badge and filterable by **Origin**). The Official talents (`isCustom: false`) come from the code and need no file.
 - `GET /api/talents` returns the Official talents, then the Custom ones, sorted by tier and id.
-- Only a regular file is read (anything else gives a warning). No talent folder is read: the old per-file layout is ignored without a warning, so merge its entries into `talents.json`.
+- Only a regular file is read (anything else gives a warning). No talent folder is read: the old per-file layout is ignored without a warning, so merge its entries into `talents.json` with `pnpm format:data`.
 - A missing `talents.json` is valid and produces no warnings.
 - A Custom talent reusing an Official id is dropped with a `duplicateTalentId` warning: you can't replace an Official talent.
 - `[[talents:<id>]]` always resolves to `<DATA_DIR>/common/talents.json`; a `common/rules/talents.json` is ignored with an "unknown rules file" warning.
