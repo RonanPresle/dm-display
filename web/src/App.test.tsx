@@ -12,15 +12,15 @@ import { App } from "./App";
 
 // Counts the renders of each talent description: one per talent card render.
 const markdownRenders = vi.hoisted(() => new Map<string, number>());
-vi.mock("./components/SafeMarkdown", async (importOriginal) => {
+vi.mock("./components/MarkdownReader", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("./components/SafeMarkdown")>();
+    await importOriginal<typeof import("./components/MarkdownReader")>();
   return {
     ...actual,
-    SafeMarkdown: (props: Parameters<typeof actual.SafeMarkdown>[0]) => {
+    MarkdownReader: (props: Parameters<typeof actual.MarkdownReader>[0]) => {
       const n = markdownRenders.get(props.content) ?? 0;
       markdownRenders.set(props.content, n + 1);
-      return actual.SafeMarkdown(props);
+      return actual.MarkdownReader(props);
     },
   };
 });

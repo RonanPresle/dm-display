@@ -20,7 +20,7 @@ import type { CombatDispatch } from "../utils/combat";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { CombatantCrits } from "./CombatantCrits";
 import { StatTracker } from "./CombatantTracker";
-import { RuleReference } from "./RuleMarkupText";
+import { RuleReference } from "./RuleReference";
 import { BADGE, TYPE_BADGE } from "./npcBadges";
 import { WeaponLine } from "./NpcSheet";
 import { TOKEN_HEX, tokenStyle } from "./tokenColors";

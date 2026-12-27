@@ -1,21 +1,35 @@
-import { Children, createElement, useMemo, type ReactNode } from "react";
+import { remarkReferences, type RuleReference } from "@dm-display/shared";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useMemo,
+  type ReactNode,
+} from "react";
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
+import { useCatalog } from "../i18n/useCatalog";
 import { headingAnchor } from "../utils/scenarioToc";
 import remarkGfm from "remark-gfm";
 
-type TextRenderer = (text: string) => ReactNode;
+/** A context's rendering of a Reference; `null` when it names nothing. */
+export type ReferenceRenderer = (ref: RuleReference) => ReactNode;
 
-export type SafeMarkdownProps = {
+export type MarkdownReaderProps = {
   content: string;
   className?: string;
   /** The language of `content`, for game text shown in another Language. */
   lang?: string;
-  renderText?: TextRenderer;
-  /** `scenario`: the long-form reading style of the Scenario Page. */
-  variant?: "compact" | "scenario";
+  renderReference: ReferenceRenderer;
+  /** For editor previews: a broken Reference shows as "Not found". */
+  markUnresolved?: boolean;
+  /**
+   * `scenario`: the long-form reading style of the Scenario Page.
+   * `run-in`: the first paragraph continues the line it sits on.
+   */
+  variant?: "compact" | "scenario" | "run-in";
 };
 
-const REMARK_PLUGINS = [remarkGfm];
+const REMARK_PLUGINS = [remarkGfm, remarkReferences];
 const ROOT_CLS = "space-y-2 text-sm";
 const CODE_CLS =
   "rounded bg-neutral-100 px-1 py-0.5 font-mono text-xs text-accent-800";
@@ -86,6 +100,47 @@ const SCENARIO_CLS: Record<TextTag, string> = {
   td: "border-t border-divider px-2 py-[7px] align-top",
 };
 
+const BROKEN_CLS =
+  "text-neutral-700 underline decoration-wavy underline-offset-2";
+
+/** A Reference that names nothing, in an editor preview: no action. */
+function BrokenReference({ children }: { children: ReactNode }) {
+  const { tx } = useCatalog();
+  return (
+    <span title={tx.reference.notFound} className={BROKEN_CLS}>
+      {children}
+    </span>
+  );
+}
+
+const textOf = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+/** The Reference `remarkReferences` left on a span, if the span is one. */
+function referenceOf(node: ExtraProps["node"]): RuleReference | undefined {
+  const type = textOf(node?.properties.dataRefType);
+  const id = textOf(node?.properties.dataRefId);
+  if (type === undefined || id === undefined) return undefined;
+  const display = textOf(node?.properties.dataRefLabel);
+  return { type, id, display, raw: "" };
+}
+
+/** Read from context, so a new renderer never remounts the text around it. */
+const ReferenceContext = createContext<{
+  render: ReferenceRenderer;
+  markUnresolved: boolean;
+}>({ render: () => null, markUnresolved: false });
+
+function ReferenceSpan({ node, children }: StyledProps) {
+  const { render, markUnresolved } = useContext(ReferenceContext);
+  const ref = referenceOf(node);
+  if (!ref) return <span>{children}</span>;
+  const rendered = render(ref);
+  if (rendered !== null) return rendered;
+  const label = ref.display ?? ref.id;
+  return markUnresolved ? <BrokenReference>{label}</BrokenReference> : label;
+}
+
 /** Images show their alt text only; a task checkbox leaves a plain bullet. */
 const INERT: Components = {
   img: ({ alt }) => <span>{alt}</span>,
@@ -95,6 +150,7 @@ const INERT: Components = {
 const makeComponents = (cls: Record<TextTag, string>): Components => ({
   ...Object.fromEntries(TEXT_TAGS.map((t) => [t, styled(t, cls[t])])),
   ...INERT,
+  span: ReferenceSpan,
   ul: styled("ul", "list-disc space-y-1 pl-5"),
   ol: styled("ol", "list-decimal space-y-1 pl-5"),
   code: styled("code", CODE_CLS),
@@ -126,47 +182,38 @@ const SCENARIO_COMPONENTS: Components = {
   ul: styled("ul", "list-disc space-y-1 pl-5 marker:text-accent"),
   ol: styled("ol", "list-decimal space-y-1 pl-5 marker:text-accent"),
 };
+/** Run-in text keeps the line height of what it sits in. */
+const RUN_IN_COMPONENTS = makeComponents({ ...TEXT_CLS, p: "" });
 
-function withRenderText(
-  renderText: TextRenderer,
-  components: Components,
-  cls: Record<TextTag, string>,
-): Components {
-  const wrap = (tag: TextTag) => {
-    const base = styled(tag, cls[tag]);
-    return ({ children, node }: StyledProps) =>
-      base({
-        node,
-        children: Children.map(children, (c) =>
-          typeof c === "string" && c.trim() ? renderText(c) : c,
-        ),
-      });
-  };
-  return {
-    ...components,
-    ...Object.fromEntries(TEXT_TAGS.map((tag) => [tag, wrap(tag)])),
-  };
-}
+const VARIANTS = {
+  compact: { root: ROOT_CLS, components: COMPONENTS },
+  scenario: { root: SCENARIO_ROOT_CLS, components: SCENARIO_COMPONENTS },
+  "run-in": {
+    root: "contents [&>*+*]:mt-1.5 [&>p:first-child]:inline",
+    components: RUN_IN_COMPONENTS,
+  },
+};
 
-export function SafeMarkdown({
+export function MarkdownReader({
   content,
   className,
   lang,
-  renderText,
+  renderReference,
+  markUnresolved = false,
   variant = "compact",
-}: SafeMarkdownProps) {
-  const scenario = variant === "scenario";
-  const components = useMemo(() => {
-    const base = scenario ? SCENARIO_COMPONENTS : COMPONENTS;
-    const cls = scenario ? SCENARIO_CLS : TEXT_CLS;
-    return renderText ? withRenderText(renderText, base, cls) : base;
-  }, [renderText, scenario]);
-  const root = scenario ? SCENARIO_ROOT_CLS : ROOT_CLS;
+}: MarkdownReaderProps) {
+  const { root, components } = VARIANTS[variant];
+  const references = useMemo(
+    () => ({ render: renderReference, markUnresolved }),
+    [renderReference, markUnresolved],
+  );
   return (
     <div lang={lang} className={className ? `${root} ${className}` : root}>
-      <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
-        {content}
-      </Markdown>
+      <ReferenceContext value={references}>
+        <Markdown remarkPlugins={REMARK_PLUGINS} components={components}>
+          {content}
+        </Markdown>
+      </ReferenceContext>
     </div>
   );
 }

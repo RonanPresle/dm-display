@@ -1,12 +1,12 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { memo, useCallback } from "react";
+import { memo } from "react";
 import { useCatalog } from "../i18n/useCatalog";
-import type { RuleLookup } from "../utils/ruleLookup";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { BADGE } from "./npcBadges";
 import { OnlyBadge } from "./OnlyBadge";
-import { RuleMarkupText } from "./RuleMarkupText";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader } from "./MarkdownReader";
+import { useRuleReferences } from "./RuleReference";
 
 export type TalentCardProps = {
   talent: TalentRecord;
@@ -21,16 +21,13 @@ const CUSTOM_BADGE = `${BADGE} border border-accent text-accent`;
 
 export const TalentCard = memo(function TalentCard({
   talent,
-  ruleLookup,
+  ruleLookup = EMPTY_RULE_LOOKUP,
   highlighted,
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
   const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
-  const renderText = useCallback(
-    (t: string) => <RuleMarkupText text={t} ruleLookup={ruleLookup} />,
-    [ruleLookup],
-  );
+  const renderReference = useRuleReferences(ruleLookup);
   return (
     <article
       className={highlighted ? `${CARD} border-accent shadow-md` : CARD}
@@ -53,11 +50,11 @@ export const TalentCard = memo(function TalentCard({
         {source && <span className={NEUTRAL_BADGE}>{source}</span>}
         {talent.isCustom && <span className={CUSTOM_BADGE}>{tx.custom}</span>}
       </div>
-      <SafeMarkdown
+      <MarkdownReader
         content={description.text}
         lang={description.lang}
         className="mt-2"
-        renderText={renderText}
+        renderReference={renderReference}
       />
     </article>
   );

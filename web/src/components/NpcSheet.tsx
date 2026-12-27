@@ -7,14 +7,14 @@ import {
   type NpcWeaponQuality,
   type NpcWeapon,
 } from "@dm-display/shared";
-import { Fragment, useCallback, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import { withNumber } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
-import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader } from "./MarkdownReader";
+import { RuleReference, useRuleReferences } from "./RuleReference";
 
 export type NpcSheetProps = {
   npc: Npc;
@@ -99,22 +99,18 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
     {txt(item.description, rl)}
   </li>
 );
-/** A talent's own text; `renderText` is stable so the Markdown keeps its DOM. */
+/** A talent's own text. */
 function TalentDescription(props: {
   text: string;
   lang: string;
   ruleLookup: RuleLookup;
 }) {
-  const { ruleLookup } = props;
-  const renderText = useCallback(
-    (text: string) => <RuleMarkupText text={text} ruleLookup={ruleLookup} />,
-    [ruleLookup],
-  );
+  const renderReference = useRuleReferences(props.ruleLookup);
   return (
-    <SafeMarkdown
+    <MarkdownReader
       content={props.text}
       lang={props.lang}
-      renderText={renderText}
+      renderReference={renderReference}
     />
   );
 }

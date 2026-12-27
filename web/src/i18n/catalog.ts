@@ -457,6 +457,7 @@ export const fr = {
     npcMissing:
       "La fiche complète n’est pas disponible : ce PNJ n’est plus dans les données chargées.",
   },
+  reference: { notFound: "Introuvable" },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR n'est pas configuré",
     dataDirMissing: () => "Le dossier DATA_DIR n'existe pas",
@@ -935,6 +936,7 @@ export const en: Catalog = {
     npcMissing:
       "Full NPC stats are unavailable because this NPC is no longer in the loaded data.",
   },
+  reference: { notFound: "Not found" },
   errors: {
     dataDirNotConfigured: () => "DATA_DIR is not configured",
     dataDirMissing: () => "The DATA_DIR folder does not exist",

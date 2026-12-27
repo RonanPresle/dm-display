@@ -106,7 +106,7 @@
         "web/src/App.tsx",
         "web/src/components/NamesDrawer.tsx",
         "web/src/components/ResourceError.tsx",
-        "web/src/components/RuleMarkupText.tsx"
+        "web/src/components/RuleReference.tsx"
       ],
       "rules": {
         "dm-display/theme-colors": "off"

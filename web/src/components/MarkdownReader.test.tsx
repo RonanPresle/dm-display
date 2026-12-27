@@ -1,12 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { LanguageContext } from "../i18n/useCatalog";
+import { MarkdownReader } from "./MarkdownReader";
 
-describe("SafeMarkdown", () => {
+const none = () => null;
+
+describe("MarkdownReader", () => {
   it("escapes raw HTML tags as literal text without creating script or img elements", () => {
     const html =
       '<script>alert(1)</script>\n\n<img src="x" onerror="alert(1)" />';
-    const { container } = render(<SafeMarkdown content={html} />);
+    const { container } = render(
+      <MarkdownReader content={html} renderReference={none} />,
+    );
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
     expect(container).toHaveTextContent("<script>alert(1)</script>");
@@ -15,7 +20,9 @@ describe("SafeMarkdown", () => {
 
   it("renders paragraphs with styled bold and italic emphasis", () => {
     const md = "First **bold** and *italic*.\n\nSecond paragraph.";
-    const { container } = render(<SafeMarkdown content={md} />);
+    const { container } = render(
+      <MarkdownReader renderReference={none} content={md} />,
+    );
     const paragraphs = container.querySelectorAll("p");
     expect(paragraphs).toHaveLength(2);
     expect(paragraphs[0]).toHaveClass("leading-relaxed");
@@ -27,14 +34,20 @@ describe("SafeMarkdown", () => {
 
   it("applies optional className to the root container", () => {
     const { container } = render(
-      <SafeMarkdown content="Hello" className="text-xs custom-class" />,
+      <MarkdownReader
+        renderReference={none}
+        content="Hello"
+        className="text-xs custom-class"
+      />,
     );
     expect(container.firstElementChild).toHaveClass("text-xs", "custom-class");
   });
 
   it("renders unordered and ordered lists with list markers", () => {
     const md = "- Alpha\n- Beta\n\n1. First\n2. Second";
-    const { container } = render(<SafeMarkdown content={md} />);
+    const { container } = render(
+      <MarkdownReader renderReference={none} content={md} />,
+    );
     expect(container.querySelector("ul")).toHaveClass("list-disc");
     expect(container.querySelector("ol")).toHaveClass("list-decimal");
     const items = [...container.querySelectorAll("li")].map(
@@ -44,7 +57,12 @@ describe("SafeMarkdown", () => {
   });
 
   it("renders headings with dark-theme typography", () => {
-    render(<SafeMarkdown content={"# Title\n\n## Section\n\n### Detail"} />);
+    render(
+      <MarkdownReader
+        renderReference={none}
+        content={"# Title\n\n## Section\n\n### Detail"}
+      />,
+    );
     expect(
       screen.getByRole("heading", { level: 1, name: "Title" }),
     ).toHaveClass("font-semibold");
@@ -57,27 +75,33 @@ describe("SafeMarkdown", () => {
   });
 
   it("renders inline code with monospace styling", () => {
-    const { container } = render(<SafeMarkdown content="Roll `2d6 + 1`." />);
+    const { container } = render(
+      <MarkdownReader renderReference={none} content="Roll `2d6 + 1`." />,
+    );
     const code = container.querySelector("code");
     expect(code).toHaveTextContent("2d6 + 1");
     expect(code).toHaveClass("font-mono");
   });
 
   it("renders blockquotes with left border styling", () => {
-    const { container } = render(<SafeMarkdown content="> Optional rule." />);
+    const { container } = render(
+      <MarkdownReader renderReference={none} content="> Optional rule." />,
+    );
     const quote = container.querySelector("blockquote");
     expect(quote).toHaveTextContent("Optional rule.");
     expect(quote).toHaveClass("border-l-2");
   });
 
   it("renders GFM strikethrough text", () => {
-    const { container } = render(<SafeMarkdown content="~~outdated~~" />);
+    const { container } = render(
+      <MarkdownReader renderReference={none} content="~~outdated~~" />,
+    );
     expect(container.querySelector("del")).toHaveTextContent("outdated");
   });
 
   it("renders GFM tables with styled headers and cells", () => {
     const tableMd = "| Die | Effect |\n| --- | --- |\n| Triumph | Bonus |";
-    render(<SafeMarkdown content={tableMd} />);
+    render(<MarkdownReader renderReference={none} content={tableMd} />);
     expect(screen.getByRole("table")).toHaveClass("border-collapse");
     expect(screen.getByRole("columnheader", { name: "Die" })).toHaveClass(
       "text-left",
@@ -86,7 +110,12 @@ describe("SafeMarkdown", () => {
   });
 
   it("renders https links with target _blank and rel noopener noreferrer", () => {
-    render(<SafeMarkdown content="[Reference](https://example.com/rules)" />);
+    render(
+      <MarkdownReader
+        renderReference={none}
+        content="[Reference](https://example.com/rules)"
+      />,
+    );
     const link = screen.getByRole("link", { name: "Reference" });
     expect(link).toHaveAttribute("href", "https://example.com/rules");
     expect(link).toHaveAttribute("target", "_blank");
@@ -95,7 +124,10 @@ describe("SafeMarkdown", () => {
 
   it("neutralizes javascript: URLs without rendering an anchor element", () => {
     const { container } = render(
-      <SafeMarkdown content="[Click me](javascript:alert(1))" />,
+      <MarkdownReader
+        renderReference={none}
+        content="[Click me](javascript:alert(1))"
+      />,
     );
     expect(screen.queryByRole("link")).toBeNull();
     expect(container.querySelector("a")).toBeNull();
@@ -104,42 +136,65 @@ describe("SafeMarkdown", () => {
 
   const renderRt = (content: string) =>
     render(
-      <SafeMarkdown
+      <MarkdownReader
         content={content}
-        renderText={(t) => <span data-rt="1">{t}</span>}
+        renderReference={(ref) => <span data-rt={ref.id}>{ref.display}</span>}
       />,
     ).container;
 
-  it("applies renderText to paragraphs and emphasis while keeping code and HTML raw", () => {
+  const ref = (label: string) => `[[states:${label}|${label}]]`;
+
+  it("renders References through renderReference, keeping code and HTML raw", () => {
     const c = renderRt(
-      "Use **bold** and *em* with `[[code]]`.\n\n```\n[[pre]]\n```\n\n<script>alert(1)</script><img src=x onerror=alert(1)>",
+      `Use **${ref("bold")}** and ${ref("par")} with \`[[states:code]]\`.\n\n\`\`\`\n[[states:pre]]\n\`\`\`\n\n<script>alert(1)</script><img src=x onerror=alert(1)>`,
     );
-    expect(c.querySelector("p [data-rt]")).toBeInTheDocument();
-    expect(c.querySelector("strong [data-rt]")).toHaveTextContent("bold");
-    expect(c.querySelector("em [data-rt]")).toHaveTextContent("em");
-    expect(c.querySelector("code [data-rt]")).toBeNull();
-    expect(c.querySelector("pre [data-rt]")).toBeNull();
-    expect(c.querySelector("code")).toHaveTextContent("[[code]]");
-    expect(c.querySelector("pre")).toHaveTextContent("[[pre]]");
+    expect(c.querySelector("p [data-rt='par']")).toHaveTextContent("par");
+    expect(c.querySelector("strong [data-rt='bold']")).toHaveTextContent(
+      "bold",
+    );
+    expect(c.querySelector("code")).toHaveTextContent("[[states:code]]");
+    expect(c.querySelector("pre")).toHaveTextContent("[[states:pre]]");
     expect(c.querySelector("script")).toBeNull();
     expect(c.querySelector("img")).toBeNull();
   });
 
-  it("applies renderText to headings, lists, blockquotes, and GFM tables", () => {
+  it("finds References in headings, deletions and table cells with \\|", () => {
     const c = renderRt(
-      "# H1\n\n## H2\n\n### H3\n\n#### H4\n\n- Item\n\n> Quote\n\n| Col |\n| --- |\n| Cell |",
+      "## [[states:h2]]\n\n~~[[states:del]]~~\n\n| Col |\n| --- |\n| [[states:cell\\|Cell]] |",
     );
-    const cases = [
-      ["h1", "H1"],
-      ["h2", "H2"],
-      ["h3", "H3"],
-      ["h4", "H4"],
-      ["li", "Item"],
-      ["blockquote", "Quote"],
-      ["th", "Col"],
-      ["td", "Cell"],
-    ] as const;
-    for (const [tag, text] of cases)
-      expect(c.querySelector(`${tag} [data-rt]`)).toHaveTextContent(text);
+    expect(c.querySelector("h2 [data-rt='h2']")).toBeInTheDocument();
+    expect(c.querySelector("del [data-rt='del']")).toBeInTheDocument();
+    expect(c.querySelector("td [data-rt='cell']")).toHaveTextContent("Cell");
+  });
+
+  const broken = "Is [[states:gone]] and [[states:lost|Lost 2]].";
+
+  it("shows an unresolved Reference as its label or id, unmarked", () => {
+    const { container } = render(
+      <MarkdownReader content={broken} renderReference={() => null} />,
+    );
+    expect(container).toHaveTextContent("Is gone and Lost 2.");
+    expect(screen.queryByTitle("Introuvable")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it.each([
+    ["fr", "Introuvable"],
+    ["en", "Not found"],
+  ] as const)("marks an unresolved Reference for previews in %s", (l, tip) => {
+    render(
+      <LanguageContext value={l}>
+        <MarkdownReader
+          content={broken}
+          renderReference={(r) => (r.id === "gone" ? null : <b>{r.display}</b>)}
+          markUnresolved
+        />
+      </LanguageContext>,
+    );
+    const mark = screen.getByTitle(tip);
+    expect(mark).toHaveTextContent("gone");
+    expect(mark).toHaveClass("underline", "decoration-wavy");
+    expect(screen.getByText("Lost 2").closest("[title]")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
