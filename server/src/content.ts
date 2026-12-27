@@ -33,7 +33,7 @@ import { readMusic } from "./music-scanner.ts";
 import { scanRulesDir } from "./rules-scanner.ts";
 import { scanWorldNpcs } from "./scanner.ts";
 import { readCustomSkills } from "./skills-scanner.ts";
-import { scanCustomTalents } from "./talents-scanner.ts";
+import { readCustomTalents } from "./talents-scanner.ts";
 import { readTranslations } from "./translations-scanner.ts";
 import { hasScenarioFile } from "./worlds-scanner.ts";
 
@@ -136,7 +136,7 @@ async function readRules(dataDir: string): Promise<RulesPart> {
 }
 
 async function readTalents(dataDir: string): Promise<MergedPart<TalentRecord>> {
-  const custom = await scanCustomTalents(dataDir);
+  const custom = await readCustomTalents(dataDir);
   const files = new Map(
     custom.entries.map((e): [TalentRecord, string] => [
       { ...e.value, isCustom: true },

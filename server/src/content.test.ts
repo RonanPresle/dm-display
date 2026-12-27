@@ -62,16 +62,17 @@ describe("openContent", () => {
 
   it("gives each Custom talent the file it was read from", async () => {
     const root = await dataDir({
-      "common/talents/a.json": { entries: [talent("hb", 1)] },
-      "common/talents/b.json": { entries: [talent("hb2", 2)] },
+      "common/talents.json": {
+        entries: [talent("hb", 1), talent("hb2", 2)],
+      },
     });
     const talents = await openContent(root).talents();
     const files = talents.items
       .filter((t) => t.isCustom)
       .map((t) => [t.id, talents.fileOf(t)]);
     expect(files).toEqual([
-      ["hb", "common/talents/a.json"],
-      ["hb2", "common/talents/b.json"],
+      ["hb", "common/talents.json"],
+      ["hb2", "common/talents.json"],
     ]);
     const grit = talents.items.find((t) => t.id === "grit");
     expect(grit && talents.fileOf(grit)).toBeUndefined();
@@ -122,7 +123,7 @@ describe("openContent", () => {
   it("reads DATA_DIR once: a later edit shows only in a new Content", async () => {
     const files = (id: string) => ({
       "common/skills.json": { entries: [skill(id)] },
-      "common/talents/a.json": { entries: [talent(id, 1)] },
+      "common/talents.json": { entries: [talent(id, 1)] },
       "common/rules/states.json": { entries: [rule(id)] },
     });
     const root = await dataDir(files("before"));

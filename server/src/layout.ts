@@ -10,7 +10,7 @@ export const WORLDS = "worlds";
 
 /** Folders and files relative to DATA_DIR, as warnings name them (ADR 0002). */
 export const RULES_DIR = `${COMMON}/rules`;
-export const TALENTS_DIR = `${COMMON}/talents`;
+export const TALENTS_FILE = `${COMMON}/talents.json`;
 export const SKILLS_FILE = `${COMMON}/skills.json`;
 export const ILLUSTRATIONS_FILE = "illustrations.json";
 export const MUSIC_FILE = "music.json";

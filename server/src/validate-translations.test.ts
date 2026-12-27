@@ -62,11 +62,8 @@ async function seed() {
       { id: "dazed", name: "Hébété", description: { fr: "Sonné." } },
     ],
   });
-  await put("data/common/talents/core.json", {
-    entries: [talent("cran", "Cran")],
-  });
-  await put("data/common/talents/home.json", {
-    entries: [talent("dash", both)],
+  await put("data/common/talents.json", {
+    entries: [talent("cran", "Cran"), talent("dash", both)],
   });
   await put("data/common/skills.json", {
     entries: [
@@ -100,7 +97,7 @@ describe("validate:translations", () => {
     expect(code).toBe(0);
     expect(out).toBe(
       [
-        "common/talents/core.json",
+        "common/talents.json",
         "  Cran",
         "    cran.name: Cran",
         "common/rules/states.json",
@@ -144,7 +141,7 @@ describe("validate:translations", () => {
       { resource: "illustrations", translated: 0, total: 1 },
     ]);
     expect(report.missing.map((m) => [m.file, m.name])).toEqual([
-      ["common/talents/core.json", "Cran"],
+      ["common/talents.json", "Cran"],
       ["common/rules/states.json", "Hébété"],
       ["common/skills.json", "Fouine"],
       ["worlds/w/npcs/guard.json", "Garde"],
@@ -163,7 +160,7 @@ describe("validate:translations", () => {
 
   it("warns that invalid files are not counted", async () => {
     await seed();
-    await writeFile(join(root, "data/common/talents/bad.json"), "{");
+    await writeFile(join(root, "data/common/rules/bad.json"), "{");
     const { code, err } = run(["--json"], { DATA_DIR: join(root, "data") });
     expect(code).toBe(0);
     expect(err).toMatch(/1 validation warning\(s\): invalid entries/);

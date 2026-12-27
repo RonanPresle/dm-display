@@ -9,7 +9,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import type { Content, MergedPart } from "./content.ts";
-import { RULES_DIR, SKILLS_FILE, TALENTS_DIR } from "./layout.ts";
+import { RULES_DIR, SKILLS_FILE, TALENTS_FILE } from "./layout.ts";
 
 /** The items of `part` read from a file: the Custom ones. */
 const customOf = <T>(part: MergedPart<T>, items: readonly T[]) =>
@@ -34,7 +34,7 @@ export async function readTranslations(content: Content): Promise<{
   const report = translationReport([
     ...talentTranslatables(
       customOf(talents, talents.items),
-      (t) => talents.fileOf(t) ?? TALENTS_DIR,
+      (t) => talents.fileOf(t) ?? TALENTS_FILE,
     ),
     ...ruleTranslatables(
       {

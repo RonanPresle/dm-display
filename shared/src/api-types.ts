@@ -37,7 +37,7 @@ export const apiRulesResponseSchema = z.object({
   criticalInjuries: z.array(criticalInjurySchema),
   warnings: z.array(validationWarningSchema),
 });
-/** Official talents, then those of `common/talents/`, with their warnings. */
+/** Official talents, then those of `common/talents.json`, with their warnings. */
 export const apiTalentsResponseSchema = z.object({
   talents: z.array(talentRecordSchema),
   warnings: z.array(validationWarningSchema),

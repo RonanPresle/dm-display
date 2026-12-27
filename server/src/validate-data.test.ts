@@ -34,10 +34,10 @@ async function put(path: string, data: unknown) {
 }
 const run = (...argv: string[]) => runCli(argv, root);
 
-/** Two broken files: an NPC and a talent file. */
+/** Two broken files: an NPC and the talent file. */
 async function twoBrokenFiles() {
   const npc = await put("worlds/w/npcs/guard.json", "{");
-  const talents = await put("common/talents/mine.json", [{ id: "x" }]);
+  const talents = await put("common/talents.json", [{ id: "x" }]);
   return { npc, talents };
 }
 
@@ -53,7 +53,7 @@ describe("validate:data", () => {
     expect(await run()).toBe(1);
     expect(out.join("")).toBe(
       [
-        "common/talents/mine.json: catalogFileIsArray",
+        "common/talents.json: catalogFileIsArray",
         "worlds/w/npcs/guard.json: invalidJson (line=1, column=2)",
         "2 warning(s).",
         "",
@@ -69,11 +69,11 @@ describe("validate:data", () => {
     );
     out = [];
     expect(await run(join(root, "common"))).toBe(1);
-    expect(out.join("")).toMatch(/^common\/talents\/mine\.json: /);
+    expect(out.join("")).toMatch(/^common\/talents\.json: /);
   });
 
   it("exits 0 when the target has no warning, even if another file has", async () => {
-    await put("common/talents/mine.json", [{ id: "x" }]);
+    await put("common/talents.json", [{ id: "x" }]);
     await mkdir(join(root, "worlds/w"), { recursive: true });
     expect(await run(join(root, "worlds"))).toBe(0);
     expect(out.join("")).toBe("no warning.\n");
@@ -86,12 +86,18 @@ describe("validate:data", () => {
       valid: false,
       warnings: [
         {
-          path: "common/talents/mine.json",
+          path: "common/talents.json",
           code: "catalogFileIsArray",
           params: {},
         },
       ],
     });
+  });
+
+  it("checks each entry of common/talents.json", async () => {
+    const file = await put("common/talents.json", { entries: [{ id: "x" }] });
+    expect(await run(file)).toBe(1);
+    expect(out.join("")).toMatch(/^common\/talents\.json: .*entries\.0\.tier/);
   });
 
   it("rejects an unknown flag, a path outside DATA_DIR, a missing path and an unusable DATA_DIR", async () => {

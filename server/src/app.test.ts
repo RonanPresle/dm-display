@@ -264,7 +264,7 @@ describe("createAppServer", () => {
     const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
     const text = { name: "HB", description: { en: "[[skills:nope]]" } };
     await write(
-      join(root, "common", "talents", "hb.json"),
+      join(root, "common", "talents.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
@@ -277,13 +277,13 @@ describe("createAppServer", () => {
       },
     ]);
     expect(asJson(await get("/api/talents"))[1].warnings).toEqual([
-      { path: "common/talents/hb.json", code: "unknownRule", params: ref },
+      { path: "common/talents.json", code: "unknownRule", params: ref },
     ]);
   });
 
   it("GET /api/talents merges Custom talents, drops Official ids, reflects disk edits", async () => {
     const root = await mkDir();
-    const file = join(root, "common", "talents", "hb.json");
+    const file = join(root, "common", "talents.json");
     const t = { tier: 1, activation: "passive", ranked: true };
     const body = (name: string, id = "hb") => [
       { ...t, id, name: { en: name }, description: "D" },
@@ -292,16 +292,10 @@ describe("createAppServer", () => {
       file,
       JSON.stringify({ entries: [...body("HB1"), ...body("Grit", "grit")] }),
     );
-    // A leftover custom/ subfolder is ignored, with a warning.
-    await write(
-      join(root, "common", "talents", "custom", "old.json"),
-      JSON.stringify({ entries: body("Old", "old") }),
-    );
     const get = await serve(root);
     const [, first] = asJson(await get("/api/talents"));
     const ids = first.talents.map((x: { id: string }) => x.id);
     expect(ids).toContain("hb");
-    expect(ids).not.toContain("old");
     expect(first.talents.find((x: { id: string }) => x.id === "hb")).toEqual({
       ...body("HB1")[0],
       isCustom: true,
@@ -311,12 +305,7 @@ describe("createAppServer", () => {
     ).toBe(false);
     expect(first.warnings).toEqual([
       {
-        path: "common/talents/custom",
-        code: "talentSubfolderIgnored",
-        params: {},
-      },
-      {
-        path: "common/talents/hb.json",
+        path: "common/talents.json",
         code: "duplicateTalentId",
         params: { field: "entries.1.id", id: "grit" },
       },
@@ -332,12 +321,12 @@ describe("createAppServer", () => {
     const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
     const text = { name: "HB", description: { en: "[[states:nope]]" } };
     await write(
-      join(root, "common", "talents", "hb.json"),
+      join(root, "common", "talents.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const get = await serve(root);
     const ref = {
-      path: "common/talents/hb.json",
+      path: "common/talents.json",
       code: "unknownRule",
       params: { ref: "states:nope" },
     };
@@ -349,7 +338,7 @@ describe("createAppServer", () => {
     const t = { id: "hb", tier: 1, activation: "passive", ranked: true };
     const text = { name: { fr: "Cran", en: "HB" }, description: "Tenace" };
     await write(
-      join(root, "common", "talents", "hb.json"),
+      join(root, "common", "talents.json"),
       JSON.stringify({ entries: [{ ...t, ...text }] }),
     );
     const r = await (await serve(root))("/api/translations");
@@ -368,7 +357,7 @@ describe("createAppServer", () => {
         missing: [
           {
             resource: "talents",
-            file: "common/talents/hb.json",
+            file: "common/talents.json",
             name: "Cran",
             fields: [{ path: "hb.description", fr: "Tenace" }],
           },
@@ -442,13 +431,7 @@ describe("createAppServer", () => {
     // World warnings come from a second DATA_DIR.
     const flat = await mkDir();
     await write(join(flat, "worlds"), "not a folder");
-    for (const f of [
-      "skills",
-      "music",
-      "illustrations",
-      "talents/t",
-      "rules/x",
-    ])
+    for (const f of ["skills", "music", "illustrations", "talents", "rules/x"])
       await write(join(flat, "common", `${f}.json`), "{");
     const worlds = await mkDir();
     const talent = {
@@ -460,7 +443,7 @@ describe("createAppServer", () => {
       ranked: false,
     };
     await write(
-      join(worlds, "common", "talents", "t.json"),
+      join(worlds, "common", "talents.json"),
       JSON.stringify({ entries: [talent] }),
     );
     for (const f of ["npcs/bad", "music", "illustrations"])

@@ -94,9 +94,9 @@ async function mkRefs(rules: Record<string, unknown> = {}) {
     characteristic: "intellect",
     description: "D",
   };
-  await mkdir(join(root, "common/talents"), { recursive: true });
+  await mkdir(join(root, "common"), { recursive: true });
   await writeFile(
-    join(root, "common/talents/core.json"),
+    join(root, "common/talents.json"),
     JSON.stringify({ entries }),
   );
   await writeFile(
@@ -403,7 +403,7 @@ describe("GET /api/npcs", () => {
     const b = { tier: 1, activation: "passive", ranked: false, ...text };
     const t = (id: string) => ({ ...b, id });
     const hb = { entries: [t("iron-will")] };
-    const root = await mkRules({ "hb.json": hb }, "common/talents");
+    const root = await mkRules({ "talents.json": hb }, "common");
     const notes = "[[talents:grit]] [[TALENTS:Iron-Will|Iron Will 2]]";
     await writeNpc(root, "alpha", "g.json", { ...npc("Guard"), notes });
     expect((await scanOk(root)).warnings).toEqual([]);
