@@ -44,6 +44,18 @@ describe("searchReferences", () => {
     expect(ids("", "states")).toEqual(["a-terre", "chancelant"]);
   });
 
+  it.each([
+    [0, 0],
+    [50, 50],
+    [51, 50],
+    [100, 50],
+  ])("offers at most 50 of %i matches", (held, shown) => {
+    const many = Array.from({ length: held }, (_, i) =>
+      entry("states", `s${i}`, `State ${i}`),
+    );
+    expect(searchReferences(many, "", "all", "en")).toHaveLength(shown);
+  });
+
   it("offers only the types it holds", () => {
     expect(referenceTypes(references)).toEqual(["npcs", "states", "talents"]);
   });
