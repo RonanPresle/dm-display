@@ -19,8 +19,10 @@ type SentCode =
 const STATUS: Readonly<Record<SentCode, number>> = {
   invalidPath: 400,
   forbidden: 403,
+  officialReadOnly: 403,
   notFound: 404,
   methodNotAllowed: 405,
+  preconditionFailed: 412,
   unsupportedMediaType: 415,
   internalError: 500,
   dataDirNotConfigured: 503,
