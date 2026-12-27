@@ -1,0 +1,79 @@
+import { X } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useOverlay } from "../hooks/useOverlay";
+import { useCatalog } from "../i18n/useCatalog";
+import { Button } from "./ui/Button";
+
+type EditorPanelProps = {
+  title: string;
+  /** False while its Page is hidden: Escape then leaves it alone. */
+  active: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  /** False while there is nothing to save yet, or a save runs. */
+  canSave: boolean;
+  /** Why the save was refused, when no field shows it. */
+  error: ReactNode;
+  children: ReactNode;
+};
+
+/** A field's refusal, under the field (canvas editor error text). */
+export function FieldError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="text-[12.5px] text-accent-800">
+      {message}
+    </p>
+  );
+}
+
+/** The side panel of every editor: its header, its form, Cancel and Save. */
+export function EditorPanel(p: EditorPanelProps) {
+  const { tx } = useCatalog();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+    };
+  }, []);
+  useOverlay(p.active, p.onClose);
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
+    <dialog
+      ref={dialogRef}
+      open
+      aria-label={p.title}
+      tabIndex={-1}
+      onClick={(e) => e.target === e.currentTarget && p.onClose()}
+      className="absolute inset-0 z-55 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0"
+    >
+      <div className="flex h-full w-[580px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)">
+        <div className="flex flex-none items-center justify-between gap-3 border-b border-divider px-5 py-3.5">
+          <h2 className="font-heading text-2xl font-semibold">{p.title}</h2>
+          <Button
+            variant="icon"
+            icon={X}
+            aria-label={tx.editor.close}
+            onClick={p.onClose}
+          />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-5">
+          {p.children}
+        </div>
+        <div className="flex flex-none flex-col gap-2 border-t border-divider px-5 py-3">
+          {p.error}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={p.onClose}>
+              {tx.editor.cancel}
+            </Button>
+            <Button variant="primary" onClick={p.onSave} disabled={!p.canSave}>
+              {tx.editor.save}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}

@@ -260,6 +260,24 @@ export const fr = {
         `### Acte ${numeral} — Titre\n\n- **Déclencheur** : \n- **Indices / Pistes** : \n- **Transition** : `,
     },
   },
+  editor: {
+    save: "Enregistrer",
+    cancel: "Annuler",
+    close: "Fermer",
+  },
+  talentEditor: {
+    editOf: (name: string) => `Modifier ${name}`,
+    title: "Modifier le talent maison",
+    nameFr: "Nom en français (obligatoire)",
+    nameEn: "Nom en anglais",
+    nameRequired: "Indiquez au moins le nom en français.",
+    descriptionFr: "Description en français",
+    descriptionEn: "Description en anglais",
+    syntax:
+      "Mise en forme : **gras**, _italique_, et liens vers les règles, par exemple [[states:chancelant|chancelant]] ou [[qualities:perforant|Perforant]]. Sans version anglaise, le talent s’affiche en français avec la mention « FR seul ».",
+    preview: "Aperçu",
+    saved: (name: string) => `Talent « ${name} » enregistré.`,
+  },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
     only: (lang: string) => `${lang} seul`,
@@ -803,6 +821,24 @@ export const en: Catalog = {
       actBlock: (numeral) =>
         `### Act ${numeral} — Title\n\n- **Trigger**: \n- **Clues / Leads**: \n- **Transition**: `,
     },
+  },
+  editor: {
+    save: "Save",
+    cancel: "Cancel",
+    close: "Close",
+  },
+  talentEditor: {
+    editOf: (name) => `Edit ${name}`,
+    title: "Edit homebrew talent",
+    nameFr: "French name (required)",
+    nameEn: "English name",
+    nameRequired: "Enter at least the French name.",
+    descriptionFr: "French description",
+    descriptionEn: "English description",
+    syntax:
+      "Formatting: **bold**, _italic_, and links to rules such as [[states:chancelant|staggered]] or [[qualities:perforant|Pierce]]. Without an English version, the talent shows in French marked “FR only”.",
+    preview: "Preview",
+    saved: (name) => `Talent “${name}” saved.`,
   },
   freeText: {
     only: (lang) => `${lang} only`,
