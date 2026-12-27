@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   continueList,
+  detectTrigger,
   type Edit,
   insertBlock,
+  insertReference,
   type LinePrefix,
+  type PickedReference,
   toggleLinePrefix,
   toggleWrap,
 } from "./markdownEdit";
@@ -163,5 +166,97 @@ describe("insertBlock", () => {
 
   it("adds the blank line missing around an empty line", () => {
     expect(block("one\n^\ntwo", "---")).toBe("one\n\n---^\n\ntwo");
+  });
+});
+
+describe("detectTrigger", () => {
+  const trigger = (marked: string) => detectTrigger(edit(marked));
+
+  it("finds [[, @ and / at the start of a line, with the query", () => {
+    expect(trigger("a\n[[City Gu^")).toEqual({
+      kind: "reference",
+      start: 2,
+      end: 11,
+      query: "City Gu",
+    });
+    expect(trigger("@gua^")).toMatchObject({
+      kind: "reference",
+      start: 0,
+      query: "gua",
+    });
+    expect(trigger("a\n/tab^")).toEqual({
+      kind: "slash",
+      start: 2,
+      end: 6,
+      query: "tab",
+    });
+  });
+
+  it("finds [[ and @, but not /, after a space", () => {
+    expect(trigger("See [[^")).toMatchObject({ start: 4, query: "" });
+    expect(trigger("See @^")).toMatchObject({ start: 4, query: "" });
+    expect(trigger("See /^")).toBeNull();
+  });
+
+  it("ignores @ and / in the middle of a word", () => {
+    expect(trigger("gm@table^")).toBeNull();
+    expect(trigger("and/or^")).toBeNull();
+  });
+
+  it("stops at the end of the query", () => {
+    expect(trigger("[[states:prone]] then^")).toBeNull();
+    expect(trigger("@gm later^")).toBeNull();
+    expect(trigger("/ table^")).toBeNull();
+    expect(trigger("[[a\nb^")).toBeNull();
+    expect(trigger("@^gm^")).toBeNull();
+  });
+});
+
+describe("insertReference", () => {
+  const prone = { type: "states", id: "prone", name: "Prone" };
+  const guard = { type: "npcs", id: "guard" };
+  const insert = (marked: string, picked: PickedReference) =>
+    run(marked, (input) => insertReference(input, picked));
+
+  it("writes the name, lowercasing a state inside a sentence", () => {
+    expect(insert("^", prone)).toBe("[[states:prone|Prone]]^");
+    expect(insert("Done. ^", prone)).toBe("Done. [[states:prone|Prone]]^");
+    expect(insert("He is^", prone)).toBe("He is [[states:prone|prone]]^");
+    expect(insert("(^", prone)).toBe("([[states:prone|prone]]^");
+  });
+
+  it("writes no label for a reference picked without a name", () => {
+    expect(insert("See ^", guard)).toBe("See [[npcs:guard]]^");
+  });
+
+  it("labels the reference with the selection", () => {
+    expect(insert("See ^the man ^now", guard)).toBe(
+      "See [[npcs:guard|the man]]^ now",
+    );
+    expect(insert("^a [b] | c^", guard)).toBe("[[npcs:guard|a b c]]^");
+  });
+
+  it("replaces the typed trigger and query, not labelling with them", () => {
+    const input = edit("See @gua^ now");
+    const found = detectTrigger(input) ?? undefined;
+    expect(show(insertReference(input, guard, found))).toBe(
+      "See [[npcs:guard]]^ now",
+    );
+  });
+
+  it("escapes the label's pipe in a table row", () => {
+    expect(insert("| a | ^ |", prone)).toBe(
+      "| a | [[states:prone\\|prone]]^ |",
+    );
+    expect(insert("a | b\n--|--\nc | ^", prone)).toBe(
+      "a | b\n--|--\nc | [[states:prone\\|prone]]^",
+    );
+    expect(insert("> | a |\n> | ^ |", prone)).toContain("prone\\|");
+  });
+
+  it("does not escape it outside a table", () => {
+    expect(insert("| a |\n\nb ^", prone)).not.toContain("\\");
+    expect(insert("a | b ^", prone)).not.toContain("\\");
+    expect(insert("text\n---\n^", prone)).not.toContain("\\");
   });
 });

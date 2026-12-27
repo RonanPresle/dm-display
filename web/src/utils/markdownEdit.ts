@@ -205,3 +205,92 @@ export function insertBlock(input: Edit, block: string): Edit {
     selection: { start: caret, end: caret },
   };
 }
+
+export type Trigger = {
+  kind: "reference" | "slash";
+  /** From the trigger's first character to the caret. */
+  start: number;
+  end: number;
+  query: string;
+};
+
+/** Each pattern ends at the caret; group 1 is the query. */
+const TRIGGERS: readonly [Trigger["kind"], string, RegExp][] = [
+  ["reference", "[[", /\[\[([^[\]|]*)$/],
+  ["reference", "@", /(?<!\S)@([^\s@]*)$/],
+  ["slash", "/", /^\/(\S*)$/],
+];
+
+/** The picker or block menu the text before the caret asks for. */
+export function detectTrigger(input: Edit): Trigger | null {
+  const { start, end } = input.selection;
+  if (start !== end) return null;
+  const before = input.text.slice(lineAt(input.text, start).start, start);
+  for (const [kind, opening, pattern] of TRIGGERS) {
+    const query = pattern.exec(before)?.[1];
+    if (query === undefined) continue;
+    return { kind, start: start - query.length - opening.length, end, query };
+  }
+  return null;
+}
+
+const DELIMITER_ROW = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+
+const unquoted = (line: string) => line.replace(/^\s*(>\s*)*/, "").trimEnd();
+
+/** Whether the line at `position` is a row of a GFM table. */
+function inTableRow(text: string, position: number): boolean {
+  const line = lineAt(text, position);
+  if (unquoted(text.slice(line.start, line.end)).startsWith("|")) return true;
+  // Without a leading pipe: look for the delimiter row of the same block.
+  const above = text.slice(0, line.start).split("\n").slice(0, -1);
+  const lines = [...above, text.slice(line.start, line.end)].map(unquoted);
+  const block = lines.slice(lines.lastIndexOf("") + 1);
+  const isDelimiter = (row: string) =>
+    row.includes("|") && DELIMITER_ROW.test(row);
+  const next = unquoted(text.slice(line.end + 1).split("\n")[0] ?? "");
+  return block.some(isDelimiter) || isDelimiter(next);
+}
+
+export type PickedReference = {
+  type: string;
+  id: string;
+  /** The default label; without one the Reference reads as its target. */
+  name?: string;
+};
+
+/** A state named inside a sentence is not capitalised. */
+function defaultLabel(picked: PickedReference, before: string): string {
+  const name = picked.name ?? "";
+  if (picked.type !== "states" || !/[^\s.!?:]\s*$/.test(before)) return name;
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/**
+ * Writes a Reference over the selection, which becomes its label, or over the
+ * trigger that opened the picker.
+ */
+export function insertReference(
+  input: Edit,
+  picked: PickedReference,
+  trigger?: Trigger,
+): Edit {
+  const { text } = input;
+  const range = trigger ?? trimmed(input);
+  const before = text.slice(0, range.start);
+  const selected =
+    trigger === undefined ? text.slice(range.start, range.end) : "";
+  // A label cannot hold brackets, pipes or line breaks.
+  const label = (selected.trim() || defaultLabel(picked, before))
+    .replace(/[[\]|\\\s]+/g, " ")
+    .trim();
+  const pipe = inTableRow(text, range.start) ? "\\|" : "|";
+  const pad = /[^\s(«'’]$/.test(before) ? " " : "";
+  const target = `${picked.type}:${picked.id}`;
+  const token = `${pad}[[${target}${label ? pipe + label : ""}]]`;
+  const caret = range.start + token.length;
+  return {
+    text: replace(text, range, token),
+    selection: { start: caret, end: caret },
+  };
+}
