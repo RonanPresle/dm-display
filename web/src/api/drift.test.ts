@@ -18,6 +18,7 @@ import type {
   ApiSkillsResponse,
   ApiTalentsResponse,
   ApiWorldsResponse,
+  ApiWriteErrorResponse,
   TranslationReport,
 } from "@dm-display/shared";
 import { describe, expectTypeOf, it } from "vitest";
@@ -60,6 +61,15 @@ describe("the generated API types", () => {
     expectTypeOf<
       Body<"/api/worlds/{world}/npcs/{stem}">
     >().toEqualTypeOf<ApiNpcResponse>();
+    expectTypeOf<
+      paths["/api/talents"]["post"]["responses"][201]["content"]["application/json"]
+    >().toEqualTypeOf<ApiTalentResponse>();
+    expectTypeOf<
+      paths["/api/talents/{id}"]["put"]["responses"][200]["content"]["application/json"]
+    >().toEqualTypeOf<ApiTalentResponse>();
+    expectTypeOf<
+      paths["/api/talents/{id}"]["delete"]["responses"][412]["content"]["application/json"]
+    >().toEqualTypeOf<ApiWriteErrorResponse>();
     expectTypeOf<
       components["schemas"]["ApiError"]
     >().toEqualTypeOf<ApiErrorResponse>();

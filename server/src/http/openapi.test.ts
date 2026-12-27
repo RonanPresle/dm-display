@@ -20,11 +20,13 @@ import {
   apiTalentsResponseSchema,
   apiWorldsResponseSchema,
   translationReportSchema,
+  OFFICIAL_TALENTS,
 } from "@dm-display/shared";
 import { API_PATHS } from "@dm-display/shared/openapi";
 import { createAppServer, handlers } from "./app.ts";
 import { operations, repoFile, validated } from "./test/contract.ts";
 
+const OFFICIAL_ID = OFFICIAL_TALENTS[0]?.id ?? "";
 const dirs: string[] = [];
 const servers: Server[] = [];
 async function serve(dataDir: string | undefined) {
@@ -64,9 +66,9 @@ afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true })));
 });
 
-/** What the contract's validator says of the response to `GET url`. */
-async function check(operationId: string, url: string) {
-  return validated(operationId, await fetch(url));
+/** What the contract's validator says of the response to one request. */
+async function check(operationId: string, url: string, init?: RequestInit) {
+  return validated(operationId, await fetch(url, init));
 }
 
 /** Requests of every operation: the status each answers with. */
@@ -83,7 +85,42 @@ const entry = (path: string, id: string) => [
   [400, `${path}/.hidden`] as const,
   [404, `${path}/nope`] as const,
 ];
-const REQUESTS: Record<string, (readonly [number, string])[]> = {
+const talent = {
+  tier: 1,
+  activation: "passive",
+  ranked: false,
+  name: "Aim",
+  description: "d",
+};
+/** A write that changes nothing: successful ones are in `writes.test.ts`. */
+const write = (method: string, body?: object, headers = {}): RequestInit => ({
+  method,
+  headers: {
+    ...(body && { "Content-Type": "application/json" }),
+    ...headers,
+  },
+  ...(body && { body: JSON.stringify(body) }),
+});
+const stale = { "If-Match": '"stale"' };
+const changing = (path: string, method: string, body: (id: string) => object) =>
+  (
+    [
+      // First: the 503 test sends it, and a valid request is what gets one.
+      [412, "iron-stance", stale],
+      [400, ".hidden", stale],
+      [403, OFFICIAL_ID, stale],
+      [404, "nope", stale],
+      [428, "iron-stance", {}],
+    ] as const
+  ).map(([status, id, headers]) => {
+    const init = write(
+      method,
+      method === "DELETE" ? undefined : body(id),
+      headers,
+    );
+    return [status, `${path}/${id}`, init] as const;
+  });
+const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
   listRules: list("/api/rules"),
@@ -99,6 +136,15 @@ const REQUESTS: Record<string, (readonly [number, string])[]> = {
     [404, "/api/worlds/nowhere/scenario"],
   ],
   getTalent: entry("/api/talents", "iron-stance"),
+  createTalent: [
+    [400, "/api/talents", write("POST", {})],
+    [415, "/api/talents", { method: "POST", body: "name=Aim" }],
+  ],
+  replaceTalent: [
+    ...changing("/api/talents", "PUT", (id) => ({ ...talent, id })),
+    [415, "/api/talents/iron-stance", { method: "PUT", headers: stale }],
+  ],
+  deleteTalent: changing("/api/talents", "DELETE", () => talent),
   getSkill: entry("/api/skills", "lore"),
   getState: entry("/api/states", "prone"),
   getQuality: entry("/api/qualities", "keen"),
@@ -162,11 +208,9 @@ describe("the API contract", () => {
   it.each(Object.entries(REQUESTS))(
     "describes every response of %s",
     async (operationId, requests) => {
-      for (const [status, path] of requests) {
-        expect([path, await check(operationId, ready + path)]).toEqual([
-          path,
-          { status, errors: null },
-        ]);
+      for (const [status, path, init] of requests) {
+        const got = await check(operationId, ready + path, init);
+        expect([path, got]).toEqual([path, { status, errors: null }]);
       }
     },
   );
@@ -175,7 +219,7 @@ describe("the API contract", () => {
     "describes the 503 of %s without a DATA_DIR",
     async (operationId, [first]) => {
       const url = unconfigured + (first?.[1] ?? "");
-      expect(await check(operationId, url)).toEqual({
+      expect(await check(operationId, url, first?.[2])).toEqual({
         status: 503,
         errors: null,
       });

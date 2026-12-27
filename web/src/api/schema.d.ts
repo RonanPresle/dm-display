@@ -65,7 +65,11 @@ export interface paths {
         /** Every talent */
         get: operations["listTalents"];
         put?: never;
-        post?: never;
+        /**
+         * Create a Custom talent
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createTalent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -149,9 +153,14 @@ export interface paths {
         };
         /** A talent */
         get: operations["getTalent"];
-        put?: never;
+        /**
+         * Replace a Custom talent
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        put: operations["replaceTalent"];
         post?: never;
-        delete?: never;
+        /** Delete a Custom talent */
+        delete: operations["deleteTalent"];
         options?: never;
         head?: never;
         patch?: never;
@@ -297,6 +306,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description French text, or { "fr": ..., "en": ... } with at least one of them. */
+        FreeText: string | {
+            fr?: string;
+            en?: string;
+        };
         ApiError: {
             error: {
                 code: string;
@@ -305,17 +319,17 @@ export interface components {
                 };
             };
         };
-        /** @description French text, or { "fr": ..., "en": ... } with at least one of them. */
-        FreeText: string | {
-            fr?: string;
-            en?: string;
-        };
         ValidationWarning: {
             path: string;
             code: string;
             params: {
                 [key: string]: string | number;
             };
+        };
+        /** @description French text, or { "fr": ..., "en": ... } with at least one of them. */
+        FreeTextOutput: string | {
+            fr?: string;
+            en?: string;
         };
     };
     responses: never;
@@ -388,10 +402,10 @@ export interface operations {
                     "application/json": {
                         skills: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
-                            description?: components["schemas"]["FreeText"];
+                            description?: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         }[];
@@ -437,23 +451,23 @@ export interface operations {
                     "application/json": {
                         states: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         }[];
                         qualities: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         }[];
                         criticalInjuries: {
                             min: number;
                             max?: number;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             severity?: "easy" | "average" | "hard" | "daunting";
                             /** @enum {string} */
@@ -506,8 +520,8 @@ export interface operations {
                             activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
                             ranked: boolean;
                             source?: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             isCustom: boolean;
                         }[];
                         warnings: components["schemas"]["ValidationWarning"][];
@@ -534,6 +548,121 @@ export interface operations {
             };
         };
     };
+    createTalent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tier: number;
+                    /** @enum {string} */
+                    activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
+                    ranked: boolean;
+                    source?: string;
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                };
+            };
+        };
+        responses: {
+            /** @description Create a Custom talent */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        talent: {
+                            id: string;
+                            tier: number;
+                            /** @enum {string} */
+                            activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
+                            ranked: boolean;
+                            source?: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     listNpcs: {
         parameters: {
             query?: never;
@@ -551,7 +680,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         npcs: {
-                            name: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             type: "minion" | "rival" | "nemesis";
                             characteristics: {
@@ -578,16 +707,16 @@ export interface operations {
                             talents: {
                                 id: string;
                                 rank?: number;
-                                note?: components["schemas"]["FreeText"];
+                                note?: components["schemas"]["FreeTextOutput"];
                             }[];
                             /** @default [] */
                             abilities: {
-                                name: components["schemas"]["FreeText"];
-                                description: components["schemas"]["FreeText"];
+                                name: components["schemas"]["FreeTextOutput"];
+                                description: components["schemas"]["FreeTextOutput"];
                             }[];
                             /** @default [] */
                             weapons: {
-                                name: components["schemas"]["FreeText"];
+                                name: components["schemas"]["FreeTextOutput"];
                                 skill: string;
                                 damage: number;
                                 critical?: number;
@@ -600,9 +729,9 @@ export interface operations {
                                 }[];
                             }[];
                             /** @default [] */
-                            equipment: components["schemas"]["FreeText"][];
+                            equipment: components["schemas"]["FreeTextOutput"][];
                             portrait?: string;
-                            notes?: components["schemas"]["FreeText"];
+                            notes?: components["schemas"]["FreeTextOutput"];
                             id: string;
                             world: string;
                             filename: string;
@@ -697,7 +826,7 @@ export interface operations {
                             id: string;
                             world: string | null;
                             url: string;
-                            title: components["schemas"]["FreeText"];
+                            title: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             category: "map" | "place" | "npc" | "lore" | "handout";
                         }[];
@@ -809,8 +938,8 @@ export interface operations {
                             activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
                             ranked: boolean;
                             source?: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                         };
                         warnings: components["schemas"]["ValidationWarning"][];
                     };
@@ -854,6 +983,342 @@ export interface operations {
             };
         };
     };
+    replaceTalent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    tier: number;
+                    /** @enum {string} */
+                    activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
+                    ranked: boolean;
+                    source?: string;
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                };
+            };
+        };
+        responses: {
+            /** @description a Custom talent, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        talent: {
+                            id: string;
+                            tier: number;
+                            /** @enum {string} */
+                            activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
+                            ranked: boolean;
+                            source?: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteTalent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getSkill: {
         parameters: {
             query?: never;
@@ -877,10 +1342,10 @@ export interface operations {
                     "application/json": {
                         skill: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
-                            description?: components["schemas"]["FreeText"];
+                            description?: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         };
@@ -949,8 +1414,8 @@ export interface operations {
                     "application/json": {
                         state: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         };
@@ -1019,8 +1484,8 @@ export interface operations {
                     "application/json": {
                         quality: {
                             id: string;
-                            name: components["schemas"]["FreeText"];
-                            description: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
                         };
@@ -1090,7 +1555,7 @@ export interface operations {
                         illustration: {
                             id: string;
                             file: string;
-                            title: components["schemas"]["FreeText"];
+                            title: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             category: "map" | "place" | "npc" | "lore" | "handout";
                             world: string | null;
@@ -1161,7 +1626,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         npc: {
-                            name: components["schemas"]["FreeText"];
+                            name: components["schemas"]["FreeTextOutput"];
                             /** @enum {string} */
                             type: "minion" | "rival" | "nemesis";
                             characteristics: {
@@ -1188,16 +1653,16 @@ export interface operations {
                             talents: {
                                 id: string;
                                 rank?: number;
-                                note?: components["schemas"]["FreeText"];
+                                note?: components["schemas"]["FreeTextOutput"];
                             }[];
                             /** @default [] */
                             abilities: {
-                                name: components["schemas"]["FreeText"];
-                                description: components["schemas"]["FreeText"];
+                                name: components["schemas"]["FreeTextOutput"];
+                                description: components["schemas"]["FreeTextOutput"];
                             }[];
                             /** @default [] */
                             weapons: {
-                                name: components["schemas"]["FreeText"];
+                                name: components["schemas"]["FreeTextOutput"];
                                 skill: string;
                                 damage: number;
                                 critical?: number;
@@ -1210,9 +1675,9 @@ export interface operations {
                                 }[];
                             }[];
                             /** @default [] */
-                            equipment: components["schemas"]["FreeText"][];
+                            equipment: components["schemas"]["FreeTextOutput"][];
                             portrait?: string;
-                            notes?: components["schemas"]["FreeText"];
+                            notes?: components["schemas"]["FreeTextOutput"];
                         };
                         warnings: components["schemas"]["ValidationWarning"][];
                     };

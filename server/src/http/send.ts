@@ -2,7 +2,7 @@
  * JSON responses and the only table from error code to status (ADR 0007).
  */
 import type { ServerResponse } from "node:http";
-import type { ApiError } from "@dm-display/shared";
+import type { ApiError, ValidationWarning } from "@dm-display/shared";
 import type { DomainCode } from "../domain/result.ts";
 import { apiError } from "../storage/errors.ts";
 import type { DataDirCode } from "../storage/layout.ts";
@@ -14,15 +14,19 @@ type SentCode =
   | "invalidPath"
   | "unsupportedMediaType"
   | "methodNotAllowed"
+  | "invalidBody"
+  | "preconditionRequired"
   | "internalError";
 
 const STATUS: Readonly<Record<SentCode, number>> = {
   invalidPath: 400,
+  invalidBody: 400,
   forbidden: 403,
   officialReadOnly: 403,
   notFound: 404,
   methodNotAllowed: 405,
   preconditionFailed: 412,
+  preconditionRequired: 428,
   unsupportedMediaType: 415,
   internalError: 500,
   dataDirNotConfigured: 503,
@@ -50,8 +54,16 @@ export function send(
 export const sendError = (
   res: ServerResponse,
   error: ApiError & { code: SentCode },
-) => send(res, STATUS[error.code], { error });
+  headers: Record<string, string> = {},
+) => send(res, STATUS[error.code], { error }, headers);
 
 /** An error whose code takes no params. */
 export const fail = (res: ServerResponse, code: SentCode) =>
   sendError(res, apiError(code, {}));
+
+/** A body that fails its schema, one issue per fault. */
+export const sendInvalid = (res: ServerResponse, issues: ValidationWarning[]) =>
+  send(res, STATUS.invalidBody, {
+    error: apiError("invalidBody", {}),
+    issues,
+  });

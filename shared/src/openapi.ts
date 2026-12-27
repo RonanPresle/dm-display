@@ -21,10 +21,12 @@ import {
   apiSkillsResponseSchema,
   apiTalentsResponseSchema,
   apiWorldsResponseSchema,
+  apiWriteErrorResponseSchema,
   validationWarningSchema,
 } from "./api-types.ts";
 import { freeTextSchema } from "./free-text.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
+import { talentSchema } from "./talent-schema.ts";
 import { translationReportSchema } from "./translation-coverage.ts";
 
 const json = (description: string, schema: z.ZodType) => ({
@@ -66,6 +68,87 @@ const etag = z.object({
   }),
 });
 
+const WRITE_ERRORS = {
+  400: "An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`).",
+  403: "An Official entry (`officialReadOnly`).",
+  404: "No such entry (`notFound`).",
+  412: "The entry changed since it was read (`preconditionFailed`).",
+  415: "Not a JSON body (`unsupportedMediaType`).",
+  428: "No `If-Match` (`preconditionRequired`).",
+  500: "Unexpected failure (`internalError`).",
+  503: ERRORS[503],
+};
+const writeErrors = (...statuses: (keyof typeof WRITE_ERRORS)[]) =>
+  Object.fromEntries(
+    statuses.map((s) => [
+      s,
+      {
+        ...json(WRITE_ERRORS[s], apiWriteErrorResponseSchema),
+        ...(s === 412 && { headers: etag }),
+      },
+    ]),
+  );
+
+const ifMatch = z.object({
+  "If-Match": z.string().meta({ description: "The entry's current ETag." }),
+});
+const jsonBody = (schema: z.ZodType) => ({
+  required: true,
+  content: { "application/json": { schema } },
+});
+const FREE_TEXT =
+  "Free text is packed: blank languages are dropped, French alone is a plain string.";
+
+/** The POST of a new entry, on its collection. */
+const entryPost = <Id extends string>(
+  operationId: Id,
+  summary: string,
+  body: z.ZodType,
+  saved: z.ZodType,
+) => ({
+  operationId,
+  summary,
+  description: FREE_TEXT,
+  requestBody: jsonBody(body),
+  responses: {
+    201: {
+      ...json(summary, saved),
+      headers: etag.extend({ Location: z.string() }),
+    },
+    ...writeErrors(400, 415, 500, 503),
+  },
+});
+
+/** The PUT and DELETE of one entry. */
+const entryWrites = <Replace extends string, Delete extends string>(
+  replaceId: Replace,
+  deleteId: Delete,
+  noun: string,
+  body: z.ZodType,
+  saved: z.ZodType,
+) => ({
+  put: {
+    operationId: replaceId,
+    summary: `Replace ${noun}`,
+    description: FREE_TEXT,
+    requestParams: { path: entryParams, header: ifMatch },
+    requestBody: jsonBody(body),
+    responses: {
+      200: { ...json(`${noun}, as saved`, saved), headers: etag },
+      ...writeErrors(400, 403, 404, 412, 415, 428, 500, 503),
+    },
+  },
+  delete: {
+    operationId: deleteId,
+    summary: `Delete ${noun}`,
+    requestParams: { path: entryParams, header: ifMatch },
+    responses: {
+      204: { description: "Moved to `.trash/`." },
+      ...writeErrors(400, 403, 404, 412, 428, 500, 503),
+    },
+  },
+});
+
 /** A GET of one entry, at the URL named after its Reference type. */
 const entryGet = <Id extends string>(
   operationId: Id,
@@ -86,6 +169,9 @@ const entryGet = <Id extends string>(
 
 const id = z.string().meta({ description: "The entry's id." });
 const stem = z.string().meta({ description: "An NPC file, without `.json`." });
+
+/** What `POST` sends: the server picks the id. */
+export const newTalentSchema = talentSchema.omit({ id: true });
 
 /** The path parameters, which the server parses its requests with. */
 export const worldParams = z.object({ world });
@@ -136,7 +222,15 @@ export const API_PATHS = {
   "/api/worlds": view("listWorlds", "Every World", apiWorldsResponseSchema),
   "/api/skills": view("listSkills", "Every Skill", apiSkillsResponseSchema),
   "/api/rules": view("listRules", "The Rules", apiRulesResponseSchema),
-  "/api/talents": view("listTalents", "Every talent", apiTalentsResponseSchema),
+  "/api/talents": {
+    ...view("listTalents", "Every talent", apiTalentsResponseSchema),
+    post: entryPost(
+      "createTalent",
+      "Create a Custom talent",
+      newTalentSchema,
+      apiTalentResponseSchema,
+    ),
+  },
   "/api/npcs": view("listNpcs", "Every NPC", apiNpcsResponseSchema),
   "/api/music": view("listMusic", "Every track", apiMusicResponseSchema),
   "/api/illustrations": view(
@@ -149,12 +243,16 @@ export const API_PATHS = {
     "The Translation coverage",
     translationReportSchema,
   ),
-  "/api/talents/{id}": entryGet(
-    "getTalent",
-    "A talent",
-    entryParams,
-    apiTalentResponseSchema,
-  ),
+  "/api/talents/{id}": {
+    ...entryGet("getTalent", "A talent", entryParams, apiTalentResponseSchema),
+    ...entryWrites(
+      "replaceTalent",
+      "deleteTalent",
+      "a Custom talent",
+      talentSchema,
+      apiTalentResponseSchema,
+    ),
+  },
   "/api/skills/{id}": entryGet(
     "getSkill",
     "A Skill",
