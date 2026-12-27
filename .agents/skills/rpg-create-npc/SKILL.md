@@ -12,7 +12,7 @@ Interactively create `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` and validate i
 1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
 2. List existing World directories in `<DATA_DIR>/worlds/`: immediate subdirectories whose name does not start with `.`.
 3. Ask the user to pick an existing world (if not already given). If no playable world exists, or if the user wants a new world, suggest running `rpg-new-world` first instead of creating a half-scaffolded world.
-4. Enforce the same path-safety rules as `server/src/paths.ts` on the chosen world name:
+4. Enforce the same path-safety rules as `server/src/storage/paths.ts` on the chosen world name:
    - Must be non-empty, must not start with `.`, and must not contain `..`, `/`, `\`, or `\0`.
    - Verify `<DATA_DIR>/worlds/<world>` exists as a regular directory (`lstat`, not a file or symlink). If validation fails, explain why and ask for a valid world.
 
@@ -43,7 +43,7 @@ Before drafting stats, inspect the data available (missing or empty files are no
 
 ## 4. Preview and confirm before writing
 
-1. Derive a safe lowercase slug filename `<slug>.json` from the NPC name (non-empty ASCII kebab-case, matching `server/src/paths.ts` safe-segment rules: no `/`, `\`, `..`, `\0`, or leading `.`). If a safe slug cannot be derived, ask the user for one. Target path: `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`.
+1. Derive a safe lowercase slug filename `<slug>.json` from the NPC name (non-empty ASCII kebab-case, matching `server/src/storage/paths.ts` safe-segment rules: no `/`, `\`, `..`, `\0`, or leading `.`). If a safe slug cannot be derived, ask the user for one. Target path: `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`.
 2. Show the full JSON preview and exact target path, and ask the user for explicit confirmation before writing.
 3. Before writing, check filesystem safety without following symlinks (`lstat`):
    - **Never delete existing files.**

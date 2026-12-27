@@ -8,12 +8,12 @@ import {
 } from "node:http";
 import { extname } from "node:path";
 import { IMAGE_TYPES, type ApiError, type ErrorCode } from "@dm-display/shared";
-import { apiError } from "./storage/errors.ts";
-import { COMMON, WORLDS, openDataDir } from "./storage/layout.ts";
-import { decodeSafeSegment, resolveSafeFile } from "./storage/paths.ts";
-import { openContent, type Content } from "./domain/content.ts";
-import { LIST_VIEWS } from "./domain/list-views.ts";
-import { scenarioView, scenarioWarnings } from "./domain/views.ts";
+import { apiError } from "../storage/errors.ts";
+import { COMMON, WORLDS, openDataDir } from "../storage/layout.ts";
+import { decodeSafeSegment, resolveSafeFile } from "../storage/paths.ts";
+import { openContent, type Content } from "../domain/content.ts";
+import { LIST_VIEWS } from "../domain/list-views.ts";
+import { scenarioView, scenarioWarnings } from "../domain/views.ts";
 
 const SCENARIO_RE = /^\/api\/worlds\/([^/]*)\/scenario$/;
 const COMMON_IMAGE_RE = /^\/api\/common\/images\/(.*)$/;

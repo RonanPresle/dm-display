@@ -16,7 +16,7 @@ Generate `<DATA_DIR>/worlds/<world>/scenario.md` in one shot from the colocated 
 ## 2. Validate the world name
 
 1. Ask for the target world directory name if the user did not provide one.
-2. Enforce the same path-safety rules as `server/src/paths.ts`:
+2. Enforce the same path-safety rules as `server/src/storage/paths.ts`:
    - Must be non-empty.
    - Must not start with `.`.
    - Must not contain `..`, `/`, `\`, or null bytes (`\0`).
