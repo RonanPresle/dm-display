@@ -245,6 +245,9 @@ describe("ScenarioView References column", () => {
     expect(screen.getByRole("dialog", { name: "Stunned" })).toBeVisible();
   });
 
+  const column = () =>
+    within(screen.getByRole("region", { name: "Références" }));
+
   it("lists the cited NPCs in order of first mention, skipping unresolved ones", () => {
     view();
     const names = screen
@@ -295,9 +298,7 @@ describe("ScenarioView References column", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Aller à la mention de Garde" }),
     );
-    expect(scrolled.at(-1)).toBe(
-      screen.getByRole("button", { name: "city-guard" }),
-    );
+    expect(scrolled.at(-1)).toBe(screen.getByRole("button", { name: "Garde" }));
   });
 
   it("zooms the portrait", () => {
@@ -327,8 +328,8 @@ describe("ScenarioView References column", () => {
 
   it("expands an entry in place, one at a time", () => {
     view();
-    const mage = screen.getByRole("button", { name: /^Mage/ });
-    const guard = screen.getByRole("button", { name: /^Garde/ });
+    const mage = column().getByRole("button", { name: /^Mage/ });
+    const guard = column().getByRole("button", { name: /^Garde/ });
     expect(mage).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(mage);
     expect(mage).toHaveAttribute("aria-expanded", "true");
@@ -345,7 +346,7 @@ describe("ScenarioView References column", () => {
   it("expands the entry of a body reference, and again after another entry", () => {
     view();
     fireEvent.click(screen.getByRole("button", { name: "le mage" }));
-    const mage = screen.getByRole("button", { name: /^Mage/ });
+    const mage = column().getByRole("button", { name: /^Mage/ });
     expect(mage).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(mage);
     fireEvent.click(screen.getByRole("button", { name: "le mage" }));
@@ -355,7 +356,7 @@ describe("ScenarioView References column", () => {
   it("adds the typed quantity to the combat from the expanded entry", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     view(MD, () => {}, onAdd);
-    fireEvent.click(screen.getByRole("button", { name: /^Garde/ }));
+    fireEvent.click(column().getByRole("button", { name: /^Garde/ }));
     fireEvent.change(screen.getByLabelText("Quantité pour Garde"), {
       target: { value: "3" },
     });
@@ -549,6 +550,17 @@ describe("ScenarioView Illustration references", () => {
     );
     expect(screen.getByRole("button", { name: "le plan" })).toBeVisible();
     expect(entries()).toHaveLength(1);
+  });
+
+  it("reads an unlabelled Reference as the Illustration's title", () => {
+    const { container } = view(
+      [art("map", "Plan")],
+      "Voir [[illustrations:map]].",
+      "en",
+    );
+    expect(
+      container.querySelector('[data-illustration-mention="map"]'),
+    ).toHaveTextContent("Plan (en)");
   });
 
   it("lists Illustrations after the PNJ, in order of first mention", () => {

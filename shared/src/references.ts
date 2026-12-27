@@ -1,4 +1,4 @@
-import { extractRuleRefs } from "./rule-markup.ts";
+import { extractRuleRefs } from "./remark-references.ts";
 import type { RuleEntry } from "./rule-schema.ts";
 import type { SkillEntry } from "./skill-schema.ts";
 

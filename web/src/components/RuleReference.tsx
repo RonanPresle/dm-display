@@ -1,11 +1,6 @@
-import {
-  parseRuleMarkup,
-  pickText,
-  type TalentRecord,
-} from "@dm-display/shared";
+import { pickText, type TalentRecord } from "@dm-display/shared";
 import * as F from "@floating-ui/react";
 import {
-  Fragment,
   useCallback,
   useContext,
   useId,
@@ -31,11 +26,10 @@ import { pickTalentText, talentSourceLabel } from "../utils/talentDisplay";
 import { CustomBadge } from "./CustomBadge";
 import { OnlyBadge } from "./OnlyBadge";
 import { RuleOrigin } from "./RuleOrigin";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader, type ReferenceRenderer } from "./MarkdownReader";
 import { SkillMeta } from "./SkillMeta";
 import { Tag } from "./ui/Tag";
 
-export type RuleMarkupTextProps = { text: string; ruleLookup?: RL.RuleLookup };
 type PopoverProps = {
   label: string;
   /** The popover's name: game text, with its own language. */
@@ -185,10 +179,7 @@ function TalentTrigger(p: {
   const goToTalents = useContext(GoToTalentsContext);
   const { name, description } = pickTalentText(talent, language);
   const source = talentSourceLabel(talent, tx.npcSheet.officialBooks);
-  const renderText = useCallback(
-    (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
-    [lookup],
-  );
+  const renderReference = useRuleReferences(lookup);
   return (
     <PopoverTrigger
       label={display ?? name.text}
@@ -221,11 +212,12 @@ function TalentTrigger(p: {
         )}
         {talent.isCustom && <CustomBadge />}
       </div>
-      <SafeMarkdown
+      <MarkdownReader
         content={description.text}
         lang={description.lang}
         className={BODY_CLS}
-        renderText={renderText}
+        renderReference={renderReference}
+        markUnresolved={false}
       />
     </PopoverTrigger>
   );
@@ -239,6 +231,19 @@ export type RuleReferenceProps = {
   lookup: RL.RuleLookup;
 };
 
+/** How text in a Markdown reader shows References to Rules and talents. */
+export function useRuleReferences(lookup: RL.RuleLookup): ReferenceRenderer {
+  return useCallback(
+    ({ type, id, display }) => {
+      const { kind } = lookup.resolve(type, id);
+      return kind === "rule" || kind === "talent" ? (
+        <RuleReference type={type} id={id} display={display} lookup={lookup} />
+      ) : null;
+    },
+    [lookup],
+  );
+}
+
 /**
  * A Reference to a Rule or a talent: a link with a popover, or the display
  * text (else the raw id) when the Rule or talent is unknown.
@@ -247,10 +252,7 @@ export function RuleReference(props: RuleReferenceProps) {
   const { type, id, display, lookup } = props;
   const { tx, language } = useCatalog();
   const goToRules = useContext(GoToRulesContext);
-  const renderText = useCallback(
-    (t: string) => <RuleMarkupText text={t} ruleLookup={lookup} />,
-    [lookup],
-  );
+  const renderReference = useRuleReferences(lookup);
   const resolved = lookup.resolve(type, id);
   if (resolved.kind === "talent")
     return (
@@ -293,31 +295,14 @@ export function RuleReference(props: RuleReferenceProps) {
     >
       {skill && <SkillMeta skill={skill} />}
       {description.text && (
-        <SafeMarkdown
+        <MarkdownReader
           content={description.text}
           lang={description.lang}
           className={BODY_CLS}
-          renderText={renderText}
+          renderReference={renderReference}
+          markUnresolved={false}
         />
       )}
     </PopoverTrigger>
-  );
-}
-
-export function RuleMarkupText(props: RuleMarkupTextProps) {
-  const lookup = props.ruleLookup ?? RL.EMPTY_RULE_LOOKUP;
-  return parseRuleMarkup(props.text).map((seg, i) =>
-    seg.kind === "text" ? (
-      <Fragment key={i}>{seg.text}</Fragment>
-    ) : (
-      <Fragment key={i}>
-        <RuleReference
-          type={seg.type}
-          id={seg.id}
-          display={seg.display}
-          lookup={lookup}
-        />
-      </Fragment>
-    ),
   );
 }

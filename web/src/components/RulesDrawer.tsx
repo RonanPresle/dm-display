@@ -26,7 +26,8 @@ import { CritTable } from "./CritTable";
 import { OnlyBadge } from "./OnlyBadge";
 import { ResourceError } from "./ResourceError";
 import { RuleOrigin } from "./RuleOrigin";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader, type ReferenceRenderer } from "./MarkdownReader";
+import { useRuleReferences } from "./RuleReference";
 import { SkillMeta } from "./SkillMeta";
 import { Button } from "./ui/Button";
 import { Foldable } from "./ui/Foldable";
@@ -97,13 +98,20 @@ function RuleNameRow({ rule, tag, as: Name, id, children }: NameRowProps) {
   );
 }
 
-function RuleDescription({ rule }: { rule: ListedRule }) {
+type DescriptionProps = {
+  rule: ListedRule;
+  renderReference: ReferenceRenderer;
+};
+
+function RuleDescription({ rule, renderReference }: DescriptionProps) {
   if (!rule.description.text) return null;
   return (
-    <SafeMarkdown
+    <MarkdownReader
       content={rule.description.text}
       lang={rule.description.lang}
       className="text-[13px] leading-normal"
+      renderReference={renderReference}
+      markUnresolved={false}
     />
   );
 }
@@ -125,7 +133,10 @@ function RuleArticle(p: {
   );
 }
 
-type CardProps = { rule: ListedRule; tag: string | null; highlighted: boolean };
+type CardProps = DescriptionProps & {
+  tag: string | null;
+  highlighted: boolean;
+};
 
 /** A Skill card, folded but for the go-to target (canvas folded Skill card). */
 function SkillCard({
@@ -133,6 +144,7 @@ function SkillCard({
   tag,
   highlighted,
   skill,
+  renderReference,
 }: CardProps & { skill: SkillEntry | undefined }) {
   const id = useId();
   return (
@@ -153,7 +165,7 @@ function SkillCard({
         }
       >
         <div className="px-3 pb-2.5">
-          <RuleDescription rule={rule} />
+          <RuleDescription rule={rule} renderReference={renderReference} />
         </div>
       </Foldable>
     </RuleArticle>
@@ -161,14 +173,14 @@ function SkillCard({
 }
 
 /** A State or quality card: always unfolded. */
-function RuleCard({ rule, tag, highlighted }: CardProps) {
+function RuleCard({ rule, tag, highlighted, renderReference }: CardProps) {
   const id = useId();
   return (
     <RuleArticle highlighted={highlighted} className="gap-1 px-3 py-2.5">
       <RuleNameRow rule={rule} tag={tag} as="h3" id={id}>
         <RuleOrigin source={rule.source} />
       </RuleNameRow>
-      <RuleDescription rule={rule} />
+      <RuleDescription rule={rule} renderReference={renderReference} />
     </RuleArticle>
   );
 }
@@ -188,6 +200,7 @@ type RulesBodyProps = {
 
 /** The selected block: its entries or table, or the matching empty state. */
 function RulesBody(p: RulesBodyProps) {
+  const renderReference = useRuleReferences(p.ruleLookup);
   const { tx } = useCatalog();
   if (!p.hasBlock) return <ListEmpty message={tx.rules.empty} />;
   if (p.shown === 0)
@@ -201,6 +214,7 @@ function RulesBody(p: RulesBodyProps) {
       rule,
       tag: p.tag,
       highlighted: ruleKey(rule) === p.highlight,
+      renderReference,
     };
     return rule.type === "skills" ? (
       <SkillCard

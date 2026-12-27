@@ -7,14 +7,14 @@ import {
   type NpcWeaponQuality,
   type NpcWeapon,
 } from "@dm-display/shared";
-import { Fragment, useCallback, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import { withNumber } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
-import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader } from "./MarkdownReader";
+import { RuleReference, useRuleReferences } from "./RuleReference";
 
 export type NpcSheetProps = {
   npc: Npc;
@@ -96,25 +96,27 @@ const named = (rl: RuleLookup) => (item: NpcNamedDescription, i: number) => (
       {txt(item.name, rl)}
       {":"}
     </span>{" "}
-    {txt(item.description, rl)}
+    <RichText text={item.description} ruleLookup={rl} variant="run-in" />
   </li>
 );
-/** A talent's own text; `renderText` is stable so the Markdown keeps its DOM. */
-function TalentDescription(props: {
-  text: string;
-  lang: string;
+/** Rich text of the NPC or its talent, in the chosen Language. */
+function RichText(props: {
+  text: FreeText;
   ruleLookup: RuleLookup;
+  variant: "compact" | "run-in";
+  className?: string;
 }) {
-  const { ruleLookup } = props;
-  const renderText = useCallback(
-    (text: string) => <RuleMarkupText text={text} ruleLookup={ruleLookup} />,
-    [ruleLookup],
-  );
+  const { language } = useCatalog();
+  const { text, lang } = pickText(props.text, language);
+  const renderReference = useRuleReferences(props.ruleLookup);
   return (
-    <SafeMarkdown
-      content={props.text}
-      lang={props.lang}
-      renderText={renderText}
+    <MarkdownReader
+      content={text}
+      lang={lang}
+      variant={props.variant}
+      className={props.className}
+      renderReference={renderReference}
+      markUnresolved={false}
     />
   );
 }
@@ -123,7 +125,6 @@ const talent =
   (rl: RuleLookup, language: Language) => (t: NpcTalent, i: number) => {
     const known = rl.getTalent(t.id);
     const display = withNumber(nameOf(known, t.id, language), t.rank);
-    const own = known && pickText(known.description, language);
     return (
       <li key={i}>
         <span className="font-semibold">
@@ -134,9 +135,18 @@ const talent =
             lookup={rl}
           />
         </span>
-        {t.note !== undefined && <> {txt(t.note, rl)}</>}
-        {t.note === undefined && own && (
-          <TalentDescription text={own.text} lang={own.lang} ruleLookup={rl} />
+        {t.note !== undefined && (
+          <>
+            {" "}
+            <RichText text={t.note} ruleLookup={rl} variant="run-in" />
+          </>
+        )}
+        {t.note === undefined && known && (
+          <RichText
+            text={known.description}
+            ruleLookup={rl}
+            variant="compact"
+          />
         )}
       </li>
     );
@@ -245,9 +255,14 @@ export function NpcSheet(props: NpcSheetProps) {
       {notes !== undefined && hasNotes && (
         <section aria-label={t.gmNotes} className={NOTES}>
           <h4 className={`${H4_BASE} mb-0.5 text-accent-700`}>{t.gmNotes}</h4>
-          <p className="text-[13px] leading-normal whitespace-pre-line">
-            {txt(notes, ruleLookup)}
-          </p>
+          <div className="text-[13px] leading-normal">
+            <RichText
+              text={notes}
+              ruleLookup={ruleLookup}
+              variant="run-in"
+              className="[&_p]:whitespace-pre-line"
+            />
+          </div>
         </section>
       )}
     </div>

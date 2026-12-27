@@ -16,9 +16,9 @@ import type { Timers } from "../utils/timers";
 import { findByAttribute } from "../utils/findByAttribute";
 import { tocEntries } from "../utils/scenarioToc";
 import * as shellPrefs from "../utils/shellPrefs";
-import { SafeMarkdown } from "./SafeMarkdown";
+import { MarkdownReader } from "./MarkdownReader";
 import { ScenarioReferences, type ReferenceFocus } from "./ScenarioReferences";
-import { ScenarioText } from "./ScenarioText";
+import { useScenarioReferences } from "./scenarioReference";
 
 export type ScenarioViewProps = {
   /** The selected World, or `ALL_WORLDS`. */
@@ -132,18 +132,12 @@ export const ScenarioView = memo(function ScenarioView({
   );
   const drawerOpen = column.open && !column.wide;
   useOverlay(drawerOpen, () => column.setOpen(false));
-  const renderText = useCallback(
-    (text: string) => (
-      <ScenarioText
-        text={text}
-        ruleLookup={ruleLookup}
-        resolve={resolver.resolve}
-        onOpenNpc={openReference}
-        onOpenIllustration={openReference}
-      />
-    ),
-    [ruleLookup, resolver, openReference],
-  );
+  const renderReference = useScenarioReferences({
+    ruleLookup,
+    resolve: resolver.resolve,
+    onOpenNpc: openReference,
+    onOpenIllustration: openReference,
+  });
   const worldLabel = world === ALL_WORLDS ? tx.shell.allWorlds : world;
   const references = (
     <ScenarioReferences
@@ -225,10 +219,11 @@ export const ScenarioView = memo(function ScenarioView({
           )}
           {state.kind === "ok" && (
             // The Scenario is the GM's own text: never translated.
-            <SafeMarkdown
+            <MarkdownReader
               variant="scenario"
               content={state.markdown}
-              renderText={renderText}
+              renderReference={renderReference}
+              markUnresolved={false}
             />
           )}
         </div>

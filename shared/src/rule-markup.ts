@@ -18,13 +18,14 @@ export type RuleReference = {
 export type RuleMarkupSegment =
   { kind: "text"; text: string } | ({ kind: "ref" } & RuleReference);
 
-const TOKEN_RE =
+/** The grammar of a Reference: type, id and optional label. */
+export const REFERENCE_PATTERN =
   /\[\[([a-zA-Z0-9][a-zA-Z0-9_-]*):([a-zA-Z0-9][a-zA-Z0-9_-]*)(?:\|([^[\]|]+))?\]\]/g;
 
 export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
   const segments: RuleMarkupSegment[] = [];
   let cursor = 0;
-  for (const match of input.matchAll(TOKEN_RE)) {
+  for (const match of input.matchAll(REFERENCE_PATTERN)) {
     const [raw, type, id, display] = match;
     if (type === undefined || id === undefined) continue;
     if (display !== undefined && !display.trim()) continue;
@@ -44,17 +45,6 @@ export function parseRuleMarkup(input: string): RuleMarkupSegment[] {
     segments.push({ kind: "text", text: input.slice(cursor) });
   }
   return segments;
-}
-
-export function extractRuleRefs(input: string): RuleReference[] {
-  const refs: RuleReference[] = [];
-  for (const s of parseRuleMarkup(input)) {
-    if (s.kind !== "ref") continue;
-    const ref: RuleReference = { type: s.type, id: s.id, raw: s.raw };
-    if (s.display !== undefined) ref.display = s.display;
-    refs.push(ref);
-  }
-  return refs;
 }
 
 export const renderRuleMarkupPlainText = (

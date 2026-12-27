@@ -6,7 +6,7 @@ import {
 import type { Language } from "./language";
 
 /** Lowercase, without accents, so "etat" finds "État". */
-const normalizeForSearch = (s: string) =>
+export const normalizeForSearch = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**

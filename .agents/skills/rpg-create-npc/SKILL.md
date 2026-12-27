@@ -36,6 +36,7 @@ Before drafting stats, inspect the data available (missing or empty files are no
    - **Proposed stat block (fast)**: draft a complete, balanced Genesys stat block matching the concept and adversary type, then iterate on tweaks; or
    - **Step-by-step Q&A**: walk through each stat block section one by one (characteristics & derived stats, skills, talents & abilities, weapons & equipment, portrait & notes).
 3. **Fill every field of `schemas/npc.schema.json`**, the JSON Schema of an NPC file, following `.agents/skills/data-writing-rules.md` for ids, free text and names. What the schema does not say:
+   - `abilities[].description`, `talents[].note` and `notes` are GFM Markdown (see the data-writing rules; a pipe inside a table row is `\|`).
    - `strainThreshold` is typically set for a `nemesis` and omitted for a `minion` or `rival`; a minion's group skills have no `rank`.
    - A talent's `rank` follows its `ranked` flag in the talent list: a ranked talent needs it, an unranked one has none.
    - `portrait` is a path relative to `<DATA_DIR>/worlds/<world>/images/` of an image found in step 2 (e.g. `capitaine.png` or `pnj/capitaine.png`); omit it when none is chosen.

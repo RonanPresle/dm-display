@@ -10,11 +10,25 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { ruleLookupOf } from "../test/ruleLookup";
+import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { OverlayStackContext, useOverlayStack } from "../hooks/useOverlay";
 import { PopoverTreeProvider, usePopoverStore } from "../hooks/usePopoverTree";
 import { GoToRulesContext } from "../hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "../hooks/useGoToTalents";
-import { RuleMarkupText, RuleReference } from "./RuleMarkupText";
+import { MarkdownReader } from "./MarkdownReader";
+import { RuleReference, useRuleReferences } from "./RuleReference";
+
+/** Game text as the reader shows it, with Rule and talent References. */
+function Text(p: { text: string; ruleLookup?: RuleLookup }) {
+  const render = useRuleReferences(p.ruleLookup ?? EMPTY_RULE_LOOKUP);
+  return (
+    <MarkdownReader
+      content={p.text}
+      renderReference={render}
+      markUnresolved={false}
+    />
+  );
+}
 
 /** The shell's Escape: closes the topmost Overlay of the stack. */
 function Shell(p: { children: ReactNode }) {
@@ -40,7 +54,7 @@ const mount = (text = "[[qualities:pierce]]", onClick?: () => void) =>
   render(
     <Shell>
       <span role="presentation" onClick={onClick}>
-        <RuleMarkupText text={text} ruleLookup={LOOKUP} />
+        <Text text={text} ruleLookup={LOOKUP} />
       </span>
     </Shell>,
   );
@@ -53,15 +67,15 @@ const pin = (fn = vi.fn<() => void>()) => {
   return fn;
 };
 
-describe("RuleMarkupText", () => {
+describe("RuleReference", () => {
   it("renders plain text untouched", () => {
-    const { container } = render(<RuleMarkupText text="Deal 3 damage." />);
+    const { container } = render(<Text text="Deal 3 damage." />);
     expect(container).toHaveTextContent("Deal 3 damage.");
   });
 
   it("degrades unresolved tokens to display or id without brackets or buttons", () => {
     const raw = "Has [[qualities:missing]] and [[qualities:gone|Burn 2]].";
-    const { container } = render(<RuleMarkupText text={raw} />);
+    const { container } = render(<Text text={raw} />);
     expect(container).toHaveTextContent("Has missing and Burn 2.");
     expect(container.textContent).not.toContain("[[");
     expect(screen.queryByRole("button")).toBeNull();
@@ -102,7 +116,7 @@ describe("RuleMarkupText", () => {
     const lookup = ruleLookupOf({ states: [stunned] });
     render(
       <LanguageContext value="en">
-        <RuleMarkupText text="Is [[states:stunned]]." ruleLookup={lookup} />
+        <Text text="Is [[states:stunned]]." ruleLookup={lookup} />
       </LanguageContext>,
     );
     fireEvent.mouseEnter(btn("Stunned"));
@@ -156,7 +170,7 @@ describe("RuleMarkupText", () => {
   const markup = (
     text: string,
     rl = ruleLookupOf({ qualities: [ENTRY], talents: [adv] }),
-  ) => <RuleMarkupText text={text} ruleLookup={rl} />;
+  ) => <Text text={text} ruleLookup={rl} />;
 
   it("shows a pinned talent popover in the screen Language, with no switch", () => {
     const inLanguage = (language: "fr" | "en") => (
@@ -207,7 +221,7 @@ describe("RuleMarkupText", () => {
     const rl = ruleLookupOf({ states, talents: [t] });
     render(
       <Shell>
-        <RuleMarkupText text="[[talents:adversary]]" ruleLookup={rl} />
+        <Text text="[[talents:adversary]]" ruleLookup={rl} />
       </Shell>,
     );
     fireEvent.click(btn("Adversaire"));
@@ -232,7 +246,7 @@ describe("RuleMarkupText", () => {
     };
     const rl = ruleLookupOf({ talents: [adv, custom] });
     render(
-      <RuleMarkupText
+      <Text
         text="[[talents:homebrew]] [[talents:adversary]]"
         ruleLookup={rl}
       />,
@@ -282,10 +296,7 @@ describe("nested reference popovers", () => {
   const mountTop = () =>
     render(
       <Tree>
-        <RuleMarkupText
-          text="[[qualities:a]] [[qualities:d]]"
-          ruleLookup={lookup}
-        />
+        <Text text="[[qualities:a]] [[qualities:d]]" ruleLookup={lookup} />
       </Tree>,
     );
   const open = (root: HTMLElement | Document, name: string) =>
@@ -397,7 +408,7 @@ describe("popover meta tags", () => {
   const show = (text: string, lang: "fr" | "en") => {
     render(
       <LanguageContext value={lang}>
-        <RuleMarkupText text={text} ruleLookup={states} />
+        <Text text={text} ruleLookup={states} />
       </LanguageContext>,
     );
   };
@@ -430,7 +441,7 @@ describe("popover meta tags", () => {
     const rl = ruleLookupOf({ talents: [talent] });
     render(
       <LanguageContext value="en">
-        <RuleMarkupText text="[[talents:brew]]" ruleLookup={rl} />
+        <Text text="[[talents:brew]]" ruleLookup={rl} />
       </LanguageContext>,
     );
     fireEvent.click(btn("Tinker"));
@@ -462,7 +473,7 @@ describe("talent popover go-to link", () => {
       <LanguageContext value={language}>
         <GoToTalentsContext value={goTo}>
           <Tree>
-            <RuleMarkupText text={text} ruleLookup={rl} />
+            <Text text={text} ruleLookup={rl} />
           </Tree>
         </GoToTalentsContext>
       </LanguageContext>,
@@ -494,12 +505,12 @@ describe("talent popover go-to link", () => {
   });
 });
 
-describe("RuleMarkupText go-to link", () => {
+describe("RuleReference go-to link", () => {
   const withGoTo = (goTo: (f: { type: string; id: string }) => void) =>
     render(
       <GoToRulesContext value={goTo}>
         <Tree>
-          <RuleMarkupText text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
+          <Text text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
         </Tree>
       </GoToRulesContext>,
     );
@@ -520,7 +531,7 @@ describe("RuleMarkupText go-to link", () => {
     render(
       <LanguageContext value="en">
         <GoToRulesContext value={vi.fn<() => void>()}>
-          <RuleMarkupText text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
+          <Text text="[[qualities:pierce]]" ruleLookup={LOOKUP} />
         </GoToRulesContext>
       </LanguageContext>,
     );
@@ -595,10 +606,7 @@ describe("popover rule origin", () => {
     render(
       <LanguageContext value={language}>
         <Tree>
-          <RuleMarkupText
-            text={`[[${type}:o]] [[${type}:c]]`}
-            ruleLookup={lookup}
-          />
+          <Text text={`[[${type}:o]] [[${type}:c]]`} ruleLookup={lookup} />
         </Tree>
       </LanguageContext>,
     );
