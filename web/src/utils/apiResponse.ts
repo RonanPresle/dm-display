@@ -1,4 +1,8 @@
-import { apiErrorResponseSchema } from "@dm-display/shared";
+import {
+  apiErrorResponseSchema,
+  apiWriteErrorResponseSchema,
+  type ValidationWarning,
+} from "@dm-display/shared";
 import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 
 /**
@@ -45,6 +49,37 @@ export function readReply<T>(
         ok: false,
         error: { code: NETWORK_ERRORS.invalidResponse, params: {} },
       };
+}
+
+/**
+ * Why a write was refused. `issues` come with a body failing its schema, their
+ * `path` a JSON Pointer into the body sent. `etag` is the entry's current one,
+ * when it changed since it was read (412).
+ */
+export type Refusal = {
+  error: LoadError;
+  issues: readonly ValidationWarning[];
+  etag: string | null;
+};
+
+export type WriteReply<T> =
+  { ok: true; data: T } | { ok: false; refusal: Refusal };
+
+export function readWriteReply<T>(
+  reply: ApiReply,
+  schema: Schema<T>,
+): WriteReply<T> {
+  const read = readReply(reply, schema);
+  if (read.ok) return read;
+  const body = apiWriteErrorResponseSchema.safeParse(reply.error);
+  return {
+    ok: false,
+    refusal: {
+      error: read.error,
+      issues: (body.success && body.data.issues) || [],
+      etag: reply.response.headers.get("ETag"),
+    },
+  };
 }
 
 /** How a load ended: "superseded" when a newer load replaced it. */
