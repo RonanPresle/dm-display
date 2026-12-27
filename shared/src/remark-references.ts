@@ -1,5 +1,6 @@
-import type { PhrasingContent, Root, Text } from "mdast";
+import type { PhrasingContent, Root, RootContent, Text } from "mdast";
 import { findAndReplace } from "mdast-util-find-and-replace";
+import { toString as textContent } from "mdast-util-to-string";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified, type Plugin } from "unified";
@@ -56,11 +57,56 @@ const toNode = (
   };
 };
 
+/** `[[type:id|…` left open at the end of a text node, and what closes it. */
+const UNCLOSED = /\[\[[a-z0-9][\w-]*:[a-z0-9][\w-]*\|[^[\]|]*$/i;
+const CLOSING = /^[^[\]|]*\]\]/;
+const WHOLE = new RegExp(`^${REFERENCE_PATTERN.source}$`);
+
+const text = (value: string): Text[] =>
+  value === "" ? [] : [{ type: "text", value }];
+
+/**
+ * Markup in a label (`[[a:b|*x*]]`) splits its Reference over sibling nodes:
+ * joins the one opening at `children[from]`, its label stripped to plain text.
+ */
+function joinSplitReference(children: RootContent[], from: number): void {
+  const first = children[from];
+  if (first?.type !== "text") return;
+  const opening = UNCLOSED.exec(first.value);
+  if (opening === null) return;
+  const to = children.findIndex(
+    (c, i) => i > from && c.type === "text" && c.value.includes("]]"),
+  );
+  const last = children[to];
+  if (last?.type !== "text") return;
+  const closing = CLOSING.exec(last.value)?.[0];
+  if (closing === undefined) return;
+  const label = textContent(children.slice(from + 1, to));
+  const whole = WHOLE.exec(opening[0] + label + closing);
+  if (whole === null) return;
+  const [raw, type = "", id = "", display] = whole;
+  const reference = toNode(raw, type, id, display);
+  if (reference === false) return;
+  children.splice(
+    from,
+    to - from + 1,
+    ...text(first.value.slice(0, opening.index)),
+    reference,
+    ...text(last.value.slice(closing.length)),
+  );
+}
+
 /**
  * Turns the References of Markdown text into `reference` nodes. Code spans and
  * blocks hold no text nodes, so what they quote stays as written.
  */
 export const remarkReferences: Plugin<[], Root> = () => (tree) => {
+  visit(tree, (node) => {
+    if (!("children" in node)) return;
+    // The length shrinks as References are joined.
+    for (let i = 0; i < node.children.length; i++)
+      joinSplitReference(node.children, i);
+  });
   findAndReplace(tree, [REFERENCE_PATTERN, toNode]);
 };
 
