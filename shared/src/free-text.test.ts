@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bothTexts, freeTextSchema, pickText } from "./index.ts";
+import { bothTexts, freeTextSchema, packFreeText, pickText } from "./index.ts";
 
 describe("free text", () => {
   it("parses a plain string or { fr, en }, and rejects an empty object", () => {
@@ -56,5 +56,28 @@ describe("free text", () => {
       "Stunned",
     ]);
     expect(bothTexts({ en: "Stunned" })).toEqual(["Stunned"]);
+  });
+});
+
+describe("packFreeText", () => {
+  it.each([
+    [
+      { fr: "Feu", en: "Fire" },
+      { fr: "Feu", en: "Fire" },
+    ],
+    [{ fr: " Feu ", en: "  " }, "Feu"],
+    [{ fr: "Feu" }, "Feu"],
+    [{ fr: "", en: "Fire" }, { en: "Fire" }],
+    [" Feu ", "Feu"],
+    [{ fr: " ", en: "" }, undefined],
+    [{}, undefined],
+    ["  ", undefined],
+  ])("packs %j as %j", (value, packed) => {
+    expect(packFreeText(value)).toEqual(packed);
+  });
+
+  // Left for the schema to refuse, not turned into something valid.
+  it.each([[3], [null], [["a"]], [{ fr: 3 }]])("leaves %j alone", (value) => {
+    expect(packFreeText(value)).toEqual(value);
   });
 });

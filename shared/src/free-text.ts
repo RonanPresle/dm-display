@@ -53,3 +53,25 @@ export const frenchText = (t: FreeText): string | undefined =>
 /** The English Translation, if the text has one. */
 export const englishText = (t: FreeText): string | undefined =>
   typeof t === "string" ? undefined : t.en;
+
+const writtenSchema = z.union([
+  z.string(),
+  z.object({ fr: z.string().optional(), en: z.string().optional() }),
+]);
+
+/**
+ * The form a text is stored in: `{ fr, en }` when both are filled, a plain
+ * string for French alone, `{ en }` for English alone, `undefined` when both
+ * are blank. A value of another shape is returned as is, for the schema to
+ * refuse.
+ */
+export function packFreeText(value: unknown): unknown {
+  const written = writtenSchema.safeParse(value);
+  if (!written.success) return value;
+  const data = written.data;
+  const { fr, en } = typeof data === "string" ? { fr: data } : data;
+  const french = fr?.trim() || undefined;
+  const english = en?.trim() || undefined;
+  if (english === undefined) return french;
+  return french === undefined ? { en: english } : { fr: french, en: english };
+}
