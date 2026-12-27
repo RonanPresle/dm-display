@@ -7,6 +7,12 @@ import { z } from "zod";
 import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
 import {
   apiErrorResponseSchema,
+  apiIllustrationResponseSchema,
+  apiNpcResponseSchema,
+  apiQualityResponseSchema,
+  apiSkillResponseSchema,
+  apiStateResponseSchema,
+  apiTalentResponseSchema,
   apiIllustrationsResponseSchema,
   apiMusicResponseSchema,
   apiNpcsResponseSchema,
@@ -53,6 +59,33 @@ const view = <Id extends string>(
 });
 
 const world = z.string().meta({ description: "A World: its folder's name." });
+
+const etag = z.object({
+  ETag: z.string().optional().meta({
+    description: "A strong ETag of the stored entry; none for Official ones.",
+  }),
+});
+
+/** A GET of one entry, at the URL named after its Reference type. */
+const entryGet = <Id extends string>(
+  operationId: Id,
+  summary: string,
+  path: z.ZodRawShape,
+  body: z.ZodType,
+) => ({
+  get: {
+    operationId,
+    summary,
+    requestParams: { path: z.object(path) },
+    responses: {
+      200: { ...json(summary, body), headers: etag },
+      ...errors(400, 404, 500, 503),
+    },
+  },
+});
+
+const id = z.string().meta({ description: "The entry's id." });
+const stem = z.string().meta({ description: "An NPC file, without `.json`." });
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
 const image: ZodOpenApiResponseObject = {
@@ -110,6 +143,42 @@ export const API_PATHS = {
     "getTranslationReport",
     "The Translation coverage",
     translationReportSchema,
+  ),
+  "/api/talents/{id}": entryGet(
+    "getTalent",
+    "A talent",
+    { id },
+    apiTalentResponseSchema,
+  ),
+  "/api/skills/{id}": entryGet(
+    "getSkill",
+    "A Skill",
+    { id },
+    apiSkillResponseSchema,
+  ),
+  "/api/states/{id}": entryGet(
+    "getState",
+    "A state",
+    { id },
+    apiStateResponseSchema,
+  ),
+  "/api/qualities/{id}": entryGet(
+    "getQuality",
+    "A quality",
+    { id },
+    apiQualityResponseSchema,
+  ),
+  "/api/illustrations/{id}": entryGet(
+    "getIllustration",
+    "An Illustration",
+    { id },
+    apiIllustrationResponseSchema,
+  ),
+  "/api/worlds/{world}/npcs/{stem}": entryGet(
+    "getNpc",
+    "An NPC",
+    { world, stem },
+    apiNpcResponseSchema,
   ),
   "/api/worlds/{world}/scenario": {
     get: {

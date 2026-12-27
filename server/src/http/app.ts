@@ -16,6 +16,8 @@ import { decodeSafeSegment, resolveSafeFile } from "../storage/paths.ts";
 import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
 import { scenarioView, scenarioWarnings } from "../domain/views.ts";
+import { entryHandlers } from "./entry-handlers.ts";
+import { rawParam, type Exchange, type Handler } from "./exchange.ts";
 import { fail, send, sendError } from "./send.ts";
 
 /** The committed contract (ADR 0006): its paths are the server's routes. */
@@ -112,28 +114,6 @@ async function serveScenario(
   send(res, 200, { ...scenarioView(markdown), warnings });
 }
 
-/** What a handler answers on; `path` is the raw request path, query aside. */
-interface Exchange {
-  req: IncomingMessage;
-  res: ServerResponse;
-  dataDir: string | undefined;
-  path: string;
-}
-type Handler = (context: Context, exchange: Exchange) => unknown;
-
-/**
- * The still-encoded value of one of the operation's path parameters. The last
- * one takes the rest of the path, as an image's `{path}` holds `/`.
- */
-function rawParam(context: Context, { path }: Exchange, name: string): string {
-  const template = context.operation.path.split("/");
-  const at = template.indexOf(`{${name}}`);
-  const parts = path.split("/");
-  return at === template.length - 1
-    ? parts.slice(at).join("/")
-    : (parts[at] ?? "");
-}
-
 /** A list view of the whole DATA_DIR. */
 const view =
   (list: (content: Content) => Promise<unknown>): Handler =>
@@ -144,6 +124,7 @@ const view =
   };
 
 export const handlers: Record<OperationId, Handler> = {
+  ...entryHandlers,
   listWorlds: view(LIST_VIEWS.worlds),
   listSkills: view(LIST_VIEWS.skills),
   listRules: view(LIST_VIEWS.rules),

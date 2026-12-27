@@ -4,6 +4,12 @@
  */
 import type {
   ApiErrorResponse,
+  ApiIllustrationResponse,
+  ApiNpcResponse,
+  ApiQualityResponse,
+  ApiSkillResponse,
+  ApiStateResponse,
+  ApiTalentResponse,
   ApiIllustrationsResponse,
   ApiMusicResponse,
   ApiNpcsResponse,
@@ -40,6 +46,20 @@ describe("the generated API types", () => {
     expectTypeOf<
       Body<"/api/worlds/{world}/scenario">
     >().toEqualTypeOf<ApiScenarioResponse>();
+    expectTypeOf<
+      Body<"/api/talents/{id}">
+    >().toEqualTypeOf<ApiTalentResponse>();
+    expectTypeOf<Body<"/api/skills/{id}">>().toEqualTypeOf<ApiSkillResponse>();
+    expectTypeOf<Body<"/api/states/{id}">>().toEqualTypeOf<ApiStateResponse>();
+    expectTypeOf<
+      Body<"/api/qualities/{id}">
+    >().toEqualTypeOf<ApiQualityResponse>();
+    expectTypeOf<
+      Body<"/api/illustrations/{id}">
+    >().toEqualTypeOf<ApiIllustrationResponse>();
+    expectTypeOf<
+      Body<"/api/worlds/{world}/npcs/{stem}">
+    >().toEqualTypeOf<ApiNpcResponse>();
     expectTypeOf<
       components["schemas"]["ApiError"]
     >().toEqualTypeOf<ApiErrorResponse>();

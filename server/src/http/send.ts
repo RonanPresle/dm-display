@@ -19,9 +19,15 @@ const STATUS: Readonly<Record<string, number | undefined>> = {
   dataDirUnreadable: 503,
 } satisfies Partial<Record<ErrorCode, number>>;
 
-export function send(res: ServerResponse, status: number, body: unknown) {
+export function send(
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+) {
   res
     .writeHead(status, {
+      ...headers,
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
     })

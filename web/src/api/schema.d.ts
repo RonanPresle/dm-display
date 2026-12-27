@@ -140,6 +140,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/talents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A talent */
+        get: operations["getTalent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Skill */
+        get: operations["getSkill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/states/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A state */
+        get: operations["getState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/qualities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A quality */
+        get: operations["getQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/illustrations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An Illustration */
+        get: operations["getIllustration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worlds/{world}/npcs/{stem}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An NPC */
+        get: operations["getNpc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/worlds/{world}/scenario": {
         parameters: {
             query?: never;
@@ -657,6 +759,481 @@ export interface operations {
                             }[];
                         }[];
                     };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTalent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A talent */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        talent: {
+                            id: string;
+                            tier: number;
+                            /** @enum {string} */
+                            activation: "passive" | "active-action" | "active-maneuver" | "active-incidental" | "active-incidental-out-of-turn";
+                            ranked: boolean;
+                            source?: string;
+                            name: components["schemas"]["FreeText"];
+                            description: components["schemas"]["FreeText"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A Skill */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        skill: {
+                            id: string;
+                            name: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
+                            description?: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A state */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        state: {
+                            id: string;
+                            name: components["schemas"]["FreeText"];
+                            description: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getQuality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A quality */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        quality: {
+                            id: string;
+                            name: components["schemas"]["FreeText"];
+                            description: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getIllustration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An Illustration */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        illustration: {
+                            id: string;
+                            file: string;
+                            title: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            category: "map" | "place" | "npc" | "lore" | "handout";
+                            world: string | null;
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+                /** @description An NPC file, without `.json`. */
+                stem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An NPC */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        npc: {
+                            name: components["schemas"]["FreeText"];
+                            /** @enum {string} */
+                            type: "minion" | "rival" | "nemesis";
+                            characteristics: {
+                                brawn: number;
+                                agility: number;
+                                intellect: number;
+                                cunning: number;
+                                willpower: number;
+                                presence: number;
+                            };
+                            soak: number;
+                            woundThreshold: number;
+                            strainThreshold?: number;
+                            defense: {
+                                melee: number;
+                                ranged: number;
+                            };
+                            /** @default [] */
+                            skills: {
+                                id: string;
+                                rank?: number;
+                            }[];
+                            /** @default [] */
+                            talents: {
+                                id: string;
+                                rank?: number;
+                                note?: components["schemas"]["FreeText"];
+                            }[];
+                            /** @default [] */
+                            abilities: {
+                                name: components["schemas"]["FreeText"];
+                                description: components["schemas"]["FreeText"];
+                            }[];
+                            /** @default [] */
+                            weapons: {
+                                name: components["schemas"]["FreeText"];
+                                skill: string;
+                                damage: number;
+                                critical?: number;
+                                /** @enum {string} */
+                                range: "engaged" | "short" | "medium" | "long" | "extreme";
+                                /** @default [] */
+                                qualities: {
+                                    id: string;
+                                    rating?: number;
+                                }[];
+                            }[];
+                            /** @default [] */
+                            equipment: components["schemas"]["FreeText"][];
+                            portrait?: string;
+                            notes?: components["schemas"]["FreeText"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Unexpected failure (`internalError`). */

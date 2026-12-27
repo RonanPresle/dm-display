@@ -15,7 +15,13 @@ import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  apiIllustrationResponseSchema,
   apiIllustrationsResponseSchema,
+  apiNpcResponseSchema,
+  apiQualityResponseSchema,
+  apiSkillResponseSchema,
+  apiStateResponseSchema,
+  apiTalentResponseSchema,
   apiMusicResponseSchema,
   apiNpcsResponseSchema,
   apiRulesResponseSchema,
@@ -91,7 +97,10 @@ afterAll(async () => {
 
 /** What the contract's validator says of the response to `GET url`. */
 async function check(operationId: string, url: string) {
-  const res = await fetch(url);
+  return validated(operationId, await fetch(url));
+}
+
+async function validated(operationId: string, res: Response) {
   const declared = operations.find((o) => o.operationId === operationId)
     ?.responses[res.status];
   const type = res.headers.get("content-type")?.split(";")[0] ?? "";
@@ -115,6 +124,11 @@ const image = (scope: string) => [
   [404, `${scope}/missing.png`] as const,
   [415, `${scope}/a.txt`] as const,
 ];
+const entry = (path: string, id: string) => [
+  [200, `${path}/${id}`] as const,
+  [400, `${path}/.hidden`] as const,
+  [404, `${path}/nope`] as const,
+];
 const REQUESTS: Record<string, (readonly [number, string])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
@@ -130,6 +144,12 @@ const REQUESTS: Record<string, (readonly [number, string])[]> = {
     [403, "/api/worlds/escape/scenario"],
     [404, "/api/worlds/nowhere/scenario"],
   ],
+  getTalent: entry("/api/talents", "iron-stance"),
+  getSkill: entry("/api/skills", "lore"),
+  getState: entry("/api/states", "prone"),
+  getQuality: entry("/api/qualities", "keen"),
+  getIllustration: entry("/api/illustrations", "realm-map"),
+  getNpc: entry("/api/worlds/eldoria/npcs", "city-guard"),
   getCommonImage: image("/api/common/images"),
   getWorldImage: image("/api/worlds/eldoria/images"),
 };
@@ -173,6 +193,12 @@ describe("the API contract", () => {
       listIllustrations: apiIllustrationsResponseSchema,
       getTranslationReport: translationReportSchema,
       getScenario: apiScenarioResponseSchema,
+      getTalent: apiTalentResponseSchema,
+      getSkill: apiSkillResponseSchema,
+      getState: apiStateResponseSchema,
+      getQuality: apiQualityResponseSchema,
+      getIllustration: apiIllustrationResponseSchema,
+      getNpc: apiNpcResponseSchema,
     };
     expect(Object.keys(bodies).sort()).toEqual(Object.keys(views).sort());
     for (const [id, schema] of Object.entries(views))

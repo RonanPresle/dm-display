@@ -2,6 +2,7 @@ import { z } from "zod";
 import { freeTextSchema } from "./free-text.ts";
 import {
   ILLUSTRATION_CATEGORIES,
+  illustrationEntrySchema,
   illustrationIdSchema,
 } from "./illustration-schema.ts";
 import { criticalInjurySchema } from "./critical-injury-schema.ts";
@@ -9,7 +10,7 @@ import { musicTrackSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
-import { talentRecordSchema } from "./talent-schema.ts";
+import { talentRecordSchema, talentSchema } from "./talent-schema.ts";
 
 const str = z.string();
 // `code` stays a plain string: the server may be newer than the web app.
@@ -73,6 +74,22 @@ export const apiScenarioResponseSchema = z.object({
   scenario: z.object({ markdown: str }),
   warnings: z.array(validationWarningSchema),
 });
+/** A single entry, in its data-file shape, with the warnings of it alone. */
+const entryResponse = <Shape extends z.ZodRawShape>(entity: Shape) =>
+  z.object({ ...entity, warnings: z.array(validationWarningSchema) });
+export const apiTalentResponseSchema = entryResponse({ talent: talentSchema });
+export const apiSkillResponseSchema = entryResponse({
+  skill: skillEntrySchema,
+});
+export const apiStateResponseSchema = entryResponse({ state: ruleEntrySchema });
+export const apiQualityResponseSchema = entryResponse({
+  quality: ruleEntrySchema,
+});
+/** An Illustration's catalog entry, and its World (null for Common). */
+export const apiIllustrationResponseSchema = entryResponse({
+  illustration: illustrationEntrySchema.extend({ world: str.nullable() }),
+});
+export const apiNpcResponseSchema = entryResponse({ npc: npcSchema });
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
@@ -89,5 +106,13 @@ export type ApiIllustrationsResponse = z.infer<
 >;
 export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
 export type ApiScenarioResponse = z.infer<typeof apiScenarioResponseSchema>;
+export type ApiTalentResponse = z.infer<typeof apiTalentResponseSchema>;
+export type ApiSkillResponse = z.infer<typeof apiSkillResponseSchema>;
+export type ApiStateResponse = z.infer<typeof apiStateResponseSchema>;
+export type ApiQualityResponse = z.infer<typeof apiQualityResponseSchema>;
+export type ApiIllustrationResponse = z.infer<
+  typeof apiIllustrationResponseSchema
+>;
+export type ApiNpcResponse = z.infer<typeof apiNpcResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
