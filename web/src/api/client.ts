@@ -42,3 +42,14 @@ export const getScenario = (
     ...options(fetchFn, signal),
     params: { path: { world } },
   });
+
+const enc = encodeURIComponent;
+
+/** The URL of an image under a World's `images/`; `path` may hold `/`. */
+export function worldImageUrl(world: string, path: string): string {
+  const route: keyof paths = "/api/worlds/{world}/images/{path}";
+  // By hand: the client's path serializer would encode the `/` of `path`.
+  return route
+    .replace("{world}", () => enc(world))
+    .replace("{path}", () => path.split("/").map(enc).join("/"));
+}
