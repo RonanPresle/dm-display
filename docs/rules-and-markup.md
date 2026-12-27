@@ -101,6 +101,7 @@ Rules:
 - `<display>` must be non-empty when trimmed and cannot contain `[`, `]`, or `|`.
 - Malformed or unmatched brackets stay untouched as plain text.
 - Markup is parsed, validated, and rendered in free text: `talents[].note`, `abilities[].name`, `abilities[].description`, `equipment[]`, and `notes` (each language of a `{ fr, en }` text). Use `[[talents:<id>]]` or `[[talents:<id>|<display>]]` to link shared Genesys talents (see [docs/talents.md](talents.md)). Talents, qualities and Skills of an NPC are listed by id (see below), not with markup.
+- On the sheet, `abilities[].description`, `talents[].note` and `notes` are read as GFM Markdown, as Rule and talent descriptions are (Rules drawer cards included, with their References as popovers). Names and `equipment[]` items are plain text with References.
 - Hover or focus a resolved token to preview the rule; click (or press `Enter`/`Space`) to pin it open, and press `Escape`, click outside, or click the close button to dismiss.
 
 ### Example NPC JSON snippet
