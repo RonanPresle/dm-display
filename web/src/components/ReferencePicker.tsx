@@ -27,7 +27,11 @@ const tagOf = (type: ReferenceType, tx: Catalog) =>
     ? tx.markdownField[type].tag
     : tx.rules.tag[type];
 
+/** The wording of a profile's picker. */
+export type PickerTexts = { title: string; search: string; hint: string };
+
 type ReferencePickerProps = {
+  texts: PickerTexts;
   references: readonly PickerReference[];
   /** The field's Language, which orders the names. */
   lang: Language;
@@ -39,6 +43,7 @@ type ReferencePickerProps = {
 
 /** A search over what a text may cite; Enter inserts the highlighted entry. */
 export function ReferencePicker({
+  texts,
   references,
   lang,
   selection,
@@ -80,7 +85,7 @@ export function ReferencePicker({
   return (
     <dialog
       open
-      aria-label={t.link}
+      aria-label={texts.title}
       className="static m-0 mb-1.5 flex w-full flex-col gap-1.5 rounded-md border border-accent bg-bg p-2 shadow-sm"
     >
       <div className="flex flex-wrap items-center gap-1.5">
@@ -91,8 +96,8 @@ export function ReferencePicker({
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={active ? optionId(highlight) : undefined}
-          aria-label={t.search}
-          placeholder={t.search}
+          aria-label={texts.search}
+          placeholder={texts.search}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -130,7 +135,7 @@ export function ReferencePicker({
         id={listId}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <select> takes no such list
         role="listbox"
-        aria-label={t.link}
+        aria-label={texts.title}
         className="flex max-h-[230px] flex-col overflow-y-auto border-t border-divider"
       >
         {items.map((item, i) => (
@@ -167,7 +172,7 @@ export function ReferencePicker({
         </p>
       )}
       <div className="text-[11.5px] text-neutral-700">
-        {selection ? t.hintSelection(selection) : t.hint}
+        {selection ? t.hintSelection(selection) : texts.hint}
       </div>
     </dialog>
   );

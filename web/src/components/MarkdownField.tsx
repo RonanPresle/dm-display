@@ -1,4 +1,3 @@
-import { Link } from "lucide-react";
 import {
   useId,
   useMemo,
@@ -11,9 +10,18 @@ import { useCatalog } from "../i18n/useCatalog";
 import { applyEdit, editOf } from "../utils/applyEdit";
 import type { Language } from "../utils/language";
 import {
+  LINE_PREFIXES,
+  lineKind,
+  type LineKind,
+} from "../utils/markdownBlocks";
+import {
+  continueList,
   detectTrigger,
+  insertBlock,
   insertReference,
+  toggleLinePrefix,
   toggleWrap,
+  type Edit,
   type Trigger,
   type WrapMark,
 } from "../utils/markdownEdit";
@@ -21,6 +29,7 @@ import {
   countUnresolved,
   type PickerReference,
 } from "../utils/referencePicker";
+import { MarkdownToolbar, type BlockTools } from "./MarkdownToolbar";
 import { ReferencePicker } from "./ReferencePicker";
 import { fieldClass } from "./ui/Field";
 
@@ -33,10 +42,12 @@ type MarkdownFieldProps = {
   lang: Language;
   /** What the text may cite. */
   references: readonly PickerReference[];
+  /** `document` adds the blocks and fills its container, for a long text. */
+  profile?: "inline" | "document";
 };
 
-const TOOL =
-  "inline-flex h-[26px] min-w-7 cursor-pointer items-center justify-center gap-1 rounded-sm border border-divider bg-transparent px-1.5 text-[12.5px] text-text hover:bg-text/7";
+const DOCUMENT_AREA =
+  "min-h-[200px] w-full flex-1 resize-none bg-transparent px-[18px] pt-3.5 pb-10 font-mono text-[13px] leading-[1.7] text-text caret-accent";
 
 /** The mark a Ctrl (or ⌘) shortcut writes. */
 const SHORTCUTS: Partial<Record<string, WrapMark>> = { b: "**", i: "_" };
@@ -69,6 +80,7 @@ export function MarkdownField({
   onChange,
   lang,
   references,
+  profile = "inline",
 }: MarkdownFieldProps) {
   const { tx } = useCatalog();
   const t = tx.markdownField;
@@ -79,6 +91,14 @@ export function MarkdownField({
     [value, references],
   );
   const [picking, setPicking] = useState<Picking | null>(null);
+  const [caret, setCaret] = useState(0);
+  const isDocument = profile === "document";
+
+  const apply = (edit: (input: Edit) => Edit) => {
+    if (!field.current) return;
+    applyEdit(field.current, edit(editOf(field.current)));
+    setCaret(field.current.selectionStart);
+  };
 
   const openPicker = () => {
     if (!field.current) return;
@@ -94,13 +114,11 @@ export function MarkdownField({
   };
 
   const pick = ({ type, id: target, name }: PickerReference) => {
-    if (!field.current) return;
     // NPCs and Illustrations read as their target when no words are selected.
     const named = type !== "npcs" && type !== "illustrations";
-    applyEdit(
-      field.current,
+    apply((input) =>
       insertReference(
-        editOf(field.current),
+        input,
         { type, id: target, name: named ? name : undefined },
         picking?.trigger,
       ),
@@ -116,15 +134,32 @@ export function MarkdownField({
   };
 
   const wrap = (mark: WrapMark) => {
-    if (!field.current) return;
     const placeholder = mark === "**" ? t.boldPlaceholder : t.italicPlaceholder;
-    applyEdit(
-      field.current,
-      toggleWrap(editOf(field.current), mark, placeholder),
-    );
+    apply((input) => toggleWrap(input, mark, placeholder));
+  };
+
+  const setKind = (kind: LineKind) =>
+    apply((input) => toggleLinePrefix(input, LINE_PREFIXES[kind]));
+
+  const blocks: BlockTools = {
+    kind: lineKind(value, caret),
+    onKind: setKind,
+    onBullet: () => setKind("li"),
+    onQuote: () => setKind("quote"),
+    onTable: () => apply((input) => insertBlock(input, t.document.tableBlock)),
+  };
+
+  /** Enter in a list starts the next item. */
+  const onEnter = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const next = continueList(editOf(e.currentTarget));
+    if (!next) return;
+    e.preventDefault();
+    apply(() => next);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isDocument && e.key === "Enter") onEnter(e);
     const key = shortcutKey(e);
     if (key === "k") {
       e.preventDefault();
@@ -137,66 +172,85 @@ export function MarkdownField({
     wrap(mark);
   };
 
+  const toolbar = (
+    <MarkdownToolbar
+      blocks={isDocument ? blocks : undefined}
+      picking={picking !== null}
+      onWrap={wrap}
+      onLink={picking ? closePicker : openPicker}
+      className={isDocument ? "border-b border-divider px-3.5 py-[7px]" : ""}
+    />
+  );
+  const picker = picking && (
+    <ReferencePicker
+      // A new trigger starts a fresh search.
+      key={picking.trigger?.start}
+      texts={
+        isDocument
+          ? {
+              title: t.document.link,
+              search: t.document.search,
+              hint: t.document.pickerHint,
+            }
+          : { title: t.link, search: t.search, hint: t.hint }
+      }
+      references={references}
+      lang={lang}
+      selection={picking.selection}
+      onPick={pick}
+      onClose={closePicker}
+    />
+  );
+  const area = (
+    <textarea
+      ref={field}
+      id={id}
+      lang={lang}
+      value={value}
+      onChange={onText}
+      onKeyDown={onKeyDown}
+      onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+      className={
+        isDocument
+          ? DOCUMENT_AREA
+          : `${fieldClass} min-h-[110px] leading-normal`
+      }
+    />
+  );
+  const notFound = (
+    <output className={isDocument ? "" : "block"}>
+      {missing > 0 ? t.notFound(missing) : ""}
+    </output>
+  );
+
+  if (isDocument) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        {toolbar}
+        {picker && <div className="mx-3.5 mt-2">{picker}</div>}
+        {area}
+        <div className="border-t border-divider px-3.5 py-1.5 text-[11.5px] leading-[1.45] text-neutral-700">
+          <strong className="font-semibold text-text">{notFound}</strong>
+          {missing > 0 && " · "}
+          {t.document.hint}
+        </div>
+      </div>
+    );
+  }
   return (
     <div>
       <div className="mb-[5px] flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
         <label htmlFor={id} className="text-xs text-text/70">
           {label}
         </label>
-        <div role="toolbar" aria-label={t.toolbar} className="flex gap-1">
-          <button
-            type="button"
-            className={`${TOOL} font-bold`}
-            aria-label={t.bold}
-            title={t.boldTitle}
-            onClick={() => wrap("**")}
-          >
-            {"B"}
-          </button>
-          <button
-            type="button"
-            className={`${TOOL} font-serif italic`}
-            aria-label={t.italic}
-            title={t.italicTitle}
-            onClick={() => wrap("_")}
-          >
-            {"I"}
-          </button>
-          <button
-            type="button"
-            className={`${TOOL} text-accent ${picking ? "border-accent" : ""}`}
-            title={t.linkTitle}
-            aria-expanded={picking !== null}
-            onClick={picking ? closePicker : openPicker}
-          >
-            <Link aria-hidden="true" size={13} />
-            {t.link}
-          </button>
-        </div>
+        {toolbar}
       </div>
-      {picking && (
-        <ReferencePicker
-          // A new trigger starts a fresh search.
-          key={picking.trigger?.start}
-          references={references}
-          lang={lang}
-          selection={picking.selection}
-          onPick={pick}
-          onClose={closePicker}
-        />
-      )}
-      <textarea
-        ref={field}
-        id={id}
-        lang={lang}
-        value={value}
-        onChange={onText}
-        onKeyDown={onKeyDown}
-        className={`${fieldClass} min-h-[110px] leading-normal`}
-      />
-      <output className="block text-[11.5px] text-neutral-700">
-        {missing > 0 ? t.notFound(missing) : ""}
-      </output>
+      {picker}
+      {area}
+      <div className="text-[11.5px] text-neutral-700">{notFound}</div>
     </div>
   );
 }

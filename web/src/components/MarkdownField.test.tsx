@@ -34,7 +34,9 @@ const references: PickerReference[] = [
   },
 ];
 
-function Harness({ initial }: { initial: string }) {
+type Profile = "inline" | "document";
+
+function Harness({ initial, profile }: { initial: string; profile: Profile }) {
   const [value, setValue] = useState(initial);
   // The shell's Escape closes the top Overlay.
   const overlays = useOverlayStack();
@@ -47,16 +49,21 @@ function Harness({ initial }: { initial: string }) {
         onChange={setValue}
         lang="fr"
         references={references}
+        profile={profile}
       />
     </OverlayStackContext>
   );
 }
 
-const renderField = (initial = "", language: Language = "fr") => {
+const renderField = (
+  initial = "",
+  language: Language = "fr",
+  profile: Profile = "inline",
+) => {
   const user = userEvent.setup();
   render(
     <LanguageContext value={language}>
-      <Harness initial={initial} />
+      <Harness initial={initial} profile={profile} />
     </LanguageContext>,
   );
   const area = screen.getByRole<HTMLTextAreaElement>("textbox", {
@@ -198,5 +205,89 @@ describe("MarkdownField", () => {
     expect(options[0]).toHaveTextContent("Condition");
     await user.type(screen.getByRole("combobox"), "zzz");
     expect(picker()).toHaveTextContent("No rule matches.");
+  });
+});
+
+describe("MarkdownField, document profile", () => {
+  const renderDocument = (initial = "") =>
+    renderField(initial, "fr", "document");
+  const button = (name: string | RegExp) =>
+    screen.getByRole("button", { name });
+  const lineType = () =>
+    screen.getByRole("combobox", { name: "Type de ligne" });
+
+  it("keeps the blocks off the inline profile", async () => {
+    const { user, area } = renderField("- un");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Liste à puces" })).toBeNull();
+    await user.type(area, "{Enter}");
+    expect(area).toHaveValue("- un\n");
+  });
+
+  it.each([
+    ["Titre", "# Porte"],
+    ["Section", "## Porte"],
+    ["Sous-section", "### Porte"],
+    ["Puce", "- Porte"],
+    ["Citation à lire", "> Porte"],
+    ["Texte", "Porte"],
+  ])("turns the line into %s", async (option, text) => {
+    const { user, area } = renderDocument(
+      option === "Texte" ? "## Porte" : "Porte",
+    );
+    await user.selectOptions(lineType(), option);
+    expect(area).toHaveValue(text);
+    expect(area).toHaveFocus();
+    expect(lineType()).toHaveDisplayValue(option);
+  });
+
+  it("shows the kind of the caret's line", async () => {
+    const { user, area } = renderDocument("## Porte\n- clé");
+    await user.click(area);
+    expect(lineType()).toHaveDisplayValue("Puce");
+    await user.keyboard("{Home}{ArrowLeft}");
+    expect(lineType()).toHaveDisplayValue("Section");
+  });
+
+  it.each([
+    ["Liste à puces", "- Porte"],
+    ["Citation à lire aux joueurs", "> Porte"],
+  ])("toggles the line with %s", async (name, text) => {
+    const { user, area } = renderDocument("Porte");
+    await user.click(button(name));
+    expect(area).toHaveValue(text);
+    await user.click(button(name));
+    expect(area).toHaveValue("Porte");
+  });
+
+  it("inserts a table, where a labelled Reference writes \\|", async () => {
+    const { user, area } = renderDocument();
+    await user.click(button("Insérer un tableau"));
+    expect(area.value).toContain("| Colonne 1 | Colonne 2 | Colonne 3 |\n");
+    await user.click(button("Référence"));
+    await user.click(screen.getByRole("option", { name: /Chancelant/ }));
+    expect(area.value).toContain("| [[states:chancelant\\|chancelant]] |");
+  });
+
+  it("continues a list on Enter, and ends it on the second", async () => {
+    const { user, area } = renderDocument("- un");
+    await user.type(area, "{Enter}deux");
+    expect(area).toHaveValue("- un\n- deux");
+    await user.keyboard("{Enter}{Enter}fin");
+    expect(area).toHaveValue("- un\n- deux\nfin");
+  });
+
+  it("words the picker and the hint for a whole document", async () => {
+    const { user } = renderDocument("[[states:x]]");
+    expect(
+      screen.getByRole("status").parentElement?.parentElement,
+    ).toHaveTextContent("1 référence introuvable · / en début de ligne");
+    await user.click(button("Référence"));
+    expect(
+      screen.getByRole("combobox", {
+        name: "Chercher un PNJ, une illustration, une règle…",
+      }),
+    ).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Référence" })).toBeVisible();
   });
 });
