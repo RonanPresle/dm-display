@@ -9,6 +9,7 @@ import {
 } from "@dm-display/shared";
 import { cmp, isJsonFile as isNpcFile } from "./dir-entries.ts";
 import { errCode } from "./errors.ts";
+import { entryEtag } from "./etag.ts";
 import {
   WORLDS,
   imageExists,
@@ -43,25 +44,26 @@ async function portraitWarnings(
 
 /**
  * The NPCs of `worlds/<world>/npcs/`, with the warnings of the files that
- * failed and of portraits that cannot be shown.
+ * failed and of portraits that cannot be shown, and each NPC's ETag.
  */
 export async function scanWorldNpcs(dataDir: string, world: string) {
   const npcs: NpcRecord[] = [];
   const warnings: ValidationWarning[] = [];
+  const etags = new Map<NpcRecord, string>();
   const npcsDir = join(dataDir, WORLDS, world, "npcs");
   const npcsPath = npcsPathOf(world);
   let entries: Dirent[];
   try {
     if (!(await lstat(npcsDir)).isDirectory()) {
       warnings.push(warning(npcsPath, "notADirectory", {}));
-      return { npcs, warnings };
+      return { npcs, warnings, etags };
     }
     entries = await readdir(npcsDir, { withFileTypes: true });
   } catch (err) {
     if (errCode(err) !== "ENOENT") {
       warnings.push(fileWarning(npcsPath, err));
     }
-    return { npcs, warnings };
+    return { npcs, warnings, etags };
   }
 
   for (const filename of entries
@@ -83,12 +85,14 @@ export async function scanWorldNpcs(dataDir: string, world: string) {
     }
     const { portrait } = parsed.data;
     warnings.push(...(await portraitWarnings(dataDir, world, path, portrait)));
-    npcs.push({
+    const npc = {
       ...parsed.data,
       id: `${world}/${filename.slice(0, -5)}`,
       world,
       filename,
-    });
+    };
+    npcs.push(npc);
+    etags.set(npc, entryEtag(rawJson));
   }
-  return { npcs, warnings };
+  return { npcs, warnings, etags };
 }
