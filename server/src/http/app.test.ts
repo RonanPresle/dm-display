@@ -604,6 +604,19 @@ describe("createAppServer", () => {
     ]);
   });
 
+  it("GET /api/worlds/:world/scenario reads References as Markdown: none in a code span, one in a table", async () => {
+    const root = await mkDir();
+    await write(
+      join(root, "worlds", "a", "scenario.md"),
+      "`[[npcs:quoted]]`\n\n| PNJ |\n| --- |\n| [[npcs:nobody\\|X]] |",
+    );
+    const r = await (await serve(root))("/api/worlds/a/scenario");
+    const path = "worlds/a/scenario.md";
+    expect(JSON.parse(r.body).warnings).toEqual([
+      { path, code: "unknownNpcReference", params: { ref: "npcs:nobody" } },
+    ]);
+  });
+
   it("GET /api/worlds/:world/scenario warns on unresolved illustrations references only", async () => {
     const root = await mkDir();
     const entry = (id: string, file: string) => ({

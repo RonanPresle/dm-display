@@ -96,6 +96,7 @@ Reference shared rules inside NPC JSON using double-bracket tokens:
 
 Rules:
 
+- A field is read as Markdown: a Reference inside a code span or block is literal text, neither warned about nor listed. In a table row, write the pipe as `\|` (`[[states:stun\|Stunned]]`).
 - `<type>` and `<id>` are matched case-insensitively (`[[Qualities:Pierce|Pierce 2]]` resolves `qualities:pierce`).
 - `<display>` must be non-empty when trimmed and cannot contain `[`, `]`, or `|`.
 - Malformed or unmatched brackets stay untouched as plain text.
