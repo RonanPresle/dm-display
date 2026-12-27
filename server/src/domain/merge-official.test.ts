@@ -5,6 +5,7 @@ const entry = (path: string, index: number, id: string, name = id) => ({
   path,
   index,
   value: { id, name },
+  etag: "",
 });
 const dup = (path: string, field: string, id: string) => ({
   path,

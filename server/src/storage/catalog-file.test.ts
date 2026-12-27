@@ -43,8 +43,8 @@ describe("readCatalogFile", () => {
     };
     expect(await readContent(file)).toEqual({
       entries: [
-        { value: { title: "A", videoId: ID }, index: 0 },
-        { value: { title: "C", videoId: ID }, index: 2 },
+        { value: { title: "A", videoId: ID }, index: 0, etag: expect.any(String) },
+        { value: { title: "C", videoId: ID }, index: 2, etag: expect.any(String) },
       ],
       warnings: [
         {

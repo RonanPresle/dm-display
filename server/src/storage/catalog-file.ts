@@ -5,6 +5,7 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import { errCode } from "./errors.ts";
+import { entryEtag } from "./etag.ts";
 import { readJsonFile } from "./json-file.ts";
 import {
   fileWarning,
@@ -22,8 +23,11 @@ export type EntrySchema<T> = {
     | { success: false; error: { readonly issues: readonly SchemaIssue[] } };
 };
 
-/** A valid entry of a catalog file, and its index in the file's `entries`. */
-export type CatalogEntry<T> = { value: T; index: number };
+/**
+ * A valid entry of a catalog file, its index in the file's `entries` and the
+ * ETag of what is stored there.
+ */
+export type CatalogEntry<T> = { value: T; index: number; etag: string };
 
 export type CatalogFile<T> = {
   entries: CatalogEntry<T>[];
@@ -64,7 +68,8 @@ export async function readCatalogFile<T>(
   const warnings: ValidationWarning[] = [];
   for (const [index, item] of file.data.entries.entries()) {
     const p = entrySchema.safeParse(item);
-    if (p.success) entries.push({ value: p.data, index });
+    if (p.success)
+      entries.push({ value: p.data, index, etag: entryEtag(item) });
     else warnings.push(...schemaWarnings(relPath, p.error, ["entries", index]));
   }
   return { entries, warnings };
