@@ -476,6 +476,8 @@ export const fr = {
       `JSON invalide (ligne ${line}, colonne ${column})`,
     catalogFileIsArray: () =>
       'Le fichier doit être un objet { "entries": [...] }, pas une liste',
+    talentSubfolderIgnored: () =>
+      "Fichier d’un sous-dossier de common/talents/, non fusionné : déplacez ses talents dans common/talents.json",
     fileNotObject: () => "Le fichier doit contenir un objet JSON",
     invalidType: ({ field }) => `Type invalide pour « ${field} »`,
     tooSmall: ({ field }) => `Valeur trop petite dans « ${field} »`,
@@ -952,6 +954,8 @@ export const en: Catalog = {
       `Invalid JSON (line ${line}, column ${column})`,
     catalogFileIsArray: () =>
       'The file must be an object { "entries": [...] }, not a list',
+    talentSubfolderIgnored: () =>
+      "File in a subfolder of common/talents/, not merged: move its talents to common/talents.json",
     fileNotObject: () => "The file must hold a JSON object",
     invalidType: ({ field }) => `Invalid type for “${field}”`,
     tooSmall: ({ field }) => `Value too small in “${field}”`,

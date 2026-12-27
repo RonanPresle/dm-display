@@ -56,11 +56,10 @@ describe("format:data and a leftover common/talents/", () => {
       $schema: "x",
       entries: [talent("alpha")],
     });
-    await put("common/talents/custom/c.json", { entries: [talent("charlie")] });
 
     expect(await run()).toBe(0);
 
-    const merged = ["kept", "alpha", "bravo", "charlie"].map((id) =>
+    const merged = ["kept", "alpha", "bravo"].map((id) =>
       talent(id),
     );
     expect(await text("common/talents.json")).toBe(
@@ -70,8 +69,6 @@ describe("format:data and a leftover common/talents/", () => {
     expect(await list(".trash/common/talents")).toEqual([
       "a.json",
       "b.json",
-      "custom",
-      "custom/c.json",
     ]);
     out = [];
     expect(await run()).toBe(0);
@@ -128,6 +125,22 @@ describe("format:data and a leftover common/talents/", () => {
     expect(await text("common/talents.json")).toBe("{");
     expect(await list("common/talents")).toEqual(["a.json"]);
     expect(out.join("")).toContain("0 file(s) written, 1 warning(s).");
+  });
+
+  it("leaves the files of subfolders where they are, and reports them", async () => {
+    await put("common/talents/a.json", { entries: [talent("alpha")] });
+    await put("common/talents/custom/old/c.json", "not even JSON");
+    expect(await run()).toBe(1);
+    expect(await text("common/talents/custom/old/c.json")).toBe(
+      "not even JSON",
+    );
+    expect(await text("common/talents.json")).toBe(
+      canonical({ entries: [talent("alpha")] }),
+    );
+    expect(await list(".trash/common/talents")).toEqual(["a.json"]);
+    expect(out.join("")).toContain(
+      "common/talents/custom/old/c.json: talentSubfolderIgnored",
+    );
   });
 
   it("never overwrites a file already in .trash/", async () => {

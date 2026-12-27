@@ -16,25 +16,41 @@ import { dataPath, TRASH, withFileLock } from "./writer.ts";
 /** The one-file-per-batch layout `common/talents.json` replaced (#520). */
 const FOLDER = `${COMMON}/talents`;
 
-/** The JSON files of the folder and its subfolders, and those folders. */
-async function walk(
+const sorted = async (
   dataDir: string,
   relDir: string,
   report: FormatReport,
-): Promise<{ files: string[]; folders: string[] }> {
-  const files: string[] = [];
-  const folders: string[] = [];
-  const entries = await entriesOf(dataDir, relDir, report);
-  for (const e of entries.sort((a, b) => cmp(a.name, b.name))) {
+) =>
+  (await entriesOf(dataDir, relDir, report)).sort((a, b) =>
+    cmp(a.name, b.name),
+  );
+
+/** Reports the JSON files below `relDir`, which the old reader ignored. */
+async function reportIgnored(
+  dataDir: string,
+  relDir: string,
+  report: FormatReport,
+) {
+  for (const e of await sorted(dataDir, relDir, report)) {
     const path = `${relDir}/${e.name}`;
-    if (isJsonFile(e)) files.push(path);
-    if (!e.isDirectory()) continue;
-    const inner = await walk(dataDir, path, report);
-    files.push(...inner.files);
-    // Deepest first, so that each is empty when its turn to go comes.
-    folders.push(...inner.folders, path);
+    if (e.isDirectory()) await reportIgnored(dataDir, path, report);
+    else if (isJsonFile(e))
+      report.warnings.push(warning(path, "talentSubfolderIgnored", {}));
   }
-  return { files, folders };
+}
+
+/** The JSON files of the folder itself; those of subfolders are reported. */
+async function talentFiles(
+  dataDir: string,
+  report: FormatReport,
+): Promise<string[]> {
+  const files: string[] = [];
+  for (const e of await sorted(dataDir, FOLDER, report)) {
+    const path = `${FOLDER}/${e.name}`;
+    if (e.isDirectory()) await reportIgnored(dataDir, path, report);
+    else if (isJsonFile(e)) files.push(path);
+  }
+  return files;
 }
 
 type Catalog = { doc: object; entries: unknown[]; text?: string };
@@ -129,17 +145,17 @@ async function mergeInto(
 }
 
 async function merge(dataDir: string, report: FormatReport) {
-  const { files, folders } = await walk(dataDir, FOLDER, report);
+  const files = await talentFiles(dataDir, report);
   const merged = files.length ? await mergeInto(dataDir, files, report) : [];
   // Only once the catalog holds them: a run cut short can be run again.
   for (const path of merged) await trash(dataDir, path);
-  for (const path of [...folders, FOLDER])
-    await removeIfEmpty(join(dataDir, path));
+  await removeIfEmpty(join(dataDir, FOLDER));
 }
 
 /**
- * Moves the Custom talents of a leftover `common/talents/`, subfolders
- * included, into `common/talents.json`; each merged file goes to `.trash/`.
+ * Moves the Custom talents of a leftover `common/talents/*.json` into
+ * `common/talents.json`; each merged file goes to `.trash/`. Subfolders are
+ * left as they are.
  */
 export const mergeTalentFolder = (dataDir: string, report: FormatReport) =>
   withFileLock(dataPath(dataDir, TALENTS_FILE), () => merge(dataDir, report));
