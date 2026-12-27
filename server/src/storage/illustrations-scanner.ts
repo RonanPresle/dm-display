@@ -26,10 +26,16 @@ export type Illustration = IllustrationEntry & {
 
 export type IllustrationsResult = {
   illustrations: Illustration[];
+  /** The ETag of each Illustration's catalog entry. */
+  etags: Map<Illustration, string>;
   warnings: ValidationWarning[];
 };
 
-type Candidate = Illustration & { catalog: string; index: number };
+type Candidate = Illustration & {
+  catalog: string;
+  index: number;
+  etag: string;
+};
 
 /** The entries of one catalog that are valid and whose image exists. */
 async function readCatalog(
@@ -41,7 +47,7 @@ async function readCatalog(
   const file = await readCatalogFile(dataDir, catalog, illustrationEntrySchema);
   const entries: Candidate[] = [];
   const warnings: ValidationWarning[] = [...file.warnings];
-  for (const { value, index } of file.entries) {
+  for (const { value, index, etag } of file.entries) {
     const image = await imageExists(dataDir, scope, value.file);
     const field = `entries.${index}.file`;
     if (image.escapes)
@@ -53,7 +59,10 @@ async function readCatalog(
           file: value.file,
         }),
       );
-    else entries.push({ ...value, world, unresolvable: false, catalog, index });
+    else {
+      const found = { ...value, world, unresolvable: false };
+      entries.push({ ...found, catalog, index, etag });
+    }
   }
   return { entries, warnings };
 }
@@ -80,15 +89,22 @@ export async function readIllustrations(
       id: e.id,
     }),
   );
-  return {
-    illustrations: entries.map((e) => ({
+  const etags = new Map<Illustration, string>();
+  const illustrations = entries.map((e) => {
+    const illustration = {
       id: e.id,
       file: e.file,
       title: e.title,
       category: e.category,
       world: e.world,
       unresolvable: isTwin(e),
-    })),
+    };
+    etags.set(illustration, e.etag);
+    return illustration;
+  });
+  return {
+    illustrations,
+    etags,
     warnings: [...catalogs.flatMap((c) => c.warnings), ...duplicates],
   };
 }

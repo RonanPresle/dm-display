@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { talentSchema } from "@dm-display/shared";
+import { illustrationEntrySchema, talentSchema } from "@dm-display/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { readCatalogFile } from "./catalog-file.ts";
 import {
@@ -12,6 +12,8 @@ import {
   trashEntry,
   trashedIds,
 } from "./catalog-writer.ts";
+import { readIllustrations } from "./illustrations-scanner.ts";
+import { COMMON_SCOPE } from "./layout.ts";
 import { fileEtag } from "./etag.ts";
 import { canonicalJson } from "./writer.ts";
 
@@ -161,5 +163,22 @@ describe("catalog entry writes", () => {
     expect((await write()).ok).toBe(true);
     expect(await text(root)).toBe(canonicalJson(catalog(...list)));
     expect((await write()).ok).toBe(false);
+  });
+});
+
+describe("Illustration ETags", () => {
+  it("are those the writer compares, image checks and all", async () => {
+    const root = await dataDir();
+    const entry = { id: "map", file: "a.png", title: "A", category: "map" };
+    await fs.mkdir(join(root, "common/images"), { recursive: true });
+    await fs.writeFile(join(root, "common/images/a.png"), "x");
+    const file = "common/illustrations.json";
+    const schema = illustrationEntrySchema;
+    await appendEntry(root, file, entry, schema);
+    const read = await readIllustrations(root, [COMMON_SCOPE]);
+    const [found] = read.illustrations;
+    const etag = (found && read.etags.get(found)) ?? "none";
+    const removed = await removeEntry(root, file, "map", schema, etag);
+    expect(removed).toEqual({ ok: true });
   });
 });
