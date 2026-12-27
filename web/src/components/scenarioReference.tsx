@@ -1,5 +1,12 @@
-import type { NpcRecord, Resolution, TalentRecord } from "@dm-display/shared";
+import {
+  pickText,
+  type FreeText,
+  type NpcRecord,
+  type Resolution,
+  type TalentRecord,
+} from "@dm-display/shared";
 import { useCallback } from "react";
+import { useCatalog } from "../i18n/useCatalog";
 import type { Illustration } from "../utils/illustrationScope";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { ReferenceRenderer } from "./MarkdownReader";
@@ -30,12 +37,18 @@ export function useScenarioReferences({
   onOpenIllustration,
 }: ScenarioReferenceContext): ReferenceRenderer {
   const renderRule = useRuleReferences(ruleLookup);
+  const { language } = useCatalog();
   return useCallback(
     (ref) => {
       const resolved = resolve(ref.type, ref.id);
-      const label = ref.display ?? ref.id;
+      /** The words written, else the target's name or title. */
+      const label = (name: FreeText) => {
+        if (ref.display !== undefined) return ref.display;
+        const { text, lang } = pickText(name, language);
+        return <span lang={lang}>{text}</span>;
+      };
       if (resolved.kind === "illustration") {
-        const { id } = resolved.illustration;
+        const { id, title } = resolved.illustration;
         return (
           <button
             type="button"
@@ -43,12 +56,12 @@ export function useScenarioReferences({
             className={LINK_CLS}
             onClick={() => onOpenIllustration(id)}
           >
-            {label}
+            {label(title)}
           </button>
         );
       }
       if (resolved.kind === "npc") {
-        const { id } = resolved.npc;
+        const { id, name } = resolved.npc;
         return (
           <button
             type="button"
@@ -56,12 +69,12 @@ export function useScenarioReferences({
             className={LINK_CLS}
             onClick={() => onOpenNpc(id)}
           >
-            {label}
+            {label(name)}
           </button>
         );
       }
       return renderRule(ref);
     },
-    [renderRule, resolve, onOpenNpc, onOpenIllustration],
+    [renderRule, resolve, onOpenNpc, onOpenIllustration, language],
   );
 }
