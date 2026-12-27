@@ -37,6 +37,12 @@ type Candidate = Illustration & {
   etag: string;
 };
 
+/** Which entries of a scope's catalog the reader shows: those with an image. */
+export const hasImage =
+  (dataDir: string, scope: Scope) =>
+  async ({ file }: { file: string }) =>
+    (await imageExists(dataDir, scope, file)).found;
+
 /** The entries of one catalog that are valid and whose image exists. */
 async function readCatalog(
   dataDir: string,

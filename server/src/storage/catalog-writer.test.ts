@@ -6,13 +6,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readCatalogFile } from "./catalog-file.ts";
 import {
   appendEntry,
+  everyEntry,
   removeEntry,
   replaceEntries,
   replaceEntry,
   trashEntry,
   trashedIds,
 } from "./catalog-writer.ts";
-import { readIllustrations } from "./illustrations-scanner.ts";
+import { hasImage, readIllustrations } from "./illustrations-scanner.ts";
 import { COMMON_SCOPE } from "./layout.ts";
 import { fileEtag } from "./etag.ts";
 import { canonicalJson } from "./writer.ts";
@@ -62,6 +63,7 @@ const target = (dataDir: string, id: string, expected: string) => ({
   relPath: FILE,
   id,
   schema: talentSchema,
+  shows: everyEntry,
   expected,
 });
 
@@ -174,7 +176,32 @@ describe("catalog entry writes", () => {
   });
 });
 
-describe("Illustration ETags", () => {
+describe("Illustration writes", () => {
+  it("target the entry the reader shows, of two with one id", async () => {
+    const root = await dataDir();
+    const file = "common/illustrations.json";
+    const entry = (image: string) =>
+      ({ id: "map", file: image, title: image, category: "map" }) as const;
+    await fs.mkdir(join(root, "common/images"), { recursive: true });
+    await fs.writeFile(join(root, "common/images/b.png"), "x");
+    const stored = { entries: [entry("gone.png"), entry("b.png")] };
+    await fs.writeFile(join(root, file), canonicalJson(stored));
+    const read = await readIllustrations(root, [COMMON_SCOPE]);
+    const [found] = read.illustrations;
+    const removed = await removeEntry({
+      dataDir: root,
+      relPath: file,
+      id: "map",
+      schema: illustrationEntrySchema,
+      shows: hasImage(root, COMMON_SCOPE),
+      expected: (found && read.etags.get(found)) ?? "none",
+    });
+    expect(removed).toEqual({ ok: true });
+    expect(await text(root, file)).toBe(
+      canonicalJson({ entries: [entry("gone.png")] }),
+    );
+  });
+
   it("are those the writer compares, image checks and all", async () => {
     const root = await dataDir();
     const entry = { id: "map", file: "a.png", title: "A", category: "map" };
@@ -191,6 +218,7 @@ describe("Illustration ETags", () => {
       relPath: file,
       id: "map",
       schema,
+      shows: hasImage(root, COMMON_SCOPE),
       expected: etag,
     });
     expect(removed).toEqual({ ok: true });

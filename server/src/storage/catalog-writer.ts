@@ -73,33 +73,49 @@ export async function appendEntry(
 }
 
 /** One entry of a catalog, as a write names it. */
-export type EntryTarget = {
+export type EntryTarget<T extends { id: string }> = {
   dataDir: string;
   /** The catalog, relative to DATA_DIR. */
   relPath: string;
   id: string;
-  schema: Identified;
+  schema: EntrySchema<T>;
+  /**
+   * Which valid entries the reader shows, so that a write and a read agree on
+   * the entry: `everyEntry`, or `hasImage` for Illustrations.
+   */
+  shows: (entry: T) => Promise<boolean>;
   /** The ETag the entry must still have. */
   expected: string;
   fs?: WriterFs;
 };
 
+export const everyEntry = () => Promise.resolve(true);
+
+/** Where the target entry is, the first one the reader shows; -1 if none. */
+async function entryIndex<T extends { id: string }>(
+  entries: unknown[],
+  { id, schema, shows }: EntryTarget<T>,
+) {
+  for (const [index, entry] of entries.entries()) {
+    const p = schema.safeParse(entry);
+    if (p.success && p.data.id === id && (await shows(p.data))) return index;
+  }
+  return -1;
+}
+
 /**
  * Runs `change` under the file's lock on the target entry, the one the reader
  * shows, if it still has the expected ETag.
  */
-async function onEntry<R>(
-  { dataDir, relPath, id, schema, expected }: EntryTarget,
+async function onEntry<T extends { id: string }, R>(
+  target: EntryTarget<T>,
   change: (path: string, file: Catalog, index: number) => Promise<R>,
 ): Promise<R | NotFound | StaleWrite> {
+  const { dataDir, relPath, expected } = target;
   const path = dataPath(dataDir, relPath);
   return withFileLock(path, async () => {
     const file = await readCatalog(path, relPath);
-    const index =
-      file?.entries.findIndex((e) => {
-        const p = schema.safeParse(e);
-        return p.success && p.data.id === id;
-      }) ?? -1;
+    const index = file ? await entryIndex(file.entries, target) : -1;
     if (!file || index < 0) return { ok: false, code: "notFound" };
     const etag = entryEtag(file.entries[index]);
     return ifCurrent(etag, expected, () => change(path, file, index));
@@ -107,7 +123,10 @@ async function onEntry<R>(
 }
 
 /** Swaps the target entry for `value`, whose id must be the same. */
-export async function replaceEntry(target: EntryTarget, value: unknown) {
+export async function replaceEntry<T extends { id: string }>(
+  target: EntryTarget<T>,
+  value: unknown,
+) {
   const entry = toStore(target.schema, value);
   if (entry.id !== target.id) throw new Error("An entry's id never changes");
   return onEntry(target, async (path, file, index): Promise<Written> => {
@@ -118,7 +137,7 @@ export async function replaceEntry(target: EntryTarget, value: unknown) {
 }
 
 /** Removes the target entry for good: the source side of a move. */
-export const removeEntry = (target: EntryTarget) =>
+export const removeEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
   onEntry(target, async (path, file, index) => {
     const entries = file.entries.toSpliced(index, 1);
     await save(path, { ...file, entries }, target.fs ?? NODE_FS);
@@ -129,7 +148,7 @@ export const removeEntry = (target: EntryTarget) =>
  * Deletes the target entry: appends it to the catalog at the same path under
  * `.trash/`, then removes it, so a failure between the two loses nothing.
  */
-export const trashEntry = (target: EntryTarget) =>
+export const trashEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
   onEntry(target, async (path, file, index) => {
     const { dataDir, relPath, fs = NODE_FS } = target;
     const trashPath = join(dataDir, TRASH, relPath);
