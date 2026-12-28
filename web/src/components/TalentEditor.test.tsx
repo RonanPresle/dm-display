@@ -1,5 +1,5 @@
 import type { Talent } from "@dm-display/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,7 @@ beforeEach(() => {
   onSaved.mockClear();
 });
 
-const open = async () => {
+const open = async (onClose = () => {}) => {
   const view = render(
     <StrictMode>
       <LanguageContext value="fr">
@@ -47,7 +47,7 @@ const open = async () => {
             id="grit"
             ruleLookup={lookup}
             active
-            onClose={() => {}}
+            onClose={onClose}
             onSaved={onSaved}
             fetchFn={api.fetch}
           />
@@ -211,6 +211,27 @@ describe("TalentEditor", () => {
       });
       expect(onSaved).toHaveBeenCalledWith("grit");
     });
+  });
+
+  it("is frozen while a save runs, so nothing typed or closed is lost", async () => {
+    api.serve(`PUT ${URL}`, { talent: GRIT, warnings: [] });
+    const onClose = vi.fn<() => void>();
+    await open(onClose);
+    await userEvent.type(nameFr(), "!");
+    const answer = api.hold(URL);
+    await save();
+
+    await userEvent.type(nameFr(), "?");
+    expect(nameFr()).toHaveValue("Cran!");
+    expect(field("Description en français")).toBeDisabled();
+    for (const name of ["Fermer", "Annuler", "Enregistrer"])
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    await userEvent.click(screen.getByRole("dialog"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => answer());
+    expect(onSaved).toHaveBeenCalledWith("grit");
   });
 
   it("asks before closing only once the draft has changed", async () => {

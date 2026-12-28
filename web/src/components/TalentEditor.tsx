@@ -65,6 +65,7 @@ export function TalentEditor(p: TalentEditorProps) {
       onClose={p.onClose}
       onSave={onSave}
       canSave={editing !== null && !editing.saving}
+      saving={editing?.saving ?? false}
       dirty={dirty}
       error={error && <FieldError message={error} />}
       conflict={conflict}

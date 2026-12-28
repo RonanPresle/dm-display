@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, type ReactNode } from "react";
 import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { useCatalog } from "../i18n/useCatalog";
+import { askingReducer, leaveStep } from "../utils/leavePrompt";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
 import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
@@ -14,8 +15,10 @@ type EditorPanelProps = {
   active: boolean;
   onClose: () => void;
   onSave: () => void;
-  /** False while there is nothing to save yet, or a save runs. */
+  /** False while there is nothing to save yet, or a write runs. */
   canSave: boolean;
+  /** A write runs: the form is frozen and the editor stays until it answers. */
+  saving: boolean;
   /** Unsaved changes: closing asks first, and the World stays. */
   dirty: boolean;
   /** Why the save was refused, when no field shows it. */
@@ -46,15 +49,18 @@ export function EditorPanel(p: EditorPanelProps) {
     };
   }, []);
   useUnsavedChanges(p.dirty);
-  const [asking, setAsking] = useState(false);
+  const [asking, dispatch] = useReducer(askingReducer, null);
   // One prompt at a time: a save refused as stale while asking takes over.
-  if (asking && p.conflict) setAsking(false);
-  const close = () => {
-    if (!p.dirty) return p.onClose();
+  if (asking && p.conflict) dispatch({ type: "stale" });
+  const request = (leave: () => void) => {
+    const step = leaveStep(p);
+    if (step === "leave") leave();
+    if (step !== "ask") return;
     p.conflict?.dismiss();
-    setAsking(true);
+    dispatch({ type: "asked", leave });
   };
-  const keep = () => setAsking(false);
+  const close = () => request(p.onClose);
+  const keep = () => dispatch({ type: "kept" });
   useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? close));
   const del = p.conflict?.write === "delete";
 
@@ -76,10 +82,13 @@ export function EditorPanel(p: EditorPanelProps) {
             icon={X}
             aria-label={tx.editor.close}
             onClick={close}
+            disabled={p.saving}
           />
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-5">
-          {p.children}
+          <fieldset disabled={p.saving} className="contents">
+            {p.children}
+          </fieldset>
         </div>
         <div className="flex-none border-t border-divider">
           {asking ? (
@@ -91,7 +100,7 @@ export function EditorPanel(p: EditorPanelProps) {
                 {
                   label: tx.editor.discard,
                   variant: "primary",
-                  onClick: p.onClose,
+                  onClick: asking.leave,
                 },
               ]}
             />
@@ -120,7 +129,7 @@ export function EditorPanel(p: EditorPanelProps) {
             <div className="flex flex-col gap-2 px-5 py-3">
               {p.error}
               <div className="flex justify-end gap-2">
-                <Button variant="secondary" onClick={close}>
+                <Button variant="secondary" onClick={close} disabled={p.saving}>
                   {tx.editor.cancel}
                 </Button>
                 <Button

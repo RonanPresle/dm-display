@@ -15,6 +15,7 @@ const frame = (p: { dirty?: boolean; conflict?: Conflict | null }) => {
         onClose={onClose}
         onSave={() => {}}
         canSave
+        saving={false}
         dirty={p.dirty ?? false}
         error={null}
         conflict={conflict}
@@ -107,6 +108,7 @@ describe("EditorPanel", () => {
           onClose={() => {}}
           onSave={() => {}}
           canSave
+          saving={false}
           dirty={false}
           error={null}
           conflict={conflict}
