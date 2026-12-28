@@ -6,6 +6,8 @@ import {
   type Talent,
   type TalentActivation,
 } from "@dm-display/shared";
+import type { Refusal } from "./apiResponse";
+import { issuesOn } from "./editorState";
 import { getTalent, replaceTalent } from "../api/client";
 import type { EntryAccess } from "../hooks/useEntryEditor";
 
@@ -28,6 +30,15 @@ export const talentDraft = (talent: Talent): TalentDraft => ({
   descriptionFr: frenchText(talent.description) ?? "",
   descriptionEn: englishText(talent.description) ?? "",
 });
+
+/** A refusal's issues: under the field that shows them, else in the footer. */
+export function talentIssues(refusal: Refusal | null) {
+  const name = issuesOn(refusal, "name");
+  const description = issuesOn(refusal, "description");
+  const shown = new Set([...name, ...description]);
+  const others = refusal?.issues.filter((i) => !shown.has(i)) ?? [];
+  return { name, description, others };
+}
 
 /** `talent` with the draft's fields; the server drops the blank languages. */
 export const talentBody = (draft: TalentDraft, talent: Talent): Talent => ({

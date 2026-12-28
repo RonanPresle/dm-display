@@ -6,10 +6,9 @@ import { useMemo } from "react";
 import { translateError, type Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Refusal } from "../utils/apiResponse";
-import { issuesOn } from "../utils/editorState";
 import { ruleReferences } from "../utils/pickerReferences";
 import type { RuleLookup } from "../utils/ruleLookup";
-import type { TalentDraft } from "../utils/talentDraft";
+import { talentIssues, type TalentDraft } from "../utils/talentDraft";
 import { FieldError } from "./EditorPanel";
 import { MarkdownField } from "./MarkdownField";
 import { Input } from "./ui/Input";
@@ -45,9 +44,10 @@ export function TalentFields(p: TalentFieldsProps) {
       en: ruleReferences(offered, "en"),
     };
   }, [sources, p.id]);
+  const issues = talentIssues(p.refusal);
   const nameErrors = p.nameMissing
     ? [t.nameRequired]
-    : issueTexts(tx, issuesOn(p.refusal, "name"));
+    : issueTexts(tx, issues.name);
   const errors = (messages: string[]) =>
     messages.map((m) => <FieldError key={m} message={m} />);
 
@@ -112,7 +112,7 @@ export function TalentFields(p: TalentFieldsProps) {
         onChange={(descriptionEn) => change({ descriptionEn })}
         references={references.en}
       />
-      {errors(issueTexts(tx, issuesOn(p.refusal, "description")))}
+      {errors(issueTexts(tx, issues.description))}
       <p className="text-xs leading-normal text-neutral-700">{t.syntax}</p>
     </>
   );

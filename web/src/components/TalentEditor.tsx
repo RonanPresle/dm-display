@@ -7,7 +7,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch, Refusal } from "../utils/apiResponse";
 import { savedMessage } from "../utils/editorState";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { talentAccess } from "../utils/talentDraft";
+import { talentAccess, talentIssues } from "../utils/talentDraft";
 import { EditorPanel, FieldError } from "./EditorPanel";
 import { ResourceError } from "./ResourceError";
 import { TalentFields } from "./TalentFields";
@@ -25,15 +25,11 @@ export type TalentEditorProps = {
   fetchFn?: Fetch;
 };
 
-/** The fields that show their own issues. */
-const SHOWN = new Set(["name", "description"]);
-
 /** What no field shows of a refusal: its other issues, else its reason. */
 function formError(tx: Catalog, refusal: Refusal | null) {
   if (!refusal) return null;
-  const { issues, error } = refusal;
-  if (issues.length === 0) return loadErrorText(tx, error);
-  const others = issues.filter((i) => !SHOWN.has(i.path.split("/")[1] ?? ""));
+  if (refusal.issues.length === 0) return loadErrorText(tx, refusal.error);
+  const { others } = talentIssues(refusal);
   return others.map((i) => translateError(tx, i.code, i.params)).join(" · ");
 }
 

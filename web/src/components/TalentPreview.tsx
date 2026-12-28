@@ -1,9 +1,16 @@
+import { pickText, type FreeText } from "@dm-display/shared";
 import { useCatalog } from "../i18n/useCatalog";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { TalentDraft } from "../utils/talentDraft";
 import { MarkdownReader } from "./MarkdownReader";
 import { useRuleReferences } from "./RuleReference";
 import { Tag } from "./ui/Tag";
+
+/** A draft's two fields as the Free text they will be saved as. */
+const freeText = (fr: string, en: string): FreeText => ({
+  fr: fr.trim() || undefined,
+  en: en.trim() || undefined,
+});
 
 /** How the draft will read at the table, in the screen Language. */
 export function TalentPreview({
@@ -15,10 +22,12 @@ export function TalentPreview({
 }) {
   const { tx, language } = useCatalog();
   const renderReference = useRuleReferences(ruleLookup);
-  const inEnglish = language === "en";
-  const name = (inEnglish && draft.nameEn.trim()) || draft.nameFr.trim();
-  const other = name === draft.nameFr.trim() ? draft.nameEn : draft.nameFr;
-  const english = inEnglish && draft.descriptionEn.trim() !== "";
+  const name = pickText(freeText(draft.nameFr, draft.nameEn), language);
+  const other = name.lang === "fr" ? draft.nameEn : draft.nameFr;
+  const description = pickText(
+    freeText(draft.descriptionFr, draft.descriptionEn),
+    language,
+  );
   return (
     <section
       aria-label={tx.talentEditor.preview}
@@ -32,7 +41,7 @@ export function TalentPreview({
       </div>
       <div className="flex items-baseline gap-2">
         <h3 className="mr-auto font-heading text-xl leading-tight font-semibold">
-          {name || "—"}
+          {name.text || "—"}
         </h3>
         <span className="text-[11.5px] text-neutral-700 italic">
           {other.trim()}
@@ -47,8 +56,8 @@ export function TalentPreview({
         <Tag variant="outline">{tx.custom}</Tag>
       </div>
       <MarkdownReader
-        content={english ? draft.descriptionEn : draft.descriptionFr}
-        lang={english ? "en" : "fr"}
+        content={description.text}
+        lang={description.lang}
         renderReference={renderReference}
         markUnresolved
       />
