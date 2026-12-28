@@ -45,6 +45,8 @@ export function TalentEditor(p: TalentEditorProps) {
       toast(savedMessage(tx, tx.talentEditor.saved(name), warnings));
       p.onSaved(entry.id);
     },
+    // No delete button yet; a deleted talent leaves its lists stale too.
+    () => p.onSaved(p.id),
     p.fetchFn,
   );
   const [tried, setTried] = useState(false);

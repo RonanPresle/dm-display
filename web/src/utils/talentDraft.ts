@@ -8,7 +8,7 @@ import {
 } from "@dm-display/shared";
 import type { Refusal } from "./apiResponse";
 import { issuesOn } from "./editorState";
-import { getTalent, replaceTalent } from "../api/client";
+import { deleteTalent, getTalent, replaceTalent } from "../api/client";
 import type { EntryAccess } from "../hooks/useEntryEditor";
 
 export type TalentDraft = {
@@ -54,6 +54,7 @@ export const talentAccess = (id: string): EntryAccess<Talent, TalentDraft> => ({
   load: (fetchFn, signal) => getTalent(id, fetchFn, signal),
   replace: (draft, talent, etag, fetchFn) =>
     replaceTalent(talentBody(draft, talent), etag, fetchFn),
+  remove: (talent, etag, fetchFn) => deleteTalent(talent.id, etag, fetchFn),
   schema: apiTalentResponseSchema.transform(({ talent, warnings }) => ({
     entry: talent,
     warnings,

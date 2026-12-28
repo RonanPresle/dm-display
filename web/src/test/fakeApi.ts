@@ -64,6 +64,8 @@ export function fakeApi() {
     const reply = replies.get(key) ?? "unreachable";
     if (reply === "unreachable") throw new TypeError("Failed to fetch");
     const { status, headers } = reply;
+    // A 204 has no body, and `Response` refuses one.
+    if (status === 204) return new Response(null, { status, headers });
     return Response.json(reply.body, { status, headers });
   };
 

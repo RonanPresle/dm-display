@@ -3,6 +3,8 @@ import type { ValidationWarning } from "@dm-display/shared";
 import { translateError, type Catalog, type LoadError } from "../i18n/catalog";
 import type { Refusal } from "./apiResponse";
 
+export type Write = "save" | "delete";
+
 export type EditorState<E, D> =
   | { kind: "loading" }
   | { kind: "loadFailed"; error: LoadError }
@@ -15,7 +17,10 @@ export type EditorState<E, D> =
       opened: D;
       /** The entry's ETag as opened, sent as `If-Match`. */
       etag: string;
+      /** True while a write runs, a delete too. */
       saving: boolean;
+      /** The last write sent, which a refusal is about. */
+      write: Write;
       /** Why the last save was refused. */
       refusal: Refusal | null;
     };
@@ -24,7 +29,7 @@ export type EditorAction<E, D> =
   | { type: "opened"; entry: E; draft: D; etag: string }
   | { type: "openFailed"; error: LoadError }
   | { type: "changed"; change: Partial<D> }
-  | { type: "saving" }
+  | { type: "writing"; write: Write }
   | { type: "refused"; refusal: Refusal }
   /** The answers to the prompt of a stale save. */
   | { type: "dismissed" }
@@ -44,6 +49,7 @@ export function editorReducer<E, D>(
       opened: draft,
       etag,
       saving: false,
+      write: "save",
       refusal: null,
     };
   }
@@ -53,8 +59,10 @@ export function editorReducer<E, D>(
   if (state.kind !== "editing") return state;
   if (action.type === "changed")
     return { ...state, draft: { ...state.draft, ...action.change } };
-  if (action.type === "saving")
-    return { ...state, saving: true, refusal: null };
+  if (action.type === "writing") {
+    const { write } = action;
+    return { ...state, write, saving: true, refusal: null };
+  }
   if (action.type === "dismissed") return { ...state, refusal: null };
   if (action.type === "overwriting") {
     const etag = staleEtag(state.refusal) ?? state.etag;

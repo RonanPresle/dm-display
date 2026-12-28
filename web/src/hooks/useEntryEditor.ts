@@ -14,6 +14,7 @@ import {
   staleEtag,
   type EditorAction,
   type EditorState,
+  type Write,
 } from "../utils/editorState";
 
 /** A single entry as the API answers it, read or saved. */
@@ -30,6 +31,8 @@ export type EntryAccess<E, D> = {
     etag: string,
     fetchFn: Fetch,
   ) => Promise<ApiReply>;
+  /** The DELETE of `entry`, if it still has `etag`. */
+  remove: (entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>;
   schema: Schema<EntryBody<E>>;
   toDraft: (entry: E) => D;
 };
@@ -37,12 +40,12 @@ export type EntryAccess<E, D> = {
 /** A write refused because the entry changed, and the ways out. */
 export type Conflict = {
   /** What was refused: the prompt words itself on it. */
-  write: "save" | "delete";
+  write: Write;
   /** Keeps the draft; the next write asks again. */
   dismiss: () => void;
   /** Opens the entry again, dropping the draft. */
   reload: () => void;
-  /** Writes the draft over the entry's current version. */
+  /** Sends the refused write again, over the entry's current version. */
   overwrite: () => void;
 };
 
@@ -51,14 +54,20 @@ const unreachable: LoadError = {
   params: {},
 };
 
+/** A DELETE answers 204: there is nothing to read. */
+const NO_BODY: Schema<null> = {
+  safeParse: () => ({ success: true, data: null }),
+};
+
 /**
  * The save path every editor shares: opens the entry with its ETag, holds the
- * draft, and saves it over that version. `onSaved` gets the entry as saved; a
- * refused save keeps the draft, and a stale one comes as a `conflict`.
+ * draft, and saves or deletes that version. `onSaved` gets the entry as saved;
+ * a refused write keeps the draft, and a stale one comes as a `conflict`.
  */
 export function useEntryEditor<E, D>(
   access: EntryAccess<E, D>,
   onSaved: (saved: EntryBody<E>) => void,
+  onDeleted: () => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
   const [state, dispatch] = useReducer(
@@ -97,11 +106,14 @@ export function useEntryEditor<E, D>(
     [],
   );
 
-  const send = async (draft: D, entry: E, etag: string) => {
+  const attempt = async <T>(
+    request: () => Promise<ApiReply>,
+    schema: Schema<T>,
+    done: (data: T) => void,
+  ) => {
     try {
-      const reply = await access.replace(draft, entry, etag, fetchFn);
-      const written = readWriteReply(reply, access.schema);
-      if (written.ok) return onSaved(written.data);
+      const written = readWriteReply(await request(), schema);
+      if (written.ok) return done(written.data);
       dispatch({ type: "refused", refusal: written.refusal });
     } catch {
       // fetch rejects only when the server cannot be reached.
@@ -110,19 +122,30 @@ export function useEntryEditor<E, D>(
     }
   };
 
-  const save = async () => {
+  const send = (write: Write, draft: D, entry: E, etag: string) =>
+    write === "save"
+      ? attempt(
+          () => access.replace(draft, entry, etag, fetchFn),
+          access.schema,
+          onSaved,
+        )
+      : attempt(() => access.remove(entry, etag, fetchFn), NO_BODY, onDeleted);
+
+  const start = async (write: Write) => {
     if (state.kind !== "editing" || state.saving) return;
-    dispatch({ type: "saving" });
-    await send(state.draft, state.entry, state.etag);
+    dispatch({ type: "writing", write });
+    await send(write, state.draft, state.entry, state.etag);
   };
+  const save = () => start("save");
+  const remove = () => start("delete");
 
   const conflict = (): Conflict | null => {
     if (state.kind !== "editing") return null;
     const current = staleEtag(state.refusal);
     if (current === null) return null;
-    const { draft, entry } = state;
+    const { write, draft, entry } = state;
     return {
-      write: "save",
+      write,
       dismiss: () => dispatch({ type: "dismissed" }),
       reload: () => {
         dispatch({ type: "reloading" });
@@ -130,10 +153,17 @@ export function useEntryEditor<E, D>(
       },
       overwrite: () => {
         dispatch({ type: "overwriting" });
-        void send(draft, entry, current);
+        void send(write, draft, entry, current);
       },
     };
   };
 
-  return { state, change, save, dirty: isDirty(state), conflict: conflict() };
+  return {
+    state,
+    change,
+    save,
+    remove,
+    dirty: isDirty(state),
+    conflict: conflict(),
+  };
 }

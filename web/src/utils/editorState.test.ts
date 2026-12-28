@@ -35,7 +35,7 @@ describe("editorReducer", () => {
   });
 
   it("keeps the draft and the ETag when a save is refused", () => {
-    const saving = editorReducer(changed, { type: "saving" });
+    const saving = editorReducer(changed, { type: "writing", write: "save" });
     expect(saving).toMatchObject({ saving: true });
     expect(editorReducer(saving, { type: "refused", refusal })).toMatchObject({
       saving: false,
@@ -47,7 +47,9 @@ describe("editorReducer", () => {
 
   it("drops the last refusal when saving again", () => {
     const refused = editorReducer(changed, { type: "refused", refusal });
-    expect(editorReducer(refused, { type: "saving" })).toMatchObject({
+    expect(
+      editorReducer(refused, { type: "writing", write: "save" }),
+    ).toMatchObject({
       refusal: null,
     });
   });
@@ -91,7 +93,9 @@ describe("editorReducer", () => {
   });
 
   it("ignores edits before the entry is open", () => {
-    expect(editorReducer(loading, { type: "saving" })).toBe(loading);
+    expect(editorReducer(loading, { type: "writing", write: "save" })).toBe(
+      loading,
+    );
   });
 });
 
@@ -109,7 +113,7 @@ describe("isDirty", () => {
   });
 
   it("stays dirty while a save runs or after it is refused", () => {
-    const saving = editorReducer(changed, { type: "saving" });
+    const saving = editorReducer(changed, { type: "writing", write: "save" });
     expect(isDirty(saving)).toBe(true);
     const refused = editorReducer(saving, { type: "refused", refusal });
     expect(isDirty(refused)).toBe(true);

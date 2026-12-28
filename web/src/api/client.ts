@@ -69,6 +69,14 @@ export const replaceTalent = (body: Talent, etag: string, fetchFn: Fetch) =>
     body,
   });
 
+/** Like the PUT, only over the version the talent was opened with. */
+export const deleteTalent = (id: string, etag: string, fetchFn: Fetch) =>
+  client.DELETE("/api/talents/{id}", {
+    parseAs: "text",
+    fetch: sending(fetchFn),
+    params: { path: { id }, header: { "If-Match": etag } },
+  });
+
 const enc = encodeURIComponent;
 
 /** The URL of an image under a World's `images/`; `path` may hold `/`. */
