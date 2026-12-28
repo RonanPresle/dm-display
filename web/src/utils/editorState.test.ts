@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readWriteReply, type Refusal } from "./apiResponse";
-import { editorReducer, issuesOn, type EditorState } from "./editorState";
+import {
+  editorReducer,
+  issuesOn,
+  staleEtag,
+  type EditorState,
+} from "./editorState";
 
 type Draft = { name: string; text: string };
 type State = EditorState<string, Draft>;
@@ -44,6 +49,44 @@ describe("editorReducer", () => {
     expect(editorReducer(refused, { type: "saving" })).toMatchObject({
       refusal: null,
     });
+  });
+
+  const stale: Refusal = {
+    error: { code: "preconditionFailed", params: {} },
+    issues: [],
+    etag: '"b"',
+  };
+  const refusedStale = editorReducer(changed, {
+    type: "refused",
+    refusal: stale,
+  });
+
+  it("keeps the draft when a stale save is dismissed", () => {
+    expect(editorReducer(refusedStale, { type: "dismissed" })).toMatchObject({
+      draft: { name: "Aplomb" },
+      etag: '"a"',
+      refusal: null,
+    });
+  });
+
+  it("saves the draft over the current ETag on overwrite", () => {
+    expect(editorReducer(refusedStale, { type: "overwriting" })).toMatchObject({
+      draft: { name: "Aplomb" },
+      etag: '"b"',
+      saving: true,
+      refusal: null,
+    });
+  });
+
+  it("drops the draft on reload", () => {
+    expect(editorReducer(refusedStale, { type: "reloading" })).toEqual(loading);
+  });
+
+  it("is stale only on a 412 that names the current ETag", () => {
+    expect(staleEtag(stale)).toBe('"b"');
+    expect(staleEtag({ ...stale, etag: null })).toBeNull();
+    expect(staleEtag(refusal)).toBeNull();
+    expect(staleEtag(null)).toBeNull();
   });
 
   it("ignores edits before the entry is open", () => {

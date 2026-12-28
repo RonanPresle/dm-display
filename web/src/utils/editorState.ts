@@ -23,7 +23,11 @@ export type EditorAction<E, D> =
   | { type: "openFailed"; error: LoadError }
   | { type: "changed"; change: Partial<D> }
   | { type: "saving" }
-  | { type: "refused"; refusal: Refusal };
+  | { type: "refused"; refusal: Refusal }
+  /** The answers to the prompt of a stale save. */
+  | { type: "dismissed" }
+  | { type: "overwriting" }
+  | { type: "reloading" };
 
 export function editorReducer<E, D>(
   state: EditorState<E, D>,
@@ -42,13 +46,26 @@ export function editorReducer<E, D>(
   }
   if (action.type === "openFailed")
     return { kind: "loadFailed", error: action.error };
+  if (action.type === "reloading") return { kind: "loading" };
   if (state.kind !== "editing") return state;
   if (action.type === "changed")
     return { ...state, draft: { ...state.draft, ...action.change } };
   if (action.type === "saving")
     return { ...state, saving: true, refusal: null };
+  if (action.type === "dismissed") return { ...state, refusal: null };
+  if (action.type === "overwriting") {
+    const etag = staleEtag(state.refusal) ?? state.etag;
+    return { ...state, etag, saving: true, refusal: null };
+  }
   return { ...state, saving: false, refusal: action.refusal };
 }
+
+/**
+ * The entry's current ETag when a write was refused as stale: it changed since
+ * it was opened, so the GM has to choose.
+ */
+export const staleEtag = (refusal: Refusal | null) =>
+  refusal?.error.code === "preconditionFailed" ? refusal.etag : null;
 
 /** The first segment of each issue's JSON Pointer names the field it is on. */
 export const issuesOn = (refusal: Refusal | null, field: string) =>
