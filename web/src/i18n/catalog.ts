@@ -272,6 +272,9 @@ export const fr = {
     reload: "Recharger",
     overwrite: "Écraser",
     deleteAnyway: "Supprimer quand même",
+    discardQuestion: "Abandonner les modifications ?",
+    discard: "Abandonner",
+    keepEditing: "Continuer",
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
@@ -842,6 +845,9 @@ export const en: Catalog = {
     reload: "Reload",
     overwrite: "Overwrite",
     deleteAnyway: "Delete anyway",
+    discardQuestion: "Discard your changes?",
+    discard: "Discard",
+    keepEditing: "Keep editing",
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,

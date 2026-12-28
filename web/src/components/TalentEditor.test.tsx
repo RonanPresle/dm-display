@@ -213,6 +213,18 @@ describe("TalentEditor", () => {
     });
   });
 
+  it("asks before closing only once the draft has changed", async () => {
+    await open();
+    await userEvent.type(nameFr(), "!");
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(
+      screen.getByRole("alertdialog", {
+        name: "Abandonner les modifications ?",
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continuer" })).toHaveFocus();
+  });
+
   it("asks for the French name before sending anything", async () => {
     await open();
     await userEvent.clear(nameFr());

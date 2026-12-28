@@ -42,7 +42,7 @@ export function TalentEditor(p: TalentEditorProps) {
   const { tx, language } = useCatalog();
   const toast = useToast();
   const access = useMemo(() => talentAccess(p.id), [p.id]);
-  const { state, change, save, conflict } = useEntryEditor(
+  const { state, change, save, dirty, conflict } = useEntryEditor(
     access,
     ({ entry, warnings }) => {
       const name = pickText(entry.name, language).text;
@@ -67,6 +67,7 @@ export function TalentEditor(p: TalentEditorProps) {
       onClose={p.onClose}
       onSave={onSave}
       canSave={editing !== null && !editing.saving}
+      dirty={dirty}
       error={error && <FieldError message={error} />}
       conflict={conflict}
     >

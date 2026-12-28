@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
@@ -14,6 +14,8 @@ type EditorPanelProps = {
   onSave: () => void;
   /** False while there is nothing to save yet, or a save runs. */
   canSave: boolean;
+  /** Unsaved changes: closing asks before it drops them. */
+  dirty: boolean;
   /** Why the save was refused, when no field shows it. */
   error: ReactNode;
   /** Set when the write was stale: the footer asks what to do. */
@@ -41,7 +43,16 @@ export function EditorPanel(p: EditorPanelProps) {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
-  useOverlay(p.active, p.conflict?.dismiss ?? p.onClose);
+  const [asking, setAsking] = useState(false);
+  // One prompt at a time: a save refused as stale while asking takes over.
+  if (asking && p.conflict) setAsking(false);
+  const close = () => {
+    if (!p.dirty) return p.onClose();
+    p.conflict?.dismiss();
+    setAsking(true);
+  };
+  const keep = () => setAsking(false);
+  useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? close));
   const del = p.conflict?.write === "delete";
 
   return (
@@ -51,7 +62,7 @@ export function EditorPanel(p: EditorPanelProps) {
       open
       aria-label={p.title}
       tabIndex={-1}
-      onClick={(e) => e.target === e.currentTarget && p.onClose()}
+      onClick={(e) => e.target === e.currentTarget && close()}
       className="absolute inset-0 z-55 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0"
     >
       <div className="flex h-full w-[580px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)">
@@ -61,15 +72,29 @@ export function EditorPanel(p: EditorPanelProps) {
             variant="icon"
             icon={X}
             aria-label={tx.editor.close}
-            onClick={p.onClose}
+            onClick={close}
           />
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-5">
           {p.children}
         </div>
         <div className="flex-none border-t border-divider">
-          {p.conflict ? (
+          {asking ? (
             <EditorPrompt
+              key="discard"
+              title={tx.editor.discardQuestion}
+              safe={{ label: tx.editor.keepEditing, onClick: keep }}
+              actions={[
+                {
+                  label: tx.editor.discard,
+                  variant: "primary",
+                  onClick: p.onClose,
+                },
+              ]}
+            />
+          ) : p.conflict ? (
+            <EditorPrompt
+              key="conflict"
               title={tx.editor.conflict}
               description={
                 del ? tx.editor.conflictDelete : tx.editor.conflictSave
@@ -92,7 +117,7 @@ export function EditorPanel(p: EditorPanelProps) {
             <div className="flex flex-col gap-2 px-5 py-3">
               {p.error}
               <div className="flex justify-end gap-2">
-                <Button variant="secondary" onClick={p.onClose}>
+                <Button variant="secondary" onClick={close}>
                   {tx.editor.cancel}
                 </Button>
                 <Button
