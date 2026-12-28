@@ -1,5 +1,5 @@
 import type { ValidationWarning } from "@dm-display/shared";
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 import {
   readReply,
@@ -10,6 +10,7 @@ import {
 } from "../utils/apiResponse";
 import {
   editorReducer,
+  staleEtag,
   type EditorAction,
   type EditorState,
 } from "../utils/editorState";
@@ -32,6 +33,18 @@ export type EntryAccess<E, D> = {
   toDraft: (entry: E) => D;
 };
 
+/** A write refused because the entry changed, and the ways out. */
+export type Conflict = {
+  /** What was refused: the prompt words itself on it. */
+  write: "save" | "delete";
+  /** Keeps the draft; the next write asks again. */
+  dismiss: () => void;
+  /** Opens the entry again, dropping the draft. */
+  reload: () => void;
+  /** Writes the draft over the entry's current version. */
+  overwrite: () => void;
+};
+
 const unreachable: LoadError = {
   code: NETWORK_ERRORS.unreachable,
   params: {},
@@ -40,7 +53,7 @@ const unreachable: LoadError = {
 /**
  * The save path every editor shares: opens the entry with its ETag, holds the
  * draft, and saves it over that version. `onSaved` gets the entry as saved; a
- * refused save keeps the draft.
+ * refused save keeps the draft, and a stale one comes as a `conflict`.
  */
 export function useEntryEditor<E, D>(
   access: EntryAccess<E, D>,
@@ -51,6 +64,8 @@ export function useEntryEditor<E, D>(
     (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
     { kind: "loading" },
   );
+
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -74,17 +89,14 @@ export function useEntryEditor<E, D>(
         dispatch({ type: "openFailed", error: unreachable });
     });
     return () => ac.abort();
-  }, [access, fetchFn]);
+  }, [access, fetchFn, reloads]);
 
   const change = useCallback(
     (part: Partial<D>) => dispatch({ type: "changed", change: part }),
     [],
   );
 
-  const save = async () => {
-    if (state.kind !== "editing" || state.saving) return;
-    const { draft, entry, etag } = state;
-    dispatch({ type: "saving" });
+  const send = async (draft: D, entry: E, etag: string) => {
     try {
       const reply = await access.replace(draft, entry, etag, fetchFn);
       const written = readWriteReply(reply, access.schema);
@@ -97,5 +109,30 @@ export function useEntryEditor<E, D>(
     }
   };
 
-  return { state, change, save };
+  const save = async () => {
+    if (state.kind !== "editing" || state.saving) return;
+    dispatch({ type: "saving" });
+    await send(state.draft, state.entry, state.etag);
+  };
+
+  const conflict = (): Conflict | null => {
+    if (state.kind !== "editing") return null;
+    const current = staleEtag(state.refusal);
+    if (current === null) return null;
+    const { draft, entry } = state;
+    return {
+      write: "save",
+      dismiss: () => dispatch({ type: "dismissed" }),
+      reload: () => {
+        dispatch({ type: "reloading" });
+        setReloads((n) => n + 1);
+      },
+      overwrite: () => {
+        dispatch({ type: "overwriting" });
+        void send(draft, entry, current);
+      },
+    };
+  };
+
+  return { state, change, save, conflict: conflict() };
 }

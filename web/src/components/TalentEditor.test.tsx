@@ -143,6 +143,76 @@ describe("TalentEditor", () => {
     );
   });
 
+  describe("when the file changed since the editor opened", () => {
+    const theirs = { ...GRIT, name: "Ténacité" };
+    const prompt = () =>
+      screen.getByRole("alertdialog", {
+        name: "Le fichier a changé depuis l’ouverture de l’éditeur.",
+      });
+    const click = (name: string) =>
+      userEvent.click(within(prompt()).getByRole("button", { name }));
+
+    const saveStale = async () => {
+      api.serve(
+        `PUT ${URL}`,
+        { error: { code: "preconditionFailed", params: {} } },
+        412,
+        { ETag: '"v2"' },
+      );
+      await open();
+      await userEvent.clear(nameFr());
+      await userEvent.type(nameFr(), "Aplomb");
+      await save();
+    };
+
+    it("asks instead of showing an error, Cancel focused", async () => {
+      await saveStale();
+      expect(prompt()).toHaveAccessibleDescription(
+        "Recharger affiche la version du fichier et abandonne la vôtre. Écraser enregistre la vôtre à sa place.",
+      );
+      expect(
+        within(prompt()).getByRole("button", { name: "Annuler" }),
+      ).toHaveFocus();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
+    });
+
+    it("keeps the draft on Cancel, and asks again on the next save", async () => {
+      await saveStale();
+      await click("Annuler");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(nameFr()).toHaveValue("Aplomb");
+      expect(screen.getByRole("dialog")).toHaveFocus();
+      await save();
+      expect(prompt()).toBeVisible();
+      expect(api.writes.map((w) => w.ifMatch)).toEqual(['"v1"', '"v1"']);
+    });
+
+    it("shows the file's version on Reload and saves over it", async () => {
+      await saveStale();
+      api.serve(URL, { talent: theirs, warnings: [] }, 200, { ETag: '"v2"' });
+      await click("Recharger");
+
+      expect(await screen.findByDisplayValue("Ténacité")).toBeVisible();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      await save();
+      expect(api.writes.at(-1)?.ifMatch).toBe('"v2"');
+    });
+
+    it("sends the draft over the current ETag on Overwrite", async () => {
+      await saveStale();
+      api.serve(`PUT ${URL}`, { talent: theirs, warnings: [] });
+      await click("Écraser");
+
+      expect(api.writes.at(-1)).toMatchObject({
+        ifMatch: '"v2"',
+        body: { name: { fr: "Aplomb" } },
+      });
+      expect(onSaved).toHaveBeenCalledWith("grit");
+    });
+  });
+
   it("asks for the French name before sending anything", async () => {
     await open();
     await userEvent.clear(nameFr());

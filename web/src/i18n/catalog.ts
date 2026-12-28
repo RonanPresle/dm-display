@@ -264,6 +264,14 @@ export const fr = {
     save: "Enregistrer",
     cancel: "Annuler",
     close: "Fermer",
+    conflict: "Le fichier a changé depuis l’ouverture de l’éditeur.",
+    conflictSave:
+      "Recharger affiche la version du fichier et abandonne la vôtre. Écraser enregistre la vôtre à sa place.",
+    conflictDelete:
+      "Recharger affiche la version du fichier et abandonne vos modifications. Supprimer quand même efface aussi ces changements.",
+    reload: "Recharger",
+    overwrite: "Écraser",
+    deleteAnyway: "Supprimer quand même",
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
@@ -826,6 +834,14 @@ export const en: Catalog = {
     save: "Save",
     cancel: "Cancel",
     close: "Close",
+    conflict: "The file changed since you opened the editor.",
+    conflictSave:
+      "Reload shows the file’s version and drops yours. Overwrite saves yours in its place.",
+    conflictDelete:
+      "Reload shows the file’s version and drops your changes. Delete anyway removes those changes too.",
+    reload: "Reload",
+    overwrite: "Overwrite",
+    deleteAnyway: "Delete anyway",
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,

@@ -1,7 +1,9 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
 import { useCatalog } from "../i18n/useCatalog";
+import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
 
 type EditorPanelProps = {
@@ -14,6 +16,8 @@ type EditorPanelProps = {
   canSave: boolean;
   /** Why the save was refused, when no field shows it. */
   error: ReactNode;
+  /** Set when the write was stale: the footer asks what to do. */
+  conflict: Conflict | null;
   children: ReactNode;
 };
 
@@ -37,7 +41,8 @@ export function EditorPanel(p: EditorPanelProps) {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
-  useOverlay(p.active, p.onClose);
+  useOverlay(p.active, p.conflict?.dismiss ?? p.onClose);
+  const del = p.conflict?.write === "delete";
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -62,16 +67,44 @@ export function EditorPanel(p: EditorPanelProps) {
         <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-5">
           {p.children}
         </div>
-        <div className="flex flex-none flex-col gap-2 border-t border-divider px-5 py-3">
-          {p.error}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={p.onClose}>
-              {tx.editor.cancel}
-            </Button>
-            <Button variant="primary" onClick={p.onSave} disabled={!p.canSave}>
-              {tx.editor.save}
-            </Button>
-          </div>
+        <div className="flex-none border-t border-divider">
+          {p.conflict ? (
+            <EditorPrompt
+              title={tx.editor.conflict}
+              description={
+                del ? tx.editor.conflictDelete : tx.editor.conflictSave
+              }
+              safe={{ label: tx.editor.cancel, onClick: p.conflict.dismiss }}
+              actions={[
+                {
+                  label: tx.editor.reload,
+                  variant: "secondary",
+                  onClick: p.conflict.reload,
+                },
+                {
+                  label: del ? tx.editor.deleteAnyway : tx.editor.overwrite,
+                  variant: del ? "danger" : "primary",
+                  onClick: p.conflict.overwrite,
+                },
+              ]}
+            />
+          ) : (
+            <div className="flex flex-col gap-2 px-5 py-3">
+              {p.error}
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={p.onClose}>
+                  {tx.editor.cancel}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={p.onSave}
+                  disabled={!p.canSave}
+                >
+                  {tx.editor.save}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </dialog>
