@@ -218,8 +218,18 @@ test("keeps an unsaved draft until Discard", async ({ page }) => {
     ).toBeVisible();
     await expect(name).toHaveValue("Brouillon");
 
-    await form.getByRole("button", { name: "Annuler" }).click();
+    // By keyboard the cards behind stay in reach: Edit there asks too.
+    const other = panel.getByRole("button", {
+      name: "Modifier Égide de garde",
+    });
+    await other.press("Enter");
+    await prompt.getByRole("button", { name: "Continuer" }).click();
+    await expect(name).toHaveValue("Brouillon");
+
+    await other.press("Enter");
     await prompt.getByRole("button", { name: "Abandonner" }).click();
+    await expect(name).toHaveValue("Égide de garde");
+    await form.getByRole("button", { name: "Annuler" }).click();
     await expect(form).toBeHidden();
     await world.selectOption("eldoria");
     await expect(world).toHaveValue("eldoria");

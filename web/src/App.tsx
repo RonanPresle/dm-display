@@ -1,5 +1,12 @@
 import type { MusicTrack, NpcRecord } from "@dm-display/shared";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
@@ -35,6 +42,7 @@ import {
   UnsavedChangesContext,
   useUnsavedChangesRegistry,
 } from "./hooks/useUnsavedChanges";
+import type { EditorHandle } from "./utils/leavePrompt";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
@@ -200,6 +208,7 @@ function NamesDrawerSlot({
 }
 
 type TalentEditorSlotProps = {
+  ref: Ref<EditorHandle>;
   /** The talent edited; none keeps the editor closed. */
   id: string | null;
   ruleLookup: GameData["ruleLookup"];
@@ -327,6 +336,17 @@ function Shell({
     [changeTalentFilters],
   );
   const [editedTalent, setEditedTalent] = useState<string | null>(null);
+  const editorRef = useRef<EditorHandle>(null);
+  // An open editor decides: it may hold changes, or a write still running.
+  const editTalent = useCallback(
+    (id: string) => {
+      if (id === editedTalent) return;
+      const open = () => setEditedTalent(id);
+      if (editorRef.current) editorRef.current.leave(open);
+      else open();
+    },
+    [editedTalent],
+  );
   // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
     setEditedTalent(null);
@@ -469,7 +489,7 @@ function Shell({
           onFiltersChange={changeTalentFilters}
           onClearFilters={clearTalentFilters}
           highlightedId={highlightedTalent}
-          onEdit={setEditedTalent}
+          onEdit={editTalent}
         />
       </>
     ),
@@ -538,6 +558,7 @@ function Shell({
                         </PagePanel>
                       ))}
                       <TalentEditorSlot
+                        ref={editorRef}
                         id={editedTalent}
                         ruleLookup={markupLookup}
                         active={activePage === "talents"}

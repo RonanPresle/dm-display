@@ -44,6 +44,7 @@ const open = async (onClose = () => {}) => {
       <LanguageContext value="fr">
         <ToastContext value={toast}>
           <TalentEditor
+            ref={null}
             id="grit"
             ruleLookup={lookup}
             active

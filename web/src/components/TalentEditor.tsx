@@ -1,11 +1,12 @@
 import { pickText } from "@dm-display/shared";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Ref } from "react";
 import { useEntryEditor } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
 import { loadErrorText, translateError, type Catalog } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch, Refusal } from "../utils/apiResponse";
 import { savedMessage } from "../utils/editorState";
+import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { talentAccess, talentIssues } from "../utils/talentDraft";
 import { EditorPanel, FieldError } from "./EditorPanel";
@@ -14,6 +15,7 @@ import { TalentFields } from "./TalentFields";
 import { TalentPreview } from "./TalentPreview";
 
 export type TalentEditorProps = {
+  ref: Ref<EditorHandle>;
   /** The Custom talent edited; give each one its own `key`. */
   id: string;
   ruleLookup: RuleLookup;
@@ -60,6 +62,7 @@ export function TalentEditor(p: TalentEditorProps) {
 
   return (
     <EditorPanel
+      ref={p.ref}
       title={tx.talentEditor.title}
       active={p.active}
       onClose={p.onClose}

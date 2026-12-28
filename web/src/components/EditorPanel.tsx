@@ -1,15 +1,28 @@
 import { X } from "lucide-react";
-import { useEffect, useReducer, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useReducer,
+  useRef,
+  type ReactNode,
+  type Ref,
+} from "react";
 import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { useCatalog } from "../i18n/useCatalog";
-import { askingReducer, leaveStep } from "../utils/leavePrompt";
+import {
+  askingReducer,
+  leaveStep,
+  type EditorHandle,
+} from "../utils/leavePrompt";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
 import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
 
 type EditorPanelProps = {
+  /** Lets the shell ask to replace this editor, as closing it would. */
+  ref: Ref<EditorHandle>;
   title: string;
   /** False while its Page is hidden: Escape then leaves it alone. */
   active: boolean;
@@ -60,6 +73,7 @@ export function EditorPanel(p: EditorPanelProps) {
     dispatch({ type: "asked", leave });
   };
   const close = () => request(p.onClose);
+  useImperativeHandle(p.ref, () => ({ leave: request }));
   const keep = () => dispatch({ type: "kept" });
   useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? close));
   const del = p.conflict?.write === "delete";

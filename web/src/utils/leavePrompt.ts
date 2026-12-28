@@ -1,5 +1,8 @@
 /** Leaving a draft, and the question it raises, as state transitions. */
 
+/** How the shell asks an open editor to make way for `then`. */
+export type EditorHandle = { leave: (then: () => void) => void };
+
 /** The question in progress: `leave` is what Discard then does. */
 export type Asking = { leave: () => void } | null;
 

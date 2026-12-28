@@ -10,6 +10,7 @@ const frame = (p: { dirty?: boolean; conflict?: Conflict | null }) => {
   const view = (conflict: Conflict | null) => (
     <LanguageContext value="en">
       <EditorPanel
+        ref={null}
         title="Edit"
         active
         onClose={onClose}
@@ -103,6 +104,7 @@ describe("EditorPanel", () => {
     render(
       <LanguageContext value="en">
         <EditorPanel
+          ref={null}
           title="Edit"
           active
           onClose={() => {}}
