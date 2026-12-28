@@ -118,8 +118,9 @@ test("offers no Edit on an Official talent and shows a refused save", async ({
     await expect(french).toHaveValue("");
     expect(await readFile(catalogPath(dataDir), "utf8")).toBe(before);
 
-    // Escape closes the panel.
+    // Escape asks before it drops the draft.
     await page.keyboard.press("Escape");
+    await form.getByRole("button", { name: "Abandonner" }).click();
     await expect(form).toBeHidden();
   });
 });
@@ -172,5 +173,55 @@ test("a stale save asks to reload or overwrite", async ({ page }) => {
     expect(await entry(dataDir, "iron-stance")).toMatchObject({
       name: { fr: "Ma version" },
     });
+  });
+});
+
+test("keeps an unsaved draft until Discard", async ({ page }) => {
+  await withTempServer(page, "talent-draft-", async (dataDir) => {
+    await page.goto("/");
+    const panel = await openTalents(page);
+    await panel
+      .getByRole("button", { name: "Modifier Posture de fer" })
+      .click();
+    const form = editor(page);
+    const name = form.getByRole("textbox", {
+      name: "Nom en français (obligatoire)",
+    });
+    const prompt = form.getByRole("alertdialog", {
+      name: "Abandonner les modifications ?",
+    });
+    await name.fill("Brouillon");
+
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeVisible();
+    await prompt.getByRole("button", { name: "Continuer" }).click();
+
+    const world = page.getByLabel("Monde");
+    await world.selectOption("eldoria");
+    await expect(page.getByRole("status").last()).toHaveText(
+      "Enregistrez ou abandonnez vos modifications avant de changer de monde.",
+    );
+    await expect(world).toHaveValue("");
+
+    // Another Page and back: no prompt, the draft intact.
+    await page.getByRole("tab", { name: "Scénario" }).click();
+    await expect(form).toBeHidden();
+    await openTalents(page);
+    await expect(prompt).toBeHidden();
+    await expect(name).toHaveValue("Brouillon");
+
+    // A refresh reads the changed file but leaves the draft.
+    await renameOnDisk(dataDir, "Version du fichier");
+    await page.getByRole("button", { name: "Actualiser" }).click();
+    await expect(
+      panel.getByRole("heading", { name: "Version du fichier" }),
+    ).toBeVisible();
+    await expect(name).toHaveValue("Brouillon");
+
+    await form.getByRole("button", { name: "Annuler" }).click();
+    await prompt.getByRole("button", { name: "Abandonner" }).click();
+    await expect(form).toBeHidden();
+    await world.selectOption("eldoria");
+    await expect(world).toHaveValue("eldoria");
   });
 });
