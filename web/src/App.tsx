@@ -31,6 +31,10 @@ import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useGameData, type GameData } from "./hooks/useGameData";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { ToastContext, useToastState } from "./hooks/useToast";
+import {
+  UnsavedChangesContext,
+  useUnsavedChangesRegistry,
+} from "./hooks/useUnsavedChanges";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
@@ -293,8 +297,12 @@ function Shell({
     (npc: NpcRecord) => setSelectedNpcId(npc.id),
     [],
   );
+  const toast = useToastState(timers);
+  const unsaved = useUnsavedChangesRegistry();
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
+    // A draft belongs to the World it was opened in: save or discard it first.
+    if (unsaved.any()) return toast.show(tx.editor.unsavedWorld);
     setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
     setSelectedWorld(world);
     shellPrefs.saveWorld(world);
@@ -358,7 +366,6 @@ function Shell({
   // A refresh that clears every warning also closes their drawer.
   if (drawer === "warnings" && warnings.length === 0) changeDrawer(null);
   const overlays = useOverlayStack();
-  const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
@@ -481,104 +488,111 @@ function Shell({
         <GoToRulesContext value={goToRules}>
           <GoToTalentsContext value={goToTalents}>
             <ToastContext value={toast.show}>
-              <div className="flex h-screen flex-col overflow-hidden">
-                <NavBar
-                  activePage={activePage}
-                  onPageChange={goToPage}
-                  worlds={worlds.worlds}
-                  selectedWorld={activeWorld}
-                  onWorldChange={pickWorld}
-                  onRefresh={() => void refreshAll()}
-                  isLoading={data.isLoading}
-                  combatCount={combat.view.combatants.length}
-                  onOpenRules={() => changeDrawer("rules")}
-                  rulesOpen={rulesOpen}
-                  namesOpen={drawer === "names"}
-                  onToggleNames={() => toggleDrawer("names")}
-                  translationsOpen={drawer === "translations"}
-                  onToggleTranslations={() => toggleDrawer("translations")}
-                  warningCount={warnings.length}
-                  warningsOpen={drawer === "warnings"}
-                  onToggleWarnings={() => toggleDrawer("warnings")}
-                  themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
-                  onLanguageChange={language.setLanguage}
-                />
-                {/* Drawers below the header fill this area (canvas). */}
-                <div className="relative flex min-h-0 flex-1 flex-col">
-                  <StatusBanner
-                    error={worlds.error}
-                    isLoading={worlds.isLoading}
+              <UnsavedChangesContext value={unsaved}>
+                <div className="flex h-screen flex-col overflow-hidden">
+                  <NavBar
+                    activePage={activePage}
+                    onPageChange={goToPage}
                     worlds={worlds.worlds}
+                    selectedWorld={activeWorld}
+                    onWorldChange={pickWorld}
+                    onRefresh={() => void refreshAll()}
+                    isLoading={data.isLoading}
+                    combatCount={combat.view.combatants.length}
+                    onOpenRules={() => changeDrawer("rules")}
+                    rulesOpen={rulesOpen}
+                    namesOpen={drawer === "names"}
+                    onToggleNames={() => toggleDrawer("names")}
+                    translationsOpen={drawer === "translations"}
+                    onToggleTranslations={() => toggleDrawer("translations")}
+                    warningCount={warnings.length}
+                    warningsOpen={drawer === "warnings"}
+                    onToggleWarnings={() => toggleDrawer("warnings")}
+                    themeToggle={
+                      toggleTheme && { theme, onToggle: toggleTheme }
+                    }
+                    onLanguageChange={language.setLanguage}
                   />
-                  <main className="relative min-h-0 flex-1">
-                    {PAGES.map((page) => (
-                      <PagePanel
-                        key={page}
-                        label={tx.pages[page]}
-                        bleed={FULL_BLEED.has(page)}
-                        hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
-                        scope={
-                          page === "talents"
-                            ? tx.shell.allWorldsGlobal
-                            : scopeLabel
-                        }
-                        active={page === activePage}
-                      >
-                        {pages[page]}
-                      </PagePanel>
-                    ))}
-                    <TalentEditorSlot
-                      id={editedTalent}
-                      ruleLookup={markupLookup}
-                      active={activePage === "talents"}
-                      onClose={() => setEditedTalent(null)}
-                      onSaved={onTalentSaved}
+                  {/* Drawers below the header fill this area (canvas). */}
+                  <div className="relative flex min-h-0 flex-1 flex-col">
+                    <StatusBanner
+                      error={worlds.error}
+                      isLoading={worlds.isLoading}
+                      worlds={worlds.worlds}
                     />
-                    <Toast message={toast.message} />
-                  </main>
-                  {showMusicBar && (
-                    <MusicPlayer
-                      tracks={music.tracks}
-                      activeWorld={activeWorld}
-                      currentTrack={currentTrack}
-                      onSelectTrack={setSelectedTrack}
-                      loadError={errors.music}
-                    />
-                  )}
-                  <NamesDrawerSlot
-                    timers={timers}
-                    open={drawer === "names"}
-                    onClose={closeDrawer}
-                  />
-                  {drawer === "translations" && (
-                    <TranslationsDrawer
-                      report={data.translations}
-                      error={errors.translations}
+                    <main className="relative min-h-0 flex-1">
+                      {PAGES.map((page) => (
+                        <PagePanel
+                          key={page}
+                          label={tx.pages[page]}
+                          bleed={FULL_BLEED.has(page)}
+                          hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
+                          scope={
+                            page === "talents"
+                              ? tx.shell.allWorldsGlobal
+                              : scopeLabel
+                          }
+                          active={page === activePage}
+                        >
+                          {pages[page]}
+                        </PagePanel>
+                      ))}
+                      <TalentEditorSlot
+                        id={editedTalent}
+                        ruleLookup={markupLookup}
+                        active={activePage === "talents"}
+                        onClose={() => setEditedTalent(null)}
+                        onSaved={onTalentSaved}
+                      />
+                      <Toast message={toast.message} />
+                    </main>
+                    {showMusicBar && (
+                      <MusicPlayer
+                        tracks={music.tracks}
+                        activeWorld={activeWorld}
+                        currentTrack={currentTrack}
+                        onSelectTrack={setSelectedTrack}
+                        loadError={errors.music}
+                      />
+                    )}
+                    <NamesDrawerSlot
+                      timers={timers}
+                      open={drawer === "names"}
                       onClose={closeDrawer}
                     />
-                  )}
-                  {drawer === "warnings" && (
-                    <WarningsDrawer warnings={warnings} onClose={closeDrawer} />
-                  )}
-                  {rulesOpen && (
-                    <RulesDrawer
-                      key={drawerKey}
-                      focus={drawerFocus}
-                      rules={ruleCats}
-                      criticalInjuries={rules.criticalInjuries}
-                      ruleLookup={markupLookup}
-                      error={errors.rules}
-                      onClose={closeDrawer}
+                    {drawer === "translations" && (
+                      <TranslationsDrawer
+                        report={data.translations}
+                        error={errors.translations}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                    {drawer === "warnings" && (
+                      <WarningsDrawer
+                        warnings={warnings}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                    {rulesOpen && (
+                      <RulesDrawer
+                        key={drawerKey}
+                        focus={drawerFocus}
+                        rules={ruleCats}
+                        criticalInjuries={rules.criticalInjuries}
+                        ruleLookup={markupLookup}
+                        error={errors.rules}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                  </div>
+                  {zoomedPortrait && (
+                    <PortraitModal
+                      src={zoomedPortrait}
+                      onClose={() => setZoomedPortrait(null)}
                     />
                   )}
                 </div>
-                {zoomedPortrait && (
-                  <PortraitModal
-                    src={zoomedPortrait}
-                    onClose={() => setZoomedPortrait(null)}
-                  />
-                )}
-              </div>
+              </UnsavedChangesContext>
             </ToastContext>
           </GoToTalentsContext>
         </GoToRulesContext>

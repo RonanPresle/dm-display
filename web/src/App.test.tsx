@@ -147,6 +147,10 @@ describe("App", () => {
       "/api/worlds": () => q.worlds.shift() ?? worldsJson(),
       "/api/rules": () => q.rules.shift() ?? rulesJson(),
       "/api/talents": () => q.talents.shift() ?? talentsJson(),
+      "/api/talents/grit": () =>
+        new Response(JSON.stringify({ talent: grit, warnings: [] }), {
+          headers: { ETag: '"v1"' },
+        }),
       "/api/music": () => q.music.shift() ?? musicJson(),
       "/api/translations": () => q.translations.shift() ?? translationsJson(),
       "/api/skills": () => q.skills.shift() ?? skillsJson(),
@@ -408,6 +412,32 @@ describe("App", () => {
     pickWorld("eberron");
     expect(within(panel).getByText("eberron")).toBeVisible();
     expect(within(panel).getByText("1 PNJ")).toBeVisible();
+  });
+
+  it("keeps the World while an editor holds unsaved changes", async () => {
+    serveTalents({ ...grit, isCustom: true });
+    mountWith(json(sample()));
+    await screen.findByRole("option", { name: "faerun" });
+    fireEvent.click(screen.getByRole("tab", { name: "Talents" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Modifier Cran" }),
+    );
+    const name = await screen.findByDisplayValue("Cran");
+
+    fireEvent.change(name, { target: { value: "Aplomb" } });
+    pickWorld("faerun");
+    expect(worldSelect()).toHaveValue("");
+    expect(
+      screen.getByText(
+        "Enregistrez ou abandonnez vos modifications avant de changer de monde.",
+      ),
+    ).toBeVisible();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    pickWorld("faerun");
+    expect(worldSelect()).toHaveValue("faerun");
   });
 
   it("switches tabs while preserving the selected world filter", async () => {

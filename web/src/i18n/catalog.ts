@@ -275,6 +275,8 @@ export const fr = {
     discardQuestion: "Abandonner les modifications ?",
     discard: "Abandonner",
     keepEditing: "Continuer",
+    unsavedWorld:
+      "Enregistrez ou abandonnez vos modifications avant de changer de monde.",
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
@@ -848,6 +850,7 @@ export const en: Catalog = {
     discardQuestion: "Discard your changes?",
     discard: "Discard",
     keepEditing: "Keep editing",
+    unsavedWorld: "Save or discard your changes before changing world.",
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,

@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
+import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { useCatalog } from "../i18n/useCatalog";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
@@ -14,7 +15,7 @@ type EditorPanelProps = {
   onSave: () => void;
   /** False while there is nothing to save yet, or a save runs. */
   canSave: boolean;
-  /** Unsaved changes: closing asks before it drops them. */
+  /** Unsaved changes: closing asks first, and the World stays. */
   dirty: boolean;
   /** Why the save was refused, when no field shows it. */
   error: ReactNode;
@@ -43,6 +44,7 @@ export function EditorPanel(p: EditorPanelProps) {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
+  useUnsavedChanges(p.dirty);
   const [asking, setAsking] = useState(false);
   // One prompt at a time: a save refused as stale while asking takes over.
   if (asking && p.conflict) setAsking(false);
