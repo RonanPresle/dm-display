@@ -1,4 +1,4 @@
-import { appendFile, readFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
@@ -121,5 +121,56 @@ test("offers no Edit on an Official talent and shows a refused save", async ({
     // Escape closes the panel.
     await page.keyboard.press("Escape");
     await expect(form).toBeHidden();
+  });
+});
+
+/** Renames `iron-stance` on disk, as another program would. */
+async function renameOnDisk(dataDir: string, fr: string) {
+  const text = await readFile(catalogPath(dataDir), "utf8");
+  const catalog: { entries: { id: string; name: unknown }[] } =
+    JSON.parse(text);
+  const talent = catalog.entries.find((e) => e.id === "iron-stance");
+  if (talent) talent.name = { fr, en: "Iron Stance" };
+  await writeFile(catalogPath(dataDir), JSON.stringify(catalog, null, 2));
+}
+
+test("a stale save asks to reload or overwrite", async ({ page }) => {
+  await withTempServer(page, "talent-stale-", async (dataDir) => {
+    await page.goto("/");
+    const panel = await openTalents(page);
+    await panel
+      .getByRole("button", { name: "Modifier Posture de fer" })
+      .click();
+    const form = editor(page);
+    const name = form.getByRole("textbox", {
+      name: "Nom en français (obligatoire)",
+    });
+    const save = form.getByRole("button", { name: "Enregistrer" });
+    const prompt = form.getByRole("alertdialog");
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Version du fichier");
+    await save.click();
+    await expect(prompt).toBeVisible();
+    // Escape answers the prompt, not the editor.
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    await expect(name).toHaveValue("Ma version");
+
+    await save.click();
+    await prompt.getByRole("button", { name: "Recharger" }).click();
+    await expect(name).toHaveValue("Version du fichier");
+    expect(await entry(dataDir, "iron-stance")).toMatchObject({
+      name: { fr: "Version du fichier" },
+    });
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Autre version");
+    await save.click();
+    await prompt.getByRole("button", { name: "Écraser" }).click();
+    await expect(form).toBeHidden();
+    expect(await entry(dataDir, "iron-stance")).toMatchObject({
+      name: { fr: "Ma version" },
+    });
   });
 });
