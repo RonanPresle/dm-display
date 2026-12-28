@@ -10,6 +10,7 @@ import {
 } from "../utils/apiResponse";
 import {
   editorReducer,
+  isDirty,
   staleEtag,
   type EditorAction,
   type EditorState,
@@ -134,5 +135,5 @@ export function useEntryEditor<E, D>(
     };
   };
 
-  return { state, change, save, conflict: conflict() };
+  return { state, change, save, dirty: isDirty(state), conflict: conflict() };
 }

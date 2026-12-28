@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readWriteReply, type Refusal } from "./apiResponse";
 import {
   editorReducer,
+  isDirty,
   issuesOn,
   staleEtag,
   type EditorState,
@@ -91,6 +92,27 @@ describe("editorReducer", () => {
 
   it("ignores edits before the entry is open", () => {
     expect(editorReducer(loading, { type: "saving" })).toBe(loading);
+  });
+});
+
+describe("isDirty", () => {
+  it("is clean as opened, and dirty once a field differs", () => {
+    expect(isDirty(loading)).toBe(false);
+    expect(isDirty(opened)).toBe(false);
+    expect(isDirty(changed)).toBe(true);
+  });
+
+  it("is clean again when the field gets its opened value back", () => {
+    const change = { name: "Cran" };
+    const back = editorReducer(changed, { type: "changed", change });
+    expect(isDirty(back)).toBe(false);
+  });
+
+  it("stays dirty while a save runs or after it is refused", () => {
+    const saving = editorReducer(changed, { type: "saving" });
+    expect(isDirty(saving)).toBe(true);
+    const refused = editorReducer(saving, { type: "refused", refusal });
+    expect(isDirty(refused)).toBe(true);
   });
 });
 

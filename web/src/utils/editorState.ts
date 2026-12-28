@@ -11,6 +11,8 @@ export type EditorState<E, D> =
       /** The entry as opened, for what the draft does not hold. */
       entry: E;
       draft: D;
+      /** The draft as opened, which tells whether there are unsaved changes. */
+      opened: D;
       /** The entry's ETag as opened, sent as `If-Match`. */
       etag: string;
       saving: boolean;
@@ -39,6 +41,7 @@ export function editorReducer<E, D>(
       kind: "editing",
       entry,
       draft,
+      opened: draft,
       etag,
       saving: false,
       refusal: null,
@@ -59,6 +62,11 @@ export function editorReducer<E, D>(
   }
   return { ...state, saving: false, refusal: action.refusal };
 }
+
+/** Unsaved changes: closing would lose them. Drafts are plain JSON. */
+export const isDirty = <E, D>(state: EditorState<E, D>) =>
+  state.kind === "editing" &&
+  JSON.stringify(state.draft) !== JSON.stringify(state.opened);
 
 /**
  * The entry's current ETag when a write was refused as stale: it changed since
