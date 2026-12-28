@@ -74,7 +74,7 @@ async function serveImage(
   const mime = IMAGE_TYPES[extname(file).toLowerCase()];
   if (!mime) return fail(res, "unsupportedMediaType");
   const open = await openDataDir(dataDir);
-  if (!open.ok) return sendError(res, open.error);
+  if (!open.ok) return sendError(res, open.error, {});
   const segments = decoded.filter((segment) => segment !== null);
   const r = await resolveFile(
     open.data,
@@ -116,7 +116,7 @@ const serveScenario: Handler = async (context, x) => {
   const params = pathParams(worldParams, context, x);
   if (!params) return fail(x.res, "invalidPath");
   const open = await openDataDir(x.dataDir);
-  if (!open.ok) return sendError(x.res, open.error);
+  if (!open.ok) return sendError(x.res, open.error, {});
   const got = await getScenario(open.data, params.world);
   if (!got.ok) return fail(x.res, got.code);
   send(x.res, 200, got.body);
@@ -127,7 +127,7 @@ const view =
   (list: (content: Content) => Promise<unknown>): Handler =>
   async (_, { res, dataDir }) => {
     const open = await openDataDir(dataDir);
-    if (!open.ok) return sendError(res, open.error);
+    if (!open.ok) return sendError(res, open.error, {});
     send(res, 200, await list(openContent(open.data)));
   };
 

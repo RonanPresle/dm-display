@@ -54,12 +54,12 @@ export function send(
 export const sendError = (
   res: ServerResponse,
   error: ApiError & { code: SentCode },
-  headers: Record<string, string> = {},
+  headers: Record<string, string>,
 ) => send(res, STATUS[error.code], { error }, headers);
 
 /** An error whose code takes no params. */
 export const fail = (res: ServerResponse, code: SentCode) =>
-  sendError(res, apiError(code, {}));
+  sendError(res, apiError(code, {}), {});
 
 /** A body that fails its schema, one issue per fault. */
 export const sendInvalid = (res: ServerResponse, issues: ValidationWarning[]) =>

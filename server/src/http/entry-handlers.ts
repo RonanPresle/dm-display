@@ -27,7 +27,7 @@ const entry =
     const params = pathParams(schema, context, x);
     if (!params) return fail(x.res, "invalidPath");
     const open = await openDataDir(x.dataDir);
-    if (!open.ok) return sendError(x.res, open.error);
+    if (!open.ok) return sendError(x.res, open.error, {});
     const got = await read(openContent(open.data), params);
     if (!got.ok) return fail(x.res, got.code);
     const headers: Record<string, string> = {};

@@ -1,5 +1,5 @@
 /** The writes of the one catalog resource (ADR 0007). */
-import { englishText, freeTextSchema, frenchText } from "@dm-display/shared";
+import { englishText, frenchText } from "@dm-display/shared";
 import {
   appendEntry,
   everyEntry,
@@ -23,10 +23,9 @@ const withIds = <T>(catalog: string, task: () => Promise<T>) =>
 /** What the id of a new entry comes from: its French name, else English. */
 function baseId<Item extends { id: string }, E extends { id: string }>(
   resource: CatalogResource<Item, E>,
-  value: object,
+  value: Omit<E, "id">,
 ): string {
-  const field: unknown = Reflect.get(value, resource.slugField);
-  const text = freeTextSchema.parse(field);
+  const text = resource.slugText(value);
   return slug(frenchText(text) ?? englishText(text) ?? "", resource.typeName);
 }
 

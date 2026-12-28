@@ -74,7 +74,7 @@ const ifMatch = (req: IncomingMessage) =>
 async function dataDirOf({ res, dataDir }: Exchange) {
   const open = await openDataDir(dataDir);
   if (open.ok) return open.data;
-  sendError(res, open.error);
+  sendError(res, open.error, {});
   return undefined;
 }
 
@@ -91,7 +91,7 @@ function sendSaved(
   status: number,
   key: string,
   saved: Saved<unknown>,
-  headers: Record<string, string> = {},
+  headers: Record<string, string>,
 ) {
   const body = { [key]: saved.entity, warnings: saved.warnings };
   send(res, status, body, { ...headers, ETag: `"${saved.etag}"` });
@@ -145,7 +145,7 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
         expected,
       );
       if (!saved.ok) return refuse(x, saved);
-      sendSaved(x, 200, key, saved);
+      sendSaved(x, 200, key, saved, {});
     },
     remove: async (context, x) => {
       const params = pathParams(entryParams, context, x);
