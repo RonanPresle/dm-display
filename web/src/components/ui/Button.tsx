@@ -14,7 +14,7 @@ const SECONDARY = "border-divider hover:bg-text/7 active:bg-text/14";
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: `${PAD} border-accent text-accent hover:bg-accent/12 active:bg-accent/22`,
   secondary: `${PAD} ${SECONDARY}`,
-  danger: `${PAD} border-danger bg-danger text-bg hover:bg-[color-mix(in_srgb,var(--color-danger)_85%,#000)]`,
+  danger: `${PAD} border-danger bg-danger text-bg hover:bg-danger-hover`,
   ghost:
     "border-transparent px-(--space-1) py-(--space-2) text-accent hover:bg-accent/10 active:bg-accent/18",
   icon: `size-9 p-0 ${SECONDARY}`,

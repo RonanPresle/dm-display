@@ -6,6 +6,7 @@ import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { useCatalog } from "../i18n/useCatalog";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
+import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
 
 type EditorPanelProps = {
   title: string;
@@ -65,9 +66,9 @@ export function EditorPanel(p: EditorPanelProps) {
       aria-label={p.title}
       tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="absolute inset-0 z-55 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0"
+      className={`${SIDE_BACKDROP} z-55`}
     >
-      <div className="flex h-full w-[580px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)">
+      <div className={`${SIDE_PANEL} w-[580px]`}>
         <div className="flex flex-none items-center justify-between gap-3 border-b border-divider px-5 py-3.5">
           <h2 className="font-heading text-2xl font-semibold">{p.title}</h2>
           <Button
