@@ -39,7 +39,15 @@ export function TalentEditor(p: TalentEditorProps) {
     onDeleted,
     p.fetchFn,
   );
+  /** A list not loaded counts as empty: why nothing can be counted, if so. */
+  const notCounted = () => {
+    if (p.usage.lists.some((l) => l.isLoading)) return tx.dataDir.loading;
+    const error = p.usage.lists.find((l) => l.error)?.error;
+    return error ? loadErrorText(tx, error) : null;
+  };
   const ask: Deletion["ask"] = async (signal) => {
+    const unready = notCounted();
+    if (unready !== null) return { ok: false, error: unready };
     const loaded = await loadScenarios(
       p.usage.worlds,
       p.fetchFn ?? globalThis.fetch,

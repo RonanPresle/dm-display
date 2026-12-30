@@ -378,7 +378,8 @@ function Shell({
     void talents.refresh();
     void data.translations.refresh();
   };
-  // NPCs that used it now warn of an unknown talent.
+  // NPCs and talents that cited it now warn: theirs are the only list
+  // warnings that check References, and a Scenario's check no talent.
   const onTalentDeleted = () => {
     setTalentEditor(null);
     void talents.refresh();
@@ -599,6 +600,7 @@ function Shell({
                         onSaved={onTalentSaved}
                         onDeleted={onTalentDeleted}
                         usage={{
+                          lists: [worlds, data.npcs, talents, rules, skills],
                           worlds: worlds.worlds.map((w) => w.name),
                           data: {
                             npcs,

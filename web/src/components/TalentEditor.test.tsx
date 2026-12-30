@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
+import { NETWORK_ERRORS } from "../i18n/catalog";
 import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
 import { fakeExecCommand } from "../test/fakeExecCommand";
@@ -31,7 +32,9 @@ let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
 const onDeleted = vi.fn<() => void>();
+const LOADED = { isLoading: false, error: null };
 const NO_USAGE: UsageSources = {
+  lists: [LOADED],
   worlds: [],
   data: {
     npcs: [],
@@ -300,7 +303,7 @@ describe("TalentEditor", () => {
         else api.fail(url, "notFound", 404);
       });
       const npcs = ["ana", "bo"].slice(0, n).map(user);
-      return { worlds, data: { ...NO_USAGE.data, npcs } };
+      return { ...NO_USAGE, worlds, data: { ...NO_USAGE.data, npcs } };
     };
     const click = (name: string) =>
       userEvent.click(screen.getByRole("button", { name }));
@@ -373,6 +376,28 @@ describe("TalentEditor", () => {
         expect(signals.map((s) => s.aborted)).toEqual([true]);
       },
     );
+
+    it.each([
+      [
+        "failed to load",
+        {
+          isLoading: false,
+          error: { code: NETWORK_ERRORS.unreachable, params: {} },
+        },
+        "Serveur injoignable",
+      ],
+      [
+        "is still loading",
+        { isLoading: true, error: null },
+        "Chargement des données…",
+      ],
+    ])("does not ask when a counted list %s", async (_, list, message) => {
+      await open(undefined, { ...NO_USAGE, lists: [LOADED, list] });
+      await click("Supprimer");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
 
     it("does not ask when a Scenario cannot be read", async () => {
       const usage = { ...NO_USAGE, worlds: ["eldoria"] };
