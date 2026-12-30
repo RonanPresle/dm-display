@@ -1,5 +1,6 @@
 export * from "./api-types.ts";
 export * from "./critical-injury-schema.ts";
+export * from "./entry-usage.ts";
 export * from "./error-codes.ts";
 export * from "./free-text.ts";
 export * from "./free-text-fields.ts";
