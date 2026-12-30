@@ -19,6 +19,7 @@ import {
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
 import { targetKey, type TalentEditorTarget } from "./utils/talentEditorTarget";
+import type { UsageSources } from "./utils/talentUsage";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
 import { PortraitModal } from "./components/PortraitModal";
@@ -217,6 +218,8 @@ type TalentEditorSlotProps = {
   active: boolean;
   onClose: () => void;
   onSaved: (id: string) => void;
+  usage: UsageSources;
+  onDeleted: () => void;
 };
 
 /** The talent editor over its Page, hidden with it so the draft stays. */
@@ -373,6 +376,13 @@ function Shell({
     setTalentEditor(null);
     setHighlightedTalent(id);
     void talents.refresh();
+    void data.translations.refresh();
+  };
+  // NPCs that used it now warn of an unknown talent.
+  const onTalentDeleted = () => {
+    setTalentEditor(null);
+    void talents.refresh();
+    void data.npcs.refresh();
     void data.translations.refresh();
   };
   const goToTalents = useCallback(
@@ -587,6 +597,18 @@ function Shell({
                         active={activePage === "talents"}
                         onClose={() => setTalentEditor(null)}
                         onSaved={onTalentSaved}
+                        onDeleted={onTalentDeleted}
+                        usage={{
+                          worlds: worlds.worlds.map((w) => w.name),
+                          data: {
+                            npcs,
+                            combatants: combat.view.combatants,
+                            talents: talents.talents,
+                            states: rules.states,
+                            qualities: rules.qualities,
+                            skills: skills.skills,
+                          },
+                        }}
                       />
                       <Toast message={toast.message} />
                     </main>

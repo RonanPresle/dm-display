@@ -27,6 +27,7 @@ export function NewTalentEditor(p: NewTalentEditorProps) {
       {...p}
       {...editor}
       id={null}
+      deletion={null}
       title={tx.talentEditor.titleNew}
     />
   );

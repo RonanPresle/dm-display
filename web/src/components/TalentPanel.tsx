@@ -1,5 +1,6 @@
 import { pickText, type Talent } from "@dm-display/shared";
 import { useState, type Ref } from "react";
+import type { Deletion } from "../hooks/useDeletePrompt";
 import type { Conflict, EntryBody } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
 import { loadErrorText, translateError, type Catalog } from "../i18n/catalog";
@@ -53,6 +54,8 @@ type TalentPanelProps = Omit<TalentEditorFrameProps, "onSaved"> & {
   save: () => Promise<void>;
   dirty: boolean;
   conflict: Conflict | null;
+  /** Null for a talent that does not exist yet. */
+  deletion: Deletion | null;
 };
 
 /** The side panel of one Custom talent's draft, with its live preview. */
@@ -80,7 +83,7 @@ export function TalentPanel(p: TalentPanelProps) {
       dirty={p.dirty}
       error={error && <FieldError message={error} />}
       conflict={p.conflict}
-      deletion={null}
+      deletion={p.deletion}
     >
       {state.kind === "loading" && <output>{tx.dataDir.loading}</output>}
       {state.kind === "loadFailed" && (

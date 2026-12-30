@@ -25,7 +25,7 @@ const okEntry = (data: ApiScenarioResponse): ScenarioEntry => ({
 });
 
 /** One World's Scenario; null when `signal` aborted the request. */
-async function fetchScenario(
+export async function fetchScenario(
   fetchFn: Fetch,
   world: string,
   signal: AbortSignal,

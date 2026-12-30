@@ -95,7 +95,7 @@ async function attempt<T>(
 export function useEntryEditor<E, D>(
   access: EntryAccess<E, D>,
   onSaved: (saved: EntryBody<E>) => void,
-  onDeleted: () => void,
+  onDeleted: (entry: E) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
   const [state, dispatch] = useReducer(
@@ -147,7 +147,7 @@ export function useEntryEditor<E, D>(
       : attempt(
           () => access.remove(entry, etag, fetchFn),
           NO_BODY,
-          onDeleted,
+          () => onDeleted(entry),
           refuse,
         );
 

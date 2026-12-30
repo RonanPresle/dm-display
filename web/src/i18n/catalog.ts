@@ -297,6 +297,13 @@ export const fr = {
       "Mise en forme : **gras**, _italique_, et liens vers les règles, par exemple [[states:chancelant|chancelant]] ou [[qualities:perforant|Perforant]]. Sans version anglaise, le talent s’affiche en français avec la mention « FR seul ».",
     preview: "Aperçu",
     saved: (name: string) => `Talent « ${name} » enregistré.`,
+    deleted: (name: string) => `Talent « ${name} » supprimé.`,
+    confirmDelete: (npcs: number, links: number) =>
+      "Supprimer ce talent ?" +
+      (npcs ? ` ${npcs} PNJ l’utilise${npcs > 1 ? "nt" : ""}.` : "") +
+      (links
+        ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
+        : ""),
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -878,6 +885,13 @@ export const en: Catalog = {
       "Formatting: **bold**, _italic_, and links to rules such as [[states:chancelant|staggered]] or [[qualities:perforant|Pierce]]. Without an English version, the talent shows in French marked “FR only”.",
     preview: "Preview",
     saved: (name) => `Talent “${name}” saved.`,
+    deleted: (name) => `Talent “${name}” deleted.`,
+    confirmDelete: (npcs, links) =>
+      "Delete this talent?" +
+      (npcs ? ` ${npcs} NPC${npcs > 1 ? "s use" : " uses"} it.` : "") +
+      (links
+        ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
+        : ""),
   },
   freeText: {
     only: (lang) => `${lang} only`,

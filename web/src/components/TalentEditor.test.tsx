@@ -8,6 +8,7 @@ import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
 import { fakeExecCommand } from "../test/fakeExecCommand";
 import { ruleLookupOf } from "../test/ruleLookup";
+import type { UsageSources } from "../utils/talentUsage";
 import { TalentEditor } from "./TalentEditor";
 
 const URL = "/api/talents/grit";
@@ -29,6 +30,18 @@ const lookup = ruleLookupOf({
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
+const onDeleted = vi.fn<() => void>();
+const NO_USAGE: UsageSources = {
+  worlds: [],
+  data: {
+    npcs: [],
+    combatants: [],
+    talents: [],
+    states: [],
+    qualities: [],
+    skills: [],
+  },
+};
 
 beforeEach(() => {
   api = fakeApi();
@@ -36,9 +49,10 @@ beforeEach(() => {
   fakeExecCommand();
   toast.mockClear();
   onSaved.mockClear();
+  onDeleted.mockClear();
 });
 
-const open = async (onClose = () => {}) => {
+const open = async (onClose = () => {}, usage = NO_USAGE) => {
   const view = render(
     <StrictMode>
       <LanguageContext value="fr">
@@ -50,6 +64,8 @@ const open = async (onClose = () => {}) => {
             active
             onClose={onClose}
             onSaved={onSaved}
+            onDeleted={onDeleted}
+            usage={usage}
             fetchFn={api.fetch}
           />
         </ToastContext>
@@ -256,5 +272,91 @@ describe("TalentEditor", () => {
       "Indiquez au moins le nom en français.",
     );
     expect(api.writes).toEqual([]);
+  });
+
+  describe("Delete", () => {
+    const user = (id: string) => ({
+      id,
+      world: "eldoria",
+      filename: `${id}.json`,
+      name: id,
+      skills: [],
+      talents: [{ id: "grit" }],
+      abilities: [],
+      equipment: [],
+      weapons: [],
+    });
+    /** `n` NPCs naming Grit, and `n` Worlds whose Scenario links it. */
+    const usedBy = (n: number): UsageSources => {
+      const worlds = ["eldoria", "frostholm"];
+      worlds.forEach((world, i) => {
+        const url = `/api/worlds/${world}/scenario`;
+        const markdown = "Voir [[talents:grit]].";
+        if (i < n) api.serve(url, { scenario: { markdown }, warnings: [] });
+        else api.fail(url, "notFound", 404);
+      });
+      const npcs = ["ana", "bo"].slice(0, n).map(user);
+      return { worlds, data: { ...NO_USAGE.data, npcs } };
+    };
+    const click = (name: string) =>
+      userEvent.click(screen.getByRole("button", { name }));
+    const confirmation = () => screen.findByRole("alertdialog");
+
+    it.each([
+      [0, "Supprimer ce talent ?"],
+      [
+        1,
+        "Supprimer ce talent ? 1 PNJ l’utilise. 1 lien dans les textes ne mènera plus nulle part.",
+      ],
+      [
+        2,
+        "Supprimer ce talent ? 2 PNJ l’utilisent. 2 liens dans les textes ne mèneront plus nulle part.",
+      ],
+    ])("counts %i NPCs and links before asking", async (n, question) => {
+      await open(undefined, usedBy(n));
+      await click("Supprimer");
+
+      expect(await confirmation()).toHaveAccessibleName(question);
+      expect(await confirmation()).toHaveAccessibleDescription(
+        "Cette action ne peut pas être annulée.",
+      );
+      expect(screen.getByRole("button", { name: "Garder" })).toHaveFocus();
+      expect(api.writes).toEqual([]);
+    });
+
+    it("keeps the talent on Keep and on Escape's answer", async () => {
+      await open();
+      await click("Supprimer");
+      await confirmation();
+      await click("Garder");
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("button", { name: "Supprimer" })).toHaveFocus();
+      expect(api.writes).toEqual([]);
+    });
+
+    it("deletes the version it opened and says so", async () => {
+      api.serve(`DELETE ${URL}`, null, 204);
+      await open();
+      await click("Supprimer");
+      await confirmation();
+      await click("Supprimer définitivement");
+
+      expect(api.writes).toMatchObject([{ method: "DELETE", ifMatch: '"v1"' }]);
+      expect(toast).toHaveBeenCalledWith("Talent « Cran » supprimé.");
+      expect(onDeleted).toHaveBeenCalled();
+    });
+
+    it("does not ask when a Scenario cannot be read", async () => {
+      const usage = { ...NO_USAGE, worlds: ["eldoria"] };
+      api.unreachable("/api/worlds/eldoria/scenario");
+      await open(undefined, usage);
+      await click("Supprimer");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Serveur injoignable",
+      );
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
   });
 });
