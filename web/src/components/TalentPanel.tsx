@@ -80,6 +80,7 @@ export function TalentPanel(p: TalentPanelProps) {
       dirty={p.dirty}
       error={error && <FieldError message={error} />}
       conflict={p.conflict}
+      deletion={null}
     >
       {state.kind === "loading" && <output>{tx.dataDir.loading}</output>}
       {state.kind === "loadFailed" && (
