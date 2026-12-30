@@ -52,7 +52,7 @@ test("shows the last item of a long Page above the music bar", async ({
 
 test("restores the last Page and World after a reload", async ({ page }) => {
   const npcs = await openPage(page, "PNJ");
-  await page.getByLabel("Monde").selectOption("frostholm");
+  await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
   await expect(npcs).toContainText("1 PNJ");
 
   await page.reload();
@@ -60,7 +60,9 @@ test("restores the last Page and World after a reload", async ({ page }) => {
     "aria-selected",
     "true",
   );
-  await expect(page.getByLabel("Monde")).toHaveValue("frostholm");
+  await expect(page.getByLabel("Monde", { exact: true })).toHaveValue(
+    "frostholm",
+  );
   await expect(page.getByRole("tabpanel", { name: "PNJ" })).toContainText(
     "1 PNJ",
   );

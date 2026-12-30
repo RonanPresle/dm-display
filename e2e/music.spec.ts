@@ -152,7 +152,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   page,
 }) => {
   const bar = await openApp(page);
-  const worldFilter = page.getByLabel("Monde");
+  const worldFilter = page.getByLabel("Monde", { exact: true });
 
   await btn(bar, "Liste des pistes").click();
   await btn(bar, /Siege Drums/).click();
