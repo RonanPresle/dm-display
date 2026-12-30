@@ -25,6 +25,8 @@
   --color-text: #201f1d;
   --color-accent: #b68235;
   --color-accent-2: #ac803e;
+  --color-danger: #a8391f;
+  --color-danger-hover: color-mix(in srgb, #a8391f 85%, #000);
   --color-divider: color-mix(in srgb, #201f1d 16%, transparent);
 
   --color-neutral-100: #f8f4f4;
@@ -98,6 +100,8 @@
     --color-text: #ece6dc;
     --color-accent: #d3a462;
     --color-accent-2: #c9a26a;
+    --color-danger: #ec8a72;
+    --color-danger-hover: color-mix(in srgb, #ec8a72 85%, #000);
     --color-divider: color-mix(in srgb, #ece6dc 15%, transparent);
 
     --color-neutral-100: #2f2b27;

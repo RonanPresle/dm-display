@@ -34,6 +34,7 @@ import { Foldable } from "./ui/Foldable";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
+import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
 
 export type RulesDrawerProps = {
   /** The entry a go-to link opened the drawer on; null for the ordinary open. */
@@ -48,11 +49,6 @@ export type RulesDrawerProps = {
   onClose: () => void;
 };
 
-// Below the header: it fills the shell's content area, not the viewport.
-const BACKDROP =
-  "absolute inset-0 z-50 m-0 flex size-full max-h-none max-w-none justify-end border-0 bg-neutral-900/30 p-0";
-const PANEL =
-  "flex h-full w-[520px] max-w-full flex-col border-l border-divider bg-bg text-text shadow-(--shadow-lg)";
 const FALLBACK =
   "inline-flex items-center rounded-[calc(var(--radius-md)*0.75)] bg-neutral-100 px-[7px] py-px text-[11px] tracking-[0.02em] text-neutral-800";
 
@@ -296,9 +292,9 @@ export function RulesDrawer({
       aria-label={tx.shell.rules}
       tabIndex={-1}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className={BACKDROP}
+      className={`${SIDE_BACKDROP} z-50`}
     >
-      <div className={PANEL}>
+      <div className={`${SIDE_PANEL} w-[520px]`}>
         <div className="flex flex-none items-start gap-2.5 border-b border-divider px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <FilterBar

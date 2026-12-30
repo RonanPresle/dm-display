@@ -35,6 +35,7 @@ function Harness({ talents }: { talents: TalentRecord[] }) {
       filters={filters}
       onFiltersChange={setFilters}
       highlightedId={null}
+      onEdit={() => {}}
       onClearFilters={() => setFilters(DEFAULT_TALENT_FILTERS)}
     />
   );
@@ -71,6 +72,7 @@ describe("TalentsView highlight", () => {
         onFiltersChange={() => {}}
         onClearFilters={() => {}}
         highlightedId={highlightedId}
+        onEdit={() => {}}
       />,
     );
   it("puts the highlighted talent first with the accent border", () => {

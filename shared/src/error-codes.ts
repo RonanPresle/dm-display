@@ -14,6 +14,14 @@ export const ERROR_CODES = {
   notFound: [],
   unsupportedMediaType: [],
   methodNotAllowed: [],
+  // Writes: PUT or DELETE on an Official entry
+  officialReadOnly: [],
+  // A body that fails its schema; the response lists the issues
+  invalidBody: [],
+  // A PUT or DELETE without `If-Match`
+  preconditionRequired: [],
+  // A write over data that changed since it was read
+  preconditionFailed: [],
   internalError: [],
   // Files and folders under DATA_DIR
   notADirectory: [],

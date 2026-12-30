@@ -93,6 +93,11 @@ export const apiNpcResponseSchema = entryResponse({ npc: npcSchema });
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
+/** A refused write; `issues` come with `invalidBody`, `path` a JSON Pointer. */
+export const apiWriteErrorResponseSchema = apiErrorResponseSchema.extend({
+  issues: z.array(validationWarningSchema).optional(),
+});
+
 export type NpcRecord = z.infer<typeof npcRecordSchema>;
 export type WorldSummary = z.infer<typeof worldSummarySchema>;
 export type ValidationWarning = z.infer<typeof validationWarningSchema>;
@@ -116,3 +121,4 @@ export type ApiIllustrationResponse = z.infer<
 export type ApiNpcResponse = z.infer<typeof apiNpcResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
+export type ApiWriteErrorResponse = z.infer<typeof apiWriteErrorResponseSchema>;

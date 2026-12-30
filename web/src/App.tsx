@@ -1,5 +1,12 @@
 import type { MusicTrack, NpcRecord } from "@dm-display/shared";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
@@ -18,6 +25,7 @@ import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
+import { TalentEditor } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
@@ -30,6 +38,11 @@ import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useGameData, type GameData } from "./hooks/useGameData";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { ToastContext, useToastState } from "./hooks/useToast";
+import {
+  UnsavedChangesContext,
+  useUnsavedChangesRegistry,
+} from "./hooks/useUnsavedChanges";
+import type { EditorHandle } from "./utils/leavePrompt";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
@@ -194,6 +207,30 @@ function NamesDrawerSlot({
   ) : null;
 }
 
+type TalentEditorSlotProps = {
+  ref: Ref<EditorHandle>;
+  /** The talent edited; none keeps the editor closed. */
+  id: string | null;
+  ruleLookup: GameData["ruleLookup"];
+  active: boolean;
+  onClose: () => void;
+  onSaved: (id: string) => void;
+};
+
+/** The talent editor over its Page, hidden with it so the draft stays. */
+function TalentEditorSlot({ id, ...p }: TalentEditorSlotProps) {
+  if (id === null) return null;
+  return (
+    <div
+      className="contents"
+      inert={!p.active}
+      style={{ visibility: p.active ? "visible" : "hidden" }}
+    >
+      <TalentEditor key={id} id={id} {...p} />
+    </div>
+  );
+}
+
 /** The catalog once its first load has ended (a failure leaves it empty). */
 const loadedIllustrations = (r: GameData["illustrations"]) =>
   r.isLoading ? null : r.illustrations;
@@ -269,8 +306,12 @@ function Shell({
     (npc: NpcRecord) => setSelectedNpcId(npc.id),
     [],
   );
+  const toast = useToastState(timers);
+  const unsaved = useUnsavedChangesRegistry();
   // Saved only when the GM picks: a stored World still loading isn't dropped.
   const pickWorld = (world: string) => {
+    // A draft belongs to the World it was opened in: save or discard it first.
+    if (unsaved.any()) return toast.show(tx.editor.unsavedWorld);
     setSelectedNpcId((id) => selectionAfterWorldChange(id, npcs, world));
     setSelectedWorld(world);
     shellPrefs.saveWorld(world);
@@ -294,6 +335,25 @@ function Shell({
     () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
     [changeTalentFilters],
   );
+  const [editedTalent, setEditedTalent] = useState<string | null>(null);
+  const editorRef = useRef<EditorHandle>(null);
+  // An open editor decides: it may hold changes, or a write still running.
+  const editTalent = useCallback(
+    (id: string) => {
+      if (id === editedTalent) return;
+      const open = () => setEditedTalent(id);
+      if (editorRef.current) editorRef.current.leave(open);
+      else open();
+    },
+    [editedTalent],
+  );
+  // Every mounted Page reads these resources, so each shows the saved talent.
+  const onTalentSaved = (id: string) => {
+    setEditedTalent(null);
+    setHighlightedTalent(id);
+    void talents.refresh();
+    void data.translations.refresh();
+  };
   const goToTalents = useCallback(
     (talent: TalentFocus) => {
       setTalentFilters(filtersForTalent(talent.name));
@@ -326,7 +386,6 @@ function Shell({
   // A refresh that clears every warning also closes their drawer.
   if (drawer === "warnings" && warnings.length === 0) changeDrawer(null);
   const overlays = useOverlayStack();
-  const toast = useToastState(timers);
   const { theme, toggle: toggleTheme } = useTheme(themeToggleEnabled);
   const { toggle: toggleLanguage } = language;
   const refreshAll = async () => {
@@ -430,6 +489,7 @@ function Shell({
           onFiltersChange={changeTalentFilters}
           onClearFilters={clearTalentFilters}
           highlightedId={highlightedTalent}
+          onEdit={editTalent}
         />
       </>
     ),
@@ -448,97 +508,112 @@ function Shell({
         <GoToRulesContext value={goToRules}>
           <GoToTalentsContext value={goToTalents}>
             <ToastContext value={toast.show}>
-              <div className="flex h-screen flex-col overflow-hidden">
-                <NavBar
-                  activePage={activePage}
-                  onPageChange={goToPage}
-                  worlds={worlds.worlds}
-                  selectedWorld={activeWorld}
-                  onWorldChange={pickWorld}
-                  onRefresh={() => void refreshAll()}
-                  isLoading={data.isLoading}
-                  combatCount={combat.view.combatants.length}
-                  onOpenRules={() => changeDrawer("rules")}
-                  rulesOpen={rulesOpen}
-                  namesOpen={drawer === "names"}
-                  onToggleNames={() => toggleDrawer("names")}
-                  translationsOpen={drawer === "translations"}
-                  onToggleTranslations={() => toggleDrawer("translations")}
-                  warningCount={warnings.length}
-                  warningsOpen={drawer === "warnings"}
-                  onToggleWarnings={() => toggleDrawer("warnings")}
-                  themeToggle={toggleTheme && { theme, onToggle: toggleTheme }}
-                  onLanguageChange={language.setLanguage}
-                />
-                {/* Drawers below the header fill this area (canvas). */}
-                <div className="relative flex min-h-0 flex-1 flex-col">
-                  <StatusBanner
-                    error={worlds.error}
-                    isLoading={worlds.isLoading}
+              <UnsavedChangesContext value={unsaved}>
+                <div className="flex h-screen flex-col overflow-hidden">
+                  <NavBar
+                    activePage={activePage}
+                    onPageChange={goToPage}
                     worlds={worlds.worlds}
+                    selectedWorld={activeWorld}
+                    onWorldChange={pickWorld}
+                    onRefresh={() => void refreshAll()}
+                    isLoading={data.isLoading}
+                    combatCount={combat.view.combatants.length}
+                    onOpenRules={() => changeDrawer("rules")}
+                    rulesOpen={rulesOpen}
+                    namesOpen={drawer === "names"}
+                    onToggleNames={() => toggleDrawer("names")}
+                    translationsOpen={drawer === "translations"}
+                    onToggleTranslations={() => toggleDrawer("translations")}
+                    warningCount={warnings.length}
+                    warningsOpen={drawer === "warnings"}
+                    onToggleWarnings={() => toggleDrawer("warnings")}
+                    themeToggle={
+                      toggleTheme && { theme, onToggle: toggleTheme }
+                    }
+                    onLanguageChange={language.setLanguage}
                   />
-                  <main className="relative min-h-0 flex-1">
-                    {PAGES.map((page) => (
-                      <PagePanel
-                        key={page}
-                        label={tx.pages[page]}
-                        bleed={FULL_BLEED.has(page)}
-                        hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
-                        scope={
-                          page === "talents"
-                            ? tx.shell.allWorldsGlobal
-                            : scopeLabel
-                        }
-                        active={page === activePage}
-                      >
-                        {pages[page]}
-                      </PagePanel>
-                    ))}
-                    <Toast message={toast.message} />
-                  </main>
-                  {showMusicBar && (
-                    <MusicPlayer
-                      tracks={music.tracks}
-                      activeWorld={activeWorld}
-                      currentTrack={currentTrack}
-                      onSelectTrack={setSelectedTrack}
-                      loadError={errors.music}
+                  {/* Drawers below the header fill this area (canvas). */}
+                  <div className="relative flex min-h-0 flex-1 flex-col">
+                    <StatusBanner
+                      error={worlds.error}
+                      isLoading={worlds.isLoading}
+                      worlds={worlds.worlds}
                     />
-                  )}
-                  <NamesDrawerSlot
-                    timers={timers}
-                    open={drawer === "names"}
-                    onClose={closeDrawer}
-                  />
-                  {drawer === "translations" && (
-                    <TranslationsDrawer
-                      report={data.translations}
-                      error={errors.translations}
+                    <main className="relative min-h-0 flex-1">
+                      {PAGES.map((page) => (
+                        <PagePanel
+                          key={page}
+                          label={tx.pages[page]}
+                          bleed={FULL_BLEED.has(page)}
+                          hasHeading={!TITLED_BY_FILTER_BAR.has(page)}
+                          scope={
+                            page === "talents"
+                              ? tx.shell.allWorldsGlobal
+                              : scopeLabel
+                          }
+                          active={page === activePage}
+                        >
+                          {pages[page]}
+                        </PagePanel>
+                      ))}
+                      <TalentEditorSlot
+                        ref={editorRef}
+                        id={editedTalent}
+                        ruleLookup={markupLookup}
+                        active={activePage === "talents"}
+                        onClose={() => setEditedTalent(null)}
+                        onSaved={onTalentSaved}
+                      />
+                      <Toast message={toast.message} />
+                    </main>
+                    {showMusicBar && (
+                      <MusicPlayer
+                        tracks={music.tracks}
+                        activeWorld={activeWorld}
+                        currentTrack={currentTrack}
+                        onSelectTrack={setSelectedTrack}
+                        loadError={errors.music}
+                      />
+                    )}
+                    <NamesDrawerSlot
+                      timers={timers}
+                      open={drawer === "names"}
                       onClose={closeDrawer}
                     />
-                  )}
-                  {drawer === "warnings" && (
-                    <WarningsDrawer warnings={warnings} onClose={closeDrawer} />
-                  )}
-                  {rulesOpen && (
-                    <RulesDrawer
-                      key={drawerKey}
-                      focus={drawerFocus}
-                      rules={ruleCats}
-                      criticalInjuries={rules.criticalInjuries}
-                      ruleLookup={markupLookup}
-                      error={errors.rules}
-                      onClose={closeDrawer}
+                    {drawer === "translations" && (
+                      <TranslationsDrawer
+                        report={data.translations}
+                        error={errors.translations}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                    {drawer === "warnings" && (
+                      <WarningsDrawer
+                        warnings={warnings}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                    {rulesOpen && (
+                      <RulesDrawer
+                        key={drawerKey}
+                        focus={drawerFocus}
+                        rules={ruleCats}
+                        criticalInjuries={rules.criticalInjuries}
+                        ruleLookup={markupLookup}
+                        error={errors.rules}
+                        onClose={closeDrawer}
+                      />
+                    )}
+                  </div>
+                  {zoomedPortrait && (
+                    <PortraitModal
+                      src={zoomedPortrait}
+                      onClose={() => setZoomedPortrait(null)}
                     />
                   )}
                 </div>
-                {zoomedPortrait && (
-                  <PortraitModal
-                    src={zoomedPortrait}
-                    onClose={() => setZoomedPortrait(null)}
-                  />
-                )}
-              </div>
+              </UnsavedChangesContext>
             </ToastContext>
           </GoToTalentsContext>
         </GoToRulesContext>

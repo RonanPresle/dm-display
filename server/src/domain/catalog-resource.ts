@@ -10,6 +10,7 @@ import {
   ruleEntrySchema,
   skillEntrySchema,
   talentSchema,
+  type FreeText,
   type IllustrationEntry,
   type RuleEntry,
   type SkillEntry,
@@ -41,10 +42,12 @@ export type IllustrationEntity = IllustrationEntry & { world: string | null };
 export type CatalogResource<Item extends { id: string }, Entity> = {
   /** The catalog's path under DATA_DIR; `world` is null for Common. */
   catalog: (world: string | null) => string;
-  schema: EntrySchema<unknown>;
+  schema: EntrySchema<{ id: string }>;
   officialIds: ReadonlySet<string>;
-  /** The field a new entry's id is derived from. */
-  slugField: keyof Item & string;
+  /** The Free text a new entry's id is derived from. */
+  slugText: (entry: Omit<Entity, "id">) => FreeText;
+  /** The Free text fields, packed before the schema checks them. */
+  freeText: readonly (keyof Item & string)[];
   /** The id of a new entry whose slug is empty. */
   typeName: string;
   read: (content: Content) => Promise<{
@@ -62,7 +65,8 @@ export const TALENTS: CatalogResource<TalentRecord, Talent> = {
   catalog: () => TALENTS_FILE,
   schema: talentSchema,
   officialIds: ids(OFFICIAL_TALENTS),
-  slugField: "name",
+  slugText: (entry) => entry.name,
+  freeText: ["name", "description"],
   typeName: "talent",
   read: (content) => content.talents(),
   // Drops what the read model adds: `isCustom`.
@@ -74,7 +78,8 @@ export const SKILLS: CatalogResource<SkillEntry, SkillEntry> = {
   catalog: () => SKILLS_FILE,
   schema: skillEntrySchema,
   officialIds: ids(OFFICIAL_SKILLS),
-  slugField: "name",
+  slugText: (entry) => entry.name,
+  freeText: ["name", "description"],
   typeName: "skill",
   read: (content) => content.skills(),
   entity: (skill) => skill,
@@ -88,7 +93,8 @@ const ruleResource = (
   catalog: () => `${RULES_DIR}/${stem}.json`,
   schema: ruleEntrySchema,
   officialIds: ids(OFFICIAL_RULES[stem]),
-  slugField: "name",
+  slugText: (entry) => entry.name,
+  freeText: ["name", "description"],
   typeName,
   read: async (content) => {
     const rules = await content.rules();
@@ -106,7 +112,8 @@ export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
     catalog: illustrationsCatalog,
     schema: illustrationEntrySchema,
     officialIds: new Set(),
-    slugField: "title",
+    slugText: (entry) => entry.title,
+    freeText: ["title"],
     typeName: "illustration",
     read: (content) => content.illustrations(),
     // Drops what the read model adds: `unresolvable`.

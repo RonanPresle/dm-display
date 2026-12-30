@@ -2,6 +2,7 @@
  * The only way the web app reaches the API: openapi-fetch over the types of
  * `openapi.json` (ADR 0006). Bodies come back as text, for zod to parse.
  */
+import type { Talent } from "@dm-display/shared";
 import createClient from "openapi-fetch";
 import type { Fetch } from "../utils/apiResponse";
 import type { paths } from "./schema";
@@ -41,6 +42,39 @@ export const getScenario = (
   client.GET("/api/worlds/{world}/scenario", {
     ...options(fetchFn, signal),
     params: { path: { world } },
+  });
+
+/** openapi-fetch's `fetch` for a write, over ours. A write is never aborted. */
+const sending = (fetchFn: Fetch) => async (request: Request) => {
+  const { pathname, search } = new URL(request.url);
+  return fetchFn(pathname + search, {
+    method: request.method,
+    headers: request.headers,
+    body: await request.text(),
+  });
+};
+
+export const getTalent = (id: string, fetchFn: Fetch, signal: AbortSignal) =>
+  client.GET("/api/talents/{id}", {
+    ...options(fetchFn, signal),
+    params: { path: { id } },
+  });
+
+/** `etag` is the one the talent was opened with: a changed one answers 412. */
+export const replaceTalent = (body: Talent, etag: string, fetchFn: Fetch) =>
+  client.PUT("/api/talents/{id}", {
+    parseAs: "text",
+    fetch: sending(fetchFn),
+    params: { path: { id: body.id }, header: { "If-Match": etag } },
+    body,
+  });
+
+/** Like the PUT, only over the version the talent was opened with. */
+export const deleteTalent = (id: string, etag: string, fetchFn: Fetch) =>
+  client.DELETE("/api/talents/{id}", {
+    parseAs: "text",
+    fetch: sending(fetchFn),
+    params: { path: { id }, header: { "If-Match": etag } },
   });
 
 const enc = encodeURIComponent;

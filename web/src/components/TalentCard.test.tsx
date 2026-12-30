@@ -1,6 +1,6 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { ruleLookupOf } from "../test/ruleLookup";
 import { TalentCard } from "./TalentCard";
@@ -19,14 +19,14 @@ const BASE: TalentRecord = {
 };
 const inEnglish = (talent: TalentRecord) => (
   <LanguageContext value="en">
-    <TalentCard talent={talent} highlighted={false} />
+    <TalentCard talent={talent} highlighted={false} onEdit={() => {}} />
   </LanguageContext>
 );
 const title = () => screen.getByRole("heading", { level: 3 });
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
-    render(<TalentCard talent={BASE} highlighted={false} />);
+    render(<TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />);
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
       "Cran",
@@ -42,6 +42,7 @@ describe("TalentCard", () => {
       <TalentCard
         talent={{ ...BASE, activation: "active-action", ranked: false }}
         highlighted={false}
+        onEdit={() => {}}
       />,
     );
     expect(screen.getByText("Actif (action)")).toBeVisible();
@@ -53,25 +54,34 @@ describe("TalentCard", () => {
       <TalentCard
         talent={{ ...BASE, source: "Genesys Core" }}
         highlighted={false}
+        onEdit={() => {}}
       />,
     );
     expect(screen.getByText("Genesys Core")).toBeVisible();
-    rerender(<TalentCard talent={BASE} highlighted={false} />);
+    rerender(
+      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
+    );
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
 
   it("renders Maison badge only when talent is custom", () => {
     const { rerender } = render(
-      <TalentCard talent={{ ...BASE, isCustom: true }} highlighted={false} />,
+      <TalentCard
+        talent={{ ...BASE, isCustom: true }}
+        highlighted={false}
+        onEdit={() => {}}
+      />,
     );
     expect(screen.getByText("Maison")).toBeVisible();
-    rerender(<TalentCard talent={BASE} highlighted={false} />);
+    rerender(
+      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
+    );
     expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
   it("shows the screen Language with no per-card switch", () => {
     const { rerender } = render(
-      <TalentCard talent={BASE} highlighted={false} />,
+      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
     );
     expect(title()).toHaveTextContent("Cran");
     rerender(inEnglish(BASE));
@@ -84,7 +94,7 @@ describe("TalentCard", () => {
   it("falls back to the other language with a badge and its lang", () => {
     const enOnly = { ...BASE, name: { en: "Grit" }, description: { en: "E" } };
     const { rerender } = render(
-      <TalentCard talent={enOnly} highlighted={false} />,
+      <TalentCard talent={enOnly} highlighted={false} onEdit={() => {}} />,
     );
     expect(title()).toHaveTextContent("Grit");
     expect(title()).toHaveAttribute("lang", "en");
@@ -107,7 +117,11 @@ describe("TalentCard", () => {
     const description =
       "Use **bold**.\n\n- First\n\n| A |\n| - |\n| B |\n\n<script>x</script><img src=x onerror=x>";
     const { container: c } = render(
-      <TalentCard talent={{ ...BASE, description }} highlighted={false} />,
+      <TalentCard
+        talent={{ ...BASE, description }}
+        highlighted={false}
+        onEdit={() => {}}
+      />,
     );
     expect(c.querySelector("strong")).toHaveTextContent("bold");
     expect(c.querySelector("li")).toHaveTextContent("First");
@@ -119,7 +133,11 @@ describe("TalentCard", () => {
   it("degrades unresolved rule tokens to plain text without brackets", () => {
     const description = "Applique [[states:missing|Missing]].";
     render(
-      <TalentCard talent={{ ...BASE, description }} highlighted={false} />,
+      <TalentCard
+        talent={{ ...BASE, description }}
+        highlighted={false}
+        onEdit={() => {}}
+      />,
     );
     const card = screen.getByRole("article");
     expect(card).toHaveTextContent("Applique Missing.");
@@ -140,7 +158,12 @@ describe("TalentCard", () => {
     const btn = (name: string) => screen.getByRole("button", { name });
     const dlg = (name: string) => screen.getByRole("dialog", { name });
     const { rerender } = render(
-      <TalentCard talent={talent} ruleLookup={lookup} highlighted={false} />,
+      <TalentCard
+        talent={talent}
+        ruleLookup={lookup}
+        highlighted={false}
+        onEdit={() => {}}
+      />,
     );
     const frBtn = btn("Désorienté");
     fireEvent.mouseEnter(frBtn);
@@ -150,7 +173,12 @@ describe("TalentCard", () => {
     expect(dlg("Désorienté")).toHaveAttribute("data-pinned", "true");
     rerender(
       <LanguageContext value="en">
-        <TalentCard talent={talent} ruleLookup={lookup} highlighted={false} />
+        <TalentCard
+          talent={talent}
+          ruleLookup={lookup}
+          highlighted={false}
+          onEdit={() => {}}
+        />
       </LanguageContext>,
     );
     fireEvent.mouseEnter(btn("Pierce 2"));
@@ -163,5 +191,22 @@ describe("TalentCard", () => {
     expect(screen.getByText("Passive")).toBeVisible();
     expect(screen.getByText("Ranked")).toBeVisible();
     expect(screen.getByText("Homebrew")).toBeVisible();
+  });
+});
+
+describe("TalentCard Edit", () => {
+  it("is offered on a Custom talent only", () => {
+    const onEdit = vi.fn<(id: string) => void>();
+    const { rerender } = render(
+      <TalentCard talent={BASE} highlighted={false} onEdit={onEdit} />,
+    );
+    expect(screen.queryByRole("button", { name: /Modifier/ })).toBeNull();
+
+    const custom = { ...BASE, isCustom: true, name: "Cran" };
+    rerender(
+      <TalentCard talent={custom} highlighted={false} onEdit={onEdit} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Cran" }));
+    expect(onEdit).toHaveBeenCalledWith(BASE.id);
   });
 });
