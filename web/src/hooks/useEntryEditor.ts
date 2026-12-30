@@ -87,6 +87,31 @@ async function attempt<T>(
   }
 }
 
+/** The draft of one editor, and the guard that runs one write at a time. */
+function useDraft<E, D>(initial: () => EditorState<E, D>) {
+  const [state, dispatch] = useReducer(
+    (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
+    undefined,
+    initial,
+  );
+  const change = useCallback(
+    (part: Partial<D>) => dispatch({ type: "changed", change: part }),
+    [],
+  );
+  const refuse = (refusal: Refusal) => dispatch({ type: "refused", refusal });
+  const start = async (
+    write: Write,
+    send: (
+      editing: Extract<EditorState<E, D>, { kind: "editing" }>,
+    ) => Promise<void>,
+  ) => {
+    if (state.kind !== "editing" || state.saving) return;
+    dispatch({ type: "writing", write });
+    await send(state);
+  };
+  return { state, dispatch, change, refuse, start, dirty: isDirty(state) };
+}
+
 /**
  * The save path every editor shares: opens the entry with its ETag, holds the
  * draft, and saves or deletes that version. `onSaved` gets the entry as saved;
@@ -98,9 +123,8 @@ export function useEntryEditor<E, D>(
   onDeleted: (entry: E) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
-  const [state, dispatch] = useReducer(
-    (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
-    { kind: "loading" },
+  const { state, dispatch, change, refuse, start, dirty } = useDraft<E, D>(
+    () => ({ kind: "loading" }),
   );
 
   const [reloads, setReloads] = useState(0);
@@ -127,14 +151,7 @@ export function useEntryEditor<E, D>(
         dispatch({ type: "openFailed", error: unreachable });
     });
     return () => ac.abort();
-  }, [access, fetchFn, reloads]);
-
-  const change = useCallback(
-    (part: Partial<D>) => dispatch({ type: "changed", change: part }),
-    [],
-  );
-
-  const refuse = (refusal: Refusal) => dispatch({ type: "refused", refusal });
+  }, [access, fetchFn, reloads, dispatch]);
 
   const send = (write: Write, draft: D, entry: E, etag: string) =>
     write === "save"
@@ -151,13 +168,10 @@ export function useEntryEditor<E, D>(
           refuse,
         );
 
-  const start = async (write: Write) => {
-    if (state.kind !== "editing" || state.saving) return;
-    dispatch({ type: "writing", write });
-    await send(write, state.draft, state.entry, state.etag);
-  };
-  const save = () => start("save");
-  const remove = () => start("delete");
+  const write = (kind: Write) =>
+    start(kind, ({ draft, entry, etag }) => send(kind, draft, entry, etag));
+  const save = () => write("save");
+  const remove = () => write("delete");
 
   const conflict = (): Conflict | null => {
     if (state.kind !== "editing") return null;
@@ -183,7 +197,7 @@ export function useEntryEditor<E, D>(
     change,
     save,
     remove,
-    dirty: isDirty(state),
+    dirty,
     conflict: conflict(),
   };
 }
@@ -194,24 +208,17 @@ export function useNewEntry<E, D>(
   onSaved: (saved: EntryBody<E>) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
-  const [state, dispatch] = useReducer(
-    (s: EditorState<null, D>, a: EditorAction<null, D>) => editorReducer(s, a),
-    access.draft,
-    (draft) => openedState(null, draft, ""),
+  const { state, change, refuse, start, dirty } = useDraft<null, D>(() =>
+    openedState(null, access.draft, ""),
   );
-  const change = useCallback(
-    (part: Partial<D>) => dispatch({ type: "changed", change: part }),
-    [],
-  );
-  const save = async () => {
-    if (state.kind !== "editing" || state.saving) return;
-    dispatch({ type: "writing", write: "save" });
-    await attempt(
-      () => access.create(state.draft, fetchFn),
-      access.schema,
-      onSaved,
-      (refusal) => dispatch({ type: "refused", refusal }),
+  const save = () =>
+    start("save", ({ draft }) =>
+      attempt(
+        () => access.create(draft, fetchFn),
+        access.schema,
+        onSaved,
+        refuse,
+      ),
     );
-  };
-  return { state, change, save, dirty: isDirty(state), conflict: null };
+  return { state, change, save, dirty, conflict: null };
 }

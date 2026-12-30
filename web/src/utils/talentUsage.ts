@@ -29,7 +29,7 @@ export async function loadScenarios(
       entry: await fetchScenario(fetchFn, world, signal),
     })),
   );
-  const scenarios: { world: string; markdown: string }[] = [];
+  const scenarios: UsageData["scenarios"][number][] = [];
   for (const { world, entry } of loaded) {
     if (entry?.kind === "error") return { ok: false, error: entry.error };
     if (entry?.kind === "ok")

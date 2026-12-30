@@ -52,6 +52,14 @@ export type EntryUsage = {
   links: { talents: number; rules: number; npcs: number; scenarios: number };
 };
 
+/** Every link, wherever it is written. */
+export const totalLinks = ({
+  talents,
+  rules,
+  npcs,
+  scenarios,
+}: EntryUsage["links"]): number => talents + rules + npcs + scenarios;
+
 const count = <T>(items: readonly T[], test: (item: T) => boolean) =>
   items.filter(test).length;
 

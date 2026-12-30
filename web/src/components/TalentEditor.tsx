@@ -1,4 +1,9 @@
-import { countEntryUsage, pickText, type Talent } from "@dm-display/shared";
+import {
+  countEntryUsage,
+  pickText,
+  totalLinks,
+  type Talent,
+} from "@dm-display/shared";
 import { useMemo } from "react";
 import type { Deletion } from "../hooks/useDeletePrompt";
 import { useEntryEditor } from "../hooks/useEntryEditor";
@@ -59,10 +64,9 @@ export function TalentEditor(p: TalentEditorProps) {
       { type: "talents", id: p.id },
       { ...p.usage.data, scenarios: loaded.scenarios },
     );
-    const lost = links.talents + links.rules + links.npcs + links.scenarios;
     return {
       ok: true,
-      question: tx.talentEditor.confirmDelete(uses.npcs, lost),
+      question: tx.talentEditor.confirmDelete(uses.npcs, totalLinks(links)),
     };
   };
   const deletion = { ask, confirm: () => void editor.remove() };
