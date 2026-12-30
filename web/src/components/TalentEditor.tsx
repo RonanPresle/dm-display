@@ -39,10 +39,11 @@ export function TalentEditor(p: TalentEditorProps) {
     onDeleted,
     p.fetchFn,
   );
-  const ask: Deletion["ask"] = async () => {
+  const ask: Deletion["ask"] = async (signal) => {
     const loaded = await loadScenarios(
       p.usage.worlds,
       p.fetchFn ?? globalThis.fetch,
+      signal,
     );
     if (!loaded.ok)
       return { ok: false, error: loadErrorText(tx, loaded.error) };

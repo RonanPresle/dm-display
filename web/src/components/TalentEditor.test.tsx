@@ -52,7 +52,11 @@ beforeEach(() => {
   onDeleted.mockClear();
 });
 
-const open = async (onClose = () => {}, usage = NO_USAGE) => {
+const open = async (
+  onClose = () => {},
+  usage = NO_USAGE,
+  fetchFn = api.fetch,
+) => {
   const view = render(
     <StrictMode>
       <LanguageContext value="fr">
@@ -66,7 +70,7 @@ const open = async (onClose = () => {}, usage = NO_USAGE) => {
             onSaved={onSaved}
             onDeleted={onDeleted}
             usage={usage}
-            fetchFn={api.fetch}
+            fetchFn={fetchFn}
           />
         </ToastContext>
       </LanguageContext>
@@ -346,6 +350,29 @@ describe("TalentEditor", () => {
       expect(toast).toHaveBeenCalledWith("Talent « Cran » supprimé.");
       expect(onDeleted).toHaveBeenCalled();
     });
+
+    it.each(["Enregistrer", "Fermer"])(
+      "aborts the count once %s supersedes it",
+      async (button) => {
+        const url = "/api/worlds/eldoria/scenario";
+        api.serve(`PUT ${URL}`, { talent: GRIT, warnings: [] });
+        api.hold(url);
+        const signals: AbortSignal[] = [];
+        await open(
+          undefined,
+          { ...NO_USAGE, worlds: ["eldoria"] },
+          (to, init) => {
+            if (to === url && init.signal) signals.push(init.signal);
+            return api.fetch(to, init);
+          },
+        );
+        await click("Supprimer");
+        expect(signals.map((s) => s.aborted)).toEqual([false]);
+
+        await click(button);
+        expect(signals.map((s) => s.aborted)).toEqual([true]);
+      },
+    );
 
     it("does not ask when a Scenario cannot be read", async () => {
       const usage = { ...NO_USAGE, worlds: ["eldoria"] };

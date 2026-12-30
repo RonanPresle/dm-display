@@ -18,9 +18,8 @@ type Scenarios =
 export async function loadScenarios(
   worlds: readonly string[],
   fetchFn: Fetch,
+  signal: AbortSignal,
 ): Promise<Scenarios> {
-  // Never aborted: a late count is ignored.
-  const { signal } = new AbortController();
   const loaded = await Promise.all(
     worlds.map(async (world) => ({
       world,
