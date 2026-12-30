@@ -7,6 +7,7 @@ import { sortTalents } from "../utils/talentDisplay";
 import * as tf from "../utils/talentFilter";
 import { highlightFirst } from "../utils/highlightFirst";
 import { TalentCard } from "./TalentCard";
+import { Button } from "./ui/Button";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 import { Select, type SelectOption } from "./ui/Select";
 
@@ -21,6 +22,10 @@ export type TalentsViewProps = {
   highlightedId: string | null;
   /** Opens a Custom talent's editor. */
   onEdit: (id: string) => void;
+  /** Opens a blank create editor. */
+  onNew: () => void;
+  /** Opens a create editor prefilled from a talent. */
+  onDuplicate: (talent: TalentRecord) => void;
 };
 
 const TIERS = [1, 2, 3, 4, 5];
@@ -57,6 +62,8 @@ export const TalentsView = memo(function TalentsView({
   onClearFilters,
   highlightedId,
   onEdit,
+  onNew,
+  onDuplicate,
 }: TalentsViewProps) {
   const { tx, language } = useCatalog();
   const opts = filterOptions(tx);
@@ -127,6 +134,11 @@ export const TalentsView = memo(function TalentsView({
         filtered={isFiltered}
         onClear={onClearFilters}
         count={count}
+        action={
+          <Button variant="primary" className="h-[34px]" onClick={onNew}>
+            {tx.talentEditor.newTalent}
+          </Button>
+        }
       />
       {sorted.length === 0 ? (
         <ListEmpty message={tx.talents.empty} />
@@ -141,6 +153,7 @@ export const TalentsView = memo(function TalentsView({
               ruleLookup={ruleLookup}
               highlighted={t.id === highlightedId}
               onEdit={onEdit}
+              onDuplicate={onDuplicate}
             />
           ))}
         </div>

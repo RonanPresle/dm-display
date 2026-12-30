@@ -1,5 +1,5 @@
 import type { TalentRecord } from "@dm-display/shared";
-import { Pencil } from "lucide-react";
+import { Copy, Pencil } from "lucide-react";
 import { memo } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
@@ -17,6 +17,8 @@ export type TalentCardProps = {
   highlighted: boolean;
   /** Opens the editor; only a Custom talent offers it. */
   onEdit: (id: string) => void;
+  /** Opens a create editor prefilled from this talent. */
+  onDuplicate: (talent: TalentRecord) => void;
 };
 
 const CARD = "rounded-md border border-divider bg-transparent p-4";
@@ -28,6 +30,7 @@ export const TalentCard = memo(function TalentCard({
   ruleLookup = EMPTY_RULE_LOOKUP,
   highlighted,
   onEdit,
+  onDuplicate,
 }: TalentCardProps) {
   const { tx, language } = useCatalog();
   const { name, description } = pickTalentText(talent, language);
@@ -62,8 +65,8 @@ export const TalentCard = memo(function TalentCard({
         renderReference={renderReference}
         markUnresolved={false}
       />
-      {talent.isCustom && (
-        <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex justify-end gap-1.5">
+        {talent.isCustom && (
           <Button
             variant="icon"
             icon={Pencil}
@@ -72,8 +75,16 @@ export const TalentCard = memo(function TalentCard({
             onClick={() => onEdit(talent.id)}
             className="size-7"
           />
-        </div>
-      )}
+        )}
+        <Button
+          variant="icon"
+          icon={Copy}
+          aria-label={tx.talentEditor.duplicateOf(name.text)}
+          title={tx.talentEditor.duplicateOf(name.text)}
+          onClick={() => onDuplicate(talent)}
+          className="size-7"
+        />
+      </div>
     </article>
   );
 });

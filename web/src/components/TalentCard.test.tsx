@@ -19,14 +19,26 @@ const BASE: TalentRecord = {
 };
 const inEnglish = (talent: TalentRecord) => (
   <LanguageContext value="en">
-    <TalentCard talent={talent} highlighted={false} onEdit={() => {}} />
+    <TalentCard
+      talent={talent}
+      highlighted={false}
+      onEdit={() => {}}
+      onDuplicate={() => {}}
+    />
   </LanguageContext>
 );
 const title = () => screen.getByRole("heading", { level: 3 });
 
 describe("TalentCard", () => {
   it("renders active language name, description, and core badges", () => {
-    render(<TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />);
+    render(
+      <TalentCard
+        talent={BASE}
+        highlighted={false}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+      />,
+    );
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent(
       "Cran",
@@ -43,6 +55,7 @@ describe("TalentCard", () => {
         talent={{ ...BASE, activation: "active-action", ranked: false }}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     expect(screen.getByText("Actif (action)")).toBeVisible();
@@ -55,11 +68,17 @@ describe("TalentCard", () => {
         talent={{ ...BASE, source: "Genesys Core" }}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     expect(screen.getByText("Genesys Core")).toBeVisible();
     rerender(
-      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
+      <TalentCard
+        talent={BASE}
+        highlighted={false}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+      />,
     );
     expect(screen.queryByText("Genesys Core")).not.toBeInTheDocument();
   });
@@ -70,31 +89,52 @@ describe("TalentCard", () => {
         talent={{ ...BASE, isCustom: true }}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     expect(screen.getByText("Maison")).toBeVisible();
     rerender(
-      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
+      <TalentCard
+        talent={BASE}
+        highlighted={false}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+      />,
     );
     expect(screen.queryByText("Maison")).not.toBeInTheDocument();
   });
 
   it("shows the screen Language with no per-card switch", () => {
     const { rerender } = render(
-      <TalentCard talent={BASE} highlighted={false} onEdit={() => {}} />,
+      <TalentCard
+        talent={BASE}
+        highlighted={false}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+      />,
     );
     expect(title()).toHaveTextContent("Cran");
     rerender(inEnglish(BASE));
     expect(title()).toHaveTextContent("Grit");
     expect(screen.getByText("Increase strain threshold by 1.")).toBeVisible();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // Duplicate is the only button: none switches the Language.
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", {
+        name: "Duplicate Grit as a homebrew talent",
+      }),
+    ]);
     expect(screen.queryByText(/only$/)).not.toBeInTheDocument();
   });
 
   it("falls back to the other language with a badge and its lang", () => {
     const enOnly = { ...BASE, name: { en: "Grit" }, description: { en: "E" } };
     const { rerender } = render(
-      <TalentCard talent={enOnly} highlighted={false} onEdit={() => {}} />,
+      <TalentCard
+        talent={enOnly}
+        highlighted={false}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+      />,
     );
     expect(title()).toHaveTextContent("Grit");
     expect(title()).toHaveAttribute("lang", "en");
@@ -121,6 +161,7 @@ describe("TalentCard", () => {
         talent={{ ...BASE, description }}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     expect(c.querySelector("strong")).toHaveTextContent("bold");
@@ -137,6 +178,7 @@ describe("TalentCard", () => {
         talent={{ ...BASE, description }}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     const card = screen.getByRole("article");
@@ -163,6 +205,7 @@ describe("TalentCard", () => {
         ruleLookup={lookup}
         highlighted={false}
         onEdit={() => {}}
+        onDuplicate={() => {}}
       />,
     );
     const frBtn = btn("Désorienté");
@@ -178,6 +221,7 @@ describe("TalentCard", () => {
           ruleLookup={lookup}
           highlighted={false}
           onEdit={() => {}}
+          onDuplicate={() => {}}
         />
       </LanguageContext>,
     );
@@ -198,13 +242,23 @@ describe("TalentCard Edit", () => {
   it("is offered on a Custom talent only", () => {
     const onEdit = vi.fn<(id: string) => void>();
     const { rerender } = render(
-      <TalentCard talent={BASE} highlighted={false} onEdit={onEdit} />,
+      <TalentCard
+        talent={BASE}
+        highlighted={false}
+        onEdit={onEdit}
+        onDuplicate={() => {}}
+      />,
     );
     expect(screen.queryByRole("button", { name: /Modifier/ })).toBeNull();
 
     const custom = { ...BASE, isCustom: true, name: "Cran" };
     rerender(
-      <TalentCard talent={custom} highlighted={false} onEdit={onEdit} />,
+      <TalentCard
+        talent={custom}
+        highlighted={false}
+        onEdit={onEdit}
+        onDuplicate={() => {}}
+      />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Modifier Cran" }));
     expect(onEdit).toHaveBeenCalledWith(BASE.id);

@@ -280,6 +280,8 @@ export const fr = {
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
+    duplicateOf: (name: string) => `Dupliquer ${name} en talent maison`,
+    newTalent: "+ Nouveau talent",
     title: "Modifier le talent maison",
     titleNew: "Nouveau talent maison",
     nameFr: "Nom en français (obligatoire)",
@@ -855,6 +857,8 @@ export const en: Catalog = {
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,
+    duplicateOf: (name) => `Duplicate ${name} as a homebrew talent`,
+    newTalent: "+ New talent",
     title: "Edit homebrew talent",
     titleNew: "New homebrew talent",
     nameFr: "French name (required)",
