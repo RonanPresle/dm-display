@@ -149,6 +149,29 @@ export const deleteNpc = (path: NpcKey, etag: string, fetchFn: Fetch) =>
     params: { path, header: { "If-Match": etag } },
   });
 
+/** The version of a file that does not exist: writing over it creates it. */
+export const NO_FILE = "*";
+
+/** `etag` is the one the Scenario was opened with, or `NO_FILE`. */
+export const replaceScenario = (
+  world: string,
+  body: { markdown: string },
+  etag: string,
+  fetchFn: Fetch,
+) =>
+  client.PUT("/api/worlds/{world}/scenario", {
+    parseAs: "text",
+    fetch: sending(fetchFn),
+    params: {
+      path: { world },
+      header:
+        etag === NO_FILE
+          ? { "If-None-Match": NO_FILE }
+          : { "If-Match": etag },
+    },
+    body,
+  });
+
 /** The Rules the GM writes, named as their API paths. */
 export type RuleKind = "states" | "qualities" | "skills";
 

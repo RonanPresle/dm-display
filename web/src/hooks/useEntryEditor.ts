@@ -119,7 +119,8 @@ function useDraft<E, D>(initial: () => EditorState<E, D>) {
  * a refused write keeps the draft, and a stale one comes as a `conflict`.
  */
 export function useEntryEditor<E, D>(
-  access: EntryAccess<E, D>,
+  /** Null while the editor is closed: the next one opens anew. */
+  access: EntryAccess<E, D> | null,
   /** Gets the answer too: a save that moved the entry says where. */
   onSaved: (saved: EntryBody<E>, response: Response) => void,
   onDeleted: (entry: E) => void,
@@ -132,6 +133,7 @@ export function useEntryEditor<E, D>(
   const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
+    if (access === null) return dispatch({ type: "reloading" });
     const ac = new AbortController();
     const open = async () => {
       const reply = await access.load(fetchFn, ac.signal);
@@ -155,8 +157,9 @@ export function useEntryEditor<E, D>(
     return () => ac.abort();
   }, [access, fetchFn, reloads, dispatch]);
 
-  const send = (write: Write, draft: D, entry: E, etag: string) =>
-    write === "save"
+  const send = async (write: Write, draft: D, entry: E, etag: string) => {
+    if (access === null) return;
+    return write === "save"
       ? attempt(
           () => access.replace(draft, entry, etag, fetchFn),
           access.schema,
@@ -169,6 +172,7 @@ export function useEntryEditor<E, D>(
           () => onDeleted(entry),
           refuse,
         );
+  };
 
   const write = (kind: Write) =>
     start(kind, ({ draft, entry, etag }) => send(kind, draft, entry, etag));
