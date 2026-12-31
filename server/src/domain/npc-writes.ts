@@ -4,6 +4,7 @@ import {
   frenchText,
   npcSchema,
   type Npc,
+  slug,
 } from "@dm-display/shared";
 import {
   createDocument,
@@ -17,7 +18,6 @@ import { withFileLock } from "../storage/writer.ts";
 import { openContent } from "./content.ts";
 import { getNpc } from "./npcs.ts";
 import { notFound, type Saved, type WriteFailure } from "./result.ts";
-import { slug } from "./slug.ts";
 
 const fileOf = (world: string, stem: string) =>
   `${npcsDir(world)}/${stem}.json`;

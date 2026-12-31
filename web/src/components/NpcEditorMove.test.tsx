@@ -132,8 +132,23 @@ describe("moving an NPC in its editor", () => {
       "/api/worlds/eldoria/images/pnj/guard.png",
     );
     expect(screen.getByText(/^Fichier/)).toHaveTextContent(
-      "worlds/frostholm/npcs/….json",
+      "worlds/frostholm/npcs/garde.json",
     );
+  });
+
+  it("previews the file a moved NPC takes, from the name typed", async () => {
+    await edit();
+    await pick("frostholm");
+    const name = screen.getByRole("textbox", {
+      name: "Nom (français, obligatoire)",
+    });
+    const file = () => screen.getByText(/^Fichier/).textContent;
+
+    await userEvent.clear(name);
+    expect(file()).toBe("Fichier : worlds/frostholm/npcs/….json");
+
+    await userEvent.type(name, "Œil d'Éclair");
+    expect(file()).toBe("Fichier : worlds/frostholm/npcs/oeil-d-eclair.json");
   });
 
   it("saves as a move, telling both ids", async () => {

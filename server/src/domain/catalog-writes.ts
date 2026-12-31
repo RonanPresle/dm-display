@@ -1,5 +1,5 @@
 /** The writes of the one catalog resource (ADR 0007). */
-import { englishText, frenchText } from "@dm-display/shared";
+import { englishText, frenchText, slug } from "@dm-display/shared";
 import {
   appendEntry,
   checkEntry,
@@ -20,7 +20,6 @@ import {
 } from "./catalog-resource.ts";
 import { openContent } from "./content.ts";
 import { notFound, type Saved, type WriteFailure } from "./result.ts";
-import { slug } from "./slug.ts";
 
 const officialReadOnly = { ok: false, code: "officialReadOnly" } as const;
 

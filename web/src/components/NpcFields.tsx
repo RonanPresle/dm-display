@@ -1,4 +1,4 @@
-import { adversaryTypeSchema } from "@dm-display/shared";
+import { adversaryTypeSchema, slug } from "@dm-display/shared";
 import type { ReactNode } from "react";
 import { translateError } from "../i18n/catalog";
 import { worldImageUrl } from "../api/client";
@@ -93,7 +93,10 @@ function Identity(p: NpcFieldsProps) {
   const t = tx.npcEditor;
   const { draft, change, saved } = p;
   const moved = saved !== null && draft.world !== saved.world;
-  const stem = saved && !moved ? saved.stem : "…";
+  // The server may add `-2`, `-3`… to a new file's name.
+  const name = draft.name.fr.trim() || draft.name.en.trim();
+  const newStem = name ? slug(name, "npc") : "…";
+  const stem = saved && !moved ? saved.stem : newStem;
   const nameErrors = p.nameMissing
     ? [t.nameRequired]
     : entryIssues(p.refusal).name.map((i) =>

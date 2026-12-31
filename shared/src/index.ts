@@ -17,5 +17,6 @@ export * from "./remark-references.ts";
 export * from "./rule-schema.ts";
 export { catalogFileShellSchema } from "./schema-key.ts";
 export * from "./skill-schema.ts";
+export * from "./slug.ts";
 export * from "./talent-schema.ts";
 export * from "./translation-coverage.ts";

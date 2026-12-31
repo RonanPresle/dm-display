@@ -1,11 +1,10 @@
 /** Image files, which the API only ever creates (ADR 0004). */
 import { extname } from "node:path";
-import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "@dm-display/shared";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES, slug } from "@dm-display/shared";
 import { createImageFile } from "../storage/image-files.ts";
 import { listWorlds, scopeWorld, type Scope } from "../storage/layout.ts";
 import { imageType } from "./image-magic.ts";
 import type { DomainCode } from "./result.ts";
-import { slug } from "./slug.ts";
 
 /** A file as sent: its bytes, declared type and original filename. */
 export type Upload = { bytes: Uint8Array; type: string; name: string };
