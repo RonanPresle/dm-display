@@ -21,7 +21,7 @@ function api() {
 
 const draft = {
   ...illustrationAccess("old-map").toDraft(ENTRY),
-  nameEn: "Map",
+  titleEn: "Map",
 };
 
 describe("saving an Illustration", () => {
@@ -89,9 +89,9 @@ describe("saving an Illustration", () => {
     const url = "/api/common/images/illustrations?name=new.png";
     fake.serve(`POST ${url}`, { path: "illustrations/new.png" }, 201);
     fake.serve("POST /api/illustrations", {}, 201);
-    const access = newIllustrationAccess("", "lore");
+    const access = newIllustrationAccess(null, "lore");
     await access.create(
-      { ...access.draft, nameFr: "Ruines", picked: png },
+      { ...access.draft, titleFr: "Ruines", picked: png },
       fake.fetch,
     );
     expect(fake.writes[1]?.body).toEqual({

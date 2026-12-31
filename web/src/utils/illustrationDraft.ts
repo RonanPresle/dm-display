@@ -23,11 +23,11 @@ export type IllustrationEntryWithWorld =
   ApiIllustrationResponse["illustration"];
 
 export type IllustrationDraft = {
-  nameFr: string;
-  nameEn: string;
+  titleFr: string;
+  titleEn: string;
   category: IllustrationCategory;
-  /** A World's name, or `""` for Common. */
-  world: string;
+  /** A World's name, or null for Common. */
+  world: string | null;
   /** The image chosen and not saved yet. */
   picked: File | null;
 };
@@ -35,10 +35,10 @@ export type IllustrationDraft = {
 export const illustrationDraft = (
   entry: IllustrationEntryWithWorld,
 ): IllustrationDraft => ({
-  nameFr: frenchText(entry.title) ?? "",
-  nameEn: englishText(entry.title) ?? "",
+  titleFr: frenchText(entry.title) ?? "",
+  titleEn: englishText(entry.title) ?? "",
   category: entry.category,
-  world: entry.world ?? "",
+  world: entry.world,
   picked: null,
 });
 
@@ -83,16 +83,16 @@ const FOLDER = "illustrations";
  * stale) leaves no copy behind.
  */
 function uploader() {
-  const done = new WeakMap<File, Map<string, string>>();
+  const done = new WeakMap<File, Map<string | null, string>>();
   return async (
     file: File,
-    world: string,
+    world: string | null,
     fetchFn: Fetch,
   ): Promise<{ path: string } | { refused: ApiReply }> => {
-    const paths = done.get(file) ?? new Map<string, string>();
+    const paths = done.get(file) ?? new Map<string | null, string>();
     const known = paths.get(world);
     if (known !== undefined) return { path: known };
-    const reply = await uploadImage(world || null, FOLDER, file, fetchFn);
+    const reply = await uploadImage(world, FOLDER, file, fetchFn);
     const body = readReply(reply, apiImageResponseSchema);
     if (!body.ok) return { refused: reply };
     done.set(file, paths.set(world, body.data.path));
@@ -103,9 +103,9 @@ function uploader() {
 /** The draft's fields; the server drops the blank languages. */
 const fields = (draft: IllustrationDraft, file: string) => ({
   file,
-  title: { fr: draft.nameFr, en: draft.nameEn },
+  title: { fr: draft.titleFr, en: draft.titleEn },
   category: draft.category,
-  world: draft.world || null,
+  world: draft.world,
 });
 
 /**
@@ -122,7 +122,7 @@ function withImage() {
     send: (file: string) => Promise<ApiReply>,
   ) => {
     let image = draft.picked;
-    if (!image && saved && draft.world !== (saved.world ?? "")) {
+    if (!image && saved && draft.world !== saved.world) {
       const copy = await download(saved, fetchFn);
       if ("refused" in copy) return copy.refused;
       image = copy.file;
@@ -158,14 +158,14 @@ export function illustrationAccess(
   };
 }
 
-/** A blank Illustration in `world` (`""` for Common) under `category`. */
+/** A blank Illustration in `world` (null for Common) under `category`. */
 export function newIllustrationAccess(
-  world: string,
+  world: string | null,
   category: IllustrationCategory,
 ): CreateAccess<IllustrationEntryWithWorld, IllustrationDraft> {
   const saving = withImage();
   return {
-    draft: { nameFr: "", nameEn: "", category, world, picked: null },
+    draft: { titleFr: "", titleEn: "", category, world, picked: null },
     // The editor saves only once an image is picked.
     create: (draft, fetchFn) =>
       saving(draft, null, fetchFn, (file) =>

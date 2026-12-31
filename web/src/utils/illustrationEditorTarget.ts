@@ -3,8 +3,8 @@ import type { IllustrationCategory } from "./illustrationScope";
 
 export type IllustrationEditorTarget =
   | { kind: "edit"; id: string }
-  /** `world` is `""` for Common. */
-  | { kind: "create"; world: string; category: IllustrationCategory };
+  /** `world` is null for Common. */
+  | { kind: "create"; world: string | null; category: IllustrationCategory };
 
 /** One key per draft: asking for the open one again keeps it. */
 export const illustrationTargetKey = (target: IllustrationEditorTarget) =>

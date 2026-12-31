@@ -22,7 +22,7 @@ export function useIllustrationEditor(
     (category: IllustrationCategory) =>
       open({
         kind: "create",
-        world: activeWorld === ALL_WORLDS ? "" : activeWorld,
+        world: activeWorld === ALL_WORLDS ? null : activeWorld,
         category,
       }),
     [open, activeWorld],

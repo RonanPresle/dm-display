@@ -68,6 +68,7 @@ function IllustrationPanel(p: PanelProps) {
   return (
     <EntryPanel
       {...p}
+      french={(draft) => draft.titleFr}
       ready={(draft) => entry !== null || draft.picked !== null}
     >
       {(form) => (
@@ -75,7 +76,7 @@ function IllustrationPanel(p: PanelProps) {
           {...form}
           change={p.change}
           url={entry && illustrationImageUrl(entry)}
-          savedWorld={entry && (entry.world ?? "")}
+          saved={entry}
           worlds={p.worlds}
         />
       )}
@@ -125,8 +126,8 @@ export function IllustrationEditor(p: IllustrationEditorProps) {
 /** The editor that catalogues a new image. */
 export function NewIllustrationEditor(
   p: IllustrationEditorFrameProps & {
-    /** The World preselected, `""` for Common. */
-    world: string;
+    /** The World preselected, null for Common. */
+    world: string | null;
     category: IllustrationCategory;
   },
 ) {

@@ -18,8 +18,8 @@ type IllustrationFieldsProps = {
   /** The saved image; null for a new Illustration. */
   url: string | null;
   worlds: readonly string[];
-  /** The saved scope (`""` for Common); null for a new Illustration. */
-  savedWorld: string | null;
+  /** The saved entry's scope; null for a new Illustration. */
+  saved: { world: string | null } | null;
 };
 
 /** The form of the Illustration editor (canvas "Modifier l'illustration"). */
@@ -42,14 +42,14 @@ export function IllustrationFields(p: IllustrationFieldsProps) {
       <div className="grid grid-cols-2 gap-2.5">
         <Input
           label={t.titleFr}
-          value={draft.nameFr}
-          onChange={(nameFr) => change({ nameFr })}
+          value={draft.titleFr}
+          onChange={(titleFr) => change({ titleFr })}
           aria-invalid={titleErrors.length > 0}
         />
         <Input
           label={t.titleEn}
-          value={draft.nameEn}
-          onChange={(nameEn) => change({ nameEn })}
+          value={draft.titleEn}
+          onChange={(titleEn) => change({ titleEn })}
         />
       </div>
       {titleErrors.map((m) => (
@@ -70,17 +70,17 @@ export function IllustrationFields(p: IllustrationFieldsProps) {
         />
         <Select
           label={tx.shell.world}
-          value={draft.world}
+          value={draft.world ?? ""}
           options={[
             { value: "", label: t.common },
             ...p.worlds.map((w) => ({ value: w, label: w })),
           ]}
-          onChange={(world) => change({ world })}
+          onChange={(world) => change({ world: world || null })}
         />
       </div>
-      {p.savedWorld !== null && draft.world !== p.savedWorld && (
+      {p.saved && draft.world !== p.saved.world && (
         <p className="-mt-1.5 text-xs text-accent-800">
-          {t.moved(draft.world || t.common)}
+          {t.moved(draft.world ?? t.common)}
         </p>
       )}
       <p className="text-[11.5px] leading-normal text-neutral-700">{t.store}</p>
