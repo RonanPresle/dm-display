@@ -207,6 +207,41 @@ describe("NpcEditor", () => {
       talents: [{ id: "stance", note: { fr: "Tient la porte.", en: "" } }],
     });
   });
+
+  it("saves the ability, equipment and notes written", async () => {
+    api.serve(`PUT ${URL}`, { npc: GUARD, warnings: [] });
+    show(<NpcEditor {...frame} id="eldoria/guard" fetchFn={api.fetch} />);
+    await nameFr();
+    const click = (name: string) =>
+      userEvent.click(screen.getByRole("button", { name }));
+    const type = (name: string, text: string) =>
+      userEvent.type(screen.getByRole("textbox", { name }), text);
+    await click("+ Capacité");
+    await type("Nom (français)", "Mur");
+    await type("Effet (français)", "**Tient**");
+    await click("Retirer : Cor");
+    await click("+ Objet");
+    await type("Objet (français)", "Lance");
+    await type("Notes du MJ (anglais)", "Flees.");
+    await save();
+    expect(api.writes[0]?.body).toMatchObject({
+      abilities: [{ name: { fr: "Mur" }, description: { fr: "**Tient**" } }],
+      equipment: [{ fr: "Lance", en: "" }],
+      notes: { fr: "", en: "Flees." },
+    });
+  });
+
+  it("counts the References not found in an ability", async () => {
+    show(<NpcEditor {...frame} id="eldoria/guard" fetchFn={api.fetch} />);
+    await nameFr();
+    await userEvent.click(screen.getByRole("button", { name: "+ Capacité" }));
+    // Pasted: typing `[[` would open the picker.
+    await userEvent.click(
+      screen.getByRole("textbox", { name: "Effet (français)" }),
+    );
+    await userEvent.paste("Voir [[states:inconnu]].");
+    expect(screen.getByText("1 référence introuvable")).toBeInTheDocument();
+  });
 });
 
 describe("NpcEditor delete", () => {

@@ -1,4 +1,4 @@
-/** The NPC's Skills and talents, one row each, chosen by id. */
+/** The NPC's lists and notes, under its stats. */
 import { pickText, type FreeText } from "@dm-display/shared";
 import { X } from "lucide-react";
 import { useMemo } from "react";
@@ -6,9 +6,10 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
 import type { NpcDraft, SkillRow } from "../utils/npcDraft";
 import { ruleReferences } from "../utils/pickerReferences";
-import type { PickerReference } from "../utils/referencePicker";
 import type { RuleLookup } from "../utils/ruleLookup";
+import { editedRows, newKey } from "../utils/rows";
 import { MarkdownField } from "./MarkdownField";
+import { Abilities, Equipment, Notes, type References } from "./NpcExtraFields";
 import { NpcSection } from "./NpcFields";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
@@ -33,19 +34,6 @@ const options = (
       label: `${pickText(e.name, language).text}${e.isCustom ? " ★" : ""}`,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, language));
-
-/** `list` with the row `key` changed, or gone with no `part`. */
-const edited = <R extends SkillRow>(
-  list: R[],
-  key: number,
-  part: Partial<R> | null,
-): R[] =>
-  part === null
-    ? list.filter((row) => row.key !== key)
-    : list.map((row) => (row.key === key ? { ...row, ...part } : row));
-
-const newKey = (list: readonly SkillRow[]) =>
-  Math.max(-1, ...list.map((row) => row.key)) + 1;
 
 type RowProps = {
   label: string;
@@ -122,15 +110,15 @@ function Skills({ draft, change, ruleLookup }: ListProps) {
             maxRank={5}
             row={row}
             options={choices}
-            change={(part) => change({ skills: edited(skills, row.key, part) })}
+            change={(part) =>
+              change({ skills: editedRows(skills, row.key, part) })
+            }
           />
         ))}
       </div>
     </NpcSection>
   );
 }
-
-type References = { fr: PickerReference[]; en: PickerReference[] };
 
 function Talents(p: ListProps & { references: References }) {
   const { tx, language } = useCatalog();
@@ -155,7 +143,7 @@ function Talents(p: ListProps & { references: References }) {
     >
       {talents.map((row) => {
         const set = (part: Partial<typeof row> | null) =>
-          p.change({ talents: edited(talents, row.key, part) });
+          p.change({ talents: editedRows(talents, row.key, part) });
         return (
           <div
             key={row.key}
@@ -208,6 +196,9 @@ export function NpcListFields(p: ListProps) {
     <>
       <Skills {...p} />
       <Talents {...p} references={references} />
+      <Abilities {...p} references={references} />
+      <Equipment {...p} />
+      <Notes {...p} references={references} />
       <p className="text-xs leading-normal text-neutral-700">
         {tx.talentEditor.syntax}
       </p>
