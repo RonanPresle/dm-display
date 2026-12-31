@@ -172,6 +172,15 @@ describe("Scenario editor", () => {
     expect(column()).toBeNull();
   });
 
+  it("leaves the References preference alone when toggled while editing", async () => {
+    const { user } = setup("[[npcs:city-guard]]\n");
+    await user.click(button("Modifier le scénario"));
+    await text();
+    await user.click(button("Références"));
+    await user.click(button("Annuler"));
+    expect(screen.getByRole("region", { name: "Références" })).toBeVisible();
+  });
+
   it("asks before Cancel drops changes", async () => {
     const { user, area } = await edit();
     await user.type(area, "x");

@@ -89,7 +89,10 @@ function useReferencesColumn(hasReferences: boolean, editing: boolean) {
   );
   // Hidden while editing (canvas), its stored choice kept.
   const shown = open && !editing;
-  const toggle = () => setOpen(!open);
+  // Still drawn while editing, but it must not flip what is hidden.
+  const toggle = () => {
+    if (!editing) setOpen(!open);
+  };
   return {
     wide,
     setOpen,
