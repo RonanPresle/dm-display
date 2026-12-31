@@ -137,8 +137,12 @@ export function useEntryEditor<E, D>(
 
   const [reloads, setReloads] = useState(0);
 
+  // A closed editor drops its draft, so that the next one opens anew.
+  if (access === null && state.kind !== "loading")
+    dispatch({ type: "reloading" });
+
   useEffect(() => {
-    if (access === null) return dispatch({ type: "reloading" });
+    if (access === null) return;
     const ac = new AbortController();
     const open = async () => {
       const reply = await access.load(fetchFn, ac.signal);

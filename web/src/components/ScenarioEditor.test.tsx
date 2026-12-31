@@ -1,6 +1,7 @@
 import { npcSchema, type NpcRecord } from "@dm-display/shared";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
 import { fakeApi } from "../test/fakeApi";
@@ -232,6 +233,7 @@ function setupAbsent() {
         fetchFn={api.fetch}
       />
     </ToastContext>,
+    { wrapper: StrictMode },
   );
   return { api, user: userEvent.setup() };
 }
@@ -259,6 +261,17 @@ describe("Scenario creation", () => {
       { url: URL, method: "PUT", ifNoneMatch: "*" },
     ]);
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("opens anew after a Cancel, under StrictMode", async () => {
+    const { user } = setupAbsent();
+    await user.click(button("Partir du modèle"));
+    await text();
+    await user.click(button("Annuler"));
+    await user.click(button("Abandonner"));
+    await user.click(button("Page blanche"));
+    expect(await text()).toHaveValue("");
+    expect(screen.queryByText("Non enregistré")).toBeNull();
   });
 
   it("starts from a blank page, with nothing to discard", async () => {
