@@ -15,6 +15,7 @@ import {
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
 import type { ApiReply, Fetch } from "./apiResponse";
+import { imageDownloader } from "./imageDownloader";
 import { imageUploader } from "./imageUploader";
 import type { IllustrationCategory } from "./illustrationScope";
 
@@ -48,38 +49,6 @@ export const illustrationImageUrl = ({
 }: IllustrationEntryWithWorld) =>
   world === null ? commonImageUrl(file) : worldImageUrl(world, file);
 
-/** A refusal with no JSON body has no code; any other failure is thrown. */
-function noJsonBody(err: unknown): null {
-  if (err instanceof SyntaxError) return null;
-  throw err;
-}
-
-/**
- * Reads saved images back as files, once each, so that the uploader sees the
- * same file when a save is sent again.
- */
-function downloader() {
-  const done = new Map<string, File>();
-  return async (
-    entry: IllustrationEntryWithWorld,
-    fetchFn: Fetch,
-  ): Promise<{ file: File } | { refused: ApiReply }> => {
-    const url = illustrationImageUrl(entry);
-    const known = done.get(url);
-    if (known) return { file: known };
-    const response = await fetchFn(url, {});
-    if (!response.ok) {
-      const error = await response.json().catch(noJsonBody);
-      return { refused: { response, error } };
-    }
-    const blob = await response.blob();
-    const name = entry.file.slice(entry.file.lastIndexOf("/") + 1);
-    const file = new File([blob], name, { type: blob.type });
-    done.set(url, file);
-    return { file };
-  };
-}
-
 /** The folder under `images/` that holds Illustrations. */
 const FOLDER = "illustrations";
 
@@ -97,7 +66,7 @@ const fields = (draft: IllustrationDraft, file: string) => ({
  */
 function withImage() {
   const upload = imageUploader(FOLDER);
-  const download = downloader();
+  const download = imageDownloader();
   return async (
     draft: IllustrationDraft,
     saved: IllustrationEntryWithWorld | null,
@@ -106,7 +75,7 @@ function withImage() {
   ) => {
     let image = draft.picked;
     if (!image && saved && draft.world !== saved.world) {
-      const copy = await download(saved, fetchFn);
+      const copy = await download(illustrationImageUrl(saved), fetchFn);
       if ("refused" in copy) return copy.refused;
       image = copy.file;
     }

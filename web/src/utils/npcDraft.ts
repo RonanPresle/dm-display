@@ -20,6 +20,7 @@ import {
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
 import type { ApiReply, Fetch } from "./apiResponse";
 import { imageUploader } from "./imageUploader";
+import { npcMover } from "./npcMove";
 
 export type CharacteristicKey = keyof Npc["characteristics"];
 
@@ -282,14 +283,15 @@ const NPC_REPLY = apiNpcResponseSchema.transform(({ npc, warnings }) => ({
 /** The folder under a World's `images/` that holds portraits. */
 const FOLDER = "pnj";
 
+type SendNpc = (body: ReturnType<typeof npcBody>) => Promise<ApiReply>;
+
+/** How a write takes the draft's NPC: its picked portrait uploaded first. */
+export type SavingNpc = ReturnType<typeof withPortrait>;
+
 /** `send` with the NPC of the draft, its picked portrait uploaded first. */
 function withPortrait() {
   const upload = imageUploader(FOLDER);
-  return async (
-    draft: NpcDraft,
-    fetchFn: Fetch,
-    send: (body: ReturnType<typeof npcBody>) => Promise<ApiReply>,
-  ) => {
+  return async (draft: NpcDraft, fetchFn: Fetch, send: SendNpc) => {
     if (!draft.picked) return send(npcBody(draft));
     const uploaded = await upload(draft.picked, draft.world, fetchFn);
     if ("refused" in uploaded) return uploaded.refused;
@@ -300,10 +302,13 @@ function withPortrait() {
 /** How the editor reads and writes the NPC file `key` names. */
 export function npcAccess(key: NpcKey): EntryAccess<Npc, NpcDraft> {
   const saving = withPortrait();
+  const move = npcMover(key, saving);
   return {
     load: (fetchFn, signal) => getNpc(key, fetchFn, signal),
     replace: (draft, _, etag, fetchFn) =>
-      saving(draft, fetchFn, (body) => replaceNpc(key, body, etag, fetchFn)),
+      draft.world === key.world
+        ? saving(draft, fetchFn, (body) => replaceNpc(key, body, etag, fetchFn))
+        : move(draft, etag, fetchFn),
     remove: (_, etag, fetchFn) => deleteNpc(key, etag, fetchFn),
     schema: NPC_REPLY,
     toDraft: (npc) => npcDraft({ ...npc, world: key.world }),
