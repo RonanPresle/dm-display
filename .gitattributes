@@ -1,0 +1,4 @@
+# Generated (pnpm generate:openapi, generate:api-types): kept out of diffs.
+# `git diff --text` shows them.
+openapi.json -diff linguist-generated
+web/src/api/schema.d.ts -diff linguist-generated

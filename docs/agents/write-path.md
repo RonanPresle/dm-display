@@ -1,0 +1,32 @@
+# Adding a write path and its editor
+
+The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Contract: ADR 0006.
+
+## Which shape is the new thing?
+
+- **An entry of a catalog file** (talent, Skill, state, quality, Illustration): add a descriptor in `server/src/domain/catalog-resource.ts`. `catalog-writes.ts` and `http/write-handlers.ts` then do the work.
+- **A file of its own** (NPC): `server/src/domain/npc-writes.ts`, `http/npc-handlers.ts`, `storage/document-writer.ts`.
+- **A whole text file** (Scenario) or a whole list (tracks): `writeTextFile` in `storage/writer.ts`, `replaceEntries` in `storage/catalog-writer.ts`.
+- **Image bytes**: `uploadImage` in `web/src/api/client.ts`. Images are create-only (ADR 0004), so upload first, then write the entry that names the file.
+
+## Server
+
+1. Declare the operation in `shared/src/openapi.ts`, then run `pnpm generate:openapi` and `pnpm generate:api-types`.
+2. A new refusal code goes in `shared/src/error-codes.ts` with a French and an English text in `web/src/i18n/catalog.ts`.
+3. Handlers share `http/exchange.ts` (params, `dataDirOf`) and `http/write-exchange.ts` (body, `If-Match`, replies).
+4. HTTP tests start from `writeServer()` in `server/src/http/test/write-server.ts`, a copy of the E2E fixtures.
+
+## Web
+
+1. Calls go in `api/client.ts`.
+2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them.
+3. The panel is `components/EntryPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`.
+4. Delete counts what cites the entry with `useUsageQuestion`; the counting is `shared/src/entry-usage.ts`.
+5. In `App.tsx`, an editor asked to switch entry `leave`s first, and a write refreshes every view whose entries or warnings name what changed (the Scenario's warnings name Illustrations).
+
+## Tests
+
+- Component tests use `fakeApi()` (`web/src/test/fakeApi.ts`): serve a write as `"PUT /api/..."`, read `writes`.
+- E2E specs that write use `withTempServer` (`e2e/temp-server.ts`).
+- Each editor's E2E covers a refused save, whose translated error names the field, and the `412` reload / overwrite prompt (edit the file on disk between open and save).
+- A new button on a Page changes its screenshot baselines in `e2e/*-snapshots/`.
