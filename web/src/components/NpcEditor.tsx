@@ -17,6 +17,7 @@ import type { RuleLookup } from "../utils/ruleLookup";
 import { createdNpc, npcId, parseNpcId } from "../api/client";
 import { newNpcAccess, npcAccess, type NpcDraft } from "../utils/npcDraft";
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
+import { labelledRefusal } from "../utils/npcIssues";
 import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
 import { NpcFields, type NpcFieldsProps } from "./NpcFields";
@@ -182,8 +183,23 @@ type NpcPanelProps = NpcEditorFrameProps & {
 
 /** The side panel of one NPC's draft. */
 function NpcPanel(p: NpcPanelProps) {
+  const { tx } = useCatalog();
+  const { state } = p;
+  const named =
+    state.kind === "editing"
+      ? {
+          ...state,
+          refusal: labelledRefusal(tx, state.refusal, state.draft),
+        }
+      : state;
   return (
-    <EntryPanel {...p} wide french={(d) => d.name.fr} ready={() => true}>
+    <EntryPanel
+      {...p}
+      state={named}
+      wide
+      french={(d) => d.name.fr}
+      ready={() => true}
+    >
       {(form) => (
         <>
           <NpcFields
