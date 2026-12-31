@@ -80,7 +80,7 @@ export type EntryTarget<T extends { id: string }> = {
   id: string;
   schema: EntrySchema<T>;
   /**
-   * Which valid entries the reader shows, so that a write and a read agree on
+   * Which valid entries the reader lists, so that a write and a read agree on
    * the entry: `everyEntry`, or `hasImage` for Illustrations.
    */
   shows: (entry: T) => Promise<boolean>;
@@ -91,16 +91,19 @@ export type EntryTarget<T extends { id: string }> = {
 
 export const everyEntry = () => Promise.resolve(true);
 
-/** Where the target entry is, the first one the reader shows; -1 if none. */
+/** Where the target entry is: the first one listed, else the first; -1 if none. */
 async function entryIndex<T extends { id: string }>(
   entries: unknown[],
   { id, schema, shows }: EntryTarget<T>,
 ) {
+  let unlisted = -1;
   for (const [index, entry] of entries.entries()) {
     const p = schema.safeParse(entry);
-    if (p.success && p.data.id === id && (await shows(p.data))) return index;
+    if (!p.success || p.data.id !== id) continue;
+    if (await shows(p.data)) return index;
+    if (unlisted < 0) unlisted = index;
   }
-  return -1;
+  return unlisted;
 }
 
 /**

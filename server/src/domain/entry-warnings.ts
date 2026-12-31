@@ -73,7 +73,9 @@ export async function illustrationEntryWarnings(
   content: Content,
   illustration: Illustration,
 ): Promise<ValidationWarning[]> {
-  const { warnings, fileOf } = await content.illustrations();
+  const { warnings, fileOf, dropped } = await content.illustrations();
+  const fault = dropped.get(illustration);
+  if (fault) return [fault];
   if (!illustration.unresolvable) return [];
   // One warning per entry that shares the id: keep this catalog's.
   const own = warnings.find(

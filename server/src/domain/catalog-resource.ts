@@ -115,7 +115,11 @@ export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
     slugText: (entry) => entry.title,
     freeText: ["title"],
     typeName: "illustration",
-    read: (content) => content.illustrations(),
+    // Those with no image come last, as the writer picks its entry.
+    read: async (content) => {
+      const { items, dropped, etagOf } = await content.illustrations();
+      return { items: [...items, ...dropped.keys()], etagOf };
+    },
     // Drops what the read model adds: `unresolvable`.
     entity: (i) => ({ ...illustrationEntrySchema.parse(i), world: i.world }),
     entryWarnings: illustrationEntryWarnings,
