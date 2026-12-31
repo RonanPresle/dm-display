@@ -111,13 +111,12 @@ describe("the Illustration editor", () => {
     expect(screen.getByRole("img")).toHaveAttribute("src", "blob:ruins.png");
   });
 
-  it("shows the saved image of an entry, and lets the World alone", async () => {
+  it("shows the saved image of an entry", async () => {
     await openEdit();
     expect(screen.getByRole("img")).toHaveAttribute(
       "src",
       "/api/worlds/eldoria/images/illustrations/old%20map.png",
     );
-    expect(screen.getByRole("combobox", { name: "Monde" })).toBeDisabled();
   });
 
   it("releases the previous preview when another image is picked", async () => {
@@ -194,5 +193,61 @@ describe("the Illustration editor", () => {
     await act(async () => {});
     expect(onClose).toHaveBeenCalled();
     expect(api.writes).toEqual([]);
+  });
+
+  describe("changing its scope", () => {
+    const OLD = "/api/worlds/eldoria/images/illustrations/old%20map.png";
+    const COPY = "/api/common/images/illustrations?name=old%20map.png";
+    const world = () => screen.getByRole("combobox", { name: "Monde" });
+    const toCommon = () =>
+      userEvent.selectOptions(world(), "Commun (tous les mondes)");
+
+    it("says where it will move, only once the scope changes", async () => {
+      await openEdit();
+      expect(screen.queryByText(/L’illustration ira/)).not.toBeInTheDocument();
+      await toCommon();
+      expect(
+        screen.getByText("L’illustration ira dans Commun (tous les mondes)."),
+      ).toBeInTheDocument();
+      await userEvent.selectOptions(world(), "frostholm");
+      expect(
+        screen.getByText("L’illustration ira dans frostholm."),
+      ).toBeInTheDocument();
+    });
+
+    it("copies the old file to the new scope, once, then moves the entry", async () => {
+      api.serve(OLD, "bytes");
+      api.serve(`POST ${COPY}`, { path: "illustrations/old-map.png" }, 201);
+      api.fail(`PUT ${URL_ENTRY}`, "invalidBody", 400);
+      await openEdit();
+      await toCommon();
+      await userEvent.click(save());
+      await screen.findByRole("alert");
+      api.serve(`PUT ${URL_ENTRY}`, {
+        illustration: { ...ENTRY, world: null },
+        warnings: [],
+      });
+      await userEvent.click(save());
+      expect(onSaved).toHaveBeenCalled();
+      expect(api.writes.map((w) => `${w.method} ${w.url}`)).toEqual([
+        `POST ${COPY}`,
+        `PUT ${URL_ENTRY}`,
+        `PUT ${URL_ENTRY}`,
+      ]);
+      expect(api.writes[2]?.body).toMatchObject({
+        file: "illustrations/old-map.png",
+        world: null,
+      });
+    });
+
+    it("leaves the entry alone when the old file cannot be read", async () => {
+      api.fail(OLD, "notFound", 404);
+      await openEdit();
+      await toCommon();
+      await userEvent.click(save());
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(api.writes).toEqual([]);
+      expect(onSaved).not.toHaveBeenCalled();
+    });
   });
 });

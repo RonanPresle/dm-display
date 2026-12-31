@@ -1,6 +1,5 @@
 import { pickText } from "@dm-display/shared";
 import { useMemo, useState, type Ref } from "react";
-import { commonImageUrl, worldImageUrl } from "../api/client";
 import {
   useEntryEditor,
   useNewEntry,
@@ -13,6 +12,7 @@ import type { Fetch } from "../utils/apiResponse";
 import { savedMessage, type EditorState } from "../utils/editorState";
 import {
   illustrationAccess,
+  illustrationImageUrl,
   newIllustrationAccess,
   type IllustrationDraft,
   type IllustrationEntryWithWorld,
@@ -58,9 +58,6 @@ type PanelProps = IllustrationEditorFrameProps & {
   conflict: Conflict | null;
 };
 
-const imageUrl = ({ world, file }: IllustrationEntryWithWorld) =>
-  world === null ? commonImageUrl(file) : worldImageUrl(world, file);
-
 function IllustrationPanel(p: PanelProps) {
   const entry = p.state.kind === "editing" ? p.state.entry : null;
   return (
@@ -73,9 +70,9 @@ function IllustrationPanel(p: PanelProps) {
         <IllustrationFields
           {...form}
           change={p.change}
-          url={entry && imageUrl(entry)}
+          url={entry && illustrationImageUrl(entry)}
+          savedWorld={entry && (entry.world ?? "")}
           worlds={p.worlds}
-          scopeLocked={entry !== null}
         />
       )}
     </EntryPanel>

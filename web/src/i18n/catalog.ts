@@ -125,6 +125,7 @@ export const fr = {
     titleRequired: "Indiquez au moins le titre en français.",
     category: "Catégorie",
     common: "Commun (tous les mondes)",
+    moved: (scope: string) => `L’illustration ira dans ${scope}.`,
     store:
       "L’image est enregistrée dans images/illustrations/ du monde choisi (ou de Commun), ses informations dans son illustrations.json.",
     saved: (title: string) => `Illustration « ${title} » enregistrée.`,
@@ -768,6 +769,7 @@ export const en: Catalog = {
     titleRequired: "Enter at least the French title.",
     category: "Category",
     common: "Common (all worlds)",
+    moved: (scope) => `The illustration will move to ${scope}.`,
     store:
       "The image is saved in the chosen World’s (or Common’s) images/illustrations/, its details in its illustrations.json.",
     saved: (title) => `Illustration “${title}” saved.`,

@@ -7,11 +7,13 @@ import {
   type ApiIllustrationResponse,
 } from "@dm-display/shared";
 import {
+  commonImageUrl,
   createIllustration,
   deleteIllustration,
   getIllustration,
   replaceIllustration,
   uploadImage,
+  worldImageUrl,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
 import { readReply, type ApiReply, type Fetch } from "./apiResponse";
@@ -39,6 +41,39 @@ export const illustrationDraft = (
   world: entry.world ?? "",
   picked: null,
 });
+
+/** Where the saved image of an entry is served. */
+export const illustrationImageUrl = ({
+  world,
+  file,
+}: IllustrationEntryWithWorld) =>
+  world === null ? commonImageUrl(file) : worldImageUrl(world, file);
+
+/**
+ * Reads saved images back as files, once each, so that the uploader sees the
+ * same file when a save is sent again.
+ */
+function downloader() {
+  const done = new Map<string, File>();
+  return async (
+    entry: IllustrationEntryWithWorld,
+    fetchFn: Fetch,
+  ): Promise<{ file: File } | { refused: ApiReply }> => {
+    const url = illustrationImageUrl(entry);
+    const known = done.get(url);
+    if (known) return { file: known };
+    const response = await fetchFn(url, {});
+    if (!response.ok) {
+      const error: unknown = await response.json().catch(() => null);
+      return { refused: { response, error } };
+    }
+    const blob = await response.blob();
+    const name = entry.file.slice(entry.file.lastIndexOf("/") + 1);
+    const file = new File([blob], name, { type: blob.type });
+    done.set(url, file);
+    return { file };
+  };
+}
 
 /** The folder under `images/` that holds Illustrations. */
 const FOLDER = "illustrations";
@@ -73,17 +108,27 @@ const fields = (draft: IllustrationDraft, file: string) => ({
   world: draft.world || null,
 });
 
-/** `send` with the image's path: the picked one's once uploaded, else `file`. */
+/**
+ * `send` with the image's path in the draft's scope: the picked image's once
+ * uploaded, else the saved one's, copied there first when the scope changes.
+ */
 function withImage() {
   const upload = uploader();
+  const download = downloader();
   return async (
     draft: IllustrationDraft,
-    file: string,
+    saved: IllustrationEntryWithWorld | null,
     fetchFn: Fetch,
     send: (file: string) => Promise<ApiReply>,
   ) => {
-    if (!draft.picked) return send(file);
-    const uploaded = await upload(draft.picked, draft.world, fetchFn);
+    let image = draft.picked;
+    if (!image && saved && draft.world !== (saved.world ?? "")) {
+      const copy = await download(saved, fetchFn);
+      if ("refused" in copy) return copy.refused;
+      image = copy.file;
+    }
+    if (!image) return send(saved?.file ?? "");
+    const uploaded = await upload(image, draft.world, fetchFn);
     return "refused" in uploaded ? uploaded.refused : send(uploaded.path);
   };
 }
@@ -99,7 +144,7 @@ export function illustrationAccess(
   return {
     load: (fetchFn, signal) => getIllustration(id, fetchFn, signal),
     replace: (draft, entry, etag, fetchFn) =>
-      saving(draft, entry.file, fetchFn, (file) =>
+      saving(draft, entry, fetchFn, (file) =>
         replaceIllustration(
           { id: entry.id, ...fields(draft, file) },
           etag,
@@ -123,7 +168,7 @@ export function newIllustrationAccess(
     draft: { nameFr: "", nameEn: "", category, world, picked: null },
     // The editor saves only once an image is picked.
     create: (draft, fetchFn) =>
-      saving(draft, "", fetchFn, (file) =>
+      saving(draft, null, fetchFn, (file) =>
         createIllustration(fields(draft, file), fetchFn),
       ),
     schema: illustrationReply,

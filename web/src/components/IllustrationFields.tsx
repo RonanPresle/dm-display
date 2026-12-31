@@ -18,8 +18,8 @@ type IllustrationFieldsProps = {
   /** The saved image; null for a new Illustration. */
   url: string | null;
   worlds: readonly string[];
-  /** Set for a saved Illustration, whose scope a move changes. */
-  scopeLocked: boolean;
+  /** The saved scope (`""` for Common); null for a new Illustration. */
+  savedWorld: string | null;
 };
 
 /** The form of the Illustration editor (canvas "Modifier l'illustration"). */
@@ -71,7 +71,6 @@ export function IllustrationFields(p: IllustrationFieldsProps) {
         <Select
           label={tx.shell.world}
           value={draft.world}
-          disabled={p.scopeLocked}
           options={[
             { value: "", label: t.common },
             ...p.worlds.map((w) => ({ value: w, label: w })),
@@ -79,6 +78,11 @@ export function IllustrationFields(p: IllustrationFieldsProps) {
           onChange={(world) => change({ world })}
         />
       </div>
+      {p.savedWorld !== null && draft.world !== p.savedWorld && (
+        <p className="-mt-1.5 text-xs text-accent-800">
+          {t.moved(draft.world || t.common)}
+        </p>
+      )}
       <p className="text-[11.5px] leading-normal text-neutral-700">{t.store}</p>
     </>
   );
