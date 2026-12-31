@@ -381,6 +381,15 @@ function Shell({
     void scenario.refresh();
     void data.translations.refresh();
   };
+  const onNpcDeleted = (id: string) => {
+    npcEditor.close();
+    setSelectedNpcId((selected) => (selected === id ? null : selected));
+    combatDispatch({ type: "removeNpc", npcId: id });
+    void data.npcs.refresh();
+    // The Scenario's warnings now name it.
+    void scenario.refresh();
+    void data.translations.refresh();
+  };
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
   // Every Page resolves and warns on the Rules and what cites them.
   const refreshAfterRuleWrite = (kind: RuleKind) => {
@@ -664,6 +673,8 @@ function Shell({
                         active={editorActive("npcs")}
                         onClose={npcEditor.close}
                         onSaved={onNpcSaved}
+                        onDeleted={onNpcDeleted}
+                        usage={usage}
                       />
                       <TalentEditorSlot
                         ref={talentEditor.ref}

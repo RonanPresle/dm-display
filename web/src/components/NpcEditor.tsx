@@ -6,7 +6,9 @@ import {
   type Conflict,
   type EntryBody,
 } from "../hooks/useEntryEditor";
+import type { Deletion } from "../hooks/useDeletePrompt";
 import { useToast } from "../hooks/useToast";
+import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { savedMessage, type EditorState } from "../utils/editorState";
@@ -19,6 +21,7 @@ import {
   type NpcDraft,
 } from "../utils/npcDraft";
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
+import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
 import { NpcFields } from "./NpcFields";
 import { NpcListFields } from "./NpcListFields";
@@ -36,13 +39,27 @@ export type NpcEditorFrameProps = {
   fetchFn?: Fetch;
 };
 
-type NpcEditorSlotProps = NpcEditorFrameProps & {
-  /** None keeps the editor closed. */
-  target: NpcEditorTarget | null;
+/** What deleting an NPC takes, besides the frame. */
+type NpcDeletionProps = {
+  /** Where its Combatants and the Scenarios citing it are found. */
+  usage: UsageSources;
+  /** The NPC `id` is deleted: its Combatants and what lists it are stale. */
+  onDeleted: (id: string) => void;
 };
 
+type NpcEditorSlotProps = NpcEditorFrameProps &
+  NpcDeletionProps & {
+    /** None keeps the editor closed. */
+    target: NpcEditorTarget | null;
+  };
+
 /** The NPC editor over the PNJ Page, hidden with it so the draft stays. */
-export function NpcEditorSlot({ target, ...p }: NpcEditorSlotProps) {
+export function NpcEditorSlot({
+  target,
+  usage,
+  onDeleted,
+  ...p
+}: NpcEditorSlotProps) {
   if (target === null) return null;
   const key = npcTargetKey(target);
   return (
@@ -52,7 +69,13 @@ export function NpcEditorSlot({ target, ...p }: NpcEditorSlotProps) {
       style={{ visibility: p.active ? "visible" : "hidden" }}
     >
       {target.kind === "edit" ? (
-        <NpcEditor key={key} {...p} id={target.id} />
+        <NpcEditor
+          key={key}
+          {...p}
+          usage={usage}
+          onDeleted={onDeleted}
+          id={target.id}
+        />
       ) : (
         <NewNpcEditor key={key} {...p} initial={target.initial} />
       )}
@@ -70,14 +93,16 @@ function useSavedToast() {
   };
 }
 
-export type NpcEditorProps = NpcEditorFrameProps & {
-  /** The NPC edited, `<world>/<stem>`; give each one its own `key`. */
-  id: string;
-};
+export type NpcEditorProps = NpcEditorFrameProps &
+  NpcDeletionProps & {
+    /** The NPC edited, `<world>/<stem>`; give each one its own `key`. */
+    id: string;
+  };
 
 /** The editor of an existing NPC. */
 export function NpcEditor(p: NpcEditorProps) {
-  const { tx } = useCatalog();
+  const { tx, language } = useCatalog();
+  const showToast = useToast();
   const [world = "", stem = ""] = p.id.split("/");
   const access = useMemo(() => npcAccess({ world, stem }), [world, stem]);
   const toast = useSavedToast();
@@ -85,9 +110,28 @@ export function NpcEditor(p: NpcEditorProps) {
     toast(saved);
     p.onSaved(p.id);
   };
-  // No Delete button yet: the editor only closes on a delete.
-  const editor = useEntryEditor(access, onSaved, p.onClose, p.fetchFn);
-  return <NpcPanel {...p} {...editor} stem={stem} title={tx.npcEditor.title} />;
+  const onDeleted = (npc: Npc) => {
+    showToast(tx.npcEditor.deleted(pickText(npc.name, language).text));
+    p.onDeleted(p.id);
+  };
+  const editor = useEntryEditor(access, onSaved, onDeleted, p.fetchFn);
+  const ask = useUsageQuestion(
+    { type: "npcs", npc: { id: p.id, world, filename: `${stem}.json` } },
+    p.usage,
+    ({ uses, links }) =>
+      tx.npcEditor.confirmDelete(uses.combatants, links.scenarios),
+    p.fetchFn,
+  );
+  const deletion = { ask, confirm: () => void editor.remove() };
+  return (
+    <NpcPanel
+      {...p}
+      {...editor}
+      deletion={editor.state.kind === "editing" ? deletion : null}
+      stem={stem}
+      title={tx.npcEditor.title}
+    />
+  );
 }
 
 export type NewNpcEditorProps = NpcEditorFrameProps & {
@@ -120,6 +164,7 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
       {...p}
       {...editor}
       change={change}
+      deletion={null}
       stem={null}
       title={tx.npcEditor.titleNew}
     />
@@ -134,18 +179,14 @@ type NpcPanelProps = NpcEditorFrameProps & {
   save: () => Promise<void>;
   dirty: boolean;
   conflict: Conflict | null;
+  /** Null for an NPC that does not exist yet. */
+  deletion: Deletion | null;
 };
 
 /** The side panel of one NPC's draft. */
 function NpcPanel(p: NpcPanelProps) {
   return (
-    <EntryPanel
-      {...p}
-      wide
-      deletion={null}
-      french={(d) => d.nameFr}
-      ready={() => true}
-    >
+    <EntryPanel {...p} wide french={(d) => d.nameFr} ready={() => true}>
       {(form) => (
         <>
           <NpcFields

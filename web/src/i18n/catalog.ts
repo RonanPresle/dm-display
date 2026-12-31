@@ -339,6 +339,13 @@ export const fr = {
     remove: (what: string) => `Retirer : ${what}`,
     none: "—",
     saved: (name: string) => `PNJ « ${name} » enregistré.`,
+    confirmDelete: (combatants: number, citations: number) =>
+      "Supprimer ce PNJ ?" +
+      (combatants
+        ? ` ${combatants} combattant${combatants > 1 ? "s" : ""} en jeu ${combatants > 1 ? "seront retirés" : "sera retiré"}.`
+        : "") +
+      (citations ? ` Le scénario y renvoie ${citations} fois.` : ""),
+    deleted: (name: string) => `PNJ « ${name} » supprimé.`,
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
@@ -1017,6 +1024,15 @@ export const en: Catalog = {
     remove: (what) => `Remove: ${what}`,
     none: "—",
     saved: (name) => `NPC “${name}” saved.`,
+    confirmDelete: (combatants, citations) =>
+      "Delete this NPC?" +
+      (combatants
+        ? ` ${combatants} combatant${combatants > 1 ? "s" : ""} in play will be removed.`
+        : "") +
+      (citations
+        ? ` The scenario refers to it ${citations} time${citations > 1 ? "s" : ""}.`
+        : ""),
+    deleted: (name) => `NPC “${name}” deleted.`,
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,

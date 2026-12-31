@@ -49,7 +49,22 @@ const ruleLookup = ruleLookupOf({
     { ...TALENT, id: "stance", name: "Posture", isCustom: true },
   ],
 });
+const usage = {
+  lists: [],
+  worlds: ["eldoria", "frostholm"],
+  data: {
+    npcs: [],
+    combatants: [] as { npcId: string; conditions: string[] }[],
+    talents: [],
+    states: [],
+    qualities: [],
+    skills: [],
+  },
+};
+const onDeleted = vi.fn<(id: string) => void>();
 const frame = {
+  usage,
+  onDeleted,
   ref: null,
   ruleLookup,
   worlds: ["eldoria", "frostholm"],
@@ -63,6 +78,7 @@ beforeEach(() => {
   api.serve(URL, { npc: GUARD, warnings: [] }, 200, { ETag: '"v1"' });
   toast.mockClear();
   onSaved.mockClear();
+  onDeleted.mockClear();
 });
 
 const show = (editor: React.ReactNode) =>
@@ -190,5 +206,71 @@ describe("NpcEditor", () => {
       skills: [{ id: "brawl", rank: 2 }],
       talents: [{ id: "stance", note: { fr: "Tient la porte.", en: "" } }],
     });
+  });
+});
+
+describe("NpcEditor delete", () => {
+  const cite = (world: string, markdown: string) =>
+    api.serve(`/api/worlds/${world}/scenario`, {
+      scenario: { markdown },
+      warnings: [],
+    });
+  const fighting = (...npcIds: string[]) => ({
+    ...usage,
+    data: {
+      ...usage.data,
+      combatants: npcIds.map((npcId) => ({ npcId, conditions: [] })),
+    },
+  });
+  const ask = async (sources = usage) => {
+    show(
+      <NpcEditor
+        {...frame}
+        usage={sources}
+        id="eldoria/guard"
+        fetchFn={api.fetch}
+      />,
+    );
+    await nameFr();
+    await userEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    return screen.findByRole("alertdialog");
+  };
+
+  it("counts its Combatants and its own World's citations", async () => {
+    cite("eldoria", "[[npcs:guard]] puis [[npcs:guard|lui]] [[npcs:other]]");
+    cite("frostholm", "[[npcs:guard]]");
+    expect(
+      await ask(fighting("eldoria/guard", "eldoria/guard", "frostholm/guard")),
+    ).toHaveAccessibleName(
+      "Supprimer ce PNJ ? 2 combattants en jeu seront retirés. Le scénario y renvoie 2 fois.",
+    );
+  });
+
+  it("words a single Combatant in the singular", async () => {
+    cite("eldoria", "Rien");
+    cite("frostholm", "Rien");
+    expect(await ask(fighting("eldoria/guard"))).toHaveAccessibleName(
+      "Supprimer ce PNJ ? 1 combattant en jeu sera retiré.",
+    );
+  });
+
+  it("deletes the version opened, then says so", async () => {
+    cite("eldoria", "Rien");
+    cite("frostholm", "Rien");
+    api.serve(`DELETE ${URL}`, null, 204);
+    expect(await ask()).toHaveAccessibleName("Supprimer ce PNJ ?");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Supprimer définitivement" }),
+    );
+    expect(api.writes).toMatchObject([
+      { method: "DELETE", url: URL, ifMatch: '"v1"' },
+    ]);
+    expect(onDeleted).toHaveBeenCalledWith("eldoria/guard");
+    expect(toast).toHaveBeenCalledWith("PNJ « Garde » supprimé.");
+  });
+
+  it("is not offered for a new NPC", () => {
+    show(<NewNpcEditor {...frame} initial={newNpcDraft("eldoria")} />);
+    expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
   });
 });
