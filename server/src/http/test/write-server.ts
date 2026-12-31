@@ -49,6 +49,9 @@ export function writeServer() {
   return {
     upload,
     text,
+    root: () => dataDir,
+    /** Any request, outside the contract check. */
+    request: (path: string, init: RequestInit) => fetch(base + path, init),
     entries: async (path: string): Promise<{ id: string }[]> =>
       JSON.parse(await text(path)).entries,
     /** The file rewritten canonically, to compare bytes after a write. */

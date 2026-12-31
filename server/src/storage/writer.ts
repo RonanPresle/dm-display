@@ -163,7 +163,8 @@ export async function readTextFile(dataDir: string, relPath: string) {
   return bytes && { value: bytes.toString("utf8"), etag: fileEtag(bytes) };
 }
 
-const normalized = (text: string) =>
+/** `text` with LF line endings and one trailing newline. */
+export const normalized = (text: string) =>
   `${text.replace(/\r\n?/g, "\n").replace(/\n+$/, "")}\n`;
 
 /**

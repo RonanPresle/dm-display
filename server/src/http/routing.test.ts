@@ -70,8 +70,15 @@ describe("routing", () => {
     ]);
   });
 
+  it("answers 405 with Allow to a DELETE of a Scenario", async () => {
+    expect(await send("DELETE", "/api/worlds/eldoria/scenario")).toEqual([
+      405,
+      "methodNotAllowed",
+      "GET, PUT",
+    ]);
+  });
+
   it.each([
-    ["DELETE", "/api/worlds/eldoria/scenario"],
     ["OPTIONS", "/api/npcs"],
     // The Critical Injury table is read-only.
     ["POST", "/api/rules"],
