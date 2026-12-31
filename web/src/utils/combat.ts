@@ -27,6 +27,7 @@ type CombatantAction =
   | { type: "healCrit"; id: string; critId: string }
   | { type: "dropMinion"; id: string }
   | { type: "remove"; id: string }
+  | { type: "removeNpc"; npcId: string }
   | { type: "clear" }
   | { type: "select"; id: string | null };
 
@@ -133,6 +134,8 @@ function transition(s: CombatState, a: CombatAction): CombatState {
       return onList(s, (l) => combatants.dropMinion(l, a.id));
     case "remove":
       return combatants.removeFromState(s, a.id);
+    case "removeNpc":
+      return combatants.removeNpcFromState(s, a.npcId);
     case "clear":
       return EMPTY_COMBAT;
     case "select":

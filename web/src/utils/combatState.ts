@@ -306,6 +306,15 @@ export function removeFromState(state: CombatState, id: string): CombatState {
   };
 }
 
+/** A deleted NPC's Combatants leave the fight. */
+export const removeNpcFromState = (
+  state: CombatState,
+  npcId: string,
+): CombatState =>
+  state.combatants
+    .filter((c) => c.npcId === npcId)
+    .reduce((next, c) => removeFromState(next, c.id), state);
+
 export function resolveCombatant(c: Combatant, liveNpc?: NpcRecord): Combatant {
   if (!liveNpc) return c;
   const next: Combatant = { ...c, ...npcSnapshot(liveNpc) };

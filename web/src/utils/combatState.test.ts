@@ -8,6 +8,7 @@ import {
   isCombatantIncapacitated,
   pooledWoundThreshold,
   removeConditionEverywhere,
+  removeNpcFromState,
   standingMembers,
   loadCombatState,
   saveCombatState,
@@ -170,6 +171,47 @@ describe("removeConditionEverywhere", () => {
   it("changes nothing when no Combatant has it", () => {
     const list = having(["prone"]);
     expect(removeConditionEverywhere(list, "dazed")).toBe(list);
+  });
+});
+
+describe("removeNpcFromState", () => {
+  const fight = addCombatants(
+    addCombatants(addCombatants(EMPTY_COMBAT, warlord, 2), skeleton, 3),
+    goblin,
+    1,
+  );
+  const [first, second, group, other] = fight.combatants;
+  const slots = [first, second, group, other].map((c, i) => ({
+    id: `slot-${i}`,
+    side: "npc" as const,
+    combatantId: c!.id,
+  }));
+  const state = { ...fight, slots, selectedCombatantId: second!.id };
+
+  it("removes every Combatant of the NPC, freeing their slots", () => {
+    const next = removeNpcFromState(state, warlord.id);
+
+    expect(next.combatants).toEqual([group, other]);
+    expect(next.slots.map((s) => s.combatantId)).toEqual([
+      null,
+      null,
+      group!.id,
+      other!.id,
+    ]);
+    expect(next.selectedCombatantId).toBeNull();
+  });
+
+  it("removes a Minion group whole, keeping the others' selection", () => {
+    const next = removeNpcFromState(state, skeleton.id);
+
+    expect(next.combatants).toEqual([first, second, other]);
+    expect(next.slots.map((s) => s.combatantId)).toEqual([
+      first!.id,
+      second!.id,
+      null,
+      other!.id,
+    ]);
+    expect(next.selectedCombatantId).toBe(second!.id);
   });
 });
 
