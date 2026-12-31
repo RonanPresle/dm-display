@@ -32,6 +32,11 @@ const fixtureDir = resolve(__dirname, "e2e/fixtures/data");
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // A loaded machine (parallel agents, CI) can take past 5 s to load a Page.
+  // The default, half the cores, starves a shared one; CI keeps it.
+  ...(process.env.CI ? {} : { workers: 4 }),
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",

@@ -4,7 +4,14 @@ import {
   type NpcRecord,
   type TalentRecord,
 } from "@dm-display/shared";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeTimers } from "./test/fakeTimers";
@@ -73,7 +80,18 @@ const rivals = () =>
   });
 
 const worldSelect = () => screen.getByRole("combobox", { name: "Monde" });
+/**
+ * Waits for the first load to end. Until then the Pages are empty and the World
+ * select has no options, so a test that reads or picks them races the fetches.
+ */
+const loaded = () =>
+  waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /^(Actualiser|Refresh)$/ }),
+    ).toBeEnabled(),
+  );
 const openNpcs = async () => {
+  await loaded();
   fireEvent.click(screen.getByRole("tab", { name: "PNJ" }));
   return screen.findByRole("tabpanel", { name: "PNJ" });
 };
@@ -161,8 +179,10 @@ describe("App", () => {
     const reply = (u: RequestInfo | URL) => {
       const url = typeof u === "string" ? u : "";
       const res = routes[url]?.();
+      // A reply lands a task later, as over a network, so a test that doesn't
+      // wait for it fails every time instead of only on a loaded machine.
       return res
-        ? Promise.resolve(res)
+        ? new Promise<Response>((done) => setTimeout(done, 0, res))
         : Promise.reject(new Error(`No fake response for ${url}`));
     };
     vi.stubGlobal("fetch", fetchMock.mockReset().mockImplementation(reply));
@@ -584,7 +604,7 @@ describe("App", () => {
     mountWith(json(sample({ warnings })), json(sample()));
     await openWarnings();
     fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
@@ -604,7 +624,7 @@ describe("App", () => {
   const refreshWith = async (...responses: Response[]) => {
     q.npcs.push(...responses);
     const refresh = screen.getByRole("button", { name: "Actualiser" });
-    await vi.waitFor(() => expect(refresh).toBeEnabled());
+    await waitFor(() => expect(refresh).toBeEnabled());
     fireEvent.click(refresh);
   };
 
@@ -628,7 +648,7 @@ describe("App", () => {
     );
     render(<App timers={createFakeTimers()} />);
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
-    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    await loaded();
     pickWorld("faerun");
     expect(
       await within(panel).findByRole("heading", { name: "Old" }),
@@ -644,7 +664,7 @@ describe("App", () => {
     q.scenario.push(apiError("internalError", 500));
     render(<App timers={createFakeTimers()} />);
     const panel = await screen.findByRole("tabpanel", { name: "Scénario" });
-    await vi.waitFor(() => expect(worldSelect()).toBeEnabled());
+    await loaded();
     pickWorld("faerun");
     expect(await within(panel).findByRole("alert")).toHaveTextContent(
       "Scénario indisponible",
@@ -695,7 +715,8 @@ describe("App", () => {
   it("shows the no-Worlds banner while each Page shows its own empty state", async () => {
     q.worlds.push(worldsJson([]));
     mountWith(json({ npcs: [], warnings: [] }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    await loaded();
+    expect(screen.getByRole("status")).toHaveTextContent(
       /aucun monde trouvé.*DATA_DIR/i,
     );
     const panel = await openNpcs();

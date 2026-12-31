@@ -23,7 +23,8 @@ async function startTempServer(dataDir: string) {
   const env = { ...process.env, DATA_DIR: dataDir, PORT: String(port) };
   const child = spawn(process.execPath, [SERVER_ENTRY], {
     env,
-    stdio: "ignore",
+    // stderr says why a server exited.
+    stdio: ["ignore", "ignore", "inherit"],
   });
   const close = () =>
     child.exitCode !== null
