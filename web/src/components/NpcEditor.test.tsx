@@ -107,7 +107,7 @@ describe("NpcEditor", () => {
         ifMatch: '"v1"',
         body: {
           name: { fr: "Garde en chef", en: "" },
-          equipment: ["Cor"],
+          equipment: [{ fr: "Cor", en: "" }],
         },
       },
     ]);

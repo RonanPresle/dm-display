@@ -25,14 +25,78 @@ const GUARD: Npc = npcSchema.parse({
 });
 
 describe("npcBody", () => {
-  it("keeps what the editor does not show", () => {
+  it("sends back what was loaded", () => {
     expect(npcBody(npcDraft(GUARD))).toMatchObject({
-      equipment: ["Cor"],
+      equipment: [{ fr: "Cor", en: "" }],
       portrait: "pnj/guard.png",
-      notes: "Veille.",
+      notes: { fr: "Veille.", en: "" },
       skills: [{ id: "vigilance" }],
       talents: [{ id: "grit", rank: 2, note: { fr: "Tient.", en: "" } }],
     });
+  });
+
+  it("sends the abilities, weapons and equipment as rows were typed", () => {
+    const body = npcBody({
+      ...newNpcDraft("eldoria"),
+      abilities: [
+        { key: 0, nameFr: "Mur", nameEn: "", textFr: "**Tient**", textEn: "" },
+      ],
+      weapons: [
+        {
+          key: 0,
+          nameFr: "Lame",
+          nameEn: "Blade",
+          skill: "melee-light",
+          damage: "5",
+          critical: "3",
+          range: "short",
+          qualities: [
+            { key: 0, id: "pierce", rating: "2" },
+            { key: 1, id: "defensive", rating: "0" },
+            { key: 2, id: "", rating: "1" },
+          ],
+        },
+      ],
+      equipment: [{ key: 0, fr: "", en: "Horn" }],
+      notesFr: "Fuit.",
+    });
+    expect(body.abilities).toEqual([
+      {
+        name: { fr: "Mur", en: "" },
+        description: { fr: "**Tient**", en: "" },
+      },
+    ]);
+    expect(body.weapons).toEqual([
+      {
+        name: { fr: "Lame", en: "Blade" },
+        skill: "melee-light",
+        damage: 5,
+        critical: 3,
+        range: "short",
+        qualities: [{ id: "pierce", rating: 2 }, { id: "defensive" }],
+      },
+    ]);
+    expect(body.equipment).toEqual([{ fr: "", en: "Horn" }]);
+    expect(body.notes).toEqual({ fr: "Fuit.", en: "" });
+  });
+
+  it("drops the blank ability, weapon and equipment rows", () => {
+    const draft = npcDraft(
+      npcSchema.parse({
+        ...GUARD,
+        abilities: [{ name: "x", description: "x" }],
+        weapons: [{ name: "x", skill: "melee", damage: 1, range: "engaged" }],
+      }),
+    );
+    const body = npcBody({
+      ...draft,
+      abilities: [{ key: 0, nameFr: " ", nameEn: "", textFr: "", textEn: "" }],
+      weapons: draft.weapons.map((w) => ({ ...w, nameFr: " " })),
+      equipment: [{ key: 0, fr: "", en: " " }],
+    });
+    expect(body.abilities).toEqual([]);
+    expect(body.weapons).toEqual([]);
+    expect(body.equipment).toEqual([]);
   });
 
   it("sends a strain threshold for a nemesis only", () => {
@@ -73,7 +137,7 @@ describe("copyNpcDraft", () => {
   it("renames the copy in each Language and leaves the portrait", () => {
     const body = npcBody(copyNpcDraft(GUARD, "frostholm"));
     expect(body.name).toEqual({ fr: "Garde (copie)", en: "Guard (copy)" });
-    expect(body.equipment).toEqual(["Cor"]);
+    expect(body.equipment).toEqual([{ fr: "Cor", en: "" }]);
     expect(body).not.toHaveProperty("portrait");
   });
 });

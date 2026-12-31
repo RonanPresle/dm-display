@@ -3,8 +3,12 @@ import {
   apiNpcResponseSchema,
   englishText,
   frenchText,
+  type FreeText,
   type Npc,
+  type NpcNamedDescription,
+  type NpcRange,
   type NpcTalent,
+  type NpcWeapon,
 } from "@dm-display/shared";
 import {
   createNpc,
@@ -23,8 +27,25 @@ export type CharacteristicKey = keyof Npc["characteristics"];
 export type SkillRow = { key: number; id: string; rank: string };
 export type TalentRow = SkillRow & { noteFr: string; noteEn: string };
 
-/** The fields the editor does not show, saved as loaded. */
-type Kept = Pick<Npc, "abilities" | "weapons" | "equipment" | "notes">;
+export type AbilityRow = {
+  key: number;
+  nameFr: string;
+  nameEn: string;
+  textFr: string;
+  textEn: string;
+};
+export type QualityRow = { key: number; id: string; rating: string };
+export type WeaponRow = {
+  key: number;
+  nameFr: string;
+  nameEn: string;
+  skill: string;
+  damage: string;
+  critical: string;
+  range: NpcRange;
+  qualities: QualityRow[];
+};
+export type EquipmentRow = { key: number; fr: string; en: string };
 
 export type NpcDraft = {
   /** The World it is saved in. */
@@ -44,7 +65,11 @@ export type NpcDraft = {
   portrait: string | undefined;
   /** The portrait chosen and not saved yet. */
   picked: File | null;
-  kept: Kept;
+  abilities: AbilityRow[];
+  weapons: WeaponRow[];
+  equipment: EquipmentRow[];
+  notesFr: string;
+  notesEn: string;
 };
 
 const DEFAULT_STRAIN = 12;
@@ -70,27 +95,56 @@ const BLANK: Omit<NpcDraft, "world"> = {
   talents: [],
   portrait: undefined,
   picked: null,
-  kept: { abilities: [], weapons: [], equipment: [] },
+  abilities: [],
+  weapons: [],
+  equipment: [],
+  notesFr: "",
+  notesEn: "",
 };
 
 export const newNpcDraft = (world: string): NpcDraft => ({ ...BLANK, world });
+
+const french = (text: FreeText) => frenchText(text) ?? "";
+const english = (text: FreeText) => englishText(text) ?? "";
+
+const abilityRow = (a: NpcNamedDescription, key: number): AbilityRow => ({
+  key,
+  nameFr: french(a.name),
+  nameEn: english(a.name),
+  textFr: french(a.description),
+  textEn: english(a.description),
+});
+
+const weaponRow = (w: NpcWeapon, key: number): WeaponRow => ({
+  key,
+  nameFr: french(w.name),
+  nameEn: english(w.name),
+  skill: w.skill,
+  damage: `${w.damage}`,
+  critical: w.critical === undefined ? "" : `${w.critical}`,
+  range: w.range,
+  qualities: w.qualities.map((q, key) => ({
+    key,
+    id: q.id,
+    rating: q.rating === undefined ? "" : `${q.rating}`,
+  })),
+});
 
 const talentRow = (t: NpcTalent, key: number): TalentRow => ({
   key,
   id: t.id,
   rank: t.rank === undefined ? "" : `${t.rank}`,
-  noteFr: frenchText(t.note ?? "") ?? "",
-  noteEn: englishText(t.note ?? "") ?? "",
+  noteFr: french(t.note ?? ""),
+  noteEn: english(t.note ?? ""),
 });
 
 /** The draft of `npc`, in the World it is in. */
 export function npcDraft(npc: Npc & { world?: string }): NpcDraft {
   const c = npc.characteristics;
-  const { abilities, weapons, equipment, portrait, notes } = npc;
   return {
     world: npc.world ?? "",
-    nameFr: frenchText(npc.name) ?? "",
-    nameEn: englishText(npc.name) ?? "",
+    nameFr: french(npc.name),
+    nameEn: english(npc.name),
     type: npc.type,
     characteristics: {
       brawn: `${c.brawn}`,
@@ -111,9 +165,17 @@ export function npcDraft(npc: Npc & { world?: string }): NpcDraft {
       rank: s.rank === undefined ? "" : `${s.rank}`,
     })),
     talents: npc.talents.map(talentRow),
-    portrait,
+    portrait: npc.portrait,
     picked: null,
-    kept: { abilities, weapons, equipment, notes },
+    abilities: npc.abilities.map(abilityRow),
+    weapons: npc.weapons.map(weaponRow),
+    equipment: npc.equipment.map((item, key) => ({
+      key,
+      fr: french(item),
+      en: english(item),
+    })),
+    notesFr: french(npc.notes ?? ""),
+    notesEn: english(npc.notes ?? ""),
   };
 }
 
@@ -140,17 +202,42 @@ const int = (value: string, fallback: number) => {
 const characteristic = (value: string) =>
   Math.min(6, Math.max(1, int(value, 2)));
 
-/** A blank or zero rank is no rank. */
-const ranked = (value: string) => {
-  const rank = int(value, 0);
-  return rank === 0 ? {} : { rank };
+/** A blank or zero rank, rating or critical is none. */
+const optional = <K extends string>(key: K, value: string) => {
+  const n = int(value, 0);
+  return n === 0 ? {} : { [key]: n };
 };
+
+/** Whether one of the texts of a row holds something. */
+const filled = (...texts: string[]) => texts.some((text) => text.trim());
+
+const abilities = (rows: readonly AbilityRow[]) =>
+  rows
+    .filter((a) => filled(a.nameFr, a.nameEn, a.textFr, a.textEn))
+    .map((a) => ({
+      name: { fr: a.nameFr, en: a.nameEn },
+      description: { fr: a.textFr, en: a.textEn },
+    }));
+
+/** A weapon without a name is a row left blank. */
+const weapons = (rows: readonly WeaponRow[]) =>
+  rows
+    .filter((w) => filled(w.nameFr, w.nameEn))
+    .map((w) => ({
+      name: { fr: w.nameFr, en: w.nameEn },
+      skill: w.skill,
+      damage: int(w.damage, 0),
+      ...optional("critical", w.critical),
+      range: w.range,
+      qualities: w.qualities
+        .filter((q) => q.id)
+        .map((q) => ({ id: q.id, ...optional("rating", q.rating) })),
+    }));
 
 /** The NPC to send; the server drops the blank languages. */
 export function npcBody(draft: NpcDraft) {
   const c = draft.characteristics;
   return {
-    ...draft.kept,
     ...(draft.portrait ? { portrait: draft.portrait } : {}),
     name: { fr: draft.nameFr, en: draft.nameEn },
     type: draft.type,
@@ -170,14 +257,20 @@ export function npcBody(draft: NpcDraft) {
     defense: { melee: int(draft.melee, 0), ranged: int(draft.ranged, 0) },
     skills: draft.skills
       .filter((s) => s.id)
-      .map((s) => ({ id: s.id, ...ranked(s.rank) })),
+      .map((s) => ({ id: s.id, ...optional("rank", s.rank) })),
     talents: draft.talents
       .filter((t) => t.id)
       .map((t) => ({
         id: t.id,
-        ...ranked(t.rank),
+        ...optional("rank", t.rank),
         note: { fr: t.noteFr, en: t.noteEn },
       })),
+    abilities: abilities(draft.abilities),
+    weapons: weapons(draft.weapons),
+    equipment: draft.equipment
+      .filter((e) => filled(e.fr, e.en))
+      .map((e) => ({ fr: e.fr, en: e.en })),
+    notes: { fr: draft.notesFr, en: draft.notesEn },
   };
 }
 
