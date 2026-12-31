@@ -1,4 +1,5 @@
 import { ILLUSTRATION_CATEGORIES, pickText } from "@dm-display/shared";
+import { Pencil } from "lucide-react";
 import { memo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import {
@@ -6,6 +7,7 @@ import {
   scopeIllustrations,
   type CategoryFilter,
   type Illustration,
+  type IllustrationCategory,
 } from "../utils/illustrationScope";
 import { ALL_WORLDS } from "../utils/pages";
 import { BrokenIllustration } from "./BrokenIllustration";
@@ -22,6 +24,9 @@ export type IllustrationsViewProps = {
   world: string;
   /** Why the catalog could not load, already worded. */
   error: string | null;
+  /** Catalogues a new image, under `category`. */
+  onNew: (category: IllustrationCategory) => void;
+  onEdit: (id: string) => void;
 };
 
 const FRAME =
@@ -31,10 +36,12 @@ function IllustrationCard({
   illustration,
   showWorld,
   onZoom,
+  onEdit,
 }: {
   illustration: Illustration;
   showWorld: boolean;
   onZoom: (illustration: Illustration) => void;
+  onEdit: (id: string) => void;
 }) {
   const { tx, language } = useCatalog();
   const [broken, setBroken] = useState(false);
@@ -73,6 +80,13 @@ function IllustrationCard({
             {illustration.world ?? tx.illustrations.commonScope}
           </Tag>
         )}
+        <Button
+          variant="icon"
+          icon={Pencil}
+          aria-label={tx.illustrationEditor.editOf(title)}
+          title={tx.illustrationEditor.editOf(title)}
+          onClick={() => onEdit(illustration.id)}
+        />
       </figcaption>
     </figure>
   );
@@ -94,6 +108,8 @@ export const IllustrationsView = memo(function IllustrationsView({
   illustrations,
   world,
   error,
+  onNew,
+  onEdit,
 }: IllustrationsViewProps) {
   const { tx } = useCatalog();
   const t = tx.illustrations;
@@ -133,6 +149,12 @@ export const IllustrationsView = memo(function IllustrationsView({
         <span className="ml-auto text-[12.5px] text-text/70">
           {t.count(visible.length)}
         </span>
+        <Button
+          variant="primary"
+          onClick={() => onNew(category === "all" ? "place" : category)}
+        >
+          {tx.illustrationEditor.newIllustration}
+        </Button>
       </div>
       {visible.length === 0 ? (
         <p className="text-sm text-text/70 italic">
@@ -146,6 +168,7 @@ export const IllustrationsView = memo(function IllustrationsView({
               illustration={i}
               showWorld={world === ALL_WORLDS}
               onZoom={setZoomed}
+              onEdit={onEdit}
             />
           ))}
         </div>

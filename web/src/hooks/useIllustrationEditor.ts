@@ -1,0 +1,35 @@
+import { useCallback } from "react";
+import {
+  illustrationTargetKey,
+  type IllustrationEditorTarget,
+} from "../utils/illustrationEditorTarget";
+import type { IllustrationCategory } from "../utils/illustrationScope";
+import { ALL_WORLDS } from "../utils/pages";
+import { useEditorTarget } from "./useEditorTarget";
+
+/**
+ * The Illustration editor the shell has open. A new one starts in the selected
+ * World, in Common under all Worlds; `refresh` reloads what a save makes stale.
+ */
+export function useIllustrationEditor(
+  activeWorld: string,
+  refresh: () => void,
+) {
+  const { target, ref, open, close } =
+    useEditorTarget<IllustrationEditorTarget>(illustrationTargetKey);
+  const edit = useCallback((id: string) => open({ kind: "edit", id }), [open]);
+  const create = useCallback(
+    (category: IllustrationCategory) =>
+      open({
+        kind: "create",
+        world: activeWorld === ALL_WORLDS ? "" : activeWorld,
+        category,
+      }),
+    [open, activeWorld],
+  );
+  const saved = () => {
+    close();
+    refresh();
+  };
+  return { target, ref, close, edit, create, saved };
+}

@@ -17,6 +17,10 @@ import {
   type IllustrationDraft,
   type IllustrationEntryWithWorld,
 } from "../utils/illustrationDraft";
+import {
+  illustrationTargetKey,
+  type IllustrationEditorTarget,
+} from "../utils/illustrationEditorTarget";
 import type { IllustrationCategory } from "../utils/illustrationScope";
 import type { EditorHandle } from "../utils/leavePrompt";
 import { EntryPanel } from "./EntryPanel";
@@ -118,5 +122,40 @@ export function NewIllustrationEditor(
       {...editor}
       title={tx.illustrationEditor.titleNew}
     />
+  );
+}
+
+type IllustrationEditorSlotProps = Omit<
+  IllustrationEditorFrameProps,
+  "fetchFn"
+> & {
+  /** None keeps the editor closed. */
+  target: IllustrationEditorTarget | null;
+};
+
+/** The editor over its Page, hidden with it so the draft stays. */
+export function IllustrationEditorSlot({
+  target,
+  ...p
+}: IllustrationEditorSlotProps) {
+  if (target === null) return null;
+  const key = illustrationTargetKey(target);
+  return (
+    <div
+      className="contents"
+      inert={!p.active}
+      style={{ visibility: p.active ? "visible" : "hidden" }}
+    >
+      {target.kind === "edit" ? (
+        <IllustrationEditor key={key} id={target.id} {...p} />
+      ) : (
+        <NewIllustrationEditor
+          key={key}
+          world={target.world}
+          category={target.category}
+          {...p}
+        />
+      )}
+    </div>
   );
 }

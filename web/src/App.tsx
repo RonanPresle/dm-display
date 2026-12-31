@@ -20,6 +20,7 @@ import {
 import { filtersForTalent } from "./utils/talentGoTo";
 import { targetKey, type TalentEditorTarget } from "./utils/talentEditorTarget";
 import type { UsageSources } from "./utils/usageSources";
+import { IllustrationEditorSlot } from "./components/IllustrationEditor";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
 import { PortraitModal } from "./components/PortraitModal";
@@ -40,6 +41,7 @@ import { TranslationsDrawer } from "./components/TranslationsDrawer";
 import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
 import { useEditorTarget } from "./hooks/useEditorTarget";
+import { useIllustrationEditor } from "./hooks/useIllustrationEditor";
 import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
 import { PopoverTreeProvider, usePopoverStore } from "./hooks/usePopoverTree";
@@ -357,6 +359,10 @@ function Shell({
   const talentEditor = useEditorTarget<TalentEditorTarget>(targetKey);
   const openTalentEditor = talentEditor.open;
   const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
+  const images = useIllustrationEditor(activeWorld, () => {
+    void illustrations.refresh();
+    void data.translations.refresh();
+  });
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
   // Every Page resolves and warns on the Rules and what cites them.
   const refreshAfterRuleWrite = (kind: RuleKind) => {
@@ -492,6 +498,10 @@ function Shell({
     },
   };
 
+  // Under a Rule editor, a Page's editor leaves Escape to it.
+  const editorActive = (page: Page) =>
+    activePage === page && ruleEditor.target === null;
+
   const pages: Record<Page, ReactNode> = {
     scenario: (
       <ScenarioView
@@ -564,6 +574,8 @@ function Shell({
         illustrations={illustrations.illustrations}
         world={activeWorld}
         error={errors.illustrations}
+        onNew={images.create}
+        onEdit={images.edit}
       />
     ),
   };
@@ -627,14 +639,19 @@ function Shell({
                         ref={talentEditor.ref}
                         target={talentEditor.target}
                         ruleLookup={markupLookup}
-                        // Under a Rule editor, it leaves Escape to it.
-                        active={
-                          activePage === "talents" && ruleEditor.target === null
-                        }
+                        active={editorActive("talents")}
                         onClose={talentEditor.close}
                         onSaved={onTalentSaved}
                         onDeleted={onTalentDeleted}
                         usage={usage}
+                      />
+                      <IllustrationEditorSlot
+                        ref={images.ref}
+                        target={images.target}
+                        worlds={usage.worlds}
+                        active={editorActive("images")}
+                        onClose={images.close}
+                        onSaved={images.saved}
                       />
                       <RuleEditorSlot
                         ref={ruleEditor.ref}
