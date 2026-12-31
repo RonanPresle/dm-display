@@ -1,6 +1,6 @@
 # Background Music (`music.json`)
 
-Background music tracks are defined as read-only JSON files in `<DATA_DIR>/common/` and each World folder (kept out of git) and served by `GET /api/music`. They power the persistent bottom YouTube player bar.
+Background music tracks are defined in JSON files in `<DATA_DIR>/common/` and each World folder (kept out of git) and served by `GET /api/music`. They power the persistent bottom YouTube player bar.
 
 ## File locations
 
@@ -66,6 +66,15 @@ YouTube playlists and non-YouTube URLs are rejected.
   ]
 }
 ```
+
+## Reading and replacing a list
+
+A scope's whole list is one resource, in the shape of its file: `GET` and `PUT /api/common/music` and `/api/worlds/{world}/music`.
+
+- The body is `{ "entries": [{ "title", "url" }] }`; `GET` and a successful `PUT` answer `{ "music": { "entries" }, "warnings" }` with an `ETag` of the file's bytes. `GET` answers `404` for a scope with no `music.json`.
+- A `PUT` sends `If-Match` to replace the file, or `If-None-Match: *` to create it. It writes the tracks in the order sent, as canonical JSON, keeping `$schema`. Each `url` stays as written.
+- A link that is not a recognised YouTube video is refused (`400`, `invalidYoutubeUrl`), and nothing is written.
+- `GET` leaves out an invalid entry and warns about it, so a `PUT` of the list it gave removes that entry from the file.
 
 ## Validation, warnings, and Refresh
 
