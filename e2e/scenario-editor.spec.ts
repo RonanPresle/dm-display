@@ -116,6 +116,37 @@ test("reloads or overwrites a file changed since it was opened", async ({
   });
 });
 
+test("creates a Scenario from the template and writes scenario.md", async ({
+  page,
+}) => {
+  await withTempServer(page, "scenario-create-", async (dataDir) => {
+    const created = join(dataDir, "worlds", "frostholm", "scenario.md");
+    await page.goto("/");
+    await world(page).selectOption("frostholm");
+    const panel = page.getByRole("tabpanel", { name: "Scénario" });
+    await expect(
+      panel.getByText("Aucun scenario.md dans ce monde."),
+    ).toBeVisible();
+    await expect(button(page, "Page blanche")).toBeVisible();
+
+    await button(page, "Partir du modèle").click();
+    await expect(textbox(page)).toHaveValue(/^# Titre du scénario\n/);
+    await expect(page.getByText("Non enregistré")).toBeVisible();
+    await textbox(page).press("Control+s");
+
+    await expect(
+      page.getByText("Scénario de frostholm enregistré."),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: "Titre du scénario" }),
+    ).toBeVisible();
+    await expect(button(page, "Modifier le scénario")).toBeVisible();
+    expect(await readFile(created, "utf8")).toMatch(
+      /^# Titre du scénario\n[^]*\n- \[ \] \n$/,
+    );
+  });
+});
+
 for (const theme of ["dark", "light"] as const) {
   test(`the Scenario editor matches the canvas in ${theme} at 1440x900`, async ({
     page,
