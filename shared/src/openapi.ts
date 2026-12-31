@@ -8,6 +8,7 @@ import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
 import {
   apiErrorResponseSchema,
   apiIllustrationResponseSchema,
+  apiImageResponseSchema,
   apiNpcResponseSchema,
   apiQualityResponseSchema,
   apiSkillResponseSchema,
@@ -25,6 +26,7 @@ import {
   validationWarningSchema,
 } from "./api-types.ts";
 import { freeTextSchema } from "./free-text.ts";
+import { illustrationEntrySchema } from "./illustration-schema.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
@@ -73,7 +75,8 @@ const etag = z.object({
 const WRITE_ERRORS = {
   400: "An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`).",
   403: "An Official entry (`officialReadOnly`).",
-  404: "No such entry (`notFound`).",
+  404: "No such entry or World (`notFound`).",
+  409: "A move to a catalog that has the id (`idTaken`).",
   412: "The entry changed since it was read (`preconditionFailed`).",
   415: "Not a JSON body (`unsupportedMediaType`).",
   428: "No `If-Match` (`preconditionRequired`).",
@@ -107,6 +110,7 @@ const entryPost = <Id extends string>(
   summary: string,
   body: z.ZodType,
   saved: z.ZodType,
+  ...also: (keyof typeof WRITE_ERRORS)[]
 ) => ({
   operationId,
   summary,
@@ -117,36 +121,52 @@ const entryPost = <Id extends string>(
       ...json(summary, saved),
       headers: etag.extend({ Location: z.string() }),
     },
-    ...writeErrors(400, 415, 500, 503),
+    ...writeErrors(400, 415, 500, 503, ...also),
   },
 });
 
-/** The PUT and DELETE of one entry. */
+/**
+ * The PUT and DELETE of one entry. A `scoped` entry has a World a PUT can
+ * change, and no Official twin to refuse.
+ */
 const entryWrites = <Replace extends string, Delete extends string>(
   replaceId: Replace,
   deleteId: Delete,
   noun: string,
   body: z.ZodType,
   saved: z.ZodType,
+  scoped: boolean,
 ) => ({
   put: {
     operationId: replaceId,
     summary: `Replace ${noun}`,
-    description: FREE_TEXT,
-    requestParams: { path: entryParams, header: ifMatch },
+    description: scoped
+      ? `${FREE_TEXT} Another \`world\` moves the entry.`
+      : FREE_TEXT,
+    requestParams: {
+      path: entryParams,
+      ...(scoped && { query: scopeQuery }),
+      header: ifMatch,
+    },
     requestBody: jsonBody(body),
     responses: {
       200: { ...json(`${noun}, as saved`, saved), headers: etag },
-      ...writeErrors(400, 403, 404, 412, 415, 428, 500, 503),
+      ...writeErrors(400, 404, 412, 415, 428, 500, 503),
+      ...writeErrors(scoped ? 409 : 403),
     },
   },
   delete: {
     operationId: deleteId,
     summary: `Delete ${noun}`,
-    requestParams: { path: entryParams, header: ifMatch },
+    requestParams: {
+      path: entryParams,
+      ...(scoped && { query: scopeQuery }),
+      header: ifMatch,
+    },
     responses: {
       204: { description: "Moved to `.trash/`." },
-      ...writeErrors(400, 403, 404, 412, 428, 500, 503),
+      ...writeErrors(400, 404, 412, 428, 500, 503),
+      ...(!scoped && writeErrors(403)),
     },
   },
 });
@@ -155,13 +175,13 @@ const entryWrites = <Replace extends string, Delete extends string>(
 const entryGet = <Id extends string>(
   operationId: Id,
   summary: string,
-  path: z.ZodObject,
+  requestParams: { path: z.ZodObject; query?: z.ZodObject },
   body: z.ZodType,
 ) => ({
   get: {
     operationId,
     summary,
-    requestParams: { path },
+    requestParams,
     responses: {
       200: { ...json(summary, body), headers: etag },
       ...errors(400, 404, 500, 503),
@@ -176,22 +196,45 @@ const stem = z.string().meta({ description: "An NPC file, without `.json`." });
 export const newTalentSchema = talentSchema.omit({ id: true });
 export const newRuleSchema = ruleEntrySchema.omit({ id: true });
 export const newSkillSchema = skillEntrySchema.omit({ id: true });
+/** An Illustration as written: its `world` picks the catalog. */
+export const illustrationSchema = illustrationEntrySchema.extend({
+  world: z.string().nullable(),
+});
+export const newIllustrationSchema = illustrationSchema.omit({ id: true });
 
 /** The path parameters, which the server parses its requests with. */
 export const worldParams = z.object({ world });
 export const entryParams = z.object({ id });
 export const npcParams = z.object({ world, stem });
+const folder = z
+  .string()
+  .meta({ description: "The folder under `images/`: one segment." });
+export const commonUploadParams = z.object({ path: folder });
+export const worldUploadParams = z.object({ world, path: folder });
+/** Which of two entries with one id a GET, PUT or DELETE is about. */
+export const scopeQuery = z.object({
+  currentWorld: z.string().optional().meta({
+    description:
+      "The World that has the entry now, empty for Common; else the first scope that has the id.",
+  }),
+});
+export const uploadQuery = z.object({
+  name: z.string().optional().meta({
+    description: "The original filename, a hint for the file's name.",
+  }),
+});
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
+const imageContent = Object.fromEntries(
+  [...new Set(Object.values(IMAGE_TYPES))].map((type) => [
+    type,
+    { schema: { type: "string" as const, format: "binary" } },
+  ]),
+);
 const image: ZodOpenApiResponseObject = {
   description: "The image's bytes.",
   headers: validators,
-  content: Object.fromEntries(
-    [...new Set(Object.values(IMAGE_TYPES))].map((type) => [
-      type,
-      { schema: { type: "string", format: "binary" } },
-    ]),
-  ),
+  content: imageContent,
 };
 
 /** A GET of one image under a scope's `images/` folder. */
@@ -219,6 +262,36 @@ const imageGet = <Id extends string>(
       304: { description: "Not modified.", headers: validators },
       ...errors(400, 403, 404, 415, 500, 503),
     },
+  },
+});
+
+const UPLOAD_ERRORS = {
+  400: "An unsafe World or folder name (`invalidPath`).",
+  403: "The folder leads outside DATA_DIR (`forbidden`).",
+  404: "No such World (`notFound`).",
+  413: "Over 20 MB (`payloadTooLarge`).",
+  415: "Not an image type (`unsupportedMediaType`), or bytes or a filename extension of another one (`imageTypeMismatch`).",
+  500: ERRORS[500],
+  503: ERRORS[503],
+};
+
+/** The raw bytes of a new image file (ADR 0004). */
+const imagePost = <Id extends string>(operationId: Id, path: z.ZodObject) => ({
+  operationId,
+  summary: "Create an image file",
+  requestParams: { path, query: uploadQuery },
+  requestBody: { required: true, content: imageContent },
+  responses: {
+    201: {
+      ...json("The new file's path under `images/`", apiImageResponseSchema),
+      headers: z.object({ Location: z.string() }),
+    },
+    ...Object.fromEntries(
+      Object.entries(UPLOAD_ERRORS).map(([status, description]) => [
+        status,
+        json(description, apiWriteErrorResponseSchema),
+      ]),
+    ),
   },
 });
 
@@ -261,51 +334,78 @@ export const API_PATHS = {
   },
   "/api/npcs": view("listNpcs", "Every NPC", apiNpcsResponseSchema),
   "/api/music": view("listMusic", "Every track", apiMusicResponseSchema),
-  "/api/illustrations": view(
-    "listIllustrations",
-    "Every Illustration",
-    apiIllustrationsResponseSchema,
-  ),
+  "/api/illustrations": {
+    ...view(
+      "listIllustrations",
+      "Every Illustration",
+      apiIllustrationsResponseSchema,
+    ),
+    post: entryPost(
+      "createIllustration",
+      "Create an Illustration",
+      newIllustrationSchema,
+      apiIllustrationResponseSchema,
+      404,
+    ),
+  },
   "/api/translations": view(
     "getTranslationReport",
     "The Translation coverage",
     translationReportSchema,
   ),
   "/api/talents/{id}": {
-    ...entryGet("getTalent", "A talent", entryParams, apiTalentResponseSchema),
+    ...entryGet(
+      "getTalent",
+      "A talent",
+      { path: entryParams },
+      apiTalentResponseSchema,
+    ),
     ...entryWrites(
       "replaceTalent",
       "deleteTalent",
       "a Custom talent",
       talentSchema,
       apiTalentResponseSchema,
+      false,
     ),
   },
   "/api/skills/{id}": {
-    ...entryGet("getSkill", "A Skill", entryParams, apiSkillResponseSchema),
+    ...entryGet(
+      "getSkill",
+      "A Skill",
+      { path: entryParams },
+      apiSkillResponseSchema,
+    ),
     ...entryWrites(
       "replaceSkill",
       "deleteSkill",
       "a Custom Skill",
       skillEntrySchema,
       apiSkillResponseSchema,
+      false,
     ),
   },
   "/api/states/{id}": {
-    ...entryGet("getState", "A state", entryParams, apiStateResponseSchema),
+    ...entryGet(
+      "getState",
+      "A state",
+      { path: entryParams },
+      apiStateResponseSchema,
+    ),
     ...entryWrites(
       "replaceState",
       "deleteState",
       "a Custom state",
       ruleEntrySchema,
       apiStateResponseSchema,
+      false,
     ),
   },
   "/api/qualities/{id}": {
     ...entryGet(
       "getQuality",
       "A quality",
-      entryParams,
+      { path: entryParams },
       apiQualityResponseSchema,
     ),
     ...entryWrites(
@@ -314,18 +414,29 @@ export const API_PATHS = {
       "a Custom quality",
       ruleEntrySchema,
       apiQualityResponseSchema,
+      false,
     ),
   },
-  "/api/illustrations/{id}": entryGet(
-    "getIllustration",
-    "An Illustration",
-    entryParams,
-    apiIllustrationResponseSchema,
-  ),
+  "/api/illustrations/{id}": {
+    ...entryGet(
+      "getIllustration",
+      "An Illustration",
+      { path: entryParams, query: scopeQuery },
+      apiIllustrationResponseSchema,
+    ),
+    ...entryWrites(
+      "replaceIllustration",
+      "deleteIllustration",
+      "an Illustration",
+      illustrationSchema,
+      apiIllustrationResponseSchema,
+      true,
+    ),
+  },
   "/api/worlds/{world}/npcs/{stem}": entryGet(
     "getNpc",
     "An NPC",
-    npcParams,
+    { path: npcParams },
     apiNpcResponseSchema,
   ),
   "/api/worlds/{world}/scenario": {
@@ -339,8 +450,14 @@ export const API_PATHS = {
       },
     },
   },
-  "/api/common/images/{path}": imageGet("getCommonImage", {}),
-  "/api/worlds/{world}/images/{path}": imageGet("getWorldImage", { world }),
+  "/api/common/images/{path}": {
+    ...imageGet("getCommonImage", {}),
+    post: imagePost("createCommonImage", commonUploadParams),
+  },
+  "/api/worlds/{world}/images/{path}": {
+    ...imageGet("getWorldImage", { world }),
+    post: imagePost("createWorldImage", worldUploadParams),
+  },
 };
 
 type OperationsOf<Item> = Item extends unknown ? Item[keyof Item] : never;

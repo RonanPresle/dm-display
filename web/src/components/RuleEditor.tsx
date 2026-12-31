@@ -164,7 +164,7 @@ type RulePanelProps = RuleEditorFrameProps & {
 /** The side panel of one Custom Rule's draft, with its live preview. */
 function RulePanel(p: RulePanelProps) {
   return (
-    <EntryPanel {...p} active>
+    <EntryPanel {...p} active french={(d) => d.nameFr} ready={() => true}>
       {(form) => (
         <>
           <RuleFields

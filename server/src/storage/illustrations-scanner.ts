@@ -26,7 +26,12 @@ export type Illustration = IllustrationEntry & {
 
 export type IllustrationsResult = {
   illustrations: Illustration[];
-  /** The ETag of each Illustration's catalog entry. */
+  /**
+   * The entries left out of `illustrations` for want of a usable image, each
+   * with its warning: a write may name one, so a single read must find it.
+   */
+  dropped: Map<Illustration, ValidationWarning>;
+  /** The ETag of each Illustration's catalog entry, dropped ones included. */
   etags: Map<Illustration, string>;
   warnings: ValidationWarning[];
 };
@@ -43,34 +48,42 @@ export const hasImage =
   async ({ file }: { file: string }) =>
     (await imageExists(dataDir, scope, file)).found;
 
-/** The entries of one catalog that are valid and whose image exists. */
+type Dropped = { entry: Candidate; warning: ValidationWarning };
+
+/** The valid entries of one catalog, apart by whether their image is usable. */
 async function readCatalog(
   dataDir: string,
   scope: Scope,
-): Promise<{ entries: Candidate[]; warnings: ValidationWarning[] }> {
+): Promise<{
+  entries: Candidate[];
+  dropped: Dropped[];
+  warnings: ValidationWarning[];
+}> {
   const catalog = scopePath(scope, ILLUSTRATIONS_FILE);
   const world = scopeWorld(scope);
   const file = await readCatalogFile(dataDir, catalog, illustrationEntrySchema);
   const entries: Candidate[] = [];
+  const dropped: Dropped[] = [];
   const warnings: ValidationWarning[] = [...file.warnings];
   for (const { value, index, etag } of file.entries) {
     const image = await imageExists(dataDir, scope, value.file);
     const field = `entries.${index}.file`;
-    if (image.escapes)
-      warnings.push(warning(catalog, "unsafeIllustrationFile", { field }));
-    else if (!image.found)
-      warnings.push(
-        warning(catalog, "illustrationFileMissing", {
+    const found = { ...value, world, unresolvable: false };
+    const entry = { ...found, catalog, index, etag };
+    if (image.found) {
+      entries.push(entry);
+      continue;
+    }
+    const fault = image.escapes
+      ? warning(catalog, "unsafeIllustrationFile", { field })
+      : warning(catalog, "illustrationFileMissing", {
           field,
           file: value.file,
-        }),
-      );
-    else {
-      const found = { ...value, world, unresolvable: false };
-      entries.push({ ...found, catalog, index, etag });
-    }
+        });
+    warnings.push(fault);
+    dropped.push({ entry, warning: fault });
   }
-  return { entries, warnings };
+  return { entries, dropped, warnings };
 }
 
 /**
@@ -96,20 +109,25 @@ export async function readIllustrations(
     }),
   );
   const etags = new Map<Illustration, string>();
-  const illustrations = entries.map((e) => {
+  const listed = (e: Candidate, unresolvable: boolean) => {
     const illustration = {
       id: e.id,
       file: e.file,
       title: e.title,
       category: e.category,
       world: e.world,
-      unresolvable: isTwin(e),
+      unresolvable,
     };
     etags.set(illustration, e.etag);
     return illustration;
-  });
+  };
   return {
-    illustrations,
+    illustrations: entries.map((e) => listed(e, isTwin(e))),
+    dropped: new Map(
+      catalogs
+        .flatMap((c) => c.dropped)
+        .map((d) => [listed(d.entry, false), d.warning]),
+    ),
     etags,
     warnings: [...catalogs.flatMap((c) => c.warnings), ...duplicates],
   };

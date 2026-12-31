@@ -50,7 +50,7 @@ type TalentPanelProps = Omit<TalentEditorFrameProps, "onSaved"> & {
 /** The side panel of one Custom talent's draft, with its live preview. */
 export function TalentPanel(p: TalentPanelProps) {
   return (
-    <EntryPanel {...p}>
+    <EntryPanel {...p} french={(d) => d.nameFr} ready={() => true}>
       {(form) => (
         <>
           <TalentFields

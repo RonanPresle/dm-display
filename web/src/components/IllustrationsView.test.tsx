@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { ALL_WORLDS } from "../utils/pages";
 import type { Illustration } from "../utils/illustrationScope";
@@ -22,10 +22,18 @@ const LIST = [
   make("market", "eldoria", "place", { fr: "Le marché", en: "The market" }),
   make("guard", "eldoria", "npc", "Garde"),
 ];
+const onNew = vi.fn<(category: Illustration["category"]) => void>();
+const onEdit = vi.fn<(id: string, world: string | null) => void>();
 const renderView = (world: string, list = LIST, language: "fr" | "en" = "fr") =>
   render(
     <LanguageContext value={language}>
-      <IllustrationsView illustrations={list} world={world} error={null} />
+      <IllustrationsView
+        illustrations={list}
+        world={world}
+        error={null}
+        onNew={onNew}
+        onEdit={onEdit}
+      />
     </LanguageContext>,
   );
 const titles = () =>
@@ -36,6 +44,25 @@ const pick = (name: string) =>
   fireEvent.click(screen.getByRole("radio", { name }));
 
 describe("IllustrationsView", () => {
+  it("offers to edit each card", () => {
+    renderView("eldoria");
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Garde" }));
+    expect(onEdit).toHaveBeenCalledWith("guard", "eldoria");
+  });
+
+  it("starts a new Illustration under the category filtered on, else places", () => {
+    renderView("eldoria");
+    const create = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "+ Nouvelle illustration" }),
+      );
+    create();
+    expect(onNew).toHaveBeenLastCalledWith("place");
+    pick("Univers");
+    create();
+    expect(onNew).toHaveBeenLastCalledWith("lore");
+  });
+
   it("shows a World's Illustrations then Common's, without scope tags", () => {
     renderView("eldoria");
     expect(titles()).toEqual(["Le marché", "Garde", "Carte du royaume"]);

@@ -19,9 +19,15 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import type { EntrySchema } from "../storage/catalog-file.ts";
-import type { Illustration } from "../storage/illustrations-scanner.ts";
+import { everyEntry } from "../storage/catalog-writer.ts";
+import {
+  hasImage,
+  type Illustration,
+} from "../storage/illustrations-scanner.ts";
 import {
   illustrationsCatalog,
+  listWorlds,
+  scopeOf,
   RULES_DIR,
   SKILLS_FILE,
   TALENTS_FILE,
@@ -38,11 +44,27 @@ import { notFound, type EntryResult } from "./result.ts";
 /** An Illustration as the API gives it: its catalog entry, and its World. */
 export type IllustrationEntity = IllustrationEntry & { world: string | null };
 
-/** `Item` is what `Content` holds, `Entity` what the data file does. */
-export type CatalogResource<Item extends { id: string }, Entity> = {
+/**
+ * `Item` is what `Content` holds, `Entity` what the API gives, `Stored` what
+ * the data file does.
+ */
+export type CatalogResource<
+  Item extends { id: string },
+  Entity,
+  Stored extends { id: string },
+> = {
   /** The catalog's path under DATA_DIR; `world` is null for Common. */
   catalog: (world: string | null) => string;
-  schema: EntrySchema<{ id: string }>;
+  /** The World whose catalog `entry` goes in; null for Common. */
+  worldOf: (entry: Omit<Entity, "id">) => string | null;
+  /** Every catalog an id must be unique over: one per existing scope. */
+  catalogs: (dataDir: string) => Promise<string[]>;
+  /** The `shows` of a write on the catalog of `world`. */
+  shows: (
+    dataDir: string,
+    world: string | null,
+  ) => (entry: Stored) => Promise<boolean>;
+  schema: EntrySchema<Stored>;
   officialIds: ReadonlySet<string>;
   /** The Free text a new entry's id is derived from. */
   slugText: (entry: Omit<Entity, "id">) => FreeText;
@@ -61,8 +83,16 @@ export type CatalogResource<Item extends { id: string }, Entity> = {
 const ids = (official: readonly { id: string }[]) =>
   new Set(official.map((o) => o.id));
 
-export const TALENTS: CatalogResource<TalentRecord, Talent> = {
-  catalog: () => TALENTS_FILE,
+/** What a resource with one catalog, in Common, has no say in. */
+const inCommon = (file: string) => ({
+  catalog: () => file,
+  worldOf: () => null,
+  catalogs: () => Promise.resolve([file]),
+  shows: () => everyEntry,
+});
+
+export const TALENTS: CatalogResource<TalentRecord, Talent, Talent> = {
+  ...inCommon(TALENTS_FILE),
   schema: talentSchema,
   officialIds: ids(OFFICIAL_TALENTS),
   slugText: (entry) => entry.name,
@@ -74,8 +104,8 @@ export const TALENTS: CatalogResource<TalentRecord, Talent> = {
   entryWarnings: talentEntryWarnings,
 };
 
-export const SKILLS: CatalogResource<SkillEntry, SkillEntry> = {
-  catalog: () => SKILLS_FILE,
+export const SKILLS: CatalogResource<SkillEntry, SkillEntry, SkillEntry> = {
+  ...inCommon(SKILLS_FILE),
   schema: skillEntrySchema,
   officialIds: ids(OFFICIAL_SKILLS),
   slugText: (entry) => entry.name,
@@ -89,8 +119,8 @@ export const SKILLS: CatalogResource<SkillEntry, SkillEntry> = {
 const ruleResource = (
   stem: "states" | "qualities",
   typeName: string,
-): CatalogResource<RuleEntry, RuleEntry> => ({
-  catalog: () => `${RULES_DIR}/${stem}.json`,
+): CatalogResource<RuleEntry, RuleEntry, RuleEntry> => ({
+  ...inCommon(`${RULES_DIR}/${stem}.json`),
   schema: ruleEntrySchema,
   officialIds: ids(OFFICIAL_RULES[stem]),
   slugText: (entry) => entry.name,
@@ -107,28 +137,66 @@ const ruleResource = (
 export const STATES = ruleResource("states", "state");
 export const QUALITIES = ruleResource("qualities", "quality");
 
-export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
-  {
-    catalog: illustrationsCatalog,
-    schema: illustrationEntrySchema,
-    officialIds: new Set(),
-    slugText: (entry) => entry.title,
-    freeText: ["title"],
-    typeName: "illustration",
-    read: (content) => content.illustrations(),
-    // Drops what the read model adds: `unresolvable`.
-    entity: (i) => ({ ...illustrationEntrySchema.parse(i), world: i.world }),
-    entryWarnings: illustrationEntryWarnings,
-  };
+export const ILLUSTRATIONS: CatalogResource<
+  Illustration,
+  IllustrationEntity,
+  IllustrationEntry
+> = {
+  catalog: illustrationsCatalog,
+  worldOf: (entry) => entry.world,
+  catalogs: async (dataDir) => {
+    const { names } = await listWorlds(dataDir);
+    return [null, ...names].map(illustrationsCatalog);
+  },
+  shows: (dataDir, world) => hasImage(dataDir, scopeOf(world)),
+  schema: illustrationEntrySchema,
+  officialIds: new Set(),
+  slugText: (entry) => entry.title,
+  freeText: ["title"],
+  typeName: "illustration",
+  // Those with no image come last, as the writer picks its entry.
+  read: async (content) => {
+    const { items, dropped, etagOf } = await content.illustrations();
+    return { items: [...items, ...dropped.keys()], etagOf };
+  },
+  // Drops what the read model adds: `unresolvable`.
+  entity: (i) => ({ ...illustrationEntrySchema.parse(i), world: i.world }),
+  entryWarnings: illustrationEntryWarnings,
+};
 
-/** The entry `id` of `resource`; of two with one id, the first. */
-export async function getEntry<Item extends { id: string }, Entity>(
-  resource: CatalogResource<Item, Entity>,
+/**
+ * The first of `items` with `id` in the catalog of `world`, or in any when
+ * `world` is undefined.
+ */
+export const findEntry = <
+  Item extends { id: string },
+  Entity,
+  Stored extends { id: string },
+>(
+  resource: CatalogResource<Item, Entity, Stored>,
+  items: readonly Item[],
+  id: string,
+  world: string | null | undefined,
+) =>
+  items.find(
+    (i) =>
+      i.id === id &&
+      (world === undefined || resource.worldOf(resource.entity(i)) === world),
+  );
+
+/** The entry `id` of `resource`, as `findEntry` picks it. */
+export async function getEntry<
+  Item extends { id: string },
+  Entity,
+  Stored extends { id: string },
+>(
+  resource: CatalogResource<Item, Entity, Stored>,
   content: Content,
   id: string,
+  world: string | null | undefined,
 ): Promise<EntryResult<Entity>> {
   const { items, etagOf } = await resource.read(content);
-  const item = items.find((i) => i.id === id);
+  const item = findEntry(resource, items, id, world);
   if (!item) return notFound;
   return {
     ok: true,

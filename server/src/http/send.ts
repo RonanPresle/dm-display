@@ -25,9 +25,12 @@ const STATUS: Readonly<Record<SentCode, number>> = {
   officialReadOnly: 403,
   notFound: 404,
   methodNotAllowed: 405,
+  idTaken: 409,
   preconditionFailed: 412,
   preconditionRequired: 428,
   unsupportedMediaType: 415,
+  imageTypeMismatch: 415,
+  payloadTooLarge: 413,
   internalError: 500,
   dataDirNotConfigured: 503,
   dataDirMissing: 503,
@@ -60,6 +63,12 @@ export const sendError = (
 /** An error whose code takes no params. */
 export const fail = (res: ServerResponse, code: SentCode) =>
   sendError(res, apiError(code, {}), {});
+
+/** A refused upload, whose one issue is the whole body's (ADR 0003). */
+export const sendRefused = (
+  res: ServerResponse,
+  error: ApiError & { code: SentCode },
+) => send(res, STATUS[error.code], { error, issues: [{ path: "", ...error }] });
 
 /** A body that fails its schema, one issue per fault. */
 export const sendInvalid = (res: ServerResponse, issues: ValidationWarning[]) =>

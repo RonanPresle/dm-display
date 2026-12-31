@@ -28,7 +28,26 @@ export function writeServer() {
 
   const text = (path: string) => readFile(join(dataDir, path), "utf8");
 
+  /** A POST of raw bytes; its response is checked unless `method` differs. */
+  const upload = async (
+    operationId: string,
+    path: string,
+    body: Buffer,
+    type: string,
+    { method } = { method: "POST" },
+  ) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: { "Content-Type": type },
+      body: new Uint8Array(body),
+    });
+    if (method === "POST")
+      expect(await validated(operationId, res)).toMatchObject({ errors: null });
+    return { status: res.status, headers: res.headers, body: await res.json() };
+  };
+
   return {
+    upload,
     text,
     entries: async (path: string): Promise<{ id: string }[]> =>
       JSON.parse(await text(path)).entries,

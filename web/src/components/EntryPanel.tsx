@@ -13,7 +13,7 @@ import { ResourceError } from "./ResourceError";
 type EntryForm<D> = {
   draft: D;
   refusal: Refusal | null;
-  /** The French name is blank and a save was asked. */
+  /** The French name or title is blank and a save was asked. */
   nameMissing: boolean;
 };
 
@@ -28,22 +28,25 @@ type EntryPanelProps<D> = {
   conflict: Conflict | null;
   /** Null for an entry that does not exist yet. */
   deletion: Deletion | null;
+  /** The draft's French name or title, which a save needs. */
+  french: (draft: D) => string;
+  /** Whether the draft holds all a save needs, besides that. */
+  ready: (draft: D) => boolean;
   /** The form and the preview, once there is a draft. */
   children: (form: EntryForm<D>) => ReactNode;
 };
 
-/** The side panel of one Custom entry's draft, which needs a French name. */
-export function EntryPanel<D extends { nameFr: string }>(
-  p: EntryPanelProps<D>,
-) {
+/** The side panel of one entry's draft, which needs its French name. */
+export function EntryPanel<D>(p: EntryPanelProps<D>) {
   const { tx } = useCatalog();
   const { state } = p;
   const [tried, setTried] = useState(false);
   const editing = state.kind === "editing" ? state : null;
-  const nameMissing = tried && editing?.draft.nameFr.trim() === "";
+  const nameMissing =
+    tried && editing !== null && p.french(editing.draft).trim() === "";
   const onSave = () => {
     setTried(true);
-    if (editing?.draft.nameFr.trim()) void p.save();
+    if (editing && p.french(editing.draft).trim()) void p.save();
   };
   const error = formError(tx, editing?.refusal ?? null);
 
@@ -54,7 +57,7 @@ export function EntryPanel<D extends { nameFr: string }>(
       active={p.active}
       onClose={p.onClose}
       onSave={onSave}
-      canSave={editing !== null && !editing.saving}
+      canSave={editing !== null && !editing.saving && p.ready(editing.draft)}
       saving={editing?.saving ?? false}
       dirty={p.dirty}
       error={error && <FieldError message={error} />}

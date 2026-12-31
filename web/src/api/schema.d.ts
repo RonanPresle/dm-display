@@ -164,7 +164,11 @@ export interface paths {
         /** Every Illustration */
         get: operations["listIllustrations"];
         put?: never;
-        post?: never;
+        /**
+         * Create an Illustration
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createIllustration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,9 +289,14 @@ export interface paths {
         };
         /** An Illustration */
         get: operations["getIllustration"];
-        put?: never;
+        /**
+         * Replace an Illustration
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string. Another `world` moves the entry.
+         */
+        put: operations["replaceIllustration"];
         post?: never;
-        delete?: never;
+        /** Delete an Illustration */
+        delete: operations["deleteIllustration"];
         options?: never;
         head?: never;
         patch?: never;
@@ -337,7 +346,8 @@ export interface paths {
         /** An image */
         get: operations["getCommonImage"];
         put?: never;
-        post?: never;
+        /** Create an image file */
+        post: operations["createCommonImage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -354,7 +364,8 @@ export interface paths {
         /** An image */
         get: operations["getWorldImage"];
         put?: never;
-        post?: never;
+        /** Create an image file */
+        post: operations["createWorldImage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1244,6 +1255,134 @@ export interface operations {
             };
         };
     };
+    createIllustration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    file: string;
+                    title: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    category: "map" | "place" | "npc" | "lore" | "handout";
+                    world: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Create an Illustration */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        illustration: {
+                            id: string;
+                            file: string;
+                            title: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            category: "map" | "place" | "npc" | "lore" | "handout";
+                            world: string | null;
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getTranslationReport: {
         parameters: {
             query?: never;
@@ -1458,7 +1597,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1620,7 +1759,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1864,7 +2003,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2026,7 +2165,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2264,7 +2403,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2426,7 +2565,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2664,7 +2803,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2826,7 +2965,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No such entry (`notFound`). */
+            /** @description No such entry or World (`notFound`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2917,7 +3056,10 @@ export interface operations {
     };
     getIllustration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
             header?: never;
             path: {
                 /** @description The entry's id. */
@@ -2982,6 +3124,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replaceIllustration: {
+        parameters: {
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    file: string;
+                    title: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    category: "map" | "place" | "npc" | "lore" | "handout";
+                    world: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description an Illustration, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        illustration: {
+                            id: string;
+                            file: string;
+                            title: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            category: "map" | "place" | "npc" | "lore" | "handout";
+                            world: string | null;
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A move to a catalog that has the id (`idTaken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteIllustration: {
+        parameters: {
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
                 };
             };
         };
@@ -3273,6 +3736,162 @@ export interface operations {
             };
         };
     };
+    createCommonImage: {
+        parameters: {
+            query?: {
+                /** @description The original filename, a hint for the file's name. */
+                name?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The folder under `images/`: one segment. */
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/webp": string;
+                "image/gif": string;
+                "image/avif": string;
+            };
+        };
+        responses: {
+            /** @description The new file's path under `images/` */
+            201: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        path: string;
+                    };
+                };
+            };
+            /** @description An unsafe World or folder name (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The folder leads outside DATA_DIR (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Over 20 MB (`payloadTooLarge`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not an image type (`unsupportedMediaType`), or bytes or a filename extension of another one (`imageTypeMismatch`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getWorldImage: {
         parameters: {
             query?: never;
@@ -3366,6 +3985,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createWorldImage: {
+        parameters: {
+            query?: {
+                /** @description The original filename, a hint for the file's name. */
+                name?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+                /** @description The folder under `images/`: one segment. */
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "image/webp": string;
+                "image/gif": string;
+                "image/avif": string;
+            };
+        };
+        responses: {
+            /** @description The new file's path under `images/` */
+            201: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        path: string;
+                    };
+                };
+            };
+            /** @description An unsafe World or folder name (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The folder leads outside DATA_DIR (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Over 20 MB (`payloadTooLarge`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not an image type (`unsupportedMediaType`), or bytes or a filename extension of another one (`imageTypeMismatch`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
                 };
             };
         };

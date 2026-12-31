@@ -65,7 +65,11 @@ export async function withFileLock<T>(
  * Replaces the file at `path` through a hidden temp file, fsync and rename,
  * so a crash leaves the old file or the new one. Creates missing folders.
  */
-export async function writeAtomic(path: string, data: string, fs: WriterFs) {
+export async function writeAtomic(
+  path: string,
+  data: string | Uint8Array,
+  fs: WriterFs,
+) {
   await mkdir(dirname(path), { recursive: true });
   const temp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {
@@ -92,6 +96,32 @@ const exists = async (path: string) => {
   }
 };
 
+/** `<stem><ext>`, or `<stem>-2<ext>`, `-3`…: the first that nothing has. */
+async function freePath(stem: string, ext: string) {
+  let path = `${stem}${ext}`;
+  for (let n = 2; await exists(path); n++) path = `${stem}-${n}${ext}`;
+  return path;
+}
+
+/**
+ * Writes a new file in `dir`, never over one already there, and gives the
+ * name it got. `dir` must exist.
+ */
+export async function createFile(
+  dir: string,
+  stem: string,
+  ext: string,
+  data: Uint8Array,
+  fs: WriterFs = NODE_FS,
+): Promise<string> {
+  // Held from the check to the rename, so two writes never pick one name.
+  return withFileLock(dir, async () => {
+    const path = await freePath(join(dir, stem), ext);
+    await writeAtomic(path, data, fs);
+    return basename(path);
+  });
+}
+
 /**
  * Moves a file to the same path under `.trash/`, never over a file already
  * there: a later one of the same name gets `-2`, `-3`…
@@ -107,9 +137,7 @@ export async function moveToTrash(
   await mkdir(dirname(stem), { recursive: true });
   // Held from the check to the rename, so two moves never pick one name.
   await withFileLock(dirname(stem), async () => {
-    let target = `${stem}${ext}`;
-    for (let n = 2; await exists(target); n++) target = `${stem}-${n}${ext}`;
-    await fs.rename(source, target);
+    await fs.rename(source, await freePath(stem, ext));
   });
 }
 

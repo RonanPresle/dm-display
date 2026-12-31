@@ -111,6 +111,30 @@ export const fr = {
     showLarge: "Montrer en grand",
     zoomView: "Vue agrandie",
   },
+  illustrationEditor: {
+    editOf: (title: string) => `Modifier ${title}`,
+    newIllustration: "+ Nouvelle illustration",
+    title: "Modifier l’illustration",
+    titleNew: "Nouvelle illustration",
+    image: "Image",
+    drop: "Glissez une image ici",
+    replace: "Remplacer",
+    hint: "Glissez une image sur le cadre ou cliquez dessus pour en choisir une (PNG, JPEG, WebP, GIF ou AVIF, 20 Mo au plus). Survolez pour la remplacer.",
+    titleFr: "Titre en français (obligatoire)",
+    titleEn: "Titre en anglais",
+    titleRequired: "Indiquez au moins le titre en français.",
+    category: "Catégorie",
+    common: "Commun (tous les mondes)",
+    moved: (scope: string) => `L’illustration ira dans ${scope}.`,
+    store:
+      "L’image est enregistrée dans images/illustrations/ du monde choisi (ou de Commun), ses informations dans son illustrations.json.",
+    saved: (title: string) => `Illustration « ${title} » enregistrée.`,
+    confirmDelete: (n: number) =>
+      n
+        ? `Supprimer cette illustration ? Les scénarios y renvoient ${n} fois.`
+        : "Supprimer cette illustration ?",
+    deleted: (title: string) => `Illustration « ${title} » supprimée.`,
+  },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
     invalidResponse: "Réponse invalide du serveur",
@@ -595,7 +619,11 @@ export const fr = {
     notFound: () => "Introuvable",
     unsupportedMediaType: () => "Type de fichier non pris en charge",
     methodNotAllowed: () => "Méthode non autorisée",
+    imageTypeMismatch: () =>
+      "Le contenu du fichier ne correspond pas à son type d’image",
+    payloadTooLarge: () => "Fichier trop volumineux (20 Mo maximum)",
     officialReadOnly: () => "Le contenu officiel est en lecture seule",
+    idTaken: () => "La destination a déjà une entrée avec cet identifiant",
     invalidBody: () => "Les données envoyées ne sont pas valides",
     preconditionRequired: () => "La version modifiée n’est pas précisée",
     preconditionFailed: () => "Les données ont changé depuis leur lecture",
@@ -731,6 +759,30 @@ export const en: Catalog = {
     emptyCategory: "No illustrations in this category.",
     showLarge: "Show full screen",
     zoomView: "Enlarged view",
+  },
+  illustrationEditor: {
+    editOf: (title) => `Edit ${title}`,
+    newIllustration: "+ New illustration",
+    title: "Edit illustration",
+    titleNew: "New illustration",
+    image: "Image",
+    drop: "Drop an image here",
+    replace: "Replace",
+    hint: "Drop an image on the frame or click it to choose one (PNG, JPEG, WebP, GIF or AVIF, up to 20 MB). Hover to replace it.",
+    titleFr: "French title (required)",
+    titleEn: "English title",
+    titleRequired: "Enter at least the French title.",
+    category: "Category",
+    common: "Common (all worlds)",
+    moved: (scope) => `The illustration will move to ${scope}.`,
+    store:
+      "The image is saved in the chosen World’s (or Common’s) images/illustrations/, its details in its illustrations.json.",
+    saved: (title) => `Illustration “${title}” saved.`,
+    confirmDelete: (n) =>
+      n
+        ? `Delete this illustration? The scenarios refer to it ${enCount(n, "time", "times")}.`
+        : "Delete this illustration?",
+    deleted: (title) => `Illustration “${title}” deleted.`,
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
@@ -1202,7 +1254,10 @@ export const en: Catalog = {
     notFound: () => "Not found",
     unsupportedMediaType: () => "Unsupported file type",
     methodNotAllowed: () => "Method not allowed",
+    imageTypeMismatch: () => "The file’s content does not match its image type",
+    payloadTooLarge: () => "File too large (20 MB at most)",
     officialReadOnly: () => "Official content is read-only",
+    idTaken: () => "The destination already has an entry with this id",
     invalidBody: () => "The data sent is not valid",
     preconditionRequired: () => "The version being changed is not given",
     preconditionFailed: () => "The data changed since it was read",

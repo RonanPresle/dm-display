@@ -11,11 +11,14 @@ import {
 } from "@dm-display/shared";
 import {
   entryParams,
+  illustrationSchema,
+  newIllustrationSchema,
   newRuleSchema,
   newSkillSchema,
   newTalentSchema,
 } from "@dm-display/shared/openapi";
 import {
+  ILLUSTRATIONS,
   QUALITIES,
   SKILLS,
   STATES,
@@ -24,15 +27,23 @@ import {
 } from "../domain/catalog-resource.ts";
 import {
   createEntry,
+  createIllustration,
   deleteEntry,
   replaceEntryOf,
 } from "../domain/catalog-writes.ts";
 import type { Saved, WriteFailure } from "../domain/result.ts";
 import { apiError } from "../storage/errors.ts";
 import { InvalidJsonError, parseJson } from "../storage/json-file.ts";
-import { openDataDir } from "../storage/layout.ts";
 import { fileWarning, schemaWarnings } from "../storage/warnings.ts";
-import { pathParams, type Exchange, type Handler } from "./exchange.ts";
+import {
+  anyScope,
+  dataDirOf,
+  namedScope,
+  pathParams,
+  type Exchange,
+  type Handler,
+  type ScopeOfRequest,
+} from "./exchange.ts";
 import { fail, send, sendError, sendInvalid } from "./send.ts";
 
 const isJson = (req: IncomingMessage) =>
@@ -83,14 +94,6 @@ async function readBody<T>(
 const ifMatch = (req: IncomingMessage) =>
   req.headers["if-match"]?.replace(/^"(.*)"$/, "$1");
 
-/** DATA_DIR, or `undefined` once the request is answered for lack of it. */
-async function dataDirOf({ res, dataDir }: Exchange) {
-  const open = await openDataDir(dataDir);
-  if (open.ok) return open.data;
-  sendError(res, open.error, {});
-  return undefined;
-}
-
 function refuse({ res }: Exchange, failure: WriteFailure) {
   const headers: Record<string, string> = {};
   if (failure.code === "preconditionFailed" && failure.etag !== null)
@@ -110,22 +113,39 @@ function sendSaved(
   send(res, status, body, { ...headers, ETag: `"${saved.etag}"` });
 }
 
-type Writes<Item extends { id: string }, E extends { id: string }> = {
+type Writes<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+> = {
   /** The entity's key in the body, and its collection's URL. */
   key: string;
   url: string;
-  resource: CatalogResource<Item, E>;
+  resource: CatalogResource<Item, E, S>;
   schema: z.ZodType<E>;
   newSchema: z.ZodType<Omit<E, "id">>;
+  /** Which of two entries with one id a PUT or DELETE is about. */
+  scope: ScopeOfRequest;
+  /** Creates the entry: `createEntry`, or what may refuse it. */
+  add: (
+    dataDir: string,
+    value: Omit<E, "id">,
+  ) => Promise<Saved<E> | WriteFailure>;
 };
 
-function catalogWrites<Item extends { id: string }, E extends { id: string }>({
+function catalogWrites<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>({
   key,
   url,
   resource,
   schema,
   newSchema,
-}: Writes<Item, E>): Record<"create" | "replace" | "remove", Handler> {
+  scope,
+  add,
+}: Writes<Item, E, S>): Record<"create" | "replace" | "remove", Handler> {
   return {
     create: async (_, x) => {
       const dataDir = await dataDirOf(x);
@@ -133,7 +153,8 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
       if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
       const body = await readBody(x.req, newSchema, resource.freeText);
       if (!body.ok) return sendInvalid(x.res, body.issues);
-      const made = await createEntry(resource, dataDir, body.value);
+      const made = await add(dataDir, body.value);
+      if (!made.ok) return refuse(x, made);
       const location = `${url}/${made.entity.id}`;
       sendSaved(x, 201, key, made, { Location: location });
     },
@@ -156,6 +177,7 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
         dataDir,
         body.value,
         expected,
+        scope(x),
       );
       if (!saved.ok) return refuse(x, saved);
       sendSaved(x, 200, key, saved, {});
@@ -167,7 +189,13 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
       if (dataDir === undefined) return;
       const expected = ifMatch(x.req);
       if (expected === undefined) return fail(x.res, "preconditionRequired");
-      const gone = await deleteEntry(resource, dataDir, params.id, expected);
+      const gone = await deleteEntry(
+        resource,
+        dataDir,
+        params.id,
+        expected,
+        scope(x),
+      );
       if (!gone.ok) return refuse(x, gone);
       x.res.writeHead(204, { "Cache-Control": "no-store" }).end();
     },
@@ -178,35 +206,56 @@ const talents = catalogWrites({
   key: "talent",
   url: "/api/talents",
   resource: TALENTS,
+  scope: anyScope,
   schema: talentSchema,
   newSchema: newTalentSchema,
+  add: (dataDir, value) => createEntry(TALENTS, dataDir, value),
 });
 
 const skills = catalogWrites({
   key: "skill",
   url: "/api/skills",
   resource: SKILLS,
+  scope: anyScope,
   schema: skillEntrySchema,
   newSchema: newSkillSchema,
+  add: (dataDir, value) => createEntry(SKILLS, dataDir, value),
 });
 
 const states = catalogWrites({
   key: "state",
   url: "/api/states",
   resource: STATES,
+  scope: anyScope,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
+  add: (dataDir, value) => createEntry(STATES, dataDir, value),
 });
 
 const qualities = catalogWrites({
   key: "quality",
   url: "/api/qualities",
   resource: QUALITIES,
+  scope: anyScope,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
+  add: (dataDir, value) => createEntry(QUALITIES, dataDir, value),
+});
+
+const illustrations = catalogWrites({
+  key: "illustration",
+  url: "/api/illustrations",
+  resource: ILLUSTRATIONS,
+  scope: namedScope,
+  schema: illustrationSchema,
+  newSchema: newIllustrationSchema,
+  add: createIllustration,
 });
 
 export const writeHandlers = {
+  createIllustration: illustrations.create,
+  replaceIllustration: illustrations.replace,
+  deleteIllustration: illustrations.remove,
   createTalent: talents.create,
   replaceTalent: talents.replace,
   deleteTalent: talents.remove,

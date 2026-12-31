@@ -1,0 +1,55 @@
+/** Image files, which the API only ever creates (ADR 0004). */
+import { extname } from "node:path";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "@dm-display/shared";
+import { createImageFile } from "../storage/image-files.ts";
+import { listWorlds, scopeWorld, type Scope } from "../storage/layout.ts";
+import { imageType } from "./image-magic.ts";
+import type { DomainCode } from "./result.ts";
+import { slug } from "./slug.ts";
+
+/** A file as sent: its bytes, declared type and original filename. */
+export type Upload = { bytes: Uint8Array; type: string; name: string };
+
+/** The name's own image extension, else the usual one of the type. */
+function extensionOf({ name, type }: Upload) {
+  const own = extname(name).toLowerCase();
+  return IMAGE_TYPES[own]
+    ? { own, ext: own }
+    : {
+        own: "",
+        ext: Object.keys(IMAGE_TYPES).find((e) => IMAGE_TYPES[e] === type),
+      };
+}
+
+/**
+ * Writes the upload to `<scope>/images/<folder>/<slug of its name>.<ext>`.
+ * `dataDir` is the real path `openDataDir` gave, `folder` a safe segment.
+ * `path` is relative to `images/`, as catalogs and portraits name a file.
+ */
+export async function createImage(
+  dataDir: string,
+  scope: Scope,
+  folder: string,
+  upload: Upload,
+): Promise<{ ok: true; path: string } | { ok: false; code: DomainCode }> {
+  const world = scopeWorld(scope);
+  if (world !== null && !(await listWorlds(dataDir)).names.includes(world))
+    return { ok: false, code: "notFound" };
+  if (upload.bytes.length > IMAGE_MAX_BYTES)
+    return { ok: false, code: "payloadTooLarge" };
+  const { own, ext } = extensionOf(upload);
+  if (!ext || IMAGE_TYPES[ext] !== upload.type)
+    return { ok: false, code: "imageTypeMismatch" };
+  if (imageType(upload.bytes) !== upload.type)
+    return { ok: false, code: "imageTypeMismatch" };
+  const stem = slug(
+    upload.name.slice(0, upload.name.length - own.length),
+    "image",
+  );
+  const file = await createImageFile(dataDir, scope, folder, {
+    stem,
+    ext,
+    bytes: upload.bytes,
+  });
+  return file.ok ? { ok: true, path: `${folder}/${file.name}` } : file;
+}

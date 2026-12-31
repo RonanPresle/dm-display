@@ -84,7 +84,12 @@ export type Content = {
    * Common's Illustrations, then each World's; the file is the catalog. The
    * warnings are those of the catalogs only.
    */
-  illustrations(): Promise<EntryPart<Illustration>>;
+  illustrations(): Promise<
+    EntryPart<Illustration> & {
+      /** Those with no usable image, which no list shows. */
+      dropped: Map<Illustration, ValidationWarning>;
+    }
+  >;
   /**
    * The Translation coverage of the Custom free text. Items that fail
    * validation are left out; the warnings of the files read come with it.
@@ -211,6 +216,7 @@ export function openContent(dataDir: string): Content {
       const read = await readIllustrations(dataDir, await scopes());
       return {
         items: read.illustrations,
+        dropped: read.dropped,
         warnings: read.warnings,
         fileOf: (i) => illustrationsCatalog(i.world),
         etagOf: lookup(read.etags),

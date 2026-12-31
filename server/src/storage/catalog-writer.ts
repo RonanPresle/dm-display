@@ -80,7 +80,7 @@ export type EntryTarget<T extends { id: string }> = {
   id: string;
   schema: EntrySchema<T>;
   /**
-   * Which valid entries the reader shows, so that a write and a read agree on
+   * Which valid entries the reader lists, so that a write and a read agree on
    * the entry: `everyEntry`, or `hasImage` for Illustrations.
    */
   shows: (entry: T) => Promise<boolean>;
@@ -91,16 +91,19 @@ export type EntryTarget<T extends { id: string }> = {
 
 export const everyEntry = () => Promise.resolve(true);
 
-/** Where the target entry is, the first one the reader shows; -1 if none. */
+/** Where the target entry is: the first one listed, else the first; -1 if none. */
 async function entryIndex<T extends { id: string }>(
   entries: unknown[],
   { id, schema, shows }: EntryTarget<T>,
 ) {
+  let unlisted = -1;
   for (const [index, entry] of entries.entries()) {
     const p = schema.safeParse(entry);
-    if (p.success && p.data.id === id && (await shows(p.data))) return index;
+    if (!p.success || p.data.id !== id) continue;
+    if (await shows(p.data)) return index;
+    if (unlisted < 0) unlisted = index;
   }
-  return -1;
+  return unlisted;
 }
 
 /**
@@ -121,6 +124,10 @@ async function onEntry<T extends { id: string }, R>(
     return ifCurrent(etag, expected, () => change(path, file, index));
   });
 }
+
+/** Whether the target entry is still there with the expected ETag. */
+export const checkEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
+  onEntry(target, () => Promise.resolve({ ok: true as const }));
 
 /** Swaps the target entry for `value`, whose id must be the same. */
 export async function replaceEntry<T extends { id: string }>(
@@ -165,14 +172,18 @@ export const trashEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
     return { ok: true as const };
   });
 
+const ids = (file: Catalog | undefined) =>
+  new Set(file?.entries.map(rawId).filter((id) => id !== undefined));
+
+/** The ids of the entries of a catalog. */
+export const liveIds = async (dataDir: string, relPath: string) =>
+  ids(await readCatalog(dataPath(dataDir, relPath), relPath));
+
 /** The ids of the deleted entries of a catalog, which stay taken. */
 export async function trashedIds(dataDir: string, relPath: string) {
   dataPath(dataDir, relPath);
-  const trash = await readCatalog(
-    join(dataDir, TRASH, relPath),
-    `${TRASH}/${relPath}`,
-  );
-  return new Set(trash?.entries.map(rawId).filter((id) => id !== undefined));
+  const path = join(dataDir, TRASH, relPath);
+  return ids(await readCatalog(path, `${TRASH}/${relPath}`));
 }
 
 /**

@@ -72,13 +72,22 @@ describe("routing", () => {
 
   it.each([
     ["DELETE", "/api/worlds/eldoria/scenario"],
-    ["PUT", "/api/common/images/maps/a.png"],
-    ["POST", "/api/worlds/eldoria/images/a.png"],
     ["OPTIONS", "/api/npcs"],
     // The Critical Injury table is read-only.
     ["POST", "/api/rules"],
   ])("answers 405 with Allow to %s %s", async (method, path) => {
     expect(await send(method, path)).toEqual([405, "methodNotAllowed", "GET"]);
+  });
+
+  it.each([
+    ["PUT", "/api/common/images/maps/a.png"],
+    ["DELETE", "/api/worlds/eldoria/images/a.png"],
+  ])("never changes an image: 405 to %s %s", async (method, path) => {
+    expect(await send(method, path)).toEqual([
+      405,
+      "methodNotAllowed",
+      "GET, POST",
+    ]);
   });
 
   it("answers 405 to HEAD", async () => {
