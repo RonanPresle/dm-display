@@ -4,7 +4,15 @@ import type {
   SkillEntry,
 } from "@dm-display/shared";
 import { Copy, Pencil, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import type { RuleKind } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
@@ -16,6 +24,7 @@ import {
 import {
   dropHighlight,
   ruleKey,
+  rulesSavedState,
   rulesStartState,
   type RulesFocus,
 } from "../utils/rulesFocus";
@@ -38,7 +47,13 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
 import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
 
+export type RulesDrawerHandle = {
+  /** A Rule was saved: its block opens on it, shown first. */
+  showSaved: (saved: RulesFocus) => void;
+};
+
 export type RulesDrawerProps = {
+  ref: Ref<RulesDrawerHandle>;
   /** The entry a go-to link opened the drawer on; null for the ordinary open. */
   focus: RulesFocus | null;
   rules: SharedRules;
@@ -49,8 +64,6 @@ export type RulesDrawerProps = {
   /** The `/api/rules` load error, shown above the rules. */
   error: string | null;
   onClose: () => void;
-  /** The Rule just saved: its block opens on it. Each save is a new object. */
-  saved: RulesFocus | null;
   onOpenEditor: (target: RuleEditorTarget) => void;
 };
 
@@ -286,25 +299,6 @@ function RulesBody(p: RulesBodyProps) {
 const isRuleChip = (type: string): type is RuleChip =>
   RULE_CHIPS.some((chip) => chip === type);
 
-/**
- * The drawer's search state. The go-to and saved highlights are ordinary
- * search state: any edit or chip change drops them.
- */
-function useDrawerSearch(
-  focus: RulesFocus | null,
-  saved: RulesFocus | null,
-  rules: readonly ListedRule[],
-) {
-  const [search, setSearch] = useState(() => rulesStartState(focus, rules));
-  const [seen, setSeen] = useState(saved);
-  if (saved !== seen) {
-    setSeen(saved);
-    if (saved)
-      setSearch({ chip: saved.type, query: "", highlight: ruleKey(saved) });
-  }
-  return [search, setSearch] as const;
-}
-
 type NewRuleButtonProps = {
   /** The chip selected; the Critical injury table offers nothing new. */
   kind: RuleKind | null;
@@ -327,18 +321,20 @@ function NewRuleButton({ kind, onOpenEditor }: NewRuleButtonProps) {
 
 /** The Rules, one block at a time, opened on the last chip used (canvas Rules drawer). */
 export function RulesDrawer({
+  ref,
   focus,
   rules,
   criticalInjuries,
   ruleLookup,
   error,
   onClose,
-  saved,
   onOpenEditor,
 }: RulesDrawerProps) {
   const { tx, language } = useCatalog();
   const { categories, rules: allRules } = listRules(rules, language);
-  const [search, setSearch] = useDrawerSearch(focus, saved, allRules);
+  // The go-to and saved highlights are ordinary search state: any edit or chip
+  // change drops them.
+  const [search, setSearch] = useState(() => rulesStartState(focus, allRules));
   const { chip, query, highlight } = search;
   const setQuery = (next: string) =>
     setSearch((s) => ({ ...dropHighlight(s), query: next }));
@@ -353,7 +349,20 @@ export function RulesDrawer({
     };
   }, []);
 
+  const [saved, setSaved] = useState<RulesFocus | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      showSaved: (rule) => {
+        setSearch(rulesSavedState(rule));
+        setSaved(rule);
+      },
+    }),
+    [],
+  );
+
   // The saved Rule comes first: show it, wherever the list was scrolled.
+  // An effect, so it runs after the closed editor gives the focus back.
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (saved && listRef.current) listRef.current.scrollTop = 0;

@@ -2,6 +2,7 @@ import type { MusicTrack, NpcRecord, TalentRecord } from "@dm-display/shared";
 import {
   useCallback,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
   type Ref,
@@ -26,7 +27,11 @@ import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
 import { RuleEditorSlot } from "./components/RuleEditor";
-import { RulesDrawer, RulesError } from "./components/RulesDrawer";
+import {
+  RulesDrawer,
+  RulesError,
+  type RulesDrawerHandle,
+} from "./components/RulesDrawer";
 import { NewTalentEditor } from "./components/NewTalentEditor";
 import { TalentEditor } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
@@ -49,7 +54,6 @@ import {
 import type { RuleKind } from "./api/client";
 import { ruleTargetKey, type RuleEditorTarget } from "./utils/ruleEditorTarget";
 import { saveRuleChip } from "./utils/ruleChipPrefs";
-import type { RulesFocus } from "./utils/rulesFocus";
 import type { EditorHandle } from "./utils/leavePrompt";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
@@ -353,16 +357,19 @@ function Shell({
   const talentEditor = useEditorTarget<TalentEditorTarget>(targetKey);
   const openTalentEditor = talentEditor.open;
   const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
-  const [savedRule, setSavedRule] = useState<RulesFocus | null>(null);
-  // The drawer shows the saved Rule; every Page resolves and warns on these.
-  const onRuleSaved = (type: RuleKind, id: string) => {
-    ruleEditor.close();
-    setSavedRule({ type, id });
-    saveRuleChip(type);
-    void (type === "skills" ? skills : rules).refresh();
+  const rulesDrawer = useRef<RulesDrawerHandle>(null);
+  // Every Page resolves and warns on the Rules and what cites them.
+  const refreshAfterRuleWrite = (kind: RuleKind) => {
+    void (kind === "skills" ? skills : rules).refresh();
     void talents.refresh();
     void data.npcs.refresh();
     void data.translations.refresh();
+  };
+  const onRuleSaved = (kind: RuleKind, id: string) => {
+    ruleEditor.close();
+    rulesDrawer.current?.showSaved({ type: kind, id });
+    saveRuleChip(kind);
+    refreshAfterRuleWrite(kind);
   };
   const editTalent = useCallback(
     (id: string) => openTalentEditor({ kind: "edit", id }),
@@ -376,15 +383,11 @@ function Shell({
     (source: TalentRecord) => openTalentEditor({ kind: "create", source }),
     [openTalentEditor],
   );
-  const onRuleDeleted = (type: RuleKind, id: string) => {
+  const onRuleDeleted = (kind: RuleKind, id: string) => {
     ruleEditor.close();
-    setSavedRule(null);
-    if (type === "states")
+    if (kind === "states")
       combatDispatch({ type: "removeConditionEverywhere", condition: id });
-    void (type === "skills" ? skills : rules).refresh();
-    void talents.refresh();
-    void data.npcs.refresh();
-    void data.translations.refresh();
+    refreshAfterRuleWrite(kind);
   };
   // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
@@ -673,6 +676,7 @@ function Shell({
                     )}
                     {rulesOpen && (
                       <RulesDrawer
+                        ref={rulesDrawer}
                         key={drawerKey}
                         focus={drawerFocus}
                         rules={ruleCats}
@@ -680,7 +684,6 @@ function Shell({
                         ruleLookup={markupLookup}
                         error={errors.rules}
                         onClose={closeDrawer}
-                        saved={savedRule}
                         onOpenEditor={ruleEditor.open}
                       />
                     )}

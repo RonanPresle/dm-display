@@ -37,13 +37,13 @@ const drawer = (
   ruleLookup = EMPTY_RULE_LOOKUP,
 ) => (
   <RulesDrawer
+    ref={null}
     focus={null}
     rules={rules}
     criticalInjuries={criticalInjuries}
     ruleLookup={ruleLookup}
     error={null}
     onClose={vi.fn<() => void>()}
-    saved={null}
     onOpenEditor={onOpenEditor}
   />
 );
@@ -55,13 +55,13 @@ const renderDrawer = (
 ) =>
   render(
     <RulesDrawer
+      ref={null}
       focus={null}
       rules={rules}
       criticalInjuries={criticalInjuries}
       ruleLookup={ruleLookup}
       error={null}
       onClose={onClose}
-      saved={null}
       onOpenEditor={onOpenEditor}
     />,
   );
@@ -329,6 +329,7 @@ describe("RulesDrawer go-to", () => {
     render(
       <LanguageContext value={language}>
         <RulesDrawer
+          ref={null}
           focus={{ type: "qualities", id: "r1" }}
           rules={{
             states: STATES,
@@ -348,7 +349,6 @@ describe("RulesDrawer go-to", () => {
           ruleLookup={EMPTY_RULE_LOOKUP}
           error={null}
           onClose={vi.fn<() => void>()}
-          saved={null}
           onOpenEditor={onOpenEditor}
         />
       </LanguageContext>,
@@ -473,13 +473,13 @@ describe("RulesDrawer Skill folding", () => {
     localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
     return render(
       <RulesDrawer
+        ref={null}
         focus={focus}
         rules={rules}
         criticalInjuries={[]}
         ruleLookup={lookup}
         error={null}
         onClose={vi.fn<() => void>()}
-        saved={null}
         onOpenEditor={onOpenEditor}
       />,
     );
@@ -536,13 +536,13 @@ describe("RulesDrawer Skill folding", () => {
     localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
     render(
       <RulesDrawer
+        ref={null}
         focus={null}
         rules={rules}
         criticalInjuries={[]}
         ruleLookup={EMPTY_RULE_LOOKUP}
         error={null}
         onClose={vi.fn<() => void>()}
-        saved={null}
         onOpenEditor={onOpenEditor}
       />,
     );
