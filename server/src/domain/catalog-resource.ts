@@ -19,9 +19,15 @@ import {
   type ValidationWarning,
 } from "@dm-display/shared";
 import type { EntrySchema } from "../storage/catalog-file.ts";
-import type { Illustration } from "../storage/illustrations-scanner.ts";
+import { everyEntry } from "../storage/catalog-writer.ts";
+import {
+  hasImage,
+  type Illustration,
+} from "../storage/illustrations-scanner.ts";
 import {
   illustrationsCatalog,
+  listWorlds,
+  scopeOf,
   RULES_DIR,
   SKILLS_FILE,
   TALENTS_FILE,
@@ -42,6 +48,15 @@ export type IllustrationEntity = IllustrationEntry & { world: string | null };
 export type CatalogResource<Item extends { id: string }, Entity> = {
   /** The catalog's path under DATA_DIR; `world` is null for Common. */
   catalog: (world: string | null) => string;
+  /** The World whose catalog `entry` goes in; null for Common. */
+  worldOf: (entry: Omit<Entity, "id">) => string | null;
+  /** Every catalog an id must be unique over: one per existing scope. */
+  catalogs: (dataDir: string) => Promise<string[]>;
+  /** The `shows` of a write on the catalog of `world`. */
+  shows: (
+    dataDir: string,
+    world: string | null,
+  ) => (entry: { id: string }) => Promise<boolean>;
   schema: EntrySchema<{ id: string }>;
   officialIds: ReadonlySet<string>;
   /** The Free text a new entry's id is derived from. */
@@ -61,8 +76,16 @@ export type CatalogResource<Item extends { id: string }, Entity> = {
 const ids = (official: readonly { id: string }[]) =>
   new Set(official.map((o) => o.id));
 
+/** What a resource with one catalog, in Common, has no say in. */
+const inCommon = (file: string) => ({
+  catalog: () => file,
+  worldOf: () => null,
+  catalogs: () => Promise.resolve([file]),
+  shows: () => everyEntry,
+});
+
 export const TALENTS: CatalogResource<TalentRecord, Talent> = {
-  catalog: () => TALENTS_FILE,
+  ...inCommon(TALENTS_FILE),
   schema: talentSchema,
   officialIds: ids(OFFICIAL_TALENTS),
   slugText: (entry) => entry.name,
@@ -75,7 +98,7 @@ export const TALENTS: CatalogResource<TalentRecord, Talent> = {
 };
 
 export const SKILLS: CatalogResource<SkillEntry, SkillEntry> = {
-  catalog: () => SKILLS_FILE,
+  ...inCommon(SKILLS_FILE),
   schema: skillEntrySchema,
   officialIds: ids(OFFICIAL_SKILLS),
   slugText: (entry) => entry.name,
@@ -90,7 +113,7 @@ const ruleResource = (
   stem: "states" | "qualities",
   typeName: string,
 ): CatalogResource<RuleEntry, RuleEntry> => ({
-  catalog: () => `${RULES_DIR}/${stem}.json`,
+  ...inCommon(`${RULES_DIR}/${stem}.json`),
   schema: ruleEntrySchema,
   officialIds: ids(OFFICIAL_RULES[stem]),
   slugText: (entry) => entry.name,
@@ -110,6 +133,15 @@ export const QUALITIES = ruleResource("qualities", "quality");
 export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
   {
     catalog: illustrationsCatalog,
+    worldOf: (entry) => entry.world,
+    catalogs: async (dataDir) => {
+      const { names } = await listWorlds(dataDir);
+      return [null, ...names].map(illustrationsCatalog);
+    },
+    shows: (dataDir, world) => {
+      const listed = hasImage(dataDir, scopeOf(world));
+      return (entry) => listed(illustrationEntrySchema.parse(entry));
+    },
     schema: illustrationEntrySchema,
     officialIds: new Set(),
     slugText: (entry) => entry.title,
@@ -125,14 +157,22 @@ export const ILLUSTRATIONS: CatalogResource<Illustration, IllustrationEntity> =
     entryWarnings: illustrationEntryWarnings,
   };
 
-/** The entry `id` of `resource`; of two with one id, the first. */
+/**
+ * The entry `id` of `resource`; of two with one id, the first, or the first of
+ * `world`'s catalog when one is given.
+ */
 export async function getEntry<Item extends { id: string }, Entity>(
   resource: CatalogResource<Item, Entity>,
   content: Content,
   id: string,
+  world?: string | null,
 ): Promise<EntryResult<Entity>> {
   const { items, etagOf } = await resource.read(content);
-  const item = items.find((i) => i.id === id);
+  const item = items.find(
+    (i) =>
+      i.id === id &&
+      (world === undefined || resource.worldOf(resource.entity(i)) === world),
+  );
   if (!item) return notFound;
   return {
     ok: true,

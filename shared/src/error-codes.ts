@@ -16,6 +16,8 @@ export const ERROR_CODES = {
   methodNotAllowed: [],
   // Writes: PUT or DELETE on an Official entry
   officialReadOnly: [],
+  // A move to a catalog that already has an entry of that id
+  idTaken: [],
   // A body that fails its schema; the response lists the issues
   invalidBody: [],
   // A PUT or DELETE without `If-Match`

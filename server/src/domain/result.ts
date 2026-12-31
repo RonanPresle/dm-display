@@ -3,7 +3,8 @@ import type { FileCode } from "../storage/paths.ts";
 import type { StaleWrite } from "../storage/writer.ts";
 
 /** Every code a domain Result may fail with; `http/` maps each to a status. */
-export type DomainCode = FileCode | "officialReadOnly" | StaleWrite["code"];
+export type DomainCode =
+  FileCode | "officialReadOnly" | "idTaken" | StaleWrite["code"];
 
 /** What reading one entry gives (ADR 0007); an Official entry has no ETag. */
 export type EntryResult<T> =
@@ -19,7 +20,7 @@ export const notFound = { ok: false, code: "notFound" } as const;
 
 /** Why an entry was not written; a stale write carries the current ETag. */
 export type WriteFailure =
-  { ok: false; code: "notFound" | "officialReadOnly" } | StaleWrite;
+  { ok: false; code: "notFound" | "officialReadOnly" | "idTaken" } | StaleWrite;
 
 /** What a write gives: the entry as saved, and its new ETag. */
 export type Saved<T> = {

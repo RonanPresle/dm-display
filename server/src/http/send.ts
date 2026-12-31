@@ -25,6 +25,7 @@ const STATUS: Readonly<Record<SentCode, number>> = {
   officialReadOnly: 403,
   notFound: 404,
   methodNotAllowed: 405,
+  idTaken: 409,
   preconditionFailed: 412,
   preconditionRequired: 428,
   unsupportedMediaType: 415,

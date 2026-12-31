@@ -125,6 +125,10 @@ async function onEntry<T extends { id: string }, R>(
   });
 }
 
+/** Whether the target entry is still there with the expected ETag. */
+export const checkEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
+  onEntry(target, () => Promise.resolve({ ok: true as const }));
+
 /** Swaps the target entry for `value`, whose id must be the same. */
 export async function replaceEntry<T extends { id: string }>(
   target: EntryTarget<T>,
@@ -168,14 +172,18 @@ export const trashEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
     return { ok: true as const };
   });
 
+const ids = (file: Catalog | undefined) =>
+  new Set(file?.entries.map(rawId).filter((id) => id !== undefined));
+
+/** The ids of the entries of a catalog. */
+export const liveIds = async (dataDir: string, relPath: string) =>
+  ids(await readCatalog(dataPath(dataDir, relPath), relPath));
+
 /** The ids of the deleted entries of a catalog, which stay taken. */
 export async function trashedIds(dataDir: string, relPath: string) {
   dataPath(dataDir, relPath);
-  const trash = await readCatalog(
-    join(dataDir, TRASH, relPath),
-    `${TRASH}/${relPath}`,
-  );
-  return new Set(trash?.entries.map(rawId).filter((id) => id !== undefined));
+  const path = join(dataDir, TRASH, relPath);
+  return ids(await readCatalog(path, `${TRASH}/${relPath}`));
 }
 
 /**
