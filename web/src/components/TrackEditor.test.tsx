@@ -127,6 +127,39 @@ describe("TrackEditor", () => {
     });
   });
 
+  /** Opens the track, edits it, then saves over a file changed elsewhere. */
+  async function saveOverAChange() {
+    open({ kind: "edit", track });
+    await screen.findByDisplayValue("Tavern");
+    await userEvent.type(title(), " night");
+    const theirs = { music: { entries: [{ title: "Inn", url: URL_A }] } };
+    api.serve(COMMON, { ...theirs, warnings: [] }, 200, { ETag: '"c2"' });
+    api.serve(
+      `PUT ${COMMON}`,
+      { error: { code: "preconditionFailed", params: {} } },
+      412,
+      { ETag: '"c2"' },
+    );
+    await save();
+    await screen.findByRole("alertdialog");
+  }
+
+  it("reloads the track from a file that changed", async () => {
+    await saveOverAChange();
+    await userEvent.click(button("Recharger"));
+    expect(await screen.findByDisplayValue("Inn")).toBeVisible();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("overwrites a file that changed with the ETag it has now", async () => {
+    await saveOverAChange();
+    const saved = { music: { entries: [] }, warnings: [] };
+    api.serve(`PUT ${COMMON}`, saved, 200, { ETag: '"c3"' });
+    await userEvent.click(button("Écraser"));
+    expect(api.writes.at(-1)).toMatchObject({ url: COMMON, ifMatch: '"c2"' });
+    expect(onSaved).toHaveBeenCalled();
+  });
+
   it("deletes after a confirmation that says the track will stop", async () => {
     open({ kind: "edit", track });
     await screen.findByDisplayValue("Tavern");

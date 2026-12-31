@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
@@ -55,7 +55,46 @@ test("adds a track to a World and removes it", async ({ page }) => {
   });
 });
 
-test("asks before writing over a list that changed, then overwrites", async ({
+test("edits a track", async ({ page }) => {
+  await withTempServer(page, "track-edit-", async (dataDir) => {
+    await openList(page);
+    await button(page, "Modifier Siege Drums").click();
+    await expect(link(page)).toHaveValue(DRUMS.url);
+    await title(page).fill("War Drums");
+    await button(page, "Enregistrer").click();
+    await expect(
+      page.getByText("Piste « War Drums » enregistrée."),
+    ).toBeVisible();
+    await expect(items(page)).toHaveText([/Tavern/, /War Drums/]);
+    expect(await stored(dataDir)).toEqual([{ ...DRUMS, title: "War Drums" }]);
+  });
+});
+
+test("shows why a save is refused and keeps the draft", async ({ page }) => {
+  await withTempServer(page, "track-refused-", async (dataDir) => {
+    await openList(page);
+    await button(page, "Modifier Siege Drums").click();
+    await title(page).fill("War Drums");
+    // Linked out of DATA_DIR by hand: the server never follows it.
+    const outside = `${dataDir}-outside.json`;
+    const theirs = JSON.stringify({ entries: [DRUMS] });
+    await writeFile(outside, theirs);
+    try {
+      await rm(file(dataDir));
+      await symlink(outside, file(dataDir));
+      await button(page, "Enregistrer").click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: "Accès interdit" }),
+      ).toBeVisible();
+      await expect(title(page)).toHaveValue("War Drums");
+      expect(await readFile(outside, "utf8")).toBe(theirs);
+    } finally {
+      await rm(outside);
+    }
+  });
+});
+
+test("asks before writing over a list that changed: reload or overwrite", async ({
   page,
 }) => {
   await withTempServer(page, "track-stale-", async (dataDir) => {
@@ -70,11 +109,22 @@ test("asks before writing over a list that changed, then overwrites", async ({
     await expect(
       page.getByText("Le fichier a changé depuis l’ouverture de l’éditeur."),
     ).toBeVisible();
+    await button(page, "Recharger").click();
+    await expect(title(page)).toHaveValue(DRUMS.title);
+
+    await title(page).fill("War Drums");
+    // Changed again, by hand, with a key the app does not know.
+    const noted = { ...STORM, note: "keep me" };
+    await writeFile(
+      file(dataDir),
+      JSON.stringify({ entries: [DRUMS, noted] }, null, 2),
+    );
+    await button(page, "Enregistrer").click();
     await button(page, "Écraser").click();
     await expect(items(page)).toHaveText([/Tavern/, /Storm/, /War Drums/]);
     expect(await stored(dataDir)).toEqual([
       { ...DRUMS, title: "War Drums" },
-      STORM,
+      noted,
     ]);
   });
 });
