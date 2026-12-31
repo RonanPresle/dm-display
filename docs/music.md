@@ -76,6 +76,12 @@ A scope's whole list is one resource, in the shape of its file: `GET` and `PUT /
 - A link that is not a recognised YouTube video is refused (`400`, `invalidYoutubeUrl`), and nothing is written.
 - `GET` leaves out an invalid entry and warns about it, so a `PUT` of the list it gave removes that entry from the file.
 
+## Editing on the GM screen
+
+The track list of the music bar offers **+ New track** and an **Edit** button on each track, which also removes it. The editor takes a title, a YouTube link and a scope (a World or Global, for Common). Every change saves the scope's whole list; changing the scope writes the target list first, then removes the track from the old one. There is no reordering on screen: edit `music.json` for that.
+
+A scope whose `music.json` has warnings is read-only on screen, because saving the list would remove the invalid entries. Fix the file by hand, then **Refresh**.
+
 ## Validation, warnings, and Refresh
 
 - Invalid JSON, a top-level array, a missing `entries` list, or unreadable files emit a non-blocking warning (`common/music.json` or `worlds/<world>/music.json`) without blocking other scopes.

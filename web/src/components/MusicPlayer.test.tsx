@@ -31,6 +31,11 @@ const el = (overrides: Partial<MusicPlayerProps> = {}) => (
     currentTrack={null}
     onSelectTrack={vi.fn<(t: MusicTrack) => void>()}
     loadError={null}
+    worlds={["eldoria"]}
+    warnings={[]}
+    onNewTrack={vi.fn<() => void>()}
+    onEditTrack={vi.fn<(t: MusicTrack) => void>()}
+    onPlayingChange={vi.fn<(playing: boolean) => void>()}
     {...overrides}
   />
 );
@@ -160,16 +165,19 @@ describe("MusicPlayer", () => {
     expect(hidden(btn("Recommencer"))).toContain("Restart");
   });
 
-  it("hides the track list toggle button when tracks is empty", () => {
-    view({ tracks: [] });
-    expect(screen.queryByRole("button", { name: /track list/i })).toBeNull();
+  it("offers a first track when the list is empty", () => {
+    const onNewTrack = vi.fn<() => void>();
+    view({ tracks: [], onNewTrack });
+    fireEvent.click(btn("Liste des pistes"));
+    fireEvent.click(btn("+ Nouvelle piste"));
+    expect(onNewTrack).toHaveBeenCalled();
   });
 
   it("calls onSelectTrack and closes the panel when a track is clicked", () => {
     const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
     view({ onSelectTrack });
     fireEvent.click(btn("Liste des pistes"));
-    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Tavern Theme/ }));
     expect(onSelectTrack).toHaveBeenCalledWith(track);
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
     expect(btn("Liste des pistes")).toHaveAttribute("aria-expanded", "false");
@@ -181,7 +189,7 @@ describe("MusicPlayer", () => {
     act(() => o.events?.onReady?.());
     act(() => o.events?.onError?.({ data: 150 }));
     fireEvent.click(btn("Liste des pistes"));
-    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Tavern Theme/ }));
     expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
     expect(screen.queryByRole("status")).toBeNull();
   });

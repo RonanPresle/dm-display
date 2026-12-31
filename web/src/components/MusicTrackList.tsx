@@ -1,7 +1,12 @@
-import type { MusicTrack } from "@dm-display/shared";
+import type { MusicTrack, ValidationWarning } from "@dm-display/shared";
+import { Pencil } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import { filterAndSortTracks } from "../utils/musicSearch";
+import { ALL_WORLDS } from "../utils/pages";
+import { readOnlyLists } from "../utils/trackScope";
+import { TrackListNotice } from "./TrackListNotice";
+import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 import { Tag } from "./ui/Tag";
 
@@ -12,10 +17,16 @@ export type MusicTrackListProps = {
   query: string;
   onQueryChange: (q: string) => void;
   onSelect: (track: MusicTrack) => void;
+  /** Every World, to tell whether any list still takes a new track. */
+  worlds: readonly string[];
+  /** The warnings of the track list, which make a scope read-only. */
+  warnings: readonly ValidationWarning[];
+  onNew: () => void;
+  onEdit: (track: MusicTrack) => void;
 };
 
 const ROW =
-  "flex w-full cursor-pointer items-center gap-2 rounded-sm border-0 px-2 py-[5px] text-left text-[13px]";
+  "flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm border-0 px-2 py-[5px] text-left text-[13px]";
 
 export function MusicTrackList(p: MusicTrackListProps) {
   const { tx, language } = useCatalog();
@@ -32,6 +43,11 @@ export function MusicTrackList(p: MusicTrackListProps) {
     language,
   ).length;
   const trimmed = p.query.trim();
+  const inView = p.activeWorld === ALL_WORLDS ? p.worlds : [p.activeWorld];
+  const readOnly = readOnlyLists([null, ...inView], p.warnings);
+  const scopes = [null, ...p.worlds];
+  const noneWritable =
+    readOnlyLists(scopes, p.warnings).length === scopes.length;
   // A non-empty search takes Escape to clear itself; the list closes on the next one.
   const clearOnEscape = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !p.query) return;
@@ -59,7 +75,13 @@ export function MusicTrackList(p: MusicTrackListProps) {
         <span className="ml-auto text-[12.5px] text-text/70">
           {tx.music.count(visible.length, total)}
         </span>
+        <Button variant="primary" onClick={p.onNew} disabled={noneWritable}>
+          {tx.trackEditor.new}
+        </Button>
       </div>
+      {readOnly.map((list) => (
+        <TrackListNotice key={list.path} list={list} />
+      ))}
       {visible.length === 0 ? (
         <p className="my-0.5 text-[13px] text-neutral-700 italic">
           {trimmed ? tx.music.noMatch(trimmed) : tx.music.noTrackWorld}
@@ -71,19 +93,33 @@ export function MusicTrackList(p: MusicTrackListProps) {
         >
           {visible.map((t) => {
             const active = t.id === p.currentTrackId;
+            const locked = readOnly.some((list) => list.world === t.world);
+            const edit = tx.trackEditor.edit(t.title);
             return (
-              <li key={t.id} className="contents">
+              <li
+                key={t.id}
+                className={`flex items-center gap-0.5 rounded-sm ${active ? "bg-accent/12" : ""}`}
+              >
                 <button
                   type="button"
                   aria-current={active ? "true" : undefined}
                   onClick={() => p.onSelect(t)}
-                  className={`${ROW} ${active ? "bg-accent/12 text-accent-800" : "bg-transparent text-text"}`}
+                  className={`${ROW} bg-transparent ${active ? "text-accent-800" : "text-text"}`}
                 >
                   <span className="min-w-0 flex-1 truncate">{t.title}</span>
                   <Tag variant="neutral" compact>
                     {t.world ?? tx.music.global}
                   </Tag>
                 </button>
+                <Button
+                  variant="icon"
+                  icon={Pencil}
+                  aria-label={edit}
+                  title={edit}
+                  disabled={locked}
+                  onClick={() => p.onEdit(t)}
+                  className="mr-[3px] size-7 flex-none"
+                />
               </li>
             );
           })}

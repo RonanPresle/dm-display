@@ -33,7 +33,7 @@ type FrameProps = {
   warnings: readonly ValidationWarning[];
   active: boolean;
   onClose: () => void;
-  /** `previous` is the track edited, null for a new one. */
+  /** `previous` is the track edited, null for a new one. The shell closes. */
   onSaved: (previous: MusicTrack | null, saved: TrackDraft) => void;
   onDeleted: () => void;
   fetchFn?: Fetch;
@@ -96,7 +96,6 @@ function useTrackSaved(p: FrameProps, previous: MusicTrack | null) {
     if (!sentRef.current) return;
     toast(tx.trackEditor.saved(sentRef.current.title.trim()));
     p.onSaved(previous, sentRef.current);
-    p.onClose();
   };
   return { sentRef, onSaved };
 }
@@ -113,7 +112,6 @@ function TrackEditor({
   const onDeleted = () => {
     toast(tx.trackEditor.deleted(track.title));
     p.onDeleted();
-    p.onClose();
   };
   const editor = useEntryEditor(access, onSaved, onDeleted, p.fetchFn);
   const deletion: Deletion = {

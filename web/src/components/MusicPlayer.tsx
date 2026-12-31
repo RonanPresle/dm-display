@@ -1,6 +1,6 @@
-import type { MusicTrack } from "@dm-display/shared";
+import type { MusicTrack, ValidationWarning } from "@dm-display/shared";
 import { ChevronUp, Music, Pause, Play, RotateCcw } from "lucide-react";
-import { useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { useCatalog } from "../i18n/useCatalog";
@@ -15,6 +15,12 @@ export type MusicPlayerProps = {
   currentTrack: MusicTrack | null;
   onSelectTrack: (track: MusicTrack) => void;
   loadError: string | null;
+  worlds: readonly string[];
+  warnings: readonly ValidationWarning[];
+  onNewTrack: () => void;
+  onEditTrack: (track: MusicTrack) => void;
+  /** Told as playback starts and stops. */
+  onPlayingChange: (playing: boolean) => void;
 };
 
 const BAR = "relative z-30 shrink-0 border-t border-divider bg-surface";
@@ -87,6 +93,11 @@ export function MusicPlayer({
   currentTrack,
   onSelectTrack,
   loadError,
+  worlds,
+  warnings,
+  onNewTrack,
+  onEditTrack,
+  onPlayingChange,
 }: MusicPlayerProps) {
   const { tx } = useCatalog();
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
@@ -97,6 +108,10 @@ export function MusicPlayer({
     setListOpen(false);
     toggleRef.current?.focus();
   });
+  useEffect(
+    () => onPlayingChange(player.isPlaying),
+    [player.isPlaying, onPlayingChange],
+  );
   const handleSelect = (track: MusicTrack) => {
     if (track.id === currentTrack?.id && player.error) player.reload();
     onSelectTrack(track);
@@ -105,17 +120,15 @@ export function MusicPlayer({
   const disabled = !currentTrack || !player.isReady;
   const errorMessage =
     loadError ?? (player.error && tx.music.errors[player.error]);
-  const hasTracks = tracks.length > 0;
   return (
     <section aria-label={tx.music.player} className={BAR}>
-      {hasTracks && (
-        <TrackListToggle
-          ref={toggleRef}
-          open={listOpen}
-          onToggle={() => setListOpen((o) => !o)}
-        />
-      )}
-      {listOpen && hasTracks && (
+      {/* Shown with no track too: the list is where the first one is added. */}
+      <TrackListToggle
+        ref={toggleRef}
+        open={listOpen}
+        onToggle={() => setListOpen((o) => !o)}
+      />
+      {listOpen && (
         <MusicTrackList
           tracks={tracks}
           activeWorld={activeWorld}
@@ -123,6 +136,10 @@ export function MusicPlayer({
           query={query}
           onQueryChange={setQuery}
           onSelect={handleSelect}
+          worlds={worlds}
+          warnings={warnings}
+          onNew={onNewTrack}
+          onEdit={onEditTrack}
         />
       )}
       <div className="flex items-center gap-3.5 px-5 py-2">
