@@ -1,0 +1,201 @@
+/** An NPC as its editor holds it: numbers as typed, one field per Language. */
+import {
+  apiNpcResponseSchema,
+  englishText,
+  frenchText,
+  type Npc,
+  type NpcTalent,
+} from "@dm-display/shared";
+import {
+  createNpc,
+  deleteNpc,
+  getNpc,
+  replaceNpc,
+  type NpcKey,
+} from "../api/client";
+import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
+
+export type CharacteristicKey = keyof Npc["characteristics"];
+
+/** `key` tells rows apart while they are edited; it is not saved. */
+export type SkillRow = { key: number; id: string; rank: string };
+export type TalentRow = SkillRow & { noteFr: string; noteEn: string };
+
+/** The fields the editor does not show, saved as loaded. */
+type Kept = Pick<
+  Npc,
+  "abilities" | "weapons" | "equipment" | "portrait" | "notes"
+>;
+
+export type NpcDraft = {
+  /** The World it is saved in. */
+  world: string;
+  nameFr: string;
+  nameEn: string;
+  type: Npc["type"];
+  characteristics: Record<CharacteristicKey, string>;
+  soak: string;
+  woundThreshold: string;
+  strainThreshold: string;
+  melee: string;
+  ranged: string;
+  skills: SkillRow[];
+  talents: TalentRow[];
+  kept: Kept;
+};
+
+const DEFAULT_STRAIN = 12;
+
+const BLANK: Omit<NpcDraft, "world"> = {
+  nameFr: "",
+  nameEn: "",
+  type: "rival",
+  characteristics: {
+    brawn: "2",
+    agility: "2",
+    intellect: "2",
+    cunning: "2",
+    willpower: "2",
+    presence: "2",
+  },
+  soak: "2",
+  woundThreshold: "10",
+  strainThreshold: `${DEFAULT_STRAIN}`,
+  melee: "0",
+  ranged: "0",
+  skills: [],
+  talents: [],
+  kept: { abilities: [], weapons: [], equipment: [] },
+};
+
+export const newNpcDraft = (world: string): NpcDraft => ({ ...BLANK, world });
+
+const talentRow = (t: NpcTalent, key: number): TalentRow => ({
+  key,
+  id: t.id,
+  rank: t.rank === undefined ? "" : `${t.rank}`,
+  noteFr: frenchText(t.note ?? "") ?? "",
+  noteEn: englishText(t.note ?? "") ?? "",
+});
+
+/** The draft of `npc`, in the World it is in. */
+export function npcDraft(npc: Npc & { world?: string }): NpcDraft {
+  const c = npc.characteristics;
+  const { abilities, weapons, equipment, portrait, notes } = npc;
+  return {
+    world: npc.world ?? "",
+    nameFr: frenchText(npc.name) ?? "",
+    nameEn: englishText(npc.name) ?? "",
+    type: npc.type,
+    characteristics: {
+      brawn: `${c.brawn}`,
+      agility: `${c.agility}`,
+      intellect: `${c.intellect}`,
+      cunning: `${c.cunning}`,
+      willpower: `${c.willpower}`,
+      presence: `${c.presence}`,
+    },
+    soak: `${npc.soak}`,
+    woundThreshold: `${npc.woundThreshold}`,
+    strainThreshold: `${npc.strainThreshold ?? DEFAULT_STRAIN}`,
+    melee: `${npc.defense.melee}`,
+    ranged: `${npc.defense.ranged}`,
+    skills: npc.skills.map((s, key) => ({
+      key,
+      id: s.id,
+      rank: s.rank === undefined ? "" : `${s.rank}`,
+    })),
+    talents: npc.talents.map(talentRow),
+    kept: { abilities, weapons, equipment, portrait, notes },
+  };
+}
+
+/** Game data, not interface text: each name is marked in its own Language. */
+const copyName = (name: string, suffix: string) => name && `${name}${suffix}`;
+
+/** A duplicate of `npc` in `world`, without its portrait. */
+export function copyNpcDraft(npc: Npc, world: string): NpcDraft {
+  const draft = npcDraft(npc);
+  const { portrait: _, ...kept } = draft.kept;
+  return {
+    ...draft,
+    world,
+    nameFr: copyName(draft.nameFr, " (copie)"),
+    nameEn: copyName(draft.nameEn, " (copy)"),
+    kept,
+  };
+}
+
+const int = (value: string, fallback: number) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isNaN(n) ? fallback : n;
+};
+
+const characteristic = (value: string) =>
+  Math.min(6, Math.max(1, int(value, 2)));
+
+/** A blank or zero rank is no rank. */
+const ranked = (value: string) => {
+  const rank = int(value, 0);
+  return rank === 0 ? {} : { rank };
+};
+
+/** The NPC to send; the server drops the blank languages. */
+export function npcBody(draft: NpcDraft) {
+  const c = draft.characteristics;
+  return {
+    ...draft.kept,
+    name: { fr: draft.nameFr, en: draft.nameEn },
+    type: draft.type,
+    characteristics: {
+      brawn: characteristic(c.brawn),
+      agility: characteristic(c.agility),
+      intellect: characteristic(c.intellect),
+      cunning: characteristic(c.cunning),
+      willpower: characteristic(c.willpower),
+      presence: characteristic(c.presence),
+    },
+    soak: int(draft.soak, 0),
+    woundThreshold: int(draft.woundThreshold, 1),
+    ...(draft.type === "nemesis"
+      ? { strainThreshold: int(draft.strainThreshold, 10) }
+      : {}),
+    defense: { melee: int(draft.melee, 0), ranged: int(draft.ranged, 0) },
+    skills: draft.skills
+      .filter((s) => s.id)
+      .map((s) => ({ id: s.id, ...ranked(s.rank) })),
+    talents: draft.talents
+      .filter((t) => t.id)
+      .map((t) => ({
+        id: t.id,
+        ...ranked(t.rank),
+        note: { fr: t.noteFr, en: t.noteEn },
+      })),
+  };
+}
+
+const NPC_REPLY = apiNpcResponseSchema.transform(({ npc, warnings }) => ({
+  entry: npc,
+  warnings,
+}));
+
+/** How the editor reads and writes the NPC file `key` names. */
+export const npcAccess = (key: NpcKey): EntryAccess<Npc, NpcDraft> => ({
+  load: (fetchFn, signal) => getNpc(key, fetchFn, signal),
+  replace: (draft, _, etag, fetchFn) =>
+    replaceNpc(key, npcBody(draft), etag, fetchFn),
+  remove: (_, etag, fetchFn) => deleteNpc(key, etag, fetchFn),
+  schema: NPC_REPLY,
+  toDraft: (npc) => npcDraft({ ...npc, world: key.world }),
+});
+
+/** How a new NPC is created, from a blank draft or a copy. */
+export const newNpcAccess = (draft: NpcDraft): CreateAccess<Npc, NpcDraft> => ({
+  draft,
+  create: (sent, fetchFn) => createNpc(sent.world, npcBody(sent), fetchFn),
+  schema: NPC_REPLY,
+});
+
+/** The stem a creation answered in `Location`, "" without one. */
+export const createdStem = (response: Response) =>
+  decodeURIComponent(response.headers.get("Location")?.split("/").pop() ?? "");

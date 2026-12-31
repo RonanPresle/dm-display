@@ -74,12 +74,13 @@ const NO_BODY: Schema<null> = {
 async function attempt<T>(
   request: () => Promise<ApiReply>,
   schema: Schema<T>,
-  done: (data: T) => void,
+  done: (data: T, response: Response) => void,
   refused: (refusal: Refusal) => void,
 ) {
   try {
-    const written = readWriteReply(await request(), schema);
-    if (written.ok) return done(written.data);
+    const reply = await request();
+    const written = readWriteReply(reply, schema);
+    if (written.ok) return done(written.data, reply.response);
     refused(written.refusal);
   } catch {
     // fetch rejects only when the server cannot be reached.
@@ -205,7 +206,8 @@ export function useEntryEditor<E, D>(
 /** The same save path for an entry that does not exist yet. */
 export function useNewEntry<E, D>(
   access: CreateAccess<E, D>,
-  onSaved: (saved: EntryBody<E>) => void,
+  /** Gets the answer too: its `Location` names the new entry. */
+  onSaved: (saved: EntryBody<E>, response: Response) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
   const { state, change, refuse, start, dirty } = useDraft<null, D>(() =>
