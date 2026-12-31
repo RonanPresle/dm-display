@@ -2,12 +2,15 @@ import { TriangleAlert } from "lucide-react";
 import { translateError } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { ReadOnlyList } from "../utils/trackScope";
+import { NOTICE_TONES } from "./ui/noticeTones";
 
 /** Why a scope's track list is read-only, with its warnings (canvas). */
 export function TrackListNotice({ list }: { list: ReadOnlyList }) {
   const { tx } = useCatalog();
   return (
-    <output className="flex flex-none items-start gap-3 bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-bg))] px-3.5 pt-3 pb-2.5 shadow-[inset_0_3px_0_var(--color-accent)]">
+    <output
+      className={`flex flex-none items-start gap-3 px-3.5 pt-3 pb-2.5 ${NOTICE_TONES.accent}`}
+    >
       <TriangleAlert
         aria-hidden="true"
         size={22}

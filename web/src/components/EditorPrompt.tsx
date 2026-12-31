@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Button, type ButtonVariant } from "./ui/Button";
+import { NOTICE_TONES } from "./ui/noticeTones";
 
 export type EditorPromptProps = {
   title: string;
@@ -18,12 +19,12 @@ export type EditorPromptProps = {
 
 const TONES = {
   accent: {
-    box: "bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-bg))] shadow-[inset_0_3px_0_var(--color-accent)]",
+    box: NOTICE_TONES.accent,
     icon: "text-accent",
     title: "",
   },
   danger: {
-    box: "bg-[color-mix(in_srgb,var(--color-danger)_10%,var(--color-bg))] shadow-[inset_0_3px_0_var(--color-danger)]",
+    box: NOTICE_TONES.danger,
     icon: "text-danger",
     title: "text-danger",
   },
