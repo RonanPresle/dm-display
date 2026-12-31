@@ -11,6 +11,7 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { savedMessage, type EditorState } from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
+import type { RuleLookup } from "../utils/ruleLookup";
 import {
   createdStem,
   newNpcAccess,
@@ -19,11 +20,13 @@ import {
 } from "../utils/npcDraft";
 import { EntryPanel } from "./EntryPanel";
 import { NpcFields } from "./NpcFields";
+import { NpcListFields } from "./NpcListFields";
 
 /** What every NPC editor takes, to edit or to create. */
 export type NpcEditorFrameProps = {
   ref: Ref<EditorHandle>;
   worlds: readonly string[];
+  ruleLookup: RuleLookup;
   /** False while the PNJ Page is hidden: the draft stays. */
   active: boolean;
   onClose: () => void;
@@ -119,12 +122,19 @@ function NpcPanel(p: NpcPanelProps) {
       ready={() => true}
     >
       {(form) => (
-        <NpcFields
-          {...form}
-          change={p.change}
-          worlds={p.worlds}
-          stem={p.stem}
-        />
+        <>
+          <NpcFields
+            {...form}
+            change={p.change}
+            worlds={p.worlds}
+            stem={p.stem}
+          />
+          <NpcListFields
+            draft={form.draft}
+            change={p.change}
+            ruleLookup={p.ruleLookup}
+          />
+        </>
       )}
     </EntryPanel>
   );

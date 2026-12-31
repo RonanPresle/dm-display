@@ -1,11 +1,12 @@
 import { npcSchema } from "@dm-display/shared";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
 import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
+import { ruleLookupOf } from "../test/ruleLookup";
 import { newNpcDraft } from "../utils/npcDraft";
 import { NewNpcEditor, NpcEditor } from "./NpcEditor";
 
@@ -30,8 +31,27 @@ const GUARD = npcSchema.parse({
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
+const TALENT = {
+  tier: 1,
+  activation: "passive" as const,
+  ranked: false,
+  source: "Table",
+  description: "Tient.",
+};
+const SKILL = { characteristic: "brawn" as const, description: "Frappe." };
+const ruleLookup = ruleLookupOf({
+  skills: [
+    { ...SKILL, id: "brawl", name: "Pugilat" },
+    { ...SKILL, id: "forge", name: "Forge" },
+  ],
+  talents: [
+    { ...TALENT, id: "grit", name: "Cran", isCustom: false },
+    { ...TALENT, id: "stance", name: "Posture", isCustom: true },
+  ],
+});
 const frame = {
   ref: null,
+  ruleLookup,
   worlds: ["eldoria", "frostholm"],
   active: true,
   onClose: () => {},
@@ -123,5 +143,52 @@ describe("NpcEditor", () => {
       "nemesis",
     );
     expect(strain()).toHaveValue(12);
+  });
+
+  it("offers the Official and the Custom Skills and talents", async () => {
+    show(<NpcEditor {...frame} id="eldoria/guard" fetchFn={api.fetch} />);
+    await nameFr();
+    const offered = (name: string) =>
+      within(screen.getByRole("combobox", { name }))
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+    await userEvent.click(screen.getByRole("button", { name: "+ Compétence" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ Talent" }));
+    expect(offered("Compétence")).toEqual(["—", "Forge", "Pugilat"]);
+    expect(offered("Talent")).toEqual(["—", "Cran", "Posture ★"]);
+  });
+
+  it("saves the rows chosen, and not the ones removed", async () => {
+    api.serve(`PUT ${URL}`, { npc: GUARD, warnings: [] });
+    show(<NpcEditor {...frame} id="eldoria/guard" fetchFn={api.fetch} />);
+    await nameFr();
+    const add = (name: string) =>
+      userEvent.click(screen.getByRole("button", { name }));
+    await add("+ Compétence");
+    await add("+ Compétence");
+    const [first, second] = screen.getAllByRole("combobox", {
+      name: "Compétence",
+    });
+    await userEvent.selectOptions(first!, "forge");
+    await userEvent.selectOptions(second!, "brawl");
+    await userEvent.type(
+      screen.getAllByRole("spinbutton", { name: "Rang" })[1]!,
+      "2",
+    );
+    await add("Retirer : Forge");
+    await add("+ Talent");
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Talent" }),
+      "stance",
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Note (français)" }),
+      "Tient la porte.",
+    );
+    await save();
+    expect(api.writes[0]?.body).toMatchObject({
+      skills: [{ id: "brawl", rank: 2 }],
+      talents: [{ id: "stance", note: { fr: "Tient la porte.", en: "" } }],
+    });
   });
 });
