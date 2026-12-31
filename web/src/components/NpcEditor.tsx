@@ -18,6 +18,7 @@ import {
   npcAccess,
   type NpcDraft,
 } from "../utils/npcDraft";
+import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
 import { EntryPanel } from "./EntryPanel";
 import { NpcFields } from "./NpcFields";
 import { NpcListFields } from "./NpcListFields";
@@ -34,6 +35,30 @@ export type NpcEditorFrameProps = {
   onSaved: (id: string) => void;
   fetchFn?: Fetch;
 };
+
+type NpcEditorSlotProps = NpcEditorFrameProps & {
+  /** None keeps the editor closed. */
+  target: NpcEditorTarget | null;
+};
+
+/** The NPC editor over the PNJ Page, hidden with it so the draft stays. */
+export function NpcEditorSlot({ target, ...p }: NpcEditorSlotProps) {
+  if (target === null) return null;
+  const key = npcTargetKey(target);
+  return (
+    <div
+      className="contents"
+      inert={!p.active}
+      style={{ visibility: p.active ? "visible" : "hidden" }}
+    >
+      {target.kind === "edit" ? (
+        <NpcEditor key={key} {...p} id={target.id} />
+      ) : (
+        <NewNpcEditor key={key} {...p} initial={target.initial} />
+      )}
+    </div>
+  );
+}
 
 /** The Toast of a saved NPC. */
 function useSavedToast() {

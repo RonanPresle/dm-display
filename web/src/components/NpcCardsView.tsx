@@ -12,6 +12,7 @@ import {
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { NpcCard } from "./NpcCard";
 import { NpcSheetPanel } from "./NpcSheetPanel";
+import { Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { FilterBar, ListEmpty } from "./ui/FilterBar";
 
@@ -28,6 +29,10 @@ export type NpcCardsViewProps = {
   selectedNpc: NpcRecord | undefined;
   onPortraitClick?: (src: string) => void;
   onAddToCombat?: (npc: NpcRecord, count: number) => void;
+  /** Opens a blank create editor. */
+  onNew: () => void;
+  onEdit: (npc: NpcRecord) => void;
+  onDuplicate: (npc: NpcRecord) => void;
 };
 
 /** Where grid and panel fit side by side; below it the sheet is a drawer. */
@@ -49,6 +54,9 @@ export const NpcCardsView = memo(function NpcCardsView({
   selectedNpc,
   onPortraitClick,
   onAddToCombat,
+  onNew,
+  onEdit,
+  onDuplicate,
 }: NpcCardsViewProps) {
   const { tx } = useCatalog();
   const addControlFor = useNpcAddToCombat(onAddToCombat);
@@ -75,6 +83,8 @@ export const NpcCardsView = memo(function NpcCardsView({
       ruleLookup={ruleLookup}
       onPortraitClick={onPortraitClick}
       addControl={selectedNpc && addControlFor?.(selectedNpc)}
+      onEdit={onEdit}
+      onDuplicate={onDuplicate}
     />
   );
   const list =
@@ -123,6 +133,11 @@ export const NpcCardsView = memo(function NpcCardsView({
         filtered={isFiltered}
         onClear={onClearFilters}
         count={count}
+        action={
+          <Button variant="primary" className="h-[34px]" onClick={onNew}>
+            {tx.npcEditor.newNpc}
+          </Button>
+        }
       />
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">{list}</div>

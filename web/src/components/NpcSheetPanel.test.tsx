@@ -27,15 +27,17 @@ const NPC: NpcRecord = {
   filename: "guard.json",
 };
 
+const editing = { onEdit: () => {}, onDuplicate: () => {} };
+
 describe("NpcSheetPanel", () => {
   it("shows the prompt in the chosen Language when nothing is selected", () => {
-    const { rerender } = render(<NpcSheetPanel npc={undefined} />);
+    const { rerender } = render(<NpcSheetPanel {...editing} npc={undefined} />);
     expect(
       screen.getByText("Sélectionnez un PNJ pour afficher sa fiche."),
     ).toBeVisible();
     rerender(
       <LanguageContext value="en">
-        <NpcSheetPanel npc={undefined} />
+        <NpcSheetPanel {...editing} npc={undefined} />
       </LanguageContext>,
     );
     expect(
@@ -44,7 +46,7 @@ describe("NpcSheetPanel", () => {
   });
 
   it("shows the PNJ header over the sheet", () => {
-    render(<NpcSheetPanel npc={NPC} />);
+    render(<NpcSheetPanel {...editing} npc={NPC} />);
     const heading = screen.getByRole("heading", { level: 3 });
     expect(heading).toHaveTextContent("Garde");
     expect(heading).toHaveTextContent("Rival");
@@ -64,6 +66,7 @@ describe("NpcSheetPanel", () => {
   it("shows the initials and no zoom button when the NPC has no portrait", () => {
     render(
       <NpcSheetPanel
+        {...editing}
         npc={NPC}
         onPortraitClick={vi.fn<(src: string) => void>()}
       />,
@@ -77,6 +80,7 @@ describe("NpcSheetPanel", () => {
   it("falls back to the initials, without zoom, when the portrait fails to load", () => {
     render(
       <NpcSheetPanel
+        {...editing}
         npc={{ ...NPC, portrait: "pnj/missing.png" }}
         onPortraitClick={vi.fn<(src: string) => void>()}
       />,
@@ -87,5 +91,17 @@ describe("NpcSheetPanel", () => {
       screen.getByRole("img", { name: "Initiales de Garde" }),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: /Agrandir/ })).toBeNull();
+  });
+
+  it("offers to edit and to duplicate the NPC shown", () => {
+    const onEdit = vi.fn<(npc: unknown) => void>();
+    const onDuplicate = vi.fn<(npc: unknown) => void>();
+    render(
+      <NpcSheetPanel npc={NPC} onEdit={onEdit} onDuplicate={onDuplicate} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dupliquer" }));
+    expect(onEdit).toHaveBeenCalledWith(NPC);
+    expect(onDuplicate).toHaveBeenCalledWith(NPC);
   });
 });

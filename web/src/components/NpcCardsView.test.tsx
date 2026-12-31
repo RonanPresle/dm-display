@@ -28,7 +28,9 @@ const makeNpc = (id: string, name: string, world: string): NpcRecord => ({
 });
 
 const noop = () => undefined;
+const editing = { onNew: noop, onEdit: noop, onDuplicate: noop };
 const baseProps = {
+  ...editing,
   filters: DEFAULT_NPC_FILTERS,
   onFiltersChange: noop,
   onClearFilters: noop,
@@ -90,6 +92,7 @@ describe("NpcCardsView", () => {
     type: NpcFilters["type"] = "all",
   ) => (
     <NpcCardsView
+      {...editing}
       npcs={npcs}
       showWorld={false}
       filters={{ query, type }}
@@ -139,6 +142,7 @@ describe("NpcCardsView", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     render(
       <NpcCardsView
+        {...editing}
         {...baseProps}
         npcs={[guard]}
         showWorld={false}
@@ -157,6 +161,7 @@ describe("NpcCardsView", () => {
     const onAdd = vi.fn<(npc: NpcRecord, count: number) => void>();
     render(
       <NpcCardsView
+        {...editing}
         {...baseProps}
         npcs={[guard]}
         selectedNpc={guard}
@@ -180,6 +185,7 @@ describe("NpcCardsView", () => {
     const view = (query: string) => (
       <LanguageContext value="en">
         <NpcCardsView
+          {...editing}
           {...baseProps}
           npcs={npcs}
           showWorld={false}
@@ -248,6 +254,7 @@ describe("NpcCardsView", () => {
       const onSelect = vi.fn<(npc: NpcRecord) => void>();
       render(
         <NpcCardsView
+          {...editing}
           {...baseProps}
           npcs={[guard]}
           showWorld={false}
@@ -261,6 +268,7 @@ describe("NpcCardsView", () => {
     it("keeps showing the sheet when the filters hide its card", () => {
       render(
         <NpcCardsView
+          {...editing}
           {...baseProps}
           npcs={[guard, captain]}
           showWorld={false}
@@ -288,6 +296,7 @@ describe("NpcCardsView", () => {
 
       const narrow = (selected: NpcRecord | undefined) => (
         <NpcCardsView
+          {...editing}
           {...baseProps}
           npcs={[guard]}
           showWorld={false}

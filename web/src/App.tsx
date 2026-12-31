@@ -11,6 +11,8 @@ import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
+import { NpcEditorSlot } from "./components/NpcEditor";
+import { useNpcEditor } from "./hooks/useNpcEditor";
 import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
 import { selectionAfterWorldChange } from "./utils/npcSelection";
 import {
@@ -365,6 +367,20 @@ function Shell({
     void scenario.refresh();
     void data.translations.refresh();
   });
+  const worldNames = useMemo(
+    () => worlds.worlds.map((w) => w.name),
+    [worlds.worlds],
+  );
+  const npcEditor = useNpcEditor(activeWorld, worldNames);
+  // Every Page reads these resources, so each shows the saved NPC.
+  const onNpcSaved = (id: string) => {
+    npcEditor.close();
+    setSelectedNpcId(id);
+    void data.npcs.refresh();
+    // A new NPC may be one the Scenario cites.
+    void scenario.refresh();
+    void data.translations.refresh();
+  };
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
   // Every Page resolves and warns on the Rules and what cites them.
   const refreshAfterRuleWrite = (kind: RuleKind) => {
@@ -489,7 +505,7 @@ function Shell({
   /** What a delete confirmation counts. */
   const usage: UsageSources = {
     lists: [worlds, data.npcs, talents, rules, skills],
-    worlds: worlds.worlds.map((w) => w.name),
+    worlds: worldNames,
     data: {
       npcs,
       combatants: combat.view.combatants,
@@ -552,6 +568,9 @@ function Shell({
           selectedNpc={selectedNpc}
           onPortraitClick={setZoomedPortrait}
           onAddToCombat={addToCombat}
+          onNew={npcEditor.create}
+          onEdit={npcEditor.edit}
+          onDuplicate={npcEditor.duplicate}
         />
       </>
     ),
@@ -637,6 +656,15 @@ function Shell({
                           {pages[page]}
                         </PagePanel>
                       ))}
+                      <NpcEditorSlot
+                        ref={npcEditor.ref}
+                        target={npcEditor.target}
+                        worlds={usage.worlds}
+                        ruleLookup={markupLookup}
+                        active={editorActive("npcs")}
+                        onClose={npcEditor.close}
+                        onSaved={onNpcSaved}
+                      />
                       <TalentEditorSlot
                         ref={talentEditor.ref}
                         target={talentEditor.target}

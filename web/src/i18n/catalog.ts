@@ -308,6 +308,8 @@ export const fr = {
   },
   npcEditor: {
     newNpc: "+ Nouveau PNJ",
+    edit: "Modifier",
+    duplicate: "Dupliquer",
     titleNew: "Nouveau PNJ",
     title: "Modifier le PNJ",
     nameFr: "Nom (français, obligatoire)",
@@ -985,6 +987,8 @@ export const en: Catalog = {
   },
   npcEditor: {
     newNpc: "+ New NPC",
+    edit: "Edit",
+    duplicate: "Duplicate",
     titleNew: "New NPC",
     title: "Edit NPC",
     nameFr: "Name (French, required)",
