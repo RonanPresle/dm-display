@@ -120,6 +120,10 @@ function RuleDescription({ rule, renderReference }: DescriptionProps) {
 const isRuleKind = (type: string): type is RuleKind =>
   type === "states" || type === "qualities" || type === "skills";
 
+/** The kind of Rule a chip lists; null for the Critical injury table. */
+const ruleKindOf = (chip: { type: string } | undefined) =>
+  chip && isRuleKind(chip.type) ? chip.type : null;
+
 type RuleActionsProps = {
   rule: ListedRule;
   onOpenEditor: (target: RuleEditorTarget) => void;
@@ -140,7 +144,7 @@ function RuleActions({ rule, onOpenEditor }: RuleActionsProps) {
           icon={Pencil}
           aria-label={edit}
           title={edit}
-          onClick={() => onOpenEditor({ kind: "edit", type, id })}
+          onClick={() => onOpenEditor({ mode: "edit", kind: type, id })}
           className="size-7"
         />
       )}
@@ -149,7 +153,9 @@ function RuleActions({ rule, onOpenEditor }: RuleActionsProps) {
         icon={Copy}
         aria-label={duplicate}
         title={duplicate}
-        onClick={() => onOpenEditor({ kind: "create", type, sourceId: id })}
+        onClick={() =>
+          onOpenEditor({ mode: "create", kind: type, sourceId: id })
+        }
         className="size-7"
       />
     </>
@@ -301,20 +307,20 @@ function useDrawerSearch(
 
 type NewRuleButtonProps = {
   /** The chip selected; the Critical injury table offers nothing new. */
-  type: string | false | undefined;
+  kind: RuleKind | null;
   onOpenEditor: (target: RuleEditorTarget) => void;
 };
 
-function NewRuleButton({ type, onOpenEditor }: NewRuleButtonProps) {
+function NewRuleButton({ kind, onOpenEditor }: NewRuleButtonProps) {
   const { tx } = useCatalog();
-  if (!type || !isRuleKind(type)) return null;
+  if (!kind) return null;
   return (
     <Button
       variant="primary"
       className="h-[34px]"
-      onClick={() => onOpenEditor({ kind: "create", type, sourceId: null })}
+      onClick={() => onOpenEditor({ mode: "create", kind, sourceId: null })}
     >
-      {tx.ruleEditor.newRule[type]}
+      {tx.ruleEditor.newRule[kind]}
     </Button>
   );
 }
@@ -379,8 +385,8 @@ export function RulesDrawer({
     saveRuleChip(type);
   };
   const chipType = selected && isRuleChip(selected.type) && selected.type;
-  const tag =
-    chipType && chipType !== "criticalInjuries" ? tx.rules.tag[chipType] : null;
+  const kind = ruleKindOf(selected);
+  const tag = kind ? tx.rules.tag[kind] : null;
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -419,9 +425,7 @@ export function RulesDrawer({
               filtered={query !== ""}
               onClear={() => setQuery("")}
               count={chipType ? tx.rules.count[chipType](shown) : ""}
-              action={
-                <NewRuleButton type={chipType} onOpenEditor={onOpenEditor} />
-              }
+              action={<NewRuleButton kind={kind} onOpenEditor={onOpenEditor} />}
             />
           </div>
           <Button

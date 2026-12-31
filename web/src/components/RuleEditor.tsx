@@ -45,13 +45,13 @@ type RuleEditorSlotProps = Omit<RuleEditorFrameProps, "kind"> &
 export function RuleEditorSlot({ target, ...p }: RuleEditorSlotProps) {
   if (target === null) return null;
   const key = ruleTargetKey(target);
-  return target.kind === "edit" ? (
-    <RuleEditor key={key} {...p} kind={target.type} id={target.id} />
+  return target.mode === "edit" ? (
+    <RuleEditor key={key} {...p} kind={target.kind} id={target.id} />
   ) : (
     <NewRuleEditor
       key={key}
       {...p}
-      kind={target.type}
+      kind={target.kind}
       sourceId={target.sourceId}
     />
   );

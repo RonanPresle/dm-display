@@ -2,12 +2,12 @@
 import type { RuleKind } from "../api/client";
 
 export type RuleEditorTarget =
-  | { kind: "edit"; type: RuleKind; id: string }
+  | { mode: "edit"; kind: RuleKind; id: string }
   /** `sourceId` is the Rule duplicated; null creates a blank one. */
-  | { kind: "create"; type: RuleKind; sourceId: string | null };
+  | { mode: "create"; kind: RuleKind; sourceId: string | null };
 
 /** One key per draft: asking for the open one again keeps it. */
 export function ruleTargetKey(target: RuleEditorTarget) {
-  const id = target.kind === "edit" ? target.id : (target.sourceId ?? "");
-  return `${target.kind}:${target.type}:${id}`;
+  const id = target.mode === "edit" ? target.id : (target.sourceId ?? "");
+  return `${target.mode}:${target.kind}:${id}`;
 }

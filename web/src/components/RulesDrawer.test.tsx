@@ -611,9 +611,9 @@ describe("RulesDrawer editor actions", () => {
     await userEvent.click(button("Dupliquer Sonné en règle maison"));
     await userEvent.click(button("+ Nouvel état"));
     expect(onOpenEditor.mock.calls.map(([target]) => target)).toEqual([
-      { kind: "edit", type: "states", id: "mine" },
-      { kind: "create", type: "states", sourceId: "dazed" },
-      { kind: "create", type: "states", sourceId: null },
+      { mode: "edit", kind: "states", id: "mine" },
+      { mode: "create", kind: "states", sourceId: "dazed" },
+      { mode: "create", kind: "states", sourceId: null },
     ]);
   });
 
