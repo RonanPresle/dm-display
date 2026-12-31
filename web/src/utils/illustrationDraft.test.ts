@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { fakeApi } from "../test/fakeApi";
+import { illustrationAccess, newIllustrationAccess } from "./illustrationDraft";
+
+const ENTRY = {
+  id: "old-map",
+  file: "illustrations/old.png",
+  title: "Carte",
+  category: "map" as const,
+  world: "eldoria",
+};
+const UPLOAD = "/api/worlds/eldoria/images/illustrations?name=new.png";
+const png = new File(["bytes"], "new.png", { type: "image/png" });
+
+function api() {
+  const fake = fakeApi();
+  fake.serve(`POST ${UPLOAD}`, { path: "illustrations/new.png" }, 201);
+  fake.serve("PUT /api/illustrations/old-map", {}, 200);
+  return fake;
+}
+
+const draft = {
+  ...illustrationAccess("old-map").toDraft(ENTRY),
+  nameEn: "Map",
+};
+
+describe("saving an Illustration", () => {
+  it("keeps the image when none was picked", async () => {
+    const fake = api();
+    await illustrationAccess("old-map").replace(
+      draft,
+      ENTRY,
+      '"e1"',
+      fake.fetch,
+    );
+    expect(fake.writes).toEqual([
+      {
+        url: "/api/illustrations/old-map",
+        method: "PUT",
+        ifMatch: '"e1"',
+        body: { ...ENTRY, title: { fr: "Carte", en: "Map" } },
+      },
+    ]);
+  });
+
+  it("uploads the picked image to the scope, then saves its path", async () => {
+    const fake = api();
+    const picked = { ...draft, picked: png };
+    await illustrationAccess("old-map").replace(
+      picked,
+      ENTRY,
+      '"e1"',
+      fake.fetch,
+    );
+    expect(fake.writes.map((w) => w.url)).toEqual([
+      UPLOAD,
+      "/api/illustrations/old-map",
+    ]);
+    expect(fake.writes[0]?.body).toBe(png);
+    expect(fake.writes[1]?.body).toMatchObject({
+      file: "illustrations/new.png",
+    });
+  });
+
+  it("does not upload the same image again when the save is retried", async () => {
+    const fake = api();
+    const access = illustrationAccess("old-map");
+    const picked = { ...draft, picked: png };
+    await access.replace(picked, ENTRY, '"e1"', fake.fetch);
+    await access.replace(picked, ENTRY, '"e2"', fake.fetch);
+    expect(fake.writes.filter((w) => w.url === UPLOAD)).toHaveLength(1);
+  });
+
+  it("saves no entry when the upload is refused", async () => {
+    const fake = api();
+    fake.fail(`POST ${UPLOAD}`, "payloadTooLarge", 413);
+    const reply = await illustrationAccess("old-map").replace(
+      { ...draft, picked: png },
+      ENTRY,
+      '"e1"',
+      fake.fetch,
+    );
+    expect(reply.response.status).toBe(413);
+    expect(fake.writes).toHaveLength(1);
+  });
+
+  it("creates a Common entry with the image uploaded to Common", async () => {
+    const fake = fakeApi();
+    const url = "/api/common/images/illustrations?name=new.png";
+    fake.serve(`POST ${url}`, { path: "illustrations/new.png" }, 201);
+    fake.serve("POST /api/illustrations", {}, 201);
+    const access = newIllustrationAccess("", "lore");
+    await access.create(
+      { ...access.draft, nameFr: "Ruines", picked: png },
+      fake.fetch,
+    );
+    expect(fake.writes[1]?.body).toEqual({
+      file: "illustrations/new.png",
+      title: { fr: "Ruines", en: "" },
+      category: "lore",
+      world: null,
+    });
+  });
+});

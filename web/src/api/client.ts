@@ -2,7 +2,13 @@
  * The only way the web app reaches the API: openapi-fetch over the types of
  * `openapi.json` (ADR 0006). Bodies come back as text, for zod to parse.
  */
-import type { RuleEntry, SkillEntry, Talent } from "@dm-display/shared";
+import type {
+  IllustrationEntry,
+  RuleEntry,
+  SkillEntry,
+  Talent,
+} from "@dm-display/shared";
+import { IMAGE_TYPES } from "@dm-display/shared";
 import createClient from "openapi-fetch";
 import type { Fetch } from "../utils/apiResponse";
 import type { paths } from "./schema";
@@ -144,6 +150,90 @@ export const deleteRule = (
     params: { path: { id }, header: { "If-Match": etag } },
   });
 
+export const getIllustration = (
+  id: string,
+  fetchFn: Fetch,
+  signal: AbortSignal,
+) =>
+  client.GET("/api/illustrations/{id}", {
+    ...options(fetchFn, signal),
+    params: { path: { id } },
+  });
+
+/** An Illustration as written; `world: null` is Common. */
+export type IllustrationBody = IllustrationEntry & { world: string | null };
+
+export const createIllustration = (
+  body: Omit<IllustrationBody, "id">,
+  fetchFn: Fetch,
+) => client.POST("/api/illustrations", { ...writing(fetchFn), body });
+
+export const replaceIllustration = (
+  body: IllustrationBody,
+  etag: string,
+  fetchFn: Fetch,
+) =>
+  client.PUT("/api/illustrations/{id}", {
+    ...writing(fetchFn),
+    params: { path: { id: body.id }, header: { "If-Match": etag } },
+    body,
+  });
+
+export const deleteIllustration = (id: string, etag: string, fetchFn: Fetch) =>
+  client.DELETE("/api/illustrations/{id}", {
+    ...writing(fetchFn),
+    params: { path: { id }, header: { "If-Match": etag } },
+  });
+
+/**
+ * openapi-fetch's `fetch` for raw bytes: `file` goes to ours as it is, which
+ * a `Request` body would copy or, outside a browser, stringify.
+ */
+const sendingFile = (fetchFn: Fetch, file: File) => (request: Request) => {
+  const { pathname, search } = new URL(request.url);
+  return fetchFn(pathname + search, {
+    method: request.method,
+    headers: request.headers,
+    body: file,
+  });
+};
+
+/** The `Content-Type` of an image; a browser may not know AVIF's. */
+function imageType(file: File) {
+  const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+  return file.type || IMAGE_TYPES[ext] || "application/octet-stream";
+}
+
+/**
+ * Creates an image under `folder` of a World's `images/`, or of Common's when
+ * `world` is null. The server names it after the file, and answers its path.
+ */
+export function uploadImage(
+  world: string | null,
+  folder: string,
+  file: File,
+  fetchFn: Fetch,
+) {
+  const init = {
+    parseAs: "text" as const,
+    fetch: sendingFile(fetchFn, file),
+    headers: { "Content-Type": imageType(file) },
+    // The contract types the bytes as a string; `sendingFile` sends them.
+    body: "",
+    bodySerializer: () => undefined,
+  };
+  const query = { name: file.name };
+  return world === null
+    ? client.POST("/api/common/images/{path}", {
+        ...init,
+        params: { path: { path: folder }, query },
+      })
+    : client.POST("/api/worlds/{world}/images/{path}", {
+        ...init,
+        params: { path: { world, path: folder }, query },
+      });
+}
+
 const enc = encodeURIComponent;
 
 /** The URL of an image under a World's `images/`; `path` may hold `/`. */
@@ -153,4 +243,10 @@ export function worldImageUrl(world: string, path: string): string {
   return route
     .replace("{world}", () => enc(world))
     .replace("{path}", () => path.split("/").map(enc).join("/"));
+}
+
+/** The URL of an image under Common's `images/`; `path` may hold `/`. */
+export function commonImageUrl(path: string): string {
+  const route: keyof paths = "/api/common/images/{path}";
+  return route.replace("{path}", () => path.split("/").map(enc).join("/"));
 }

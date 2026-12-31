@@ -81,7 +81,10 @@ export function editorReducer<E, D>(
   return { ...state, saving: false, refusal: action.refusal };
 }
 
-/** Unsaved changes: closing would lose them. Drafts are plain JSON. */
+/**
+ * Unsaved changes: closing would lose them. Drafts are plain JSON; a picked
+ * file reads as `{}`, so picking one differs from the `null` opened with.
+ */
 export const isDirty = <E, D>(state: EditorState<E, D>) =>
   state.kind === "editing" &&
   JSON.stringify(state.draft) !== JSON.stringify(state.opened);

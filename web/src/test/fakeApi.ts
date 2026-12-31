@@ -47,10 +47,13 @@ export function fakeApi() {
 
   const record = (url: string, { method = "GET", ...init }: RequestInit) => {
     if (method === "GET") return url;
+    // Text is JSON; raw bytes (an image) are recorded as sent.
     const body: unknown =
-      typeof init.body === "string" && init.body
-        ? JSON.parse(init.body)
-        : undefined;
+      typeof init.body === "string"
+        ? init.body
+          ? JSON.parse(init.body)
+          : undefined
+        : (init.body ?? undefined);
     const ifMatch = new Headers(init.headers).get("If-Match");
     writes.push({ url, method, body, ifMatch });
     return `${method} ${url}`;
