@@ -25,6 +25,16 @@ const ids = (query: string, filter: ReferenceType | "all" = "all") =>
   searchReferences(references, query, filter, "fr").map((r) => r.id);
 
 describe("searchReferences", () => {
+  it("never lists an unlisted entry, which still resolves", () => {
+    const hidden: PickerReference = {
+      ...entry("illustrations", "far", "Far"),
+      unlisted: true,
+    };
+    expect(searchReferences([hidden], "", "all", "fr")).toEqual([]);
+    expect(referenceTypes([hidden])).toEqual([]);
+    expect(countUnresolved("[[illustrations:far]]", [hidden])).toBe(0);
+  });
+
   it("lists the World's entries first, then by name", () => {
     expect(ids("")).toEqual(["garde", "a-terre", "chancelant", "parade"]);
   });

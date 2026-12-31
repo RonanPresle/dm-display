@@ -195,6 +195,22 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
     [403, "/api/worlds/escape/scenario"],
     [404, "/api/worlds/nowhere/scenario"],
   ],
+  replaceScenario: [
+    [400, "/api/worlds/eldoria/scenario", write("PUT", {}, stale)],
+    [403, "/api/worlds/escape/scenario", write("PUT", { markdown: "" }, stale)],
+    [
+      404,
+      "/api/worlds/nowhere/scenario",
+      write("PUT", { markdown: "" }, stale),
+    ],
+    [
+      412,
+      "/api/worlds/eldoria/scenario",
+      write("PUT", { markdown: "" }, stale),
+    ],
+    [415, "/api/worlds/eldoria/scenario", { method: "PUT", headers: stale }],
+    [428, "/api/worlds/eldoria/scenario", write("PUT", { markdown: "" })],
+  ],
   getTalent: entry("/api/talents", "iron-stance"),
   ...catalogWrites("Talent", "/api/talents", talent, [
     "iron-stance",

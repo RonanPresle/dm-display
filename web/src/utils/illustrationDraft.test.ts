@@ -117,7 +117,7 @@ describe("saving an Illustration", () => {
     const url = "/api/illustrations/old-map?currentWorld=";
     fake.serve(`DELETE ${url}`, null, 204);
     const common = { ...ENTRY, world: null };
-    await illustrationAccess("old-map", null).remove(
+    await illustrationAccess("old-map", null).remove?.(
       common,
       '"e1"',
       fake.fetch,

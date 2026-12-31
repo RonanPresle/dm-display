@@ -36,7 +36,9 @@ export function EditorPrompt(p: EditorPromptProps) {
   const descriptionId = useId();
   const safeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const panel = safeRef.current?.closest("dialog");
+    const panel = safeRef.current?.closest<HTMLElement>(
+      "dialog, [data-editor]",
+    );
     safeRef.current?.focus();
     // Once answered, the focus stays in the editor.
     return () => panel?.focus();

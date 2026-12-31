@@ -27,6 +27,8 @@ export type Write = {
   method: string;
   body: unknown;
   ifMatch: string | null;
+  /** Only on a write that creates. */
+  ifNoneMatch?: string;
 };
 
 /**
@@ -54,8 +56,16 @@ export function fakeApi() {
           ? JSON.parse(init.body)
           : undefined
         : (init.body ?? undefined);
-    const ifMatch = new Headers(init.headers).get("If-Match");
-    writes.push({ url, method, body, ifMatch });
+    const headers = new Headers(init.headers);
+    const ifMatch = headers.get("If-Match");
+    const ifNoneMatch = headers.get("If-None-Match");
+    writes.push({
+      url,
+      method,
+      body,
+      ifMatch,
+      ...(ifNoneMatch !== null && { ifNoneMatch }),
+    });
     return `${method} ${url}`;
   };
 

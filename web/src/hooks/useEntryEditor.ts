@@ -33,10 +33,16 @@ export type EntryAccess<E, D> = {
     etag: string,
     fetchFn: Fetch,
   ) => Promise<ApiReply>;
-  /** The DELETE of `entry`, if it still has `etag`. */
-  remove: (entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>;
+  /** The DELETE of `entry`, if it still has `etag`; null if it has none. */
+  remove:
+    ((entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>) | null;
   schema: Schema<EntryBody<E>>;
   toDraft: (entry: E) => D;
+  /**
+   * What to write into the draft of the version just opened, unsaved; null to
+   * leave it as opened.
+   */
+  prefill?: (etag: string) => Partial<D> | null;
 };
 
 /** How one kind of entry is created: nothing to load, no version to match. */
@@ -119,7 +125,8 @@ function useDraft<E, D>(initial: () => EditorState<E, D>) {
  * a refused write keeps the draft, and a stale one comes as a `conflict`.
  */
 export function useEntryEditor<E, D>(
-  access: EntryAccess<E, D>,
+  /** Null while the editor is closed: the next one opens anew. */
+  access: EntryAccess<E, D> | null,
   /** Gets the answer too: a save that moved the entry says where. */
   onSaved: (saved: EntryBody<E>, response: Response) => void,
   onDeleted: (entry: E) => void,
@@ -131,7 +138,12 @@ export function useEntryEditor<E, D>(
 
   const [reloads, setReloads] = useState(0);
 
+  // A closed editor drops its draft, so that the next one opens anew.
+  if (access === null && state.kind !== "loading")
+    dispatch({ type: "reloading" });
+
   useEffect(() => {
+    if (access === null) return;
     const ac = new AbortController();
     const open = async () => {
       const reply = await access.load(fetchFn, ac.signal);
@@ -147,6 +159,8 @@ export function useEntryEditor<E, D>(
         });
       const { entry } = body.data;
       dispatch({ type: "opened", entry, draft: access.toDraft(entry), etag });
+      const unsaved = access.prefill?.(etag);
+      if (unsaved) dispatch({ type: "changed", change: unsaved });
     };
     void open().catch(() => {
       if (!ac.signal.aborted)
@@ -155,25 +169,29 @@ export function useEntryEditor<E, D>(
     return () => ac.abort();
   }, [access, fetchFn, reloads, dispatch]);
 
-  const send = (write: Write, draft: D, entry: E, etag: string) =>
-    write === "save"
-      ? attempt(
-          () => access.replace(draft, entry, etag, fetchFn),
-          access.schema,
-          onSaved,
-          refuse,
-        )
-      : attempt(
-          () => access.remove(entry, etag, fetchFn),
-          NO_BODY,
-          () => onDeleted(entry),
-          refuse,
-        );
+  const send = async (write: Write, draft: D, entry: E, etag: string) => {
+    if (access === null) return;
+    if (write === "save")
+      return attempt(
+        () => access.replace(draft, entry, etag, fetchFn),
+        access.schema,
+        onSaved,
+        refuse,
+      );
+    const { remove } = access;
+    if (remove === null) return;
+    return attempt(
+      () => remove(entry, etag, fetchFn),
+      NO_BODY,
+      () => onDeleted(entry),
+      refuse,
+    );
+  };
 
   const write = (kind: Write) =>
     start(kind, ({ draft, entry, etag }) => send(kind, draft, entry, etag));
   const save = () => write("save");
-  const remove = () => write("delete");
+  const remove = () => (access?.remove ? write("delete") : Promise.resolve());
 
   const conflict = (): Conflict | null => {
     if (state.kind !== "editing") return null;

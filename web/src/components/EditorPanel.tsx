@@ -2,21 +2,16 @@ import { Trash2, X } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
-  useReducer,
   useRef,
   type ReactNode,
   type Ref,
 } from "react";
 import { useDeletePrompt, type Deletion } from "../hooks/useDeletePrompt";
 import type { Conflict } from "../hooks/useEntryEditor";
+import { useLeaveDraft } from "../hooks/useLeaveDraft";
 import { useOverlay } from "../hooks/useOverlay";
-import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { useCatalog } from "../i18n/useCatalog";
-import {
-  askingReducer,
-  leaveStep,
-  type EditorHandle,
-} from "../utils/leavePrompt";
+import type { EditorHandle } from "../utils/leavePrompt";
 import { ConflictPrompt } from "./ConflictPrompt";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
@@ -67,22 +62,12 @@ export function EditorPanel(p: EditorPanelProps) {
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
-  useUnsavedChanges(p.dirty);
-  const [asking, dispatch] = useReducer(askingReducer, null);
-  // One prompt at a time: a save refused as stale while asking takes over.
-  if (asking && p.conflict) dispatch({ type: "stale" });
   const del = useDeletePrompt(p.deletion);
-  const request = (leave: () => void) => {
-    const step = leaveStep(p);
-    if (step !== "stay") del.drop();
-    if (step === "leave") leave();
-    if (step !== "ask") return;
-    p.conflict?.dismiss();
-    dispatch({ type: "asked", leave });
-  };
-  const close = () => request(p.onClose);
+  const { asking, request, close, keep } = useLeaveDraft({
+    ...p,
+    onLeaving: del.drop,
+  });
   useImperativeHandle(p.ref, () => ({ leave: request }));
-  const keep = () => dispatch({ type: "kept" });
   const answerNo = del.question === null ? close : del.keep;
   useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? answerNo));
   const onSave = () => {

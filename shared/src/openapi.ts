@@ -225,6 +225,53 @@ export const uploadQuery = z.object({
   }),
 });
 
+/** A Scenario as written: the editor's text. */
+export const scenarioSchema = apiScenarioResponseSchema.shape.scenario;
+
+const scenarioPreconditions = z.object({
+  "If-Match": z
+    .string()
+    .optional()
+    .meta({ description: "To replace: the Scenario's current ETag." }),
+  "If-None-Match": z
+    .literal("*")
+    .optional()
+    .meta({ description: "To create: there must be no Scenario yet." }),
+});
+
+/** The PUT that both replaces and creates a Scenario. */
+const scenarioPut = {
+  operationId: "replaceScenario" as const,
+  summary: "Replace or create a World's Scenario",
+  description:
+    "The Markdown is stored with LF line endings and one trailing newline. A PUT sends `If-Match` to replace the Scenario, or `If-None-Match: *` to create it: 428 when it sends neither, 412 when the Scenario changed, is gone, or already exists.",
+  requestParams: { path: worldParams, header: scenarioPreconditions },
+  requestBody: jsonBody(scenarioSchema),
+  responses: {
+    200: {
+      ...json("The Scenario, as replaced", apiScenarioResponseSchema),
+      headers: etag,
+    },
+    201: {
+      ...json("The Scenario, as created", apiScenarioResponseSchema),
+      headers: etag,
+    },
+    ...writeErrors(400, 404, 415, 500, 503),
+    403: json(ERRORS[403], apiWriteErrorResponseSchema),
+    412: {
+      ...json(
+        "The Scenario changed, is gone or already exists (`preconditionFailed`).",
+        apiWriteErrorResponseSchema,
+      ),
+      headers: etag,
+    },
+    428: json(
+      "Neither `If-Match` nor `If-None-Match: *` (`preconditionRequired`).",
+      apiWriteErrorResponseSchema,
+    ),
+  },
+};
+
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
 const imageContent = Object.fromEntries(
   [...new Set(Object.values(IMAGE_TYPES))].map((type) => [
@@ -464,10 +511,14 @@ export const API_PATHS = {
       summary: "A World's Scenario",
       requestParams: { path: worldParams },
       responses: {
-        200: json("A World's Scenario", apiScenarioResponseSchema),
+        200: {
+          ...json("A World's Scenario", apiScenarioResponseSchema),
+          headers: etag,
+        },
         ...errors(400, 403, 404, 500, 503),
       },
     },
+    put: scenarioPut,
   },
   "/api/common/images/{path}": {
     ...imageGet("getCommonImage", {}),

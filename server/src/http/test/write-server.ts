@@ -49,6 +49,9 @@ export function writeServer() {
   return {
     upload,
     text,
+    root: () => dataDir,
+    /** Any request, outside the contract check. */
+    request: (path: string, init: RequestInit) => fetch(base + path, init),
     entries: async (path: string): Promise<{ id: string }[]> =>
       JSON.parse(await text(path)).entries,
     /** The file rewritten canonically, to compare bytes after a write. */
@@ -66,8 +69,9 @@ export function writeServer() {
       path: string,
       body?: unknown,
       etag?: string | null,
+      also: Record<string, string> = {},
     ) => {
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = { ...also };
       if (body !== undefined) headers["Content-Type"] = "application/json";
       if (etag) headers["If-Match"] = etag;
       const res = await fetch(base + path, {
