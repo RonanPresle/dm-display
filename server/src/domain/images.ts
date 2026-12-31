@@ -1,14 +1,8 @@
 /** Image files, which the API only ever creates (ADR 0004). */
-import { mkdir, realpath } from "node:fs/promises";
-import { extname, join, sep } from "node:path";
+import { extname } from "node:path";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "@dm-display/shared";
-import {
-  listWorlds,
-  scopeDir,
-  scopeWorld,
-  type Scope,
-} from "../storage/layout.ts";
-import { createFile } from "../storage/writer.ts";
+import { createImageFile } from "../storage/image-files.ts";
+import { listWorlds, scopeWorld, type Scope } from "../storage/layout.ts";
 import { imageType } from "./image-magic.ts";
 import type { DomainCode } from "./result.ts";
 import { slug } from "./slug.ts";
@@ -26,10 +20,6 @@ function extensionOf({ name, type }: Upload) {
         ext: Object.keys(IMAGE_TYPES).find((e) => IMAGE_TYPES[e] === type),
       };
 }
-
-/** Whether `dir` is still under `root` once its symlinks are followed. */
-const inside = async (root: string, dir: string) =>
-  (await realpath(dir)).startsWith(`${root}${sep}`);
 
 /**
  * Writes the upload to `<scope>/images/<folder>/<slug of its name>.<ext>`.
@@ -52,13 +42,14 @@ export async function createImage(
     return { ok: false, code: "imageTypeMismatch" };
   if (imageType(upload.bytes) !== upload.type)
     return { ok: false, code: "imageTypeMismatch" };
-  const dir = join(dataDir, scopeDir(scope), "images", folder);
-  await mkdir(dir, { recursive: true });
-  if (!(await inside(dataDir, dir))) return { ok: false, code: "forbidden" };
   const stem = slug(
     upload.name.slice(0, upload.name.length - own.length),
     "image",
   );
-  const file = await createFile(dir, stem, ext, upload.bytes);
-  return { ok: true, path: `${folder}/${file}` };
+  const file = await createImageFile(dataDir, scope, folder, {
+    stem,
+    ext,
+    bytes: upload.bytes,
+  });
+  return file.ok ? { ok: true, path: `${folder}/${file.name}` } : file;
 }

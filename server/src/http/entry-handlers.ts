@@ -12,9 +12,8 @@ import {
 import { openContent, type Content } from "../domain/content.ts";
 import { getNpc } from "../domain/npcs.ts";
 import type { EntryResult } from "../domain/result.ts";
-import { openDataDir } from "../storage/layout.ts";
-import { fail, send, sendError } from "./send.ts";
-import { pathParams, type Handler } from "./exchange.ts";
+import { fail, send } from "./send.ts";
+import { dataDirOf, pathParams, type Handler } from "./exchange.ts";
 
 /** A GET of one entry, as the body's `key`. */
 const entry =
@@ -26,9 +25,9 @@ const entry =
   async (context, x) => {
     const params = pathParams(schema, context, x);
     if (!params) return fail(x.res, "invalidPath");
-    const open = await openDataDir(x.dataDir);
-    if (!open.ok) return sendError(x.res, open.error, {});
-    const got = await read(openContent(open.data), params);
+    const dataDir = await dataDirOf(x);
+    if (dataDir === undefined) return;
+    const got = await read(openContent(dataDir), params);
     if (!got.ok) return fail(x.res, got.code);
     const headers: Record<string, string> = {};
     if (got.etag !== undefined) headers["ETag"] = `"${got.etag}"`;

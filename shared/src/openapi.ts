@@ -198,6 +198,16 @@ export const newIllustrationSchema = illustrationSchema.omit({ id: true });
 export const worldParams = z.object({ world });
 export const entryParams = z.object({ id });
 export const npcParams = z.object({ world, stem });
+const folder = z
+  .string()
+  .meta({ description: "The folder under `images/`: one segment." });
+export const commonUploadParams = z.object({ path: folder });
+export const worldUploadParams = z.object({ world, path: folder });
+export const uploadQuery = z.object({
+  name: z.string().optional().meta({
+    description: "The original filename, a hint for the file's name.",
+  }),
+});
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
 const imageContent = Object.fromEntries(
@@ -251,25 +261,10 @@ const UPLOAD_ERRORS = {
 };
 
 /** The raw bytes of a new image file (ADR 0004). */
-const imagePost = <Id extends string>(
-  operationId: Id,
-  scope: z.ZodRawShape,
-) => ({
+const imagePost = <Id extends string>(operationId: Id, path: z.ZodObject) => ({
   operationId,
   summary: "Create an image file",
-  requestParams: {
-    path: z.object({
-      ...scope,
-      path: z.string().meta({
-        description: "The folder under `images/`: one segment.",
-      }),
-    }),
-    query: z.object({
-      name: z.string().optional().meta({
-        description: "The original filename, a hint for the file's name.",
-      }),
-    }),
-  },
+  requestParams: { path, query: uploadQuery },
   requestBody: { required: true, content: imageContent },
   responses: {
     201: {
@@ -423,11 +418,11 @@ export const API_PATHS = {
   },
   "/api/common/images/{path}": {
     ...imageGet("getCommonImage", {}),
-    post: imagePost("createCommonImage", {}),
+    post: imagePost("createCommonImage", commonUploadParams),
   },
   "/api/worlds/{world}/images/{path}": {
     ...imageGet("getWorldImage", { world }),
-    post: imagePost("createWorldImage", { world }),
+    post: imagePost("createWorldImage", worldUploadParams),
   },
 };
 

@@ -34,9 +34,13 @@ import {
 import type { Saved, WriteFailure } from "../domain/result.ts";
 import { apiError } from "../storage/errors.ts";
 import { InvalidJsonError, parseJson } from "../storage/json-file.ts";
-import { openDataDir } from "../storage/layout.ts";
 import { fileWarning, schemaWarnings } from "../storage/warnings.ts";
-import { pathParams, type Exchange, type Handler } from "./exchange.ts";
+import {
+  dataDirOf,
+  pathParams,
+  type Exchange,
+  type Handler,
+} from "./exchange.ts";
 import { fail, send, sendError, sendInvalid } from "./send.ts";
 
 const isJson = (req: IncomingMessage) =>
@@ -86,14 +90,6 @@ async function readBody<T>(
 /** The ETag named by `If-Match`, without its quotes. */
 const ifMatch = (req: IncomingMessage) =>
   req.headers["if-match"]?.replace(/^"(.*)"$/, "$1");
-
-/** DATA_DIR, or `undefined` once the request is answered for lack of it. */
-async function dataDirOf({ res, dataDir }: Exchange) {
-  const open = await openDataDir(dataDir);
-  if (open.ok) return open.data;
-  sendError(res, open.error, {});
-  return undefined;
-}
 
 function refuse({ res }: Exchange, failure: WriteFailure) {
   const headers: Record<string, string> = {};

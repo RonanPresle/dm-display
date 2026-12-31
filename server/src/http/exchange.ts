@@ -2,7 +2,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Context } from "openapi-backend";
 import type { z } from "zod";
+import { openDataDir } from "../storage/layout.ts";
 import { decodeSafeSegment } from "../storage/paths.ts";
+import { sendError } from "./send.ts";
 
 /** What a handler answers on; `path` is the raw request path, query aside. */
 export interface Exchange {
@@ -45,4 +47,23 @@ export function pathParams<T>(
   ]);
   const parsed = schema.safeParse(Object.fromEntries(decoded));
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The query, parsed with the schema the contract names, whose fields are all
+ * optional strings: any query passes, unknown keys dropped.
+ */
+export const queryParams = <T>(schema: z.ZodType<T>, { req }: Exchange): T =>
+  schema.parse(
+    Object.fromEntries(
+      new URL(req.url ?? "/", "http://localhost").searchParams,
+    ),
+  );
+
+/** DATA_DIR, or `undefined` once the request is answered for lack of it. */
+export async function dataDirOf({ res, dataDir }: Exchange) {
+  const open = await openDataDir(dataDir);
+  if (open.ok) return open.data;
+  sendError(res, open.error, {});
+  return undefined;
 }
