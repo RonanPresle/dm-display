@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import type { MusicTrack } from "@dm-display/shared";
 import {
   act,
@@ -15,7 +16,11 @@ import {
   type FakeYoutubePlayer,
 } from "../test/fakeYoutube";
 import { LanguageContext } from "../i18n/useCatalog";
-import { MusicPlayer, type MusicPlayerProps } from "./MusicPlayer";
+import {
+  MusicPlayer,
+  type MusicPlayerProps,
+  type PlayerHandle,
+} from "./MusicPlayer";
 
 const track: MusicTrack = {
   id: "global:tavern",
@@ -35,7 +40,7 @@ const el = (overrides: Partial<MusicPlayerProps> = {}) => (
     warnings={[]}
     onNewTrack={vi.fn<() => void>()}
     onEditTrack={vi.fn<(t: MusicTrack) => void>()}
-    onPlayingChange={vi.fn<(playing: boolean) => void>()}
+    ref={null}
     {...overrides}
   />
 );
@@ -150,6 +155,16 @@ describe("MusicPlayer", () => {
     act(() => o.events?.onReady?.());
     act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
     expect(screen.getByText("eldoria · en lecture")).toBeVisible();
+  });
+
+  it("tells its ref whether it is playing", async () => {
+    const ref = createRef<PlayerHandle>();
+    view({ currentTrack: track, ref });
+    expect(ref.current?.isPlaying()).toBe(false);
+    const { o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
+    act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
+    expect(ref.current?.isPlaying()).toBe(true);
   });
 
   it("reserves the width of Pistes, Lecture and Pause in both Languages", () => {

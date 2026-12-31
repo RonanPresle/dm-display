@@ -1,5 +1,6 @@
 import type { MusicTrack, TrackScope } from "@dm-display/shared";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { PlayerHandle } from "../components/MusicPlayer";
 import type { TrackDraft } from "../utils/trackDraft";
 import {
   trackTargetKey,
@@ -17,16 +18,13 @@ export function useTrackEditor(music: Music) {
   const current = resolveCurrentTrack(music.tracks, selected);
   const editor = useEditorTarget<TrackEditorTarget>(trackTargetKey);
   const { open, close } = editor;
-  const playingRef = useRef(false);
-  const onPlayingChange = useCallback((playing: boolean) => {
-    playingRef.current = playing;
-  }, []);
+  const playerRef = useRef<PlayerHandle>(null);
   return {
     current,
     select: setSelected,
-    onPlayingChange,
+    playerRef,
     isPlaying: (track: MusicTrack) =>
-      playingRef.current && current?.id === track.id,
+      current?.id === track.id && playerRef.current?.isPlaying() === true,
     ref: editor.ref,
     target: editor.target,
     create: (world: TrackScope) => open({ kind: "new", world }),

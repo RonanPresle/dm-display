@@ -735,6 +735,7 @@ function Shell({
                       <Toast message={toast.message} />
                     </main>
                     <MusicPlayer
+                      ref={tracks.playerRef}
                       tracks={music.tracks}
                       activeWorld={activeWorld}
                       currentTrack={tracks.current}
@@ -744,7 +745,6 @@ function Shell({
                       warnings={music.warnings}
                       onNewTrack={() => tracks.create(activeWorld || null)}
                       onEditTrack={tracks.edit}
-                      onPlayingChange={tracks.onPlayingChange}
                     />
                     <NamesDrawerSlot
                       timers={timers}

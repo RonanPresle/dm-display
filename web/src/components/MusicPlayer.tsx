@@ -1,6 +1,6 @@
 import type { MusicTrack, ValidationWarning } from "@dm-display/shared";
 import { ChevronUp, Music, Pause, Play, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { useCatalog } from "../i18n/useCatalog";
@@ -9,7 +9,11 @@ import { Button } from "./ui/Button";
 import { StableText } from "./ui/StableText";
 import { Tag } from "./ui/Tag";
 
+/** What the shell asks the player, without rendering on each change. */
+export type PlayerHandle = { isPlaying: () => boolean };
+
 export type MusicPlayerProps = {
+  ref: Ref<PlayerHandle>;
   tracks: MusicTrack[];
   activeWorld: string;
   currentTrack: MusicTrack | null;
@@ -19,8 +23,6 @@ export type MusicPlayerProps = {
   warnings: readonly ValidationWarning[];
   onNewTrack: () => void;
   onEditTrack: (track: MusicTrack) => void;
-  /** Told as playback starts and stops. */
-  onPlayingChange: (playing: boolean) => void;
 };
 
 const BAR = "relative z-30 shrink-0 border-t border-divider bg-surface";
@@ -88,6 +90,7 @@ function TrackInfo({
 }
 
 export function MusicPlayer({
+  ref,
   tracks,
   activeWorld,
   currentTrack,
@@ -97,7 +100,6 @@ export function MusicPlayer({
   warnings,
   onNewTrack,
   onEditTrack,
-  onPlayingChange,
 }: MusicPlayerProps) {
   const { tx } = useCatalog();
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
@@ -108,10 +110,9 @@ export function MusicPlayer({
     setListOpen(false);
     toggleRef.current?.focus();
   });
-  useEffect(
-    () => onPlayingChange(player.isPlaying),
-    [player.isPlaying, onPlayingChange],
-  );
+  useImperativeHandle(ref, () => ({ isPlaying: () => player.isPlaying }), [
+    player.isPlaying,
+  ]);
   const handleSelect = (track: MusicTrack) => {
     if (track.id === currentTrack?.id && player.error) player.reload();
     onSelectTrack(track);
