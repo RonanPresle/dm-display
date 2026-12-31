@@ -42,8 +42,12 @@ async function readCatalog(
   throw new BrokenFileError(first ?? warning(relPath, "fileNotObject", {}));
 }
 
-const save = (path: string, { doc, entries }: Catalog, fs: WriterFs) =>
-  writeAtomic(path, canonicalJson({ ...doc, entries }), fs);
+const save = (
+  dataDir: string,
+  path: string,
+  { doc, entries }: Catalog,
+  fs: WriterFs,
+) => writeAtomic(dataDir, path, canonicalJson({ ...doc, entries }), fs);
 
 const rawId = (entry: unknown) =>
   typeof entry === "object" &&
@@ -67,7 +71,12 @@ export async function appendEntry(
     const file = (await readCatalog(path, relPath)) ?? { doc: {}, entries: [] };
     if (file.entries.some((e) => rawId(e) === entry.id))
       return { ok: false, code: "idTaken" };
-    await save(path, { ...file, entries: [...file.entries, entry] }, fs);
+    await save(
+      dataDir,
+      path,
+      { ...file, entries: [...file.entries, entry] },
+      fs,
+    );
     return { ok: true, etag: entryEtag(entry) };
   });
 }
@@ -138,7 +147,12 @@ export async function replaceEntry<T extends { id: string }>(
   if (entry.id !== target.id) throw new Error("An entry's id never changes");
   return onEntry(target, async (path, file, index): Promise<Written> => {
     const entries = file.entries.with(index, entry);
-    await save(path, { ...file, entries }, target.fs ?? NODE_FS);
+    await save(
+      target.dataDir,
+      path,
+      { ...file, entries },
+      target.fs ?? NODE_FS,
+    );
     return { ok: true, etag: entryEtag(entry) };
   });
 }
@@ -147,7 +161,12 @@ export async function replaceEntry<T extends { id: string }>(
 export const removeEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
   onEntry(target, async (path, file, index) => {
     const entries = file.entries.toSpliced(index, 1);
-    await save(path, { ...file, entries }, target.fs ?? NODE_FS);
+    await save(
+      target.dataDir,
+      path,
+      { ...file, entries },
+      target.fs ?? NODE_FS,
+    );
     return { ok: true as const };
   });
 
@@ -165,10 +184,10 @@ export const trashEntry = <T extends { id: string }>(target: EntryTarget<T>) =>
         entries: [],
       };
       const entries = [...trash.entries, file.entries[index]];
-      await save(trashPath, { ...trash, entries }, fs);
+      await save(dataDir, trashPath, { ...trash, entries }, fs);
     });
     const entries = file.entries.toSpliced(index, 1);
-    await save(path, { ...file, entries }, fs);
+    await save(dataDir, path, { ...file, entries }, fs);
     return { ok: true as const };
   });
 
@@ -204,7 +223,7 @@ export async function replaceEntries(
     ifCurrent(await currentFileEtag(path), expected, async () => {
       const file = await readCatalog(path, relPath);
       const data = canonicalJson({ ...file?.doc, entries });
-      await writeAtomic(path, data, fs);
+      await writeAtomic(dataDir, path, data, fs);
       return { ok: true as const, etag: fileEtag(data) };
     }),
   );

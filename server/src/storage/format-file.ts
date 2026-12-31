@@ -66,7 +66,7 @@ export async function write(
 ) {
   const data = canonicalJson(value);
   if (data === current) return;
-  await writeAtomic(dataPath(dataDir, path), data, NODE_FS);
+  await writeAtomic(dataDir, dataPath(dataDir, path), data, NODE_FS);
   report.written.push(path);
 }
 
