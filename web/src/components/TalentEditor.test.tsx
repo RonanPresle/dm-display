@@ -9,7 +9,7 @@ import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
 import { fakeExecCommand } from "../test/fakeExecCommand";
 import { ruleLookupOf } from "../test/ruleLookup";
-import type { UsageSources } from "../utils/talentUsage";
+import type { UsageSources } from "../utils/usageSources";
 import { TalentEditor } from "./TalentEditor";
 
 const URL = "/api/talents/grit";

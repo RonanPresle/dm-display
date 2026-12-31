@@ -1,18 +1,12 @@
-import {
-  countEntryUsage,
-  pickText,
-  totalLinks,
-  type Talent,
-} from "@dm-display/shared";
+import { pickText, totalLinks, type Talent } from "@dm-display/shared";
 import { useMemo } from "react";
-import type { Deletion } from "../hooks/useDeletePrompt";
 import { useEntryEditor } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
-import { loadErrorText } from "../i18n/catalog";
+import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { talentAccess } from "../utils/talentDraft";
-import { loadScenarios, type UsageSources } from "../utils/talentUsage";
+import type { UsageSources } from "../utils/usageSources";
 import {
   TalentPanel,
   useTalentSaved,
@@ -44,31 +38,13 @@ export function TalentEditor(p: TalentEditorProps) {
     onDeleted,
     p.fetchFn,
   );
-  /** A list not loaded counts as empty: why nothing can be counted, if so. */
-  const notCounted = () => {
-    if (p.usage.lists.some((l) => l.isLoading)) return tx.dataDir.loading;
-    const error = p.usage.lists.find((l) => l.error)?.error;
-    return error ? loadErrorText(tx, error) : null;
-  };
-  const ask: Deletion["ask"] = async (signal) => {
-    const unready = notCounted();
-    if (unready !== null) return { ok: false, error: unready };
-    const loaded = await loadScenarios(
-      p.usage.worlds,
-      p.fetchFn ?? globalThis.fetch,
-      signal,
-    );
-    if (!loaded.ok)
-      return { ok: false, error: loadErrorText(tx, loaded.error) };
-    const { uses, links } = countEntryUsage(
-      { type: "talents", id: p.id },
-      { ...p.usage.data, scenarios: loaded.scenarios },
-    );
-    return {
-      ok: true,
-      question: tx.talentEditor.confirmDelete(uses.npcs, totalLinks(links)),
-    };
-  };
+  const ask = useUsageQuestion(
+    { type: "talents", id: p.id },
+    p.usage,
+    ({ uses, links }) =>
+      tx.talentEditor.confirmDelete(uses.npcs, totalLinks(links)),
+    p.fetchFn,
+  );
   const deletion = { ask, confirm: () => void editor.remove() };
   return (
     <TalentPanel

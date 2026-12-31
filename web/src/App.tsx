@@ -18,7 +18,7 @@ import {
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
 import { targetKey, type TalentEditorTarget } from "./utils/talentEditorTarget";
-import type { UsageSources } from "./utils/talentUsage";
+import type { UsageSources } from "./utils/usageSources";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
 import { PortraitModal } from "./components/PortraitModal";
