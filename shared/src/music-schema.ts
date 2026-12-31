@@ -47,15 +47,6 @@ const youtubeUrlSchema = z.string().transform((val, ctx) => {
   return videoId;
 });
 
-export const musicEntrySchema = z
-  .object({ title: text, url: youtubeUrlSchema })
-  .transform(({ title, url }) => ({ title, videoId: url }));
-
-/** A `music.json` file, every track checked: what authors write. The tracks sit under `entries` so the file can carry `$schema`. */
-export const musicFileSchema = catalogFileShellSchema.extend({
-  entries: z.array(musicEntrySchema),
-});
-
 /** A track as `music.json` holds it, its `url` kept as written. */
 export const trackEntrySchema = z.object({
   title: text,
@@ -63,6 +54,15 @@ export const trackEntrySchema = z.object({
     .string()
     .trim()
     .refine((url) => extractYoutubeVideoId(url) !== null, INVALID_URL),
+});
+
+export const musicEntrySchema = trackEntrySchema
+  .extend({ url: youtubeUrlSchema })
+  .transform(({ title, url }) => ({ title, videoId: url }));
+
+/** A `music.json` file, every track checked: what authors write. The tracks sit under `entries` so the file can carry `$schema`. */
+export const musicFileSchema = catalogFileShellSchema.extend({
+  entries: z.array(musicEntrySchema),
 });
 
 /** A scope's whole track list, as the API reads and replaces it. */
