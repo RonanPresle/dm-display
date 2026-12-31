@@ -8,7 +8,8 @@ import { useCatalog } from "../i18n/useCatalog";
 import type { Refusal } from "../utils/apiResponse";
 import { ruleReferences } from "../utils/pickerReferences";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { talentIssues, type TalentDraft } from "../utils/talentDraft";
+import { entryIssues } from "../utils/editorState";
+import type { TalentDraft } from "../utils/talentDraft";
 import { FieldError } from "./EditorPanel";
 import { MarkdownField } from "./MarkdownField";
 import { Input } from "./ui/Input";
@@ -44,7 +45,7 @@ export function TalentFields(p: TalentFieldsProps) {
       en: ruleReferences(offered, "en"),
     };
   }, [sources, p.id]);
-  const issues = talentIssues(p.refusal);
+  const issues = entryIssues(p.refusal);
   const nameErrors = p.nameMissing
     ? [t.nameRequired]
     : issueTexts(tx, issues.name);

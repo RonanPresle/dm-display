@@ -3,13 +3,16 @@ import { useState, type Ref } from "react";
 import type { Deletion } from "../hooks/useDeletePrompt";
 import type { Conflict, EntryBody } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
-import { loadErrorText, translateError, type Catalog } from "../i18n/catalog";
+import { loadErrorText } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
-import type { Refusal } from "../utils/apiResponse";
-import { savedMessage, type EditorState } from "../utils/editorState";
+import {
+  formError,
+  savedMessage,
+  type EditorState,
+} from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { talentIssues, type TalentDraft } from "../utils/talentDraft";
+import type { TalentDraft } from "../utils/talentDraft";
 import { EditorPanel, FieldError } from "./EditorPanel";
 import { ResourceError } from "./ResourceError";
 import { TalentFields } from "./TalentFields";
@@ -35,14 +38,6 @@ export function useTalentSaved(onSaved: (id: string) => void) {
     toast(savedMessage(tx, tx.talentEditor.saved(name), warnings));
     onSaved(entry.id);
   };
-}
-
-/** What no field shows of a refusal: its other issues, else its reason. */
-function formError(tx: Catalog, refusal: Refusal | null) {
-  if (!refusal) return null;
-  if (refusal.issues.length === 0) return loadErrorText(tx, refusal.error);
-  const { others } = talentIssues(refusal);
-  return others.map((i) => translateError(tx, i.code, i.params)).join(" · ");
 }
 
 type TalentPanelProps = Omit<TalentEditorFrameProps, "onSaved"> & {

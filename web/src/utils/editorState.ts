@@ -1,6 +1,11 @@
 /** The shared save path of the editors, as state transitions. */
 import type { ValidationWarning } from "@dm-display/shared";
-import { translateError, type Catalog, type LoadError } from "../i18n/catalog";
+import {
+  loadErrorText,
+  translateError,
+  type Catalog,
+  type LoadError,
+} from "../i18n/catalog";
 import type { Refusal } from "./apiResponse";
 
 export type Write = "save" | "delete";
@@ -91,6 +96,23 @@ export const staleEtag = (refusal: Refusal | null) =>
 /** The first segment of each issue's JSON Pointer names the field it is on. */
 export const issuesOn = (refusal: Refusal | null, field: string) =>
   refusal?.issues.filter((i) => i.path.split("/")[1] === field) ?? [];
+
+/** A refusal's issues: under the field that shows them, else in the footer. */
+export function entryIssues(refusal: Refusal | null) {
+  const name = issuesOn(refusal, "name");
+  const description = issuesOn(refusal, "description");
+  const shown = new Set([...name, ...description]);
+  const others = refusal?.issues.filter((i) => !shown.has(i)) ?? [];
+  return { name, description, others };
+}
+
+/** What no field shows of a refusal: its other issues, else its reason. */
+export function formError(tx: Catalog, refusal: Refusal | null) {
+  if (!refusal) return null;
+  if (refusal.issues.length === 0) return loadErrorText(tx, refusal.error);
+  const { others } = entryIssues(refusal);
+  return others.map((i) => translateError(tx, i.code, i.params)).join(" · ");
+}
 
 /** The Toast of a save: `saved`, then what the server warns about. */
 export const savedMessage = (

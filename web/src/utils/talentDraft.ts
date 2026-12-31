@@ -7,8 +7,6 @@ import {
   type TalentActivation,
   type TalentRecord,
 } from "@dm-display/shared";
-import type { Refusal } from "./apiResponse";
-import { issuesOn } from "./editorState";
 import {
   createTalent,
   deleteTalent,
@@ -16,6 +14,7 @@ import {
   replaceTalent,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
+import { homebrewNames } from "./homebrewNames";
 
 export type TalentDraft = {
   nameFr: string;
@@ -37,15 +36,6 @@ export const talentDraft = (talent: Talent): TalentDraft => ({
   descriptionEn: englishText(talent.description) ?? "",
 });
 
-/** A refusal's issues: under the field that shows them, else in the footer. */
-export function talentIssues(refusal: Refusal | null) {
-  const name = issuesOn(refusal, "name");
-  const description = issuesOn(refusal, "description");
-  const shown = new Set([...name, ...description]);
-  const others = refusal?.issues.filter((i) => !shown.has(i)) ?? [];
-  return { name, description, others };
-}
-
 const EMPTY_DRAFT: TalentDraft = {
   nameFr: "",
   nameEn: "",
@@ -56,18 +46,13 @@ const EMPTY_DRAFT: TalentDraft = {
   descriptionEn: "",
 };
 
-/** A missing name stays blank: the suffix alone names nothing. */
-const suffixed = (name: string, suffix: string) => name && `${name}${suffix}`;
-
 /** A new talent's draft: blank, or a copy of `source` under its own name. */
 export function newTalentDraft(source: TalentRecord | null): TalentDraft {
   if (!source) return EMPTY_DRAFT;
   const draft = talentDraft(source);
   return {
     ...draft,
-    // Game data, not interface text: each name is marked in its own Language.
-    nameFr: suffixed(draft.nameFr, " (maison)"),
-    nameEn: suffixed(draft.nameEn, " (homebrew)"),
+    ...homebrewNames(draft),
   };
 }
 
