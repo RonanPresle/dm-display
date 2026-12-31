@@ -6,7 +6,7 @@ import {
   illustrationIdSchema,
 } from "./illustration-schema.ts";
 import { criticalInjurySchema } from "./critical-injury-schema.ts";
-import { musicTrackSchema } from "./music-schema.ts";
+import { musicTrackSchema, trackListSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
@@ -90,6 +90,10 @@ export const apiIllustrationResponseSchema = entryResponse({
   illustration: illustrationEntrySchema.extend({ world: str.nullable() }),
 });
 export const apiNpcResponseSchema = entryResponse({ npc: npcSchema });
+/** A scope's whole track list, in its data-file shape. */
+export const apiTrackListResponseSchema = entryResponse({
+  music: trackListSchema,
+});
 /** An image as created: its path under the scope's `images/`. */
 export const apiImageResponseSchema = z.object({ path: str });
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
@@ -115,6 +119,7 @@ export type ApiIllustrationsResponse = z.infer<
   typeof apiIllustrationsResponseSchema
 >;
 export type ApiNpcsResponse = z.infer<typeof apiNpcsResponseSchema>;
+export type ApiTrackListResponse = z.infer<typeof apiTrackListResponseSchema>;
 export type ApiScenarioResponse = z.infer<typeof apiScenarioResponseSchema>;
 export type ApiTalentResponse = z.infer<typeof apiTalentResponseSchema>;
 export type ApiSkillResponse = z.infer<typeof apiSkillResponseSchema>;

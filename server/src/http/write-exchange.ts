@@ -68,6 +68,13 @@ export async function readBody<T>(
 export const ifMatch = (req: IncomingMessage) =>
   req.headers["if-match"]?.replace(/^"(.*)"$/, "$1");
 
+/**
+ * The ETag a PUT of a whole file replaces, `null` to create; `undefined` when
+ * neither `If-Match` nor `If-None-Match: *` is sent.
+ */
+export const fileExpected = (req: IncomingMessage) =>
+  ifMatch(req) ?? (req.headers["if-none-match"] === "*" ? null : undefined);
+
 export function refuse({ res }: Exchange, failure: WriteFailure) {
   const headers: Record<string, string> = {};
   if (failure.code === "preconditionFailed" && failure.etag !== null)

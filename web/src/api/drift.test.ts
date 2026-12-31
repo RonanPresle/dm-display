@@ -17,6 +17,7 @@ import type {
   ApiScenarioResponse,
   ApiSkillsResponse,
   ApiTalentsResponse,
+  ApiTrackListResponse,
   ApiWorldsResponse,
   ApiWriteErrorResponse,
   TranslationReport,
@@ -47,6 +48,12 @@ describe("the generated API types", () => {
     expectTypeOf<
       Body<"/api/worlds/{world}/scenario">
     >().toEqualTypeOf<ApiScenarioResponse>();
+    expectTypeOf<
+      Body<"/api/common/music">
+    >().toEqualTypeOf<ApiTrackListResponse>();
+    expectTypeOf<
+      Body<"/api/worlds/{world}/music">
+    >().toEqualTypeOf<ApiTrackListResponse>();
     expectTypeOf<
       Body<"/api/talents/{id}">
     >().toEqualTypeOf<ApiTalentResponse>();
