@@ -1,11 +1,13 @@
 import { adversaryTypeSchema } from "@dm-display/shared";
 import type { ReactNode } from "react";
 import { translateError } from "../i18n/catalog";
+import { worldImageUrl } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Refusal } from "../utils/apiResponse";
 import { entryIssues } from "../utils/editorState";
 import type { CharacteristicKey, NpcDraft } from "../utils/npcDraft";
 import { FieldError } from "./EditorPanel";
+import { ImagePicker } from "./ImagePicker";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 
@@ -58,6 +60,34 @@ const DERIVED = [
   "ranged",
 ] as const;
 
+/** The portrait frame, with the picture chosen or saved (canvas NPC editor). */
+function Portrait({ draft, change }: NpcFieldsProps) {
+  const { tx } = useCatalog();
+  const t = tx.npcEditor;
+  const url = draft.portrait
+    ? worldImageUrl(draft.world, draft.portrait)
+    : null;
+  const filled = draft.picked !== null || url !== null;
+  return (
+    <ImagePicker
+      picked={draft.picked}
+      url={url}
+      onPick={(picked) => change({ picked })}
+      // Only the NPC lets go of the file, which stays on disk.
+      onRemove={
+        filled ? () => change({ portrait: undefined, picked: null }) : undefined
+      }
+      label={t.portrait}
+      drop={t.portraitDrop}
+      replace={t.portraitReplace}
+      remove={t.portraitRemove}
+      hint={t.portraitHint}
+      shape="aspect-[4/5]"
+      fit="object-cover"
+    />
+  );
+}
+
 /** Who the NPC is: its names, World and type, and the file it is in. */
 function Identity(p: NpcFieldsProps) {
   const { tx } = useCatalog();
@@ -69,46 +99,49 @@ function Identity(p: NpcFieldsProps) {
         translateError(tx, i.code, i.params),
       );
   return (
-    <>
-      <Input
-        label={t.nameFr}
-        value={draft.nameFr}
-        onChange={(nameFr) => change({ nameFr })}
-        aria-invalid={nameErrors.length > 0}
-      />
-      <Input
-        label={t.nameEn}
-        value={draft.nameEn}
-        onChange={(nameEn) => change({ nameEn })}
-      />
-      {nameErrors.map((m) => (
-        <FieldError key={m} message={m} />
-      ))}
-      <div className="grid grid-cols-2 gap-2.5">
-        <Select
-          label={tx.shell.world}
-          value={draft.world}
-          disabled={p.stem !== null}
-          options={p.worlds.map((w) => ({ value: w, label: w }))}
-          onChange={(world) => change({ world })}
+    <div className="grid grid-cols-[150px_minmax(0,1fr)] items-start gap-4">
+      <Portrait {...p} />
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <Input
+          label={t.nameFr}
+          value={draft.nameFr}
+          onChange={(nameFr) => change({ nameFr })}
+          aria-invalid={nameErrors.length > 0}
         />
-        <Select
-          label={t.type}
-          value={draft.type}
-          options={adversaryTypeSchema.options.map((value) => ({
-            value,
-            label: tx.adversaryTypes[value],
-          }))}
-          onChange={(value) => {
-            const type = adversaryTypeSchema.safeParse(value).data;
-            if (type) change({ type });
-          }}
+        <Input
+          label={t.nameEn}
+          value={draft.nameEn}
+          onChange={(nameEn) => change({ nameEn })}
         />
+        {nameErrors.map((m) => (
+          <FieldError key={m} message={m} />
+        ))}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Select
+            label={tx.shell.world}
+            value={draft.world}
+            disabled={p.stem !== null}
+            options={p.worlds.map((w) => ({ value: w, label: w }))}
+            onChange={(world) => change({ world })}
+          />
+          <Select
+            label={t.type}
+            value={draft.type}
+            options={adversaryTypeSchema.options.map((value) => ({
+              value,
+              label: tx.adversaryTypes[value],
+            }))}
+            onChange={(value) => {
+              const type = adversaryTypeSchema.safeParse(value).data;
+              if (type) change({ type });
+            }}
+          />
+        </div>
+        <p className="font-mono text-[11.5px] text-neutral-700">
+          {t.file(`worlds/${draft.world}/npcs/${p.stem ?? "…"}.json`)}
+        </p>
       </div>
-      <p className="font-mono text-[11.5px] text-neutral-700">
-        {t.file(`worlds/${draft.world}/npcs/${p.stem ?? "…"}.json`)}
-      </p>
-    </>
+    </div>
   );
 }
 
