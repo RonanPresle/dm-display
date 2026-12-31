@@ -4243,6 +4243,8 @@ export interface operations {
             /** @description A World's Scenario */
             200: {
                 headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {

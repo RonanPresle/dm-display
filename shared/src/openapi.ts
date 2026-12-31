@@ -464,7 +464,10 @@ export const API_PATHS = {
       summary: "A World's Scenario",
       requestParams: { path: worldParams },
       responses: {
-        200: json("A World's Scenario", apiScenarioResponseSchema),
+        200: {
+          ...json("A World's Scenario", apiScenarioResponseSchema),
+          headers: etag,
+        },
         ...errors(400, 403, 404, 500, 503),
       },
     },

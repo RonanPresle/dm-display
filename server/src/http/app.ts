@@ -10,22 +10,17 @@ import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { OpenAPIBackend, type Context, type Document } from "openapi-backend";
 import { IMAGE_TYPES } from "@dm-display/shared";
-import { worldParams, type OperationId } from "@dm-display/shared/openapi";
+import type { OperationId } from "@dm-display/shared/openapi";
 import { COMMON, WORLDS, openDataDir } from "../storage/layout.ts";
 import { decodeSafeSegment, resolveFile } from "../storage/paths.ts";
 import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
-import { getScenario } from "../domain/scenario.ts";
 import { entryHandlers } from "./entry-handlers.ts";
 import { imageHandlers } from "./image-handlers.ts";
 import { npcHandlers } from "./npc-handlers.ts";
+import { scenarioHandlers } from "./scenario-handlers.ts";
 import { writeHandlers } from "./write-handlers.ts";
-import {
-  pathParams,
-  rawParam,
-  type Exchange,
-  type Handler,
-} from "./exchange.ts";
+import { rawParam, type Exchange, type Handler } from "./exchange.ts";
 import { fail, send, sendError } from "./send.ts";
 
 const isDocument = (value: unknown): value is Document =>
@@ -113,17 +108,6 @@ async function serveImage(
   res.on("close", () => s.destroy());
 }
 
-/** `GET /api/worlds/{world}/scenario`: the envelope, or the file's error. */
-const serveScenario: Handler = async (context, x) => {
-  const params = pathParams(worldParams, context, x);
-  if (!params) return fail(x.res, "invalidPath");
-  const open = await openDataDir(x.dataDir);
-  if (!open.ok) return sendError(x.res, open.error, {});
-  const got = await getScenario(open.data, params.world);
-  if (!got.ok) return fail(x.res, got.code);
-  send(x.res, 200, got.body);
-};
-
 /** A list view of the whole DATA_DIR. */
 const view =
   (list: (content: Content) => Promise<unknown>): Handler =>
@@ -138,6 +122,7 @@ export const handlers: Record<OperationId, Handler> = {
   ...writeHandlers,
   ...imageHandlers,
   ...npcHandlers,
+  ...scenarioHandlers,
   listWorlds: view(LIST_VIEWS.worlds),
   listSkills: view(LIST_VIEWS.skills),
   listRules: view(LIST_VIEWS.rules),
@@ -146,7 +131,6 @@ export const handlers: Record<OperationId, Handler> = {
   listMusic: view(LIST_VIEWS.music),
   listIllustrations: view(LIST_VIEWS.illustrations),
   getTranslationReport: view(LIST_VIEWS.translations),
-  getScenario: serveScenario,
   getCommonImage: (context, x) =>
     serveImage(x.req, x.res, x.dataDir, [COMMON], rawParam(context, x, "path")),
   getWorldImage: (context, x) =>

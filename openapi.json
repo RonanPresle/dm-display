@@ -10277,6 +10277,15 @@
         "responses": {
           "200": {
             "description": "A World's Scenario",
+            "headers": {
+              "ETag": {
+                "description": "A strong ETag of the stored entry; none for Official ones.",
+                "schema": {
+                  "description": "A strong ETag of the stored entry; none for Official ones.",
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

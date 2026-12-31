@@ -9,12 +9,14 @@ import { readTextFile } from "./writer.ts";
 export async function readScenario(
   dataDir: string,
   world: string,
-): Promise<{ ok: true; markdown: string } | { ok: false; code: FileCode }> {
+): Promise<
+  { ok: true; markdown: string; etag: string } | { ok: false; code: FileCode }
+> {
   const segments = [WORLDS, world, "scenario.md"];
   const found = await resolveFile(dataDir, segments);
   if (!found.ok) return found;
   const file = await readTextFile(dataDir, segments.join("/"));
   return file
-    ? { ok: true, markdown: file.value }
+    ? { ok: true, markdown: file.value, etag: file.etag }
     : { ok: false, code: "notFound" };
 }

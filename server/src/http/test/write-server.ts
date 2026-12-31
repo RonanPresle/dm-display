@@ -66,8 +66,9 @@ export function writeServer() {
       path: string,
       body?: unknown,
       etag?: string | null,
+      also: Record<string, string> = {},
     ) => {
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = { ...also };
       if (body !== undefined) headers["Content-Type"] = "application/json";
       if (etag) headers["If-Match"] = etag;
       const res = await fetch(base + path, {
