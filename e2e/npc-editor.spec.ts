@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
@@ -107,5 +107,80 @@ test("renames an NPC in combat in place, then duplicates it", async ({
     expect(
       await npcFile(dataDir, "garde-de-la-porte-copie"),
     ).not.toHaveProperty("portrait");
+  });
+});
+
+test("adds a portrait, replaces it, then removes it", async ({ page }) => {
+  await withTempServer(page, "npc-portrait-", async (dataDir) => {
+    const images = join(dataDir, "worlds", "eldoria", "images");
+    const picture = await readFile(join(images, "market.png"));
+    const files = async () => (await readdir(join(images, "pnj"))).sort();
+    const panel = await openNpcs(page);
+    const card = panel.getByRole("button", { name: "City Guard", exact: true });
+    await card.click();
+    const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+    // The card's picture: the sheet and the card share the alt text.
+    const cardImage = (stem: string) =>
+      panel.locator(`img[src$="/images/pnj/${stem}.png"]`);
+    const form = page.getByRole("dialog", { name: "Modifier le PNJ" });
+    const choose = async (name: string) => {
+      await sheet.getByRole("button", { name: "Modifier" }).click();
+      await form
+        .locator('input[type="file"]')
+        .setInputFiles({ name, mimeType: "image/png", buffer: picture });
+      await expect(form.getByRole("img", { name: "Portrait" })).toHaveAttribute(
+        "src",
+        /^blob:/,
+      );
+      await save(page);
+      await expect(form).toBeHidden();
+    };
+
+    // The fixture has one: start from an NPC without.
+    await sheet.getByRole("button", { name: "Modifier" }).click();
+    await form.getByRole("button", { name: "Retirer", exact: true }).click();
+    await save(page);
+    await expect(form).toBeHidden();
+    await expect(
+      panel.getByRole("img", { name: "Portrait de City Guard" }),
+    ).toHaveCount(0);
+    expect(await npcFile(dataDir, "city-guard")).not.toHaveProperty("portrait");
+    expect(await files()).toEqual(["city-guard.png"]);
+
+    await choose("watchman.png");
+    // On the card and on the sheet.
+    await expect(cardImage("watchman")).toHaveCount(2);
+    expect(await npcFile(dataDir, "city-guard")).toMatchObject({
+      portrait: "pnj/watchman.png",
+    });
+    expect(await readFile(join(images, "pnj", "watchman.png"))).toEqual(
+      picture,
+    );
+    await sheet
+      .getByRole("button", { name: "Agrandir le portrait de City Guard" })
+      .click();
+    await expect(
+      page.getByRole("img", { name: "Portrait du PNJ" }),
+    ).toHaveAttribute("src", /pnj\/watchman\.png$/);
+    await page.keyboard.press("Escape");
+
+    await choose("captain.png");
+    await expect(cardImage("captain")).toHaveCount(2);
+    await expect(cardImage("watchman")).toHaveCount(0);
+    expect(await npcFile(dataDir, "city-guard")).toMatchObject({
+      portrait: "pnj/captain.png",
+    });
+
+    await sheet.getByRole("button", { name: "Modifier" }).click();
+    await form.getByRole("button", { name: "Retirer", exact: true }).click();
+    await save(page);
+    await expect(form).toBeHidden();
+    await expect(cardImage("captain")).toHaveCount(0);
+    expect(await npcFile(dataDir, "city-guard")).not.toHaveProperty("portrait");
+    expect(await files()).toEqual([
+      "captain.png",
+      "city-guard.png",
+      "watchman.png",
+    ]);
   });
 });
