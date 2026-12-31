@@ -1,7 +1,6 @@
 /** An Illustration as its editor holds it, and how it is read and written. */
 import {
   apiIllustrationResponseSchema,
-  apiImageResponseSchema,
   englishText,
   frenchText,
   type ApiIllustrationResponse,
@@ -12,11 +11,11 @@ import {
   deleteIllustration,
   getIllustration,
   replaceIllustration,
-  uploadImage,
   worldImageUrl,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import { readReply, type ApiReply, type Fetch } from "./apiResponse";
+import type { ApiReply, Fetch } from "./apiResponse";
+import { imageUploader } from "./imageUploader";
 import type { IllustrationCategory } from "./illustrationScope";
 
 export type IllustrationEntryWithWorld =
@@ -84,28 +83,6 @@ function downloader() {
 /** The folder under `images/` that holds Illustrations. */
 const FOLDER = "illustrations";
 
-/**
- * Uploads each picked image once per scope, so a save sent again (refused, or
- * stale) leaves no copy behind.
- */
-function uploader() {
-  const done = new WeakMap<File, Map<string | null, string>>();
-  return async (
-    file: File,
-    world: string | null,
-    fetchFn: Fetch,
-  ): Promise<{ path: string } | { refused: ApiReply }> => {
-    const paths = done.get(file) ?? new Map<string | null, string>();
-    const known = paths.get(world);
-    if (known !== undefined) return { path: known };
-    const reply = await uploadImage(world, FOLDER, file, fetchFn);
-    const body = readReply(reply, apiImageResponseSchema);
-    if (!body.ok) return { refused: reply };
-    done.set(file, paths.set(world, body.data.path));
-    return body.data;
-  };
-}
-
 /** The draft's fields; the server drops the blank languages. */
 const fields = (draft: IllustrationDraft, file: string) => ({
   file,
@@ -119,7 +96,7 @@ const fields = (draft: IllustrationDraft, file: string) => ({
  * uploaded, else the saved one's, copied there first when the scope changes.
  */
 function withImage() {
-  const upload = uploader();
+  const upload = imageUploader(FOLDER);
   const download = downloader();
   return async (
     draft: IllustrationDraft,

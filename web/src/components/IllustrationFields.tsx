@@ -5,7 +5,7 @@ import type { Refusal } from "../utils/apiResponse";
 import { issuesOn } from "../utils/editorState";
 import type { IllustrationDraft } from "../utils/illustrationDraft";
 import { FieldError } from "./EditorPanel";
-import { IllustrationImage } from "./IllustrationImage";
+import { ImagePicker } from "./ImagePicker";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 
@@ -34,10 +34,16 @@ export function IllustrationFields(p: IllustrationFieldsProps) {
       );
   return (
     <>
-      <IllustrationImage
+      <ImagePicker
         picked={draft.picked}
         url={p.url}
         onPick={(picked) => change({ picked })}
+        label={t.image}
+        drop={t.drop}
+        replace={t.replace}
+        hint={t.hint}
+        shape="aspect-[3/2]"
+        fit="object-contain"
       />
       <div className="grid grid-cols-2 gap-2.5">
         <Input
