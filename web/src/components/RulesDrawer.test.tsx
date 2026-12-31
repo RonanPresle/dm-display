@@ -1,9 +1,10 @@
 import type { CriticalInjury, SharedRules } from "@dm-display/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
+import type { RuleEditorTarget } from "../utils/ruleEditorTarget";
 import type { RulesFocus } from "../utils/rulesFocus";
 import { ruleLookupOf } from "../test/ruleLookup";
 import { EMPTY_RULE_LOOKUP } from "../utils/ruleLookup";
@@ -28,6 +29,8 @@ const STATES = category("states", "États", [
 ]);
 const RULES: SharedRules = { states: STATES, qualities: QUALITIES };
 
+const onOpenEditor = vi.fn<(target: RuleEditorTarget) => void>();
+
 const drawer = (
   rules = RULES,
   criticalInjuries: CriticalInjury[] = [],
@@ -40,6 +43,8 @@ const drawer = (
     ruleLookup={ruleLookup}
     error={null}
     onClose={vi.fn<() => void>()}
+    saved={null}
+    onOpenEditor={onOpenEditor}
   />
 );
 const renderDrawer = (
@@ -56,6 +61,8 @@ const renderDrawer = (
       ruleLookup={ruleLookup}
       error={null}
       onClose={onClose}
+      saved={null}
+      onOpenEditor={onOpenEditor}
     />,
   );
 const dialog = () => screen.getByRole("dialog", { name: "Règles" });
@@ -341,6 +348,8 @@ describe("RulesDrawer go-to", () => {
           ruleLookup={EMPTY_RULE_LOOKUP}
           error={null}
           onClose={vi.fn<() => void>()}
+          saved={null}
+          onOpenEditor={onOpenEditor}
         />
       </LanguageContext>,
     );
@@ -470,6 +479,8 @@ describe("RulesDrawer Skill folding", () => {
         ruleLookup={lookup}
         error={null}
         onClose={vi.fn<() => void>()}
+        saved={null}
+        onOpenEditor={onOpenEditor}
       />,
     );
   };
@@ -531,6 +542,8 @@ describe("RulesDrawer Skill folding", () => {
         ruleLookup={EMPTY_RULE_LOOKUP}
         error={null}
         onClose={vi.fn<() => void>()}
+        saved={null}
+        onOpenEditor={onOpenEditor}
       />,
     );
     expect(toggle("Athlétisme")).toHaveAttribute("aria-expanded", "false");
@@ -570,5 +583,52 @@ describe("RulesDrawer Skill folding", () => {
     fireEvent.click(chip(chipName));
     expect(screen.getByText(description)).toBeVisible();
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+  });
+});
+
+describe("RulesDrawer editor actions", () => {
+  const MIXED: SharedRules = {
+    states: {
+      type: "states",
+      label: "États",
+      entries: [
+        { id: "dazed", name: "Sonné", description: "x", source: "core" },
+        { id: "mine", name: "Trempé", description: "y" },
+      ],
+    },
+  };
+  const card = (name: string) =>
+    within(screen.getByRole("heading", { name }).closest("article")!);
+
+  beforeEach(() => onOpenEditor.mockClear());
+
+  it("offers Edit on Custom cards only, and Duplicate on all", async () => {
+    renderDrawer(MIXED);
+    expect(
+      card("Sonné").queryByRole("button", { name: "Modifier Sonné" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(button("Modifier Trempé"));
+    await userEvent.click(button("Dupliquer Sonné en règle maison"));
+    await userEvent.click(button("+ Nouvel état"));
+    expect(onOpenEditor.mock.calls.map(([target]) => target)).toEqual([
+      { kind: "edit", type: "states", id: "mine" },
+      { kind: "create", type: "states", sourceId: "dazed" },
+      { kind: "create", type: "states", sourceId: null },
+    ]);
+  });
+
+  it("offers no action on the Critical injury table", async () => {
+    renderDrawer(MIXED, undefined, [
+      {
+        min: 1,
+        name: "Entaille",
+        description: "Saigne.",
+        severity: "easy",
+      },
+    ]);
+    await userEvent.click(chip("Blessures critiques"));
+    expect(
+      screen.queryByRole("button", { name: /Modifier|Dupliquer|^\+/ }),
+    ).not.toBeInTheDocument();
   });
 });

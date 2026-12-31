@@ -23,10 +23,35 @@ import {
   type Rule,
   type RuleDraft,
 } from "../utils/ruleDraft";
+import {
+  ruleTargetKey,
+  type RuleEditorTarget,
+} from "../utils/ruleEditorTarget";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { EditorPanel, FieldError } from "./EditorPanel";
 import { ResourceError } from "./ResourceError";
 import { RuleFields, RulePreview } from "./RuleFields";
+
+type RuleEditorSlotProps = Omit<RuleEditorFrameProps, "kind"> & {
+  /** None keeps the editor closed. */
+  target: RuleEditorTarget | null;
+};
+
+/** The Rule editor over the Rules drawer. */
+export function RuleEditorSlot({ target, ...p }: RuleEditorSlotProps) {
+  if (target === null) return null;
+  const key = ruleTargetKey(target);
+  return target.kind === "edit" ? (
+    <RuleEditor key={key} {...p} kind={target.type} id={target.id} />
+  ) : (
+    <NewRuleEditor
+      key={key}
+      {...p}
+      kind={target.type}
+      sourceId={target.sourceId}
+    />
+  );
+}
 
 /** What every Rule editor takes, to edit or to create. */
 type RuleEditorFrameProps = {

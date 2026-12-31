@@ -2,7 +2,6 @@ import type { MusicTrack, NpcRecord, TalentRecord } from "@dm-display/shared";
 import {
   useCallback,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
   type Ref,
@@ -26,6 +25,7 @@ import { PortraitModal } from "./components/PortraitModal";
 import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
+import { RuleEditorSlot } from "./components/RuleEditor";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { NewTalentEditor } from "./components/NewTalentEditor";
 import { TalentEditor } from "./components/TalentEditor";
@@ -34,6 +34,7 @@ import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
 import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
+import { useEditorTarget } from "./hooks/useEditorTarget";
 import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
 import { PopoverTreeProvider, usePopoverStore } from "./hooks/usePopoverTree";
@@ -45,6 +46,10 @@ import {
   UnsavedChangesContext,
   useUnsavedChangesRegistry,
 } from "./hooks/useUnsavedChanges";
+import type { RuleKind } from "./api/client";
+import { ruleTargetKey, type RuleEditorTarget } from "./utils/ruleEditorTarget";
+import { saveRuleChip } from "./utils/ruleChipPrefs";
+import type { RulesFocus } from "./utils/rulesFocus";
 import type { EditorHandle } from "./utils/leavePrompt";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
@@ -345,20 +350,20 @@ function Shell({
     () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
     [changeTalentFilters],
   );
-  const [talentEditor, setTalentEditor] = useState<TalentEditorTarget | null>(
-    null,
-  );
-  const editorRef = useRef<EditorHandle>(null);
-  // An open editor decides: it may hold changes, or a write still running.
-  const openTalentEditor = useCallback(
-    (target: TalentEditorTarget) => {
-      if (talentEditor && targetKey(target) === targetKey(talentEditor)) return;
-      const open = () => setTalentEditor(target);
-      if (editorRef.current) editorRef.current.leave(open);
-      else open();
-    },
-    [talentEditor],
-  );
+  const talentEditor = useEditorTarget<TalentEditorTarget>(targetKey);
+  const openTalentEditor = talentEditor.open;
+  const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
+  const [savedRule, setSavedRule] = useState<RulesFocus | null>(null);
+  // The drawer shows the saved Rule; every Page resolves and warns on these.
+  const onRuleSaved = (type: RuleKind, id: string) => {
+    ruleEditor.close();
+    setSavedRule({ type, id });
+    saveRuleChip(type);
+    void (type === "skills" ? skills : rules).refresh();
+    void talents.refresh();
+    void data.npcs.refresh();
+    void data.translations.refresh();
+  };
   const editTalent = useCallback(
     (id: string) => openTalentEditor({ kind: "edit", id }),
     [openTalentEditor],
@@ -373,7 +378,7 @@ function Shell({
   );
   // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
-    setTalentEditor(null);
+    talentEditor.close();
     setHighlightedTalent(id);
     void talents.refresh();
     void data.translations.refresh();
@@ -381,7 +386,7 @@ function Shell({
   // NPCs and talents that cited it now warn: theirs are the only list
   // warnings that check References, and a Scenario's check no talent.
   const onTalentDeleted = () => {
-    setTalentEditor(null);
+    talentEditor.close();
     void talents.refresh();
     void data.npcs.refresh();
     void data.translations.refresh();
@@ -592,11 +597,14 @@ function Shell({
                         </PagePanel>
                       ))}
                       <TalentEditorSlot
-                        ref={editorRef}
-                        target={talentEditor}
+                        ref={talentEditor.ref}
+                        target={talentEditor.target}
                         ruleLookup={markupLookup}
-                        active={activePage === "talents"}
-                        onClose={() => setTalentEditor(null)}
+                        // Under a Rule editor, it leaves Escape to it.
+                        active={
+                          activePage === "talents" && ruleEditor.target === null
+                        }
+                        onClose={talentEditor.close}
                         onSaved={onTalentSaved}
                         onDeleted={onTalentDeleted}
                         usage={{
@@ -611,6 +619,13 @@ function Shell({
                             skills: skills.skills,
                           },
                         }}
+                      />
+                      <RuleEditorSlot
+                        ref={ruleEditor.ref}
+                        target={ruleEditor.target}
+                        ruleLookup={markupLookup}
+                        onClose={ruleEditor.close}
+                        onSaved={onRuleSaved}
                       />
                       <Toast message={toast.message} />
                     </main>
@@ -650,6 +665,8 @@ function Shell({
                         ruleLookup={markupLookup}
                         error={errors.rules}
                         onClose={closeDrawer}
+                        saved={savedRule}
+                        onOpenEditor={ruleEditor.open}
                       />
                     )}
                   </div>
