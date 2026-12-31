@@ -27,9 +27,13 @@ type CombatantAction =
   | { type: "healCrit"; id: string; critId: string }
   | { type: "dropMinion"; id: string }
   | { type: "remove"; id: string }
-  | { type: "removeNpc"; npcId: string }
   | { type: "clear" }
   | { type: "select"; id: string | null };
+
+/** What follows an NPC file that was deleted or moved. */
+type NpcFileAction =
+  | { type: "removeNpc"; npcId: string }
+  | { type: "moveNpc"; from: string; to: string };
 
 type SlotAction =
   | { type: "addSlot"; side: SlotSide }
@@ -40,7 +44,7 @@ type SlotAction =
   | { type: "next" }
   | { type: "reset" };
 
-export type CombatAction = CombatantAction | SlotAction;
+export type CombatAction = CombatantAction | NpcFileAction | SlotAction;
 
 /** The one way the Combat page changes the fight. */
 export type CombatDispatch = (action: CombatAction) => void;
@@ -104,6 +108,17 @@ function slotTransition(state: CombatState, a: SlotAction): CombatState {
   }
 }
 
+function otherTransition(
+  state: CombatState,
+  a: NpcFileAction | SlotAction,
+): CombatState {
+  if (a.type === "removeNpc")
+    return combatants.removeNpcFromState(state, a.npcId);
+  if (a.type === "moveNpc")
+    return combatants.moveNpcInState(state, a.from, a.to);
+  return slotTransition(state, a);
+}
+
 function transition(s: CombatState, a: CombatAction): CombatState {
   switch (a.type) {
     case "add":
@@ -134,14 +149,12 @@ function transition(s: CombatState, a: CombatAction): CombatState {
       return onList(s, (l) => combatants.dropMinion(l, a.id));
     case "remove":
       return combatants.removeFromState(s, a.id);
-    case "removeNpc":
-      return combatants.removeNpcFromState(s, a.npcId);
     case "clear":
       return EMPTY_COMBAT;
     case "select":
       return { ...s, selectedCombatantId: a.id };
     default:
-      return slotTransition(s, a);
+      return otherTransition(s, a);
   }
 }
 

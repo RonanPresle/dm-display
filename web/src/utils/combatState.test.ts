@@ -9,6 +9,7 @@ import {
   pooledWoundThreshold,
   removeConditionEverywhere,
   removeNpcFromState,
+  moveNpcInState,
   standingMembers,
   loadCombatState,
   saveCombatState,
@@ -212,6 +213,34 @@ describe("removeNpcFromState", () => {
       other!.id,
     ]);
     expect(next.selectedCombatantId).toBe(second!.id);
+  });
+});
+
+describe("moveNpcInState", () => {
+  const fight = addCombatants(
+    addCombatants(EMPTY_COMBAT, warlord, 2),
+    goblin,
+    1,
+  );
+  const [first, second, other] = fight.combatants;
+  const hurt = {
+    ...fight,
+    combatants: [
+      { ...first!, wounds: 3, conditions: ["prone"] },
+      second!,
+      other!,
+    ],
+  };
+
+  it("points the NPC's Combatants at its new id, keeping their state", () => {
+    const next = moveNpcInState(hurt, warlord.id, "frost/warlord");
+
+    expect(next.combatants).toEqual([
+      { ...hurt.combatants[0], npcId: "frost/warlord" },
+      { ...second, npcId: "frost/warlord" },
+      other,
+    ]);
+    expect(next.slots).toBe(hurt.slots);
   });
 });
 
