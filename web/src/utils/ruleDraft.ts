@@ -24,7 +24,7 @@ import type {
   EntryBody,
 } from "../hooks/useEntryEditor";
 import type { Schema } from "./apiResponse";
-import { homebrewNames } from "./homebrewNames";
+import { customCopyNames } from "./customCopyNames";
 
 export type Rule = RuleEntry | SkillEntry;
 
@@ -58,7 +58,7 @@ export const ruleDraft = (rule: Rule): RuleDraft => ({
 function newRuleDraft(source: Rule | null): RuleDraft {
   if (!source) return EMPTY_DRAFT;
   const draft = ruleDraft(source);
-  return { ...draft, ...homebrewNames(draft) };
+  return { ...draft, ...customCopyNames(draft) };
 }
 
 /** The draft's fields; the server drops the blank languages. */

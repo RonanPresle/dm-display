@@ -12,7 +12,7 @@ const SNEAK: SkillEntry = {
 };
 
 describe("newRuleAccess", () => {
-  it("duplicates a Skill under homebrew names, without its source", async () => {
+  it("duplicates a Skill under the names of a Custom copy, without its source", async () => {
     const api = fakeApi();
     const access = newRuleAccess("skills", SNEAK);
     await access.create(access.draft, api.fetch).catch(() => {});

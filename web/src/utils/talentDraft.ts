@@ -14,7 +14,7 @@ import {
   replaceTalent,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import { homebrewNames } from "./homebrewNames";
+import { customCopyNames } from "./customCopyNames";
 
 export type TalentDraft = {
   nameFr: string;
@@ -52,7 +52,7 @@ export function newTalentDraft(source: TalentRecord | null): TalentDraft {
   const draft = talentDraft(source);
   return {
     ...draft,
-    ...homebrewNames(draft),
+    ...customCopyNames(draft),
   };
 }
 
