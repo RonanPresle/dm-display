@@ -6812,6 +6812,15 @@
             },
             "required": true,
             "description": "The entry's id."
+          },
+          {
+            "in": "query",
+            "name": "currentWorld",
+            "schema": {
+              "description": "The World that has the entry now, empty for Common; else the first scope that has the id.",
+              "type": "string"
+            },
+            "description": "The World that has the entry now, empty for Common; else the first scope that has the id."
           }
         ],
         "responses": {
@@ -6942,6 +6951,15 @@
             },
             "required": true,
             "description": "The entry's id."
+          },
+          {
+            "in": "query",
+            "name": "currentWorld",
+            "schema": {
+              "description": "The World that has the entry now, empty for Common; else the first scope that has the id.",
+              "type": "string"
+            },
+            "description": "The World that has the entry now, empty for Common; else the first scope that has the id."
           },
           {
             "in": "header",
@@ -7471,6 +7489,15 @@
             },
             "required": true,
             "description": "The entry's id."
+          },
+          {
+            "in": "query",
+            "name": "currentWorld",
+            "schema": {
+              "description": "The World that has the entry now, empty for Common; else the first scope that has the id.",
+              "type": "string"
+            },
+            "description": "The World that has the entry now, empty for Common; else the first scope that has the id."
           },
           {
             "in": "header",

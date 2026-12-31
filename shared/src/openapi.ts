@@ -143,7 +143,11 @@ const entryWrites = <Replace extends string, Delete extends string>(
     description: scoped
       ? `${FREE_TEXT} Another \`world\` moves the entry.`
       : FREE_TEXT,
-    requestParams: { path: entryParams, header: ifMatch },
+    requestParams: {
+      path: entryParams,
+      ...(scoped && { query: scopeQuery }),
+      header: ifMatch,
+    },
     requestBody: jsonBody(body),
     responses: {
       200: { ...json(`${noun}, as saved`, saved), headers: etag },
@@ -154,7 +158,11 @@ const entryWrites = <Replace extends string, Delete extends string>(
   delete: {
     operationId: deleteId,
     summary: `Delete ${noun}`,
-    requestParams: { path: entryParams, header: ifMatch },
+    requestParams: {
+      path: entryParams,
+      ...(scoped && { query: scopeQuery }),
+      header: ifMatch,
+    },
     responses: {
       204: { description: "Moved to `.trash/`." },
       ...writeErrors(400, 404, 412, 428, 500, 503),
@@ -167,13 +175,13 @@ const entryWrites = <Replace extends string, Delete extends string>(
 const entryGet = <Id extends string>(
   operationId: Id,
   summary: string,
-  path: z.ZodObject,
+  requestParams: { path: z.ZodObject; query?: z.ZodObject },
   body: z.ZodType,
 ) => ({
   get: {
     operationId,
     summary,
-    requestParams: { path },
+    requestParams,
     responses: {
       200: { ...json(summary, body), headers: etag },
       ...errors(400, 404, 500, 503),
@@ -203,6 +211,13 @@ const folder = z
   .meta({ description: "The folder under `images/`: one segment." });
 export const commonUploadParams = z.object({ path: folder });
 export const worldUploadParams = z.object({ world, path: folder });
+/** Which of two entries with one id a GET, PUT or DELETE is about. */
+export const scopeQuery = z.object({
+  currentWorld: z.string().optional().meta({
+    description:
+      "The World that has the entry now, empty for Common; else the first scope that has the id.",
+  }),
+});
 export const uploadQuery = z.object({
   name: z.string().optional().meta({
     description: "The original filename, a hint for the file's name.",
@@ -339,7 +354,12 @@ export const API_PATHS = {
     translationReportSchema,
   ),
   "/api/talents/{id}": {
-    ...entryGet("getTalent", "A talent", entryParams, apiTalentResponseSchema),
+    ...entryGet(
+      "getTalent",
+      "A talent",
+      { path: entryParams },
+      apiTalentResponseSchema,
+    ),
     ...entryWrites(
       "replaceTalent",
       "deleteTalent",
@@ -350,7 +370,12 @@ export const API_PATHS = {
     ),
   },
   "/api/skills/{id}": {
-    ...entryGet("getSkill", "A Skill", entryParams, apiSkillResponseSchema),
+    ...entryGet(
+      "getSkill",
+      "A Skill",
+      { path: entryParams },
+      apiSkillResponseSchema,
+    ),
     ...entryWrites(
       "replaceSkill",
       "deleteSkill",
@@ -361,7 +386,12 @@ export const API_PATHS = {
     ),
   },
   "/api/states/{id}": {
-    ...entryGet("getState", "A state", entryParams, apiStateResponseSchema),
+    ...entryGet(
+      "getState",
+      "A state",
+      { path: entryParams },
+      apiStateResponseSchema,
+    ),
     ...entryWrites(
       "replaceState",
       "deleteState",
@@ -375,7 +405,7 @@ export const API_PATHS = {
     ...entryGet(
       "getQuality",
       "A quality",
-      entryParams,
+      { path: entryParams },
       apiQualityResponseSchema,
     ),
     ...entryWrites(
@@ -391,7 +421,7 @@ export const API_PATHS = {
     ...entryGet(
       "getIllustration",
       "An Illustration",
-      entryParams,
+      { path: entryParams, query: scopeQuery },
       apiIllustrationResponseSchema,
     ),
     ...entryWrites(
@@ -406,7 +436,7 @@ export const API_PATHS = {
   "/api/worlds/{world}/npcs/{stem}": entryGet(
     "getNpc",
     "An NPC",
-    npcParams,
+    { path: npcParams },
     apiNpcResponseSchema,
   ),
   "/api/worlds/{world}/scenario": {

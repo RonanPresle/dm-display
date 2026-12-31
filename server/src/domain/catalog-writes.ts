@@ -109,9 +109,14 @@ async function worldOfEntry<
   Item extends { id: string },
   E extends { id: string },
   S extends { id: string },
->(resource: CatalogResource<Item, E, S>, dataDir: string, id: string) {
+>(
+  resource: CatalogResource<Item, E, S>,
+  dataDir: string,
+  id: string,
+  current: string | null | undefined,
+) {
   const { items } = await resource.read(openContent(dataDir));
-  const item = findEntry(resource, items, id, undefined);
+  const item = findEntry(resource, items, id, current);
   return item && resource.worldOf(resource.entity(item));
 }
 
@@ -160,8 +165,8 @@ async function moveEntry<
 }
 
 /**
- * Replaces the entry that has `value`'s id, if its ETag is `expected`; another
- * World in `value` moves it.
+ * Replaces the entry that has `value`'s id in the scope `current` (any when
+ * undefined), if its ETag is `expected`; another World in `value` moves it.
  */
 export async function replaceEntryOf<
   Item extends { id: string },
@@ -172,11 +177,12 @@ export async function replaceEntryOf<
   dataDir: string,
   value: E,
   expected: string,
+  current: string | null | undefined,
 ): Promise<Saved<E> | WriteFailure> {
   const { id } = value;
   if (resource.officialIds.has(id)) return officialReadOnly;
   return withIds(resource, async () => {
-    const world = await worldOfEntry(resource, dataDir, id);
+    const world = await worldOfEntry(resource, dataDir, id, current);
     if (world === undefined) return notFound;
     const source = target(resource, dataDir, { id, world }, expected);
     if (resource.worldOf(value) !== world)
@@ -198,10 +204,11 @@ export async function deleteEntry<
   dataDir: string,
   id: string,
   expected: string,
+  current: string | null | undefined,
 ): Promise<{ ok: true } | WriteFailure> {
   if (resource.officialIds.has(id)) return officialReadOnly;
   return withIds(resource, async () => {
-    const world = await worldOfEntry(resource, dataDir, id);
+    const world = await worldOfEntry(resource, dataDir, id, current);
     if (world === undefined) return notFound;
     return trashEntry(target(resource, dataDir, { id, world }, expected));
   });

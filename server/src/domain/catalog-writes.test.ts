@@ -82,9 +82,9 @@ describe("createEntry", () => {
 describe("replaceEntryOf and deleteEntry", () => {
   const writes = {
     replaceEntryOf: (id: string, etag: string) =>
-      replaceEntryOf(TALENTS, root, { id, ...talent("New") }, etag),
+      replaceEntryOf(TALENTS, root, { id, ...talent("New") }, etag, undefined),
     deleteEntry: (id: string, etag: string) =>
-      deleteEntry(TALENTS, root, id, etag),
+      deleteEntry(TALENTS, root, id, etag, undefined),
   };
 
   it.each(Object.entries(writes))(
@@ -111,13 +111,15 @@ describe("replaceEntryOf and deleteEntry", () => {
     const saved = await writes.replaceEntryOf("aim", made.etag);
     if (!saved.ok) throw new Error(saved.code);
     expect(saved.etag).not.toBe(made.etag);
-    expect(await writes.deleteEntry("aim", saved.etag)).toEqual({ ok: true });
+    expect(await writes.deleteEntry("aim", saved.etag)).toEqual({
+      ok: true,
+    });
   });
 
   it("keeps a deleted id taken", async () => {
     await dataDir();
     const made = await createEntry(TALENTS, root, talent("Aim"));
-    await deleteEntry(TALENTS, root, "aim", made.etag);
+    await deleteEntry(TALENTS, root, "aim", made.etag, undefined);
     expect(await create("Aim")).toBe("aim-2");
   });
 });

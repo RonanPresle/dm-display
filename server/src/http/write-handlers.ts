@@ -36,10 +36,13 @@ import { apiError } from "../storage/errors.ts";
 import { InvalidJsonError, parseJson } from "../storage/json-file.ts";
 import { fileWarning, schemaWarnings } from "../storage/warnings.ts";
 import {
+  anyScope,
   dataDirOf,
+  namedScope,
   pathParams,
   type Exchange,
   type Handler,
+  type ScopeOfRequest,
 } from "./exchange.ts";
 import { fail, send, sendError, sendInvalid } from "./send.ts";
 
@@ -121,6 +124,8 @@ type Writes<
   resource: CatalogResource<Item, E, S>;
   schema: z.ZodType<E>;
   newSchema: z.ZodType<Omit<E, "id">>;
+  /** Which of two entries with one id a PUT or DELETE is about. */
+  scope: ScopeOfRequest;
   /** Creates the entry: `createEntry`, or what may refuse it. */
   add: (
     dataDir: string,
@@ -138,6 +143,7 @@ function catalogWrites<
   resource,
   schema,
   newSchema,
+  scope,
   add,
 }: Writes<Item, E, S>): Record<"create" | "replace" | "remove", Handler> {
   return {
@@ -171,6 +177,7 @@ function catalogWrites<
         dataDir,
         body.value,
         expected,
+        scope(x),
       );
       if (!saved.ok) return refuse(x, saved);
       sendSaved(x, 200, key, saved, {});
@@ -182,7 +189,13 @@ function catalogWrites<
       if (dataDir === undefined) return;
       const expected = ifMatch(x.req);
       if (expected === undefined) return fail(x.res, "preconditionRequired");
-      const gone = await deleteEntry(resource, dataDir, params.id, expected);
+      const gone = await deleteEntry(
+        resource,
+        dataDir,
+        params.id,
+        expected,
+        scope(x),
+      );
       if (!gone.ok) return refuse(x, gone);
       x.res.writeHead(204, { "Cache-Control": "no-store" }).end();
     },
@@ -193,6 +206,7 @@ const talents = catalogWrites({
   key: "talent",
   url: "/api/talents",
   resource: TALENTS,
+  scope: anyScope,
   schema: talentSchema,
   newSchema: newTalentSchema,
   add: (dataDir, value) => createEntry(TALENTS, dataDir, value),
@@ -202,6 +216,7 @@ const skills = catalogWrites({
   key: "skill",
   url: "/api/skills",
   resource: SKILLS,
+  scope: anyScope,
   schema: skillEntrySchema,
   newSchema: newSkillSchema,
   add: (dataDir, value) => createEntry(SKILLS, dataDir, value),
@@ -211,6 +226,7 @@ const states = catalogWrites({
   key: "state",
   url: "/api/states",
   resource: STATES,
+  scope: anyScope,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
   add: (dataDir, value) => createEntry(STATES, dataDir, value),
@@ -220,6 +236,7 @@ const qualities = catalogWrites({
   key: "quality",
   url: "/api/qualities",
   resource: QUALITIES,
+  scope: anyScope,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
   add: (dataDir, value) => createEntry(QUALITIES, dataDir, value),
@@ -229,6 +246,7 @@ const illustrations = catalogWrites({
   key: "illustration",
   url: "/api/illustrations",
   resource: ILLUSTRATIONS,
+  scope: namedScope,
   schema: illustrationSchema,
   newSchema: newIllustrationSchema,
   add: createIllustration,

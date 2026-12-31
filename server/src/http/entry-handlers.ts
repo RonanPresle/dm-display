@@ -13,21 +13,33 @@ import { openContent, type Content } from "../domain/content.ts";
 import { getNpc } from "../domain/npcs.ts";
 import type { EntryResult } from "../domain/result.ts";
 import { fail, send } from "./send.ts";
-import { dataDirOf, pathParams, type Handler } from "./exchange.ts";
+import {
+  anyScope,
+  dataDirOf,
+  namedScope,
+  pathParams,
+  type Exchange,
+  type Handler,
+  type ScopeOfRequest,
+} from "./exchange.ts";
 
 /** A GET of one entry, as the body's `key`. */
 const entry =
   <T>(
     key: string,
     schema: Parameters<typeof pathParams<T>>[0],
-    read: (content: Content, params: T) => Promise<EntryResult<unknown>>,
+    read: (
+      content: Content,
+      params: T,
+      x: Exchange,
+    ) => Promise<EntryResult<unknown>>,
   ): Handler =>
   async (context, x) => {
     const params = pathParams(schema, context, x);
     if (!params) return fail(x.res, "invalidPath");
     const dataDir = await dataDirOf(x);
     if (dataDir === undefined) return;
-    const got = await read(openContent(dataDir), params);
+    const got = await read(openContent(dataDir), params, x);
     if (!got.ok) return fail(x.res, got.code);
     const headers: Record<string, string> = {};
     if (got.etag !== undefined) headers["ETag"] = `"${got.etag}"`;
@@ -42,9 +54,10 @@ const catalogEntry = <
 >(
   key: string,
   resource: CatalogResource<Item, Entity, Stored>,
+  scope: ScopeOfRequest,
 ) =>
-  entry(key, entryParams, (content, { id }) =>
-    getEntry(resource, content, id, undefined),
+  entry(key, entryParams, (content, { id }, x) =>
+    getEntry(resource, content, id, scope(x)),
   );
 
 const npcEntry = entry("npc", npcParams, (content, { world, stem }) =>
@@ -52,10 +65,10 @@ const npcEntry = entry("npc", npcParams, (content, { world, stem }) =>
 );
 
 export const entryHandlers = {
-  getTalent: catalogEntry("talent", TALENTS),
-  getSkill: catalogEntry("skill", SKILLS),
-  getState: catalogEntry("state", STATES),
-  getQuality: catalogEntry("quality", QUALITIES),
-  getIllustration: catalogEntry("illustration", ILLUSTRATIONS),
+  getTalent: catalogEntry("talent", TALENTS, anyScope),
+  getSkill: catalogEntry("skill", SKILLS, anyScope),
+  getState: catalogEntry("state", STATES, anyScope),
+  getQuality: catalogEntry("quality", QUALITIES, anyScope),
+  getIllustration: catalogEntry("illustration", ILLUSTRATIONS, namedScope),
   getNpc: npcEntry,
 };

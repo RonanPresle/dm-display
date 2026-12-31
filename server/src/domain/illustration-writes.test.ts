@@ -72,6 +72,7 @@ describe("createIllustration", () => {
       root,
       { ...value, id: "map" },
       made.etag,
+      undefined,
     );
     expect(again.ok).toBe(true);
   });
@@ -87,7 +88,7 @@ describe("createIllustration", () => {
 
 describe("a move between scopes", () => {
   const move = (value: IllustrationEntity, etag: string) =>
-    replaceEntryOf(ILLUSTRATIONS, root, value, etag);
+    replaceEntryOf(ILLUSTRATIONS, root, value, etag, undefined);
 
   it.each([
     ["w", null, WORLD, COMMON],
@@ -141,7 +142,9 @@ describe("a move between scopes", () => {
 
 it("trashes a World's entry under the same path", async () => {
   const made = await create("w");
-  expect(await deleteEntry(ILLUSTRATIONS, root, "map", made.etag)).toEqual({
+  expect(
+    await deleteEntry(ILLUSTRATIONS, root, "map", made.etag, undefined),
+  ).toEqual({
     ok: true,
   });
   expect(await ids(WORLD)).toEqual([]);

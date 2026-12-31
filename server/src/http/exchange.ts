@@ -1,5 +1,6 @@
 /** What the handlers of the operations share. */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { scopeQuery } from "@dm-display/shared/openapi";
 import type { Context } from "openapi-backend";
 import type { z } from "zod";
 import { openDataDir } from "../storage/layout.ts";
@@ -59,6 +60,14 @@ export const queryParams = <T>(schema: z.ZodType<T>, { req }: Exchange): T =>
       new URL(req.url ?? "/", "http://localhost").searchParams,
     ),
   );
+
+/** Which scope's entry a request names; `undefined` for any. */
+export type ScopeOfRequest = (x: Exchange) => string | null | undefined;
+export const anyScope: ScopeOfRequest = () => undefined;
+export const namedScope: ScopeOfRequest = (x) => {
+  const world = queryParams(scopeQuery, x).currentWorld;
+  return world === "" ? null : world;
+};
 
 /** DATA_DIR, or `undefined` once the request is answered for lack of it. */
 export async function dataDirOf({ res, dataDir }: Exchange) {

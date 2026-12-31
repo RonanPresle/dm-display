@@ -52,7 +52,7 @@ Warnings carry a code and params (ADR 0003); `path` is the catalog.
 - `DELETE` moves the catalog entry to the same path under `.trash/`. The image file stays.
 - A `file` that does not exist is saved, with a warning.
 
-Of two entries with one id, these routes name the first: Common's, then the Worlds' alphabetically.
+Of two entries with one id, `GET`, `PUT` and `DELETE` take `?currentWorld=<world>` (empty for Common) to name the one in that scope. Without it they name the first: Common's, then the Worlds' alphabetically. In a `PUT`, the query says where the entry is now and the body's `world` where it goes.
 
 Both image routes serve only the allowed image extensions, reject `..`, hidden or backslash segments with 400 and symlinks leaving `images/` with 403.
 

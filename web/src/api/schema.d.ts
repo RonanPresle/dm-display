@@ -3056,7 +3056,10 @@ export interface operations {
     };
     getIllustration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
             header?: never;
             path: {
                 /** @description The entry's id. */
@@ -3127,7 +3130,10 @@ export interface operations {
     };
     replaceIllustration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
             header: {
                 /** @description The entry's current ETag. */
                 "If-Match": string;
@@ -3314,7 +3320,10 @@ export interface operations {
     };
     deleteIllustration: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The World that has the entry now, empty for Common; else the first scope that has the id. */
+                currentWorld?: string;
+            };
             header: {
                 /** @description The entry's current ETag. */
                 "If-Match": string;

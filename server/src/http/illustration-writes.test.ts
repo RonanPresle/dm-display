@@ -129,4 +129,54 @@ describe("Illustration writes", () => {
   it("refuses an unknown World with 404", async () => {
     expect((await create("nowhere")).status).toBe(404);
   });
+
+  describe("with one id in two scopes", () => {
+    // Both catalogs of the fixtures have a `market-square`.
+    const TWIN = `${URL}/market-square`;
+    const inWorld = `${TWIN}?currentWorld=eldoria`;
+    const read = async (path: string) => {
+      const got = await get(path);
+      const { illustration } = await got.json();
+      return { illustration, etag: got.headers.get("etag") };
+    };
+
+    it("reads, replaces and deletes the one of the named scope", async () => {
+      const common = await text(COMMON);
+      const world = await read(inWorld);
+      expect(world.illustration.world).toBe("eldoria");
+      expect((await read(`${TWIN}?currentWorld=`)).illustration.world).toBe(
+        null,
+      );
+      const next = { ...world.illustration, title: "Renamed" };
+      const saved = await send(
+        "replaceIllustration",
+        "PUT",
+        inWorld,
+        next,
+        world.etag,
+      );
+      expect(saved.status).toBe(200);
+      expect(await entries(WORLD)).toContainEqual(
+        expect.objectContaining({ title: "Renamed" }),
+      );
+      const gone = await send(
+        "deleteIllustration",
+        "DELETE",
+        inWorld,
+        undefined,
+        saved.headers.get("etag"),
+      );
+      expect(gone.status).toBe(204);
+      expect(await entries(`.trash/${WORLD}`)).toHaveLength(1);
+      expect(await text(COMMON)).toBe(common);
+    });
+
+    it("names Common's when no scope is given", async () => {
+      expect((await read(TWIN)).illustration.world).toBe(null);
+    });
+
+    it("answers 404 for a scope that does not have it", async () => {
+      expect((await get(`${TWIN}?currentWorld=nowhere`)).status).toBe(404);
+    });
+  });
 });

@@ -29,8 +29,12 @@ function writes<Item extends { id: string }, E extends { id: string }>(
   it("refuses to replace or delete an Official entry", async () => {
     const refused = { ok: false, code: "officialReadOnly" };
     const value = { ...entry, id: officialId } as E;
-    expect(await replaceEntryOf(resource, root, value, "e")).toEqual(refused);
-    expect(await deleteEntry(resource, root, officialId, "e")).toEqual(refused);
+    expect(await replaceEntryOf(resource, root, value, "e", undefined)).toEqual(
+      refused,
+    );
+    expect(
+      await deleteEntry(resource, root, officialId, "e", undefined),
+    ).toEqual(refused);
   });
 
   it("suffixes an id that clashes with an Official one", async () => {
