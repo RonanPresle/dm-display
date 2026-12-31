@@ -650,6 +650,35 @@ export const fr = {
     noTrackWorld: "Aucune piste pour ce monde.",
     global: "Global",
   },
+  trackEditor: {
+    new: "+ Nouvelle piste",
+    edit: (title: string) => `Modifier ${title}`,
+    titleNew: "Nouvelle piste",
+    titleEdit: "Modifier la piste",
+    title: "Titre (obligatoire)",
+    titleRequired: "Indiquez un titre.",
+    url: "Lien de la vidéo YouTube (obligatoire)",
+    urlRequired: "Collez le lien de la vidéo YouTube.",
+    urlInvalid: "Ce lien n’est pas une vidéo YouTube reconnue.",
+    urlOk: (id: string) => `Vidéo reconnue (${id})`,
+    urlHint: "Liens youtube.com/watch, youtu.be, shorts ou music.youtube.com.",
+    check: "Vérifier sur YouTube",
+    global: "Global (tous les mondes)",
+    scopeGlobal: "Proposée dans tous les mondes.",
+    scopeWorld: (world: string) =>
+      `Proposée seulement quand ${world} est sélectionné, ou avec « Tous les mondes ».`,
+    file: (path: string) => `Fichier : ${path}`,
+    readOnly: (scope: string) => `${scope} : liste en lecture seule`,
+    readOnlyFix:
+      "Corrigez music.json à la main puis actualisez. Enregistrer maintenant effacerait les pistes invalides.",
+    saveRefused:
+      "La liste est en lecture seule : corrigez music.json à la main.",
+    confirmDelete: (playing: boolean) =>
+      "Supprimer cette piste ?" +
+      (playing ? " Elle est en cours de lecture et sera arrêtée." : ""),
+    saved: (title: string) => `Piste « ${title} » enregistrée.`,
+    deleted: (title: string) => `Piste « ${title} » supprimée.`,
+  },
   combat: {
     empty:
       "Aucun combattant. Ajoutez des adversaires depuis la colonne de gauche ou la page PNJ.",
@@ -1436,6 +1465,33 @@ export const en: Catalog = {
     noTrackWorld: "No track for this world.",
     global: "Global",
   },
+  trackEditor: {
+    new: "+ New track",
+    edit: (title) => `Edit ${title}`,
+    titleNew: "New track",
+    titleEdit: "Edit track",
+    title: "Title (required)",
+    titleRequired: "Enter a title.",
+    url: "YouTube video link (required)",
+    urlRequired: "Paste the YouTube video link.",
+    urlInvalid: "This link isn’t a recognised YouTube video.",
+    urlOk: (id) => `Video recognised (${id})`,
+    urlHint: "youtube.com/watch, youtu.be, shorts or music.youtube.com links.",
+    check: "Check on YouTube",
+    global: "Global (all worlds)",
+    scopeGlobal: "Offered in every world.",
+    scopeWorld: (world) =>
+      `Offered only when ${world} is selected, or with “All worlds”.`,
+    file: (path) => `File: ${path}`,
+    readOnly: (scope) => `${scope}: read-only list`,
+    readOnlyFix:
+      "Fix music.json by hand, then refresh. Saving now would drop the invalid tracks.",
+    saveRefused: "The list is read-only: fix music.json by hand.",
+    confirmDelete: (playing) =>
+      "Delete this track?" + (playing ? " It is playing and will stop." : ""),
+    saved: (title) => `Track “${title}” saved.`,
+    deleted: (title) => `Track “${title}” deleted.`,
+  },
   combat: {
     empty:
       "No combatants. Add adversaries from the left column or the NPCs page.",
@@ -1665,6 +1721,9 @@ export const NETWORK_ERRORS = {
 /** A move refused: the saved portrait's file is gone, so it cannot follow. */
 export const PORTRAIT_MISSING = "move.portraitMissing";
 
+/** A track save refused: the list has warnings, which the web checks itself. */
+export const TRACK_LIST_READ_ONLY = "music.readOnlyList";
+
 const NETWORK_TEXT: Readonly<
   Record<string, (catalog: Catalog, error: LoadError) => string>
 > = {
@@ -1674,6 +1733,7 @@ const NETWORK_TEXT: Readonly<
     c.load.httpError(params.status ?? "?"),
   [PORTRAIT_MISSING]: (c, { params }) =>
     c.npcEditor.portraitMissing(params.file ?? "?"),
+  [TRACK_LIST_READ_ONLY]: (c) => c.trackEditor.saveRefused,
 };
 
 export const loadErrorText = (catalog: Catalog, error: LoadError): string =>
