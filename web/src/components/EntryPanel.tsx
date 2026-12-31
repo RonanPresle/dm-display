@@ -28,6 +28,8 @@ type EntryPanelProps<D> = {
   conflict: Conflict | null;
   /** Null for an entry that does not exist yet. */
   deletion: Deletion | null;
+  /** Whether the draft holds all a save needs, besides its name. */
+  ready: (draft: D) => boolean;
   /** The form and the preview, once there is a draft. */
   children: (form: EntryForm<D>) => ReactNode;
 };
@@ -54,7 +56,7 @@ export function EntryPanel<D extends { nameFr: string }>(
       active={p.active}
       onClose={p.onClose}
       onSave={onSave}
-      canSave={editing !== null && !editing.saving}
+      canSave={editing !== null && !editing.saving && p.ready(editing.draft)}
       saving={editing?.saving ?? false}
       dirty={p.dirty}
       error={error && <FieldError message={error} />}
