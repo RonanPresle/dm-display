@@ -78,7 +78,10 @@ test("the table of contents lists h2 and h3, scrolls and follows the section", a
 }) => {
   await page.setViewportSize({ width: 1440, height: 500 });
   const panel = await openPage(page);
-  const entries = toc(page).getByRole("button");
+  // The headings, under the button that opens the editor.
+  const entries = toc(page)
+    .getByRole("button")
+    .filter({ hasNotText: "Modifier le scénario" });
   await expect(entries).toHaveText([
     "The eastern gate",
     "The breach",
