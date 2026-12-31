@@ -1,13 +1,9 @@
 /** POST, PUT and DELETE of the entries of the one catalog resource. */
-import type { IncomingMessage } from "node:http";
-import { text } from "node:stream/consumers";
 import type { z } from "zod";
 import {
-  packFreeText,
   ruleEntrySchema,
   skillEntrySchema,
   talentSchema,
-  type ValidationWarning,
 } from "@dm-display/shared";
 import {
   entryParams,
@@ -32,86 +28,22 @@ import {
   replaceEntryOf,
 } from "../domain/catalog-writes.ts";
 import type { Saved, WriteFailure } from "../domain/result.ts";
-import { apiError } from "../storage/errors.ts";
-import { InvalidJsonError, parseJson } from "../storage/json-file.ts";
-import { fileWarning, schemaWarnings } from "../storage/warnings.ts";
 import {
   anyScope,
   dataDirOf,
   namedScope,
   pathParams,
-  type Exchange,
   type Handler,
   type ScopeOfRequest,
 } from "./exchange.ts";
-import { fail, send, sendError, sendInvalid } from "./send.ts";
-
-const isJson = (req: IncomingMessage) =>
-  req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ===
-  "application/json";
-
-const pointer = (path: readonly PropertyKey[]) =>
-  path
-    .map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`)
-    .join("");
-
-/** The body with its Free text `fields` as they are stored. */
-function packed(body: unknown, fields: readonly string[]): unknown {
-  if (typeof body !== "object" || body === null || Array.isArray(body))
-    return body;
-  const entries = Object.entries(body).map(([key, value]) => [
-    key,
-    fields.includes(key) ? packFreeText(value) : value,
-  ]);
-  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
-}
-
-type Parsed<T> =
-  { ok: true; value: T } | { ok: false; issues: ValidationWarning[] };
-
-/** The request's JSON body, checked; an issue's `path` is a JSON Pointer. */
-async function readBody<T>(
-  req: IncomingMessage,
-  schema: z.ZodType<T>,
-  freeText: readonly string[],
-): Promise<Parsed<T>> {
-  let raw: unknown;
-  try {
-    raw = parseJson(await text(req));
-  } catch (err) {
-    if (!(err instanceof InvalidJsonError)) throw err;
-    return { ok: false, issues: [fileWarning("", err)] };
-  }
-  const parsed = schema.safeParse(packed(raw, freeText));
-  if (parsed.success) return { ok: true, value: parsed.data };
-  const issues = parsed.error.issues.flatMap((issue) =>
-    schemaWarnings(pointer(issue.path), { issues: [issue] }, []),
-  );
-  return { ok: false, issues };
-}
-
-/** The ETag named by `If-Match`, without its quotes. */
-const ifMatch = (req: IncomingMessage) =>
-  req.headers["if-match"]?.replace(/^"(.*)"$/, "$1");
-
-function refuse({ res }: Exchange, failure: WriteFailure) {
-  const headers: Record<string, string> = {};
-  if (failure.code === "preconditionFailed" && failure.etag !== null)
-    headers["ETag"] = `"${failure.etag}"`;
-  sendError(res, apiError(failure.code, {}), headers);
-}
-
-/** `{ <key>: entity, warnings }` under the new ETag. */
-function sendSaved(
-  { res }: Exchange,
-  status: number,
-  key: string,
-  saved: Saved<unknown>,
-  headers: Record<string, string>,
-) {
-  const body = { [key]: saved.entity, warnings: saved.warnings };
-  send(res, status, body, { ...headers, ETag: `"${saved.etag}"` });
-}
+import { fail, sendInvalid } from "./send.ts";
+import {
+  ifMatch,
+  isJson,
+  readBody,
+  refuse,
+  sendSaved,
+} from "./write-exchange.ts";
 
 type Writes<
   Item extends { id: string },
