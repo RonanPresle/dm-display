@@ -76,7 +76,7 @@ test("loads worlds, warnings, world filter across tabs, and proxied APIs", async
     page.getByRole("heading", { name: "Écran du MJ" }),
   ).toBeVisible();
 
-  const worldFilter = page.getByLabel("Monde");
+  const worldFilter = page.getByLabel("Monde", { exact: true });
   await expect(worldFilter.locator("option")).toHaveText([
     "Tous les mondes",
     "eldoria",

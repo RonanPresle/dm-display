@@ -5,11 +5,17 @@ import {
   frenchText,
   type Talent,
   type TalentActivation,
+  type TalentRecord,
 } from "@dm-display/shared";
 import type { Refusal } from "./apiResponse";
 import { issuesOn } from "./editorState";
-import { deleteTalent, getTalent, replaceTalent } from "../api/client";
-import type { EntryAccess } from "../hooks/useEntryEditor";
+import {
+  createTalent,
+  deleteTalent,
+  getTalent,
+  replaceTalent,
+} from "../api/client";
+import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
 
 export type TalentDraft = {
   nameFr: string;
@@ -40,9 +46,33 @@ export function talentIssues(refusal: Refusal | null) {
   return { name, description, others };
 }
 
-/** `talent` with the draft's fields; the server drops the blank languages. */
-export const talentBody = (draft: TalentDraft, talent: Talent): Talent => ({
-  ...talent,
+const EMPTY_DRAFT: TalentDraft = {
+  nameFr: "",
+  nameEn: "",
+  tier: 1,
+  activation: "passive",
+  ranked: false,
+  descriptionFr: "",
+  descriptionEn: "",
+};
+
+/** A missing name stays blank: the suffix alone names nothing. */
+const suffixed = (name: string, suffix: string) => name && `${name}${suffix}`;
+
+/** A new talent's draft: blank, or a copy of `source` under its own name. */
+export function newTalentDraft(source: TalentRecord | null): TalentDraft {
+  if (!source) return EMPTY_DRAFT;
+  const draft = talentDraft(source);
+  return {
+    ...draft,
+    // Game data, not interface text: each name is marked in its own Language.
+    nameFr: suffixed(draft.nameFr, " (maison)"),
+    nameEn: suffixed(draft.nameEn, " (homebrew)"),
+  };
+}
+
+/** The draft's fields; the server drops the blank languages. */
+export const newTalentBody = (draft: TalentDraft): Omit<Talent, "id"> => ({
   tier: draft.tier,
   activation: draft.activation,
   ranked: draft.ranked,
@@ -50,14 +80,29 @@ export const talentBody = (draft: TalentDraft, talent: Talent): Talent => ({
   description: { fr: draft.descriptionFr, en: draft.descriptionEn },
 });
 
+/** `talent` with the draft's fields. */
+export const talentBody = (draft: TalentDraft, talent: Talent): Talent => ({
+  ...talent,
+  ...newTalentBody(draft),
+});
+
+const talentReply = apiTalentResponseSchema.transform(
+  ({ talent, warnings }) => ({ entry: talent, warnings }),
+);
+
 export const talentAccess = (id: string): EntryAccess<Talent, TalentDraft> => ({
   load: (fetchFn, signal) => getTalent(id, fetchFn, signal),
   replace: (draft, talent, etag, fetchFn) =>
     replaceTalent(talentBody(draft, talent), etag, fetchFn),
   remove: (talent, etag, fetchFn) => deleteTalent(talent.id, etag, fetchFn),
-  schema: apiTalentResponseSchema.transform(({ talent, warnings }) => ({
-    entry: talent,
-    warnings,
-  })),
+  schema: talentReply,
   toDraft: talentDraft,
+});
+
+export const newTalentAccess = (
+  source: TalentRecord | null,
+): CreateAccess<Talent, TalentDraft> => ({
+  draft: newTalentDraft(source),
+  create: (draft, fetchFn) => createTalent(newTalentBody(draft), fetchFn),
+  schema: talentReply,
 });

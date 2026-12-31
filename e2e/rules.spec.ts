@@ -46,7 +46,7 @@ async function checkPopup(
 
 test("hides rules, warns on missing ref, pins popups", async ({ page }) => {
   await page.goto("/");
-  const opts = page.getByLabel("Monde").locator("option");
+  const opts = page.getByLabel("Monde", { exact: true }).locator("option");
   await expect(opts).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   await page.getByRole("button", { name: /^Avertissements/ }).click();
   const warnings = page.getByRole("dialog", { name: "Avertissements" });

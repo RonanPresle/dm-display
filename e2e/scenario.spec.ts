@@ -5,7 +5,8 @@ import { withTempServer } from "./temp-server";
 
 const openPage = async (page: Page, world: string | null = "eldoria") => {
   await page.goto("/");
-  if (world) await page.getByLabel("Monde").selectOption(world);
+  if (world)
+    await page.getByLabel("Monde", { exact: true }).selectOption(world);
   return page.getByRole("tabpanel", { name: "Scénario" });
 };
 const toc = (page: Page) => page.getByRole("navigation", { name: "Sommaire" });
@@ -38,11 +39,11 @@ test("shows the pick-a-World and no-scenario empty states, and switches World", 
     ).toBeVisible();
     await expect(toc(page).getByRole("button")).toHaveCount(0);
 
-    await page.getByLabel("Monde").selectOption("eldoria");
+    await page.getByLabel("Monde", { exact: true }).selectOption("eldoria");
     await expect(
       panel.getByRole("heading", { name: "Siege of Eldoria" }),
     ).toBeVisible();
-    await page.getByLabel("Monde").selectOption("frostholm");
+    await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
     await expect(
       panel.getByRole("heading", { level: 1, name: "Frostholm" }),
     ).toBeVisible();
@@ -191,7 +192,7 @@ test("the References toggle hides the column and is remembered", async ({
   await toggle.click();
   await expect(refs(page)).toBeHidden();
   await page.reload();
-  await page.getByLabel("Monde").selectOption("eldoria");
+  await page.getByLabel("Monde", { exact: true }).selectOption("eldoria");
   await expect(refs(page)).toBeHidden();
   await toggle.click();
   await expect(refs(page)).toBeVisible();

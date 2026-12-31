@@ -20,6 +20,7 @@ const frame = (p: { dirty?: boolean; conflict?: Conflict | null }) => {
         dirty={p.dirty ?? false}
         error={null}
         conflict={conflict}
+        deletion={null}
       >
         form
       </EditorPanel>
@@ -114,6 +115,7 @@ describe("EditorPanel", () => {
           dirty={false}
           error={null}
           conflict={conflict}
+          deletion={null}
         >
           form
         </EditorPanel>

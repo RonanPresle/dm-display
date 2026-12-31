@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { useDeletePrompt, type Deletion } from "../hooks/useDeletePrompt";
 import type { Conflict } from "../hooks/useEntryEditor";
 import { useOverlay } from "../hooks/useOverlay";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
@@ -16,6 +17,7 @@ import {
   leaveStep,
   type EditorHandle,
 } from "../utils/leavePrompt";
+import { ConflictPrompt } from "./ConflictPrompt";
 import { EditorPrompt } from "./EditorPrompt";
 import { Button } from "./ui/Button";
 import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
@@ -38,6 +40,8 @@ type EditorPanelProps = {
   error: ReactNode;
   /** Set when the write was stale: the footer asks what to do. */
   conflict: Conflict | null;
+  /** Offers Delete, which asks first; null when there is nothing to delete. */
+  deletion: Deletion | null;
   children: ReactNode;
 };
 
@@ -65,8 +69,10 @@ export function EditorPanel(p: EditorPanelProps) {
   const [asking, dispatch] = useReducer(askingReducer, null);
   // One prompt at a time: a save refused as stale while asking takes over.
   if (asking && p.conflict) dispatch({ type: "stale" });
+  const del = useDeletePrompt(p.deletion);
   const request = (leave: () => void) => {
     const step = leaveStep(p);
+    if (step !== "stay") del.drop();
     if (step === "leave") leave();
     if (step !== "ask") return;
     p.conflict?.dismiss();
@@ -75,8 +81,12 @@ export function EditorPanel(p: EditorPanelProps) {
   const close = () => request(p.onClose);
   useImperativeHandle(p.ref, () => ({ leave: request }));
   const keep = () => dispatch({ type: "kept" });
-  useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? close));
-  const del = p.conflict?.write === "delete";
+  const answerNo = del.question === null ? close : del.keep;
+  useOverlay(p.active, asking ? keep : (p.conflict?.dismiss ?? answerNo));
+  const onSave = () => {
+    del.drop();
+    p.onSave();
+  };
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -108,6 +118,7 @@ export function EditorPanel(p: EditorPanelProps) {
           {asking ? (
             <EditorPrompt
               key="discard"
+              tone="accent"
               title={tx.editor.discardQuestion}
               safe={{ label: tx.editor.keepEditing, onClick: keep }}
               actions={[
@@ -119,36 +130,45 @@ export function EditorPanel(p: EditorPanelProps) {
               ]}
             />
           ) : p.conflict ? (
+            <ConflictPrompt key="conflict" conflict={p.conflict} />
+          ) : del.question !== null ? (
             <EditorPrompt
-              key="conflict"
-              title={tx.editor.conflict}
-              description={
-                del ? tx.editor.conflictDelete : tx.editor.conflictSave
-              }
-              safe={{ label: tx.editor.cancel, onClick: p.conflict.dismiss }}
+              key="delete"
+              tone="danger"
+              title={del.question}
+              description={tx.editor.deleteFinal}
+              safe={{ label: tx.editor.deleteKeep, onClick: del.keep }}
               actions={[
                 {
-                  label: tx.editor.reload,
-                  variant: "secondary",
-                  onClick: p.conflict.reload,
-                },
-                {
-                  label: del ? tx.editor.deleteAnyway : tx.editor.overwrite,
-                  variant: del ? "danger" : "primary",
-                  onClick: p.conflict.overwrite,
+                  label: tx.editor.deleteForGood,
+                  variant: "danger",
+                  onClick: del.confirm,
                 },
               ]}
             />
           ) : (
             <div className="flex flex-col gap-2 px-5 py-3">
               {p.error}
+              {del.error && <FieldError message={del.error} />}
               <div className="flex justify-end gap-2">
+                {p.deletion && (
+                  <Button
+                    ref={del.askRef}
+                    variant="icon"
+                    icon={Trash2}
+                    aria-label={tx.editor.delete}
+                    title={tx.editor.delete}
+                    className="mr-auto"
+                    onClick={del.ask}
+                    disabled={p.saving}
+                  />
+                )}
                 <Button variant="secondary" onClick={close} disabled={p.saving}>
                   {tx.editor.cancel}
                 </Button>
                 <Button
                   variant="primary"
-                  onClick={p.onSave}
+                  onClick={onSave}
                   disabled={!p.canSave}
                 >
                   {tx.editor.save}

@@ -6,11 +6,13 @@ import {
   readWriteReply,
   type ApiReply,
   type Fetch,
+  type Refusal,
   type Schema,
 } from "../utils/apiResponse";
 import {
   editorReducer,
   isDirty,
+  openedState,
   staleEtag,
   type EditorAction,
   type EditorState,
@@ -37,6 +39,15 @@ export type EntryAccess<E, D> = {
   toDraft: (entry: E) => D;
 };
 
+/** How one kind of entry is created: nothing to load, no version to match. */
+export type CreateAccess<E, D> = {
+  /** What the editor opens on. */
+  draft: D;
+  /** The POST of `draft`. */
+  create: (draft: D, fetchFn: Fetch) => Promise<ApiReply>;
+  schema: Schema<EntryBody<E>>;
+};
+
 /** A write refused because the entry changed, and the ways out. */
 export type Conflict = {
   /** What was refused: the prompt words itself on it. */
@@ -59,6 +70,48 @@ const NO_BODY: Schema<null> = {
   safeParse: () => ({ success: true, data: null }),
 };
 
+/** One write: `done` gets its answer, else `refused` says why not. */
+async function attempt<T>(
+  request: () => Promise<ApiReply>,
+  schema: Schema<T>,
+  done: (data: T) => void,
+  refused: (refusal: Refusal) => void,
+) {
+  try {
+    const written = readWriteReply(await request(), schema);
+    if (written.ok) return done(written.data);
+    refused(written.refusal);
+  } catch {
+    // fetch rejects only when the server cannot be reached.
+    refused({ error: unreachable, issues: [], etag: null });
+  }
+}
+
+/** The draft of one editor, and the guard that runs one write at a time. */
+function useDraft<E, D>(initial: () => EditorState<E, D>) {
+  const [state, dispatch] = useReducer(
+    (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
+    undefined,
+    initial,
+  );
+  const change = useCallback(
+    (part: Partial<D>) => dispatch({ type: "changed", change: part }),
+    [],
+  );
+  const refuse = (refusal: Refusal) => dispatch({ type: "refused", refusal });
+  const start = async (
+    write: Write,
+    send: (
+      editing: Extract<EditorState<E, D>, { kind: "editing" }>,
+    ) => Promise<void>,
+  ) => {
+    if (state.kind !== "editing" || state.saving) return;
+    dispatch({ type: "writing", write });
+    await send(state);
+  };
+  return { state, dispatch, change, refuse, start, dirty: isDirty(state) };
+}
+
 /**
  * The save path every editor shares: opens the entry with its ETag, holds the
  * draft, and saves or deletes that version. `onSaved` gets the entry as saved;
@@ -67,12 +120,11 @@ const NO_BODY: Schema<null> = {
 export function useEntryEditor<E, D>(
   access: EntryAccess<E, D>,
   onSaved: (saved: EntryBody<E>) => void,
-  onDeleted: () => void,
+  onDeleted: (entry: E) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {
-  const [state, dispatch] = useReducer(
-    (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
-    { kind: "loading" },
+  const { state, dispatch, change, refuse, start, dirty } = useDraft<E, D>(
+    () => ({ kind: "loading" }),
   );
 
   const [reloads, setReloads] = useState(0);
@@ -99,28 +151,7 @@ export function useEntryEditor<E, D>(
         dispatch({ type: "openFailed", error: unreachable });
     });
     return () => ac.abort();
-  }, [access, fetchFn, reloads]);
-
-  const change = useCallback(
-    (part: Partial<D>) => dispatch({ type: "changed", change: part }),
-    [],
-  );
-
-  const attempt = async <T>(
-    request: () => Promise<ApiReply>,
-    schema: Schema<T>,
-    done: (data: T) => void,
-  ) => {
-    try {
-      const written = readWriteReply(await request(), schema);
-      if (written.ok) return done(written.data);
-      dispatch({ type: "refused", refusal: written.refusal });
-    } catch {
-      // fetch rejects only when the server cannot be reached.
-      const refusal = { error: unreachable, issues: [], etag: null };
-      dispatch({ type: "refused", refusal });
-    }
-  };
+  }, [access, fetchFn, reloads, dispatch]);
 
   const send = (write: Write, draft: D, entry: E, etag: string) =>
     write === "save"
@@ -128,16 +159,19 @@ export function useEntryEditor<E, D>(
           () => access.replace(draft, entry, etag, fetchFn),
           access.schema,
           onSaved,
+          refuse,
         )
-      : attempt(() => access.remove(entry, etag, fetchFn), NO_BODY, onDeleted);
+      : attempt(
+          () => access.remove(entry, etag, fetchFn),
+          NO_BODY,
+          () => onDeleted(entry),
+          refuse,
+        );
 
-  const start = async (write: Write) => {
-    if (state.kind !== "editing" || state.saving) return;
-    dispatch({ type: "writing", write });
-    await send(write, state.draft, state.entry, state.etag);
-  };
-  const save = () => start("save");
-  const remove = () => start("delete");
+  const write = (kind: Write) =>
+    start(kind, ({ draft, entry, etag }) => send(kind, draft, entry, etag));
+  const save = () => write("save");
+  const remove = () => write("delete");
 
   const conflict = (): Conflict | null => {
     if (state.kind !== "editing") return null;
@@ -163,7 +197,28 @@ export function useEntryEditor<E, D>(
     change,
     save,
     remove,
-    dirty: isDirty(state),
+    dirty,
     conflict: conflict(),
   };
+}
+
+/** The same save path for an entry that does not exist yet. */
+export function useNewEntry<E, D>(
+  access: CreateAccess<E, D>,
+  onSaved: (saved: EntryBody<E>) => void,
+  fetchFn: Fetch = globalThis.fetch,
+) {
+  const { state, change, refuse, start, dirty } = useDraft<null, D>(() =>
+    openedState(null, access.draft, ""),
+  );
+  const save = () =>
+    start("save", ({ draft }) =>
+      attempt(
+        () => access.create(draft, fetchFn),
+        access.schema,
+        onSaved,
+        refuse,
+      ),
+    );
+  return { state, change, save, dirty, conflict: null };
 }

@@ -28,7 +28,7 @@ test("hides talents world and follows the screen Language", async ({
   page,
 }) => {
   await page.goto("/");
-  const worlds = page.getByLabel("Monde").locator("option");
+  const worlds = page.getByLabel("Monde", { exact: true }).locator("option");
   await expect(worlds).toHaveText(["Tous les mondes", "eldoria", "frostholm"]);
   const panel = await openTab(page, "Talents");
   await expect(panel.getByRole("group")).toHaveCount(0);
@@ -167,7 +167,7 @@ test("filters survive Page and World changes, not a reload", async ({
   await expect(panel).toContainText(`1 sur ${ALL} talents`);
 
   await openTab(page, "PNJ");
-  await page.getByLabel("Monde").selectOption("frostholm");
+  await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
   await openTab(page, "Talents");
   await expect(search).toHaveValue("POSTURE");
   await expect(panel.getByLabel("Origine")).toHaveValue("custom");

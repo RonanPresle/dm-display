@@ -1,4 +1,4 @@
-import type { MusicTrack, NpcRecord } from "@dm-display/shared";
+import type { MusicTrack, NpcRecord, TalentRecord } from "@dm-display/shared";
 import {
   useCallback,
   useMemo,
@@ -18,6 +18,8 @@ import {
   type TalentFilters,
 } from "./utils/talentFilter";
 import { filtersForTalent } from "./utils/talentGoTo";
+import { targetKey, type TalentEditorTarget } from "./utils/talentEditorTarget";
+import type { UsageSources } from "./utils/talentUsage";
 import { IllustrationsView } from "./components/IllustrationsView";
 import { ScenarioView } from "./components/ScenarioView";
 import { PortraitModal } from "./components/PortraitModal";
@@ -25,6 +27,7 @@ import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
 import { RulesDrawer, RulesError } from "./components/RulesDrawer";
+import { NewTalentEditor } from "./components/NewTalentEditor";
 import { TalentEditor } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
@@ -209,24 +212,31 @@ function NamesDrawerSlot({
 
 type TalentEditorSlotProps = {
   ref: Ref<EditorHandle>;
-  /** The talent edited; none keeps the editor closed. */
-  id: string | null;
+  /** None keeps the editor closed. */
+  target: TalentEditorTarget | null;
   ruleLookup: GameData["ruleLookup"];
   active: boolean;
   onClose: () => void;
   onSaved: (id: string) => void;
+  usage: UsageSources;
+  onDeleted: () => void;
 };
 
 /** The talent editor over its Page, hidden with it so the draft stays. */
-function TalentEditorSlot({ id, ...p }: TalentEditorSlotProps) {
-  if (id === null) return null;
+function TalentEditorSlot({ target, ...p }: TalentEditorSlotProps) {
+  if (target === null) return null;
+  const key = targetKey(target);
   return (
     <div
       className="contents"
       inert={!p.active}
       style={{ visibility: p.active ? "visible" : "hidden" }}
     >
-      <TalentEditor key={id} id={id} {...p} />
+      {target.kind === "edit" ? (
+        <TalentEditor key={key} id={target.id} {...p} />
+      ) : (
+        <NewTalentEditor key={key} source={target.source} {...p} />
+      )}
     </div>
   );
 }
@@ -335,23 +345,45 @@ function Shell({
     () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
     [changeTalentFilters],
   );
-  const [editedTalent, setEditedTalent] = useState<string | null>(null);
+  const [talentEditor, setTalentEditor] = useState<TalentEditorTarget | null>(
+    null,
+  );
   const editorRef = useRef<EditorHandle>(null);
   // An open editor decides: it may hold changes, or a write still running.
-  const editTalent = useCallback(
-    (id: string) => {
-      if (id === editedTalent) return;
-      const open = () => setEditedTalent(id);
+  const openTalentEditor = useCallback(
+    (target: TalentEditorTarget) => {
+      if (talentEditor && targetKey(target) === targetKey(talentEditor)) return;
+      const open = () => setTalentEditor(target);
       if (editorRef.current) editorRef.current.leave(open);
       else open();
     },
-    [editedTalent],
+    [talentEditor],
+  );
+  const editTalent = useCallback(
+    (id: string) => openTalentEditor({ kind: "edit", id }),
+    [openTalentEditor],
+  );
+  const newTalent = useCallback(
+    () => openTalentEditor({ kind: "create", source: null }),
+    [openTalentEditor],
+  );
+  const duplicateTalent = useCallback(
+    (source: TalentRecord) => openTalentEditor({ kind: "create", source }),
+    [openTalentEditor],
   );
   // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
-    setEditedTalent(null);
+    setTalentEditor(null);
     setHighlightedTalent(id);
     void talents.refresh();
+    void data.translations.refresh();
+  };
+  // NPCs and talents that cited it now warn: theirs are the only list
+  // warnings that check References, and a Scenario's check no talent.
+  const onTalentDeleted = () => {
+    setTalentEditor(null);
+    void talents.refresh();
+    void data.npcs.refresh();
     void data.translations.refresh();
   };
   const goToTalents = useCallback(
@@ -490,6 +522,8 @@ function Shell({
           onClearFilters={clearTalentFilters}
           highlightedId={highlightedTalent}
           onEdit={editTalent}
+          onNew={newTalent}
+          onDuplicate={duplicateTalent}
         />
       </>
     ),
@@ -559,11 +593,24 @@ function Shell({
                       ))}
                       <TalentEditorSlot
                         ref={editorRef}
-                        id={editedTalent}
+                        target={talentEditor}
                         ruleLookup={markupLookup}
                         active={activePage === "talents"}
-                        onClose={() => setEditedTalent(null)}
+                        onClose={() => setTalentEditor(null)}
                         onSaved={onTalentSaved}
+                        onDeleted={onTalentDeleted}
+                        usage={{
+                          lists: [worlds, data.npcs, talents, rules, skills],
+                          worlds: worlds.worlds.map((w) => w.name),
+                          data: {
+                            npcs,
+                            combatants: combat.view.combatants,
+                            talents: talents.talents,
+                            states: rules.states,
+                            qualities: rules.qualities,
+                            skills: skills.skills,
+                          },
+                        }}
                       />
                       <Toast message={toast.message} />
                     </main>

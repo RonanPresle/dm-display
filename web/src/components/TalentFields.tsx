@@ -15,8 +15,8 @@ import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 
 type TalentFieldsProps = {
-  /** The talent edited, which its own picker does not offer. */
-  id: string;
+  /** The talent edited, which its own picker does not offer; null for a new one. */
+  id: string | null;
   draft: TalentDraft;
   change: (part: Partial<TalentDraft>) => void;
   refusal: Refusal | null;

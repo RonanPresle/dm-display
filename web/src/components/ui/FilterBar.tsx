@@ -23,6 +23,8 @@ export type FilterBarProps = {
   onClear: () => void;
   /** Already worded by the one count rule; pushed to the right. */
   count: string;
+  /** The list's main action, after the count. */
+  action?: ReactNode;
 };
 
 const EMPTY_CLS =
@@ -49,7 +51,7 @@ export function ListEmpty({
 
 /**
  * The row at the top of a list. Slots in order: title, search, controls,
- * Effacer, count. Wraps on narrow widths; every control is 34px high.
+ * Effacer, count, action. Wraps on narrow widths; every control is 34px high.
  */
 export function FilterBar({
   title,
@@ -58,6 +60,7 @@ export function FilterBar({
   filtered,
   onClear,
   count,
+  action,
 }: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
@@ -87,6 +90,7 @@ export function FilterBar({
         </Button>
       )}
       <span className="ml-auto text-[12.5px] text-text/70">{count}</span>
+      {action}
     </div>
   );
 }

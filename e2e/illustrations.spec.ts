@@ -34,7 +34,7 @@ test("lists every Illustration under all Worlds with its scope tag", async ({
 
 test("scopes to a World then Common, and shows no tag", async ({ page }) => {
   const panel = await openPage(page);
-  await page.getByLabel("Monde").selectOption("eldoria");
+  await page.getByLabel("Monde", { exact: true }).selectOption("eldoria");
   await expect
     .poll(() => titles(panel))
     .toEqual([
@@ -45,7 +45,7 @@ test("scopes to a World then Common, and shows no tag", async ({ page }) => {
     ]);
   await expect(panel.getByRole("figure").nth(0)).not.toContainText("eldoria");
   await expect(panel.getByRole("figure").nth(2)).not.toContainText("Commun");
-  await page.getByLabel("Monde").selectOption("frostholm");
+  await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
   await expect(panel).toContainText("2 illustrations");
   await expect
     .poll(() => titles(panel))
@@ -78,7 +78,7 @@ test("says so when a World has no Illustration", async ({ page }) => {
   await withTempServer(page, "dm-display-illus-e2e-", async (dir) => {
     await rm(join(dir, "common/illustrations.json"));
     const panel = await openPage(page);
-    await page.getByLabel("Monde").selectOption("frostholm");
+    await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
     await expect(panel).toContainText("Aucune illustration dans ce monde.");
     await expect(panel).toContainText("0 illustration");
   });

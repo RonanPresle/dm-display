@@ -26,7 +26,7 @@ test("edits a Custom talent's name and description", async ({ page }) => {
     const scenario = join(dataDir, "worlds", "eldoria", "scenario.md");
     await appendFile(scenario, "\nIl connaît [[talents:iron-stance]].\n");
     await page.goto("/");
-    await page.getByLabel("Monde").selectOption("eldoria");
+    await page.getByLabel("Monde", { exact: true }).selectOption("eldoria");
     const panel = await openTalents(page);
     await panel
       .getByRole("button", { name: "Modifier Posture de fer" })
@@ -196,7 +196,7 @@ test("keeps an unsaved draft until Discard", async ({ page }) => {
     await expect(prompt).toBeVisible();
     await prompt.getByRole("button", { name: "Continuer" }).click();
 
-    const world = page.getByLabel("Monde");
+    const world = page.getByLabel("Monde", { exact: true });
     await world.selectOption("eldoria");
     await expect(page.getByRole("status").last()).toHaveText(
       "Enregistrez ou abandonnez vos modifications avant de changer de monde.",

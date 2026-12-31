@@ -15,7 +15,7 @@ test("filters NPC cards by world and shows the selected sheet in the panel", asy
   page,
 }) => {
   await page.goto("/");
-  const worldFilter = page.getByLabel("Monde");
+  const worldFilter = page.getByLabel("Monde", { exact: true });
   const panel = await npcPanel(page);
   const guard = npcCard(panel, "City Guard");
   const mage = npcCard(panel, "Frost Mage");
@@ -212,7 +212,7 @@ test("search ignores case, accents and Language, and survives Page and World cha
   await page.getByRole("tab", { name: "PNJ" }).click();
   await expect(search).toHaveValue("city");
 
-  await page.getByLabel("Monde").selectOption("frostholm");
+  await page.getByLabel("Monde", { exact: true }).selectOption("frostholm");
   await expect(search).toHaveValue("city");
   await expect(panel).toContainText("0 sur 1 PNJ");
 
@@ -238,7 +238,7 @@ test("the type filter narrows the grid, shows Effacer and survives Page and Worl
   await page.getByRole("tab", { name: "PNJ" }).click();
   await expect(nemesis).toBeChecked();
 
-  await page.getByLabel("Monde").selectOption("eldoria");
+  await page.getByLabel("Monde", { exact: true }).selectOption("eldoria");
   await expect(nemesis).toBeChecked();
   await expect(panel).toContainText("0 sur 1 PNJ");
   await expect(panel).toContainText("Aucun PNJ ne correspond aux filtres.");

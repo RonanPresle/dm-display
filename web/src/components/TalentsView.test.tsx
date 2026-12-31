@@ -1,7 +1,7 @@
 import type { TalentRecord } from "@dm-display/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { DEFAULT_TALENT_FILTERS } from "../utils/talentFilter";
 import { TalentsView } from "./TalentsView";
@@ -36,6 +36,8 @@ function Harness({ talents }: { talents: TalentRecord[] }) {
       onFiltersChange={setFilters}
       highlightedId={null}
       onEdit={() => {}}
+      onNew={() => {}}
+      onDuplicate={() => {}}
       onClearFilters={() => setFilters(DEFAULT_TALENT_FILTERS)}
     />
   );
@@ -73,6 +75,8 @@ describe("TalentsView highlight", () => {
         onClearFilters={() => {}}
         highlightedId={highlightedId}
         onEdit={() => {}}
+        onNew={() => {}}
+        onDuplicate={() => {}}
       />,
     );
   it("puts the highlighted talent first with the accent border", () => {
@@ -266,5 +270,34 @@ describe("TalentsView", () => {
     const act = screen.getByRole("combobox", { name: "Activation" });
     expect(within(act).getByRole("option", { name: "Passive" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Clear" })).toBeVisible();
+  });
+});
+
+describe("TalentsView create actions", () => {
+  it("offers New talent, and Duplicate on every card, Official ones too", () => {
+    const onNew = vi.fn<() => void>();
+    const onDuplicate = vi.fn<(talent: TalentRecord) => void>();
+    render(
+      <TalentsView
+        talents={SAMPLE}
+        filters={DEFAULT_TALENT_FILTERS}
+        onFiltersChange={() => {}}
+        onClearFilters={() => {}}
+        highlightedId={null}
+        onEdit={() => {}}
+        onNew={onNew}
+        onDuplicate={onDuplicate}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "+ Nouveau talent" }));
+    expect(onNew).toHaveBeenCalledOnce();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dupliquer Parade en talent maison" }),
+    );
+    expect(onDuplicate).toHaveBeenCalledWith(SAMPLE[1]);
+    expect(screen.getAllByRole("button", { name: /^Dupliquer/ })).toHaveLength(
+      SAMPLE.length,
+    );
   });
 });

@@ -36,23 +36,28 @@ export type EditorAction<E, D> =
   | { type: "overwriting" }
   | { type: "reloading" };
 
+/** An editor just opened on `draft`: nothing written, nothing unsaved. */
+export const openedState = <E, D>(
+  entry: E,
+  draft: D,
+  etag: string,
+): EditorState<E, D> => ({
+  kind: "editing",
+  entry,
+  draft,
+  opened: draft,
+  etag,
+  saving: false,
+  write: "save",
+  refusal: null,
+});
+
 export function editorReducer<E, D>(
   state: EditorState<E, D>,
   action: EditorAction<E, D>,
 ): EditorState<E, D> {
-  if (action.type === "opened") {
-    const { entry, draft, etag } = action;
-    return {
-      kind: "editing",
-      entry,
-      draft,
-      opened: draft,
-      etag,
-      saving: false,
-      write: "save",
-      refusal: null,
-    };
-  }
+  if (action.type === "opened")
+    return openedState(action.entry, action.draft, action.etag);
   if (action.type === "openFailed")
     return { kind: "loadFailed", error: action.error };
   if (action.type === "reloading") return { kind: "loading" };

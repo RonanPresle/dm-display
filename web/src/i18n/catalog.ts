@@ -272,6 +272,10 @@ export const fr = {
     reload: "Recharger",
     overwrite: "Écraser",
     deleteAnyway: "Supprimer quand même",
+    delete: "Supprimer",
+    deleteKeep: "Garder",
+    deleteForGood: "Supprimer définitivement",
+    deleteFinal: "Cette action ne peut pas être annulée.",
     discardQuestion: "Abandonner les modifications ?",
     discard: "Abandonner",
     keepEditing: "Continuer",
@@ -280,7 +284,10 @@ export const fr = {
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
+    duplicateOf: (name: string) => `Dupliquer ${name} en talent maison`,
+    newTalent: "+ Nouveau talent",
     title: "Modifier le talent maison",
+    titleNew: "Nouveau talent maison",
     nameFr: "Nom en français (obligatoire)",
     nameEn: "Nom en anglais",
     nameRequired: "Indiquez au moins le nom en français.",
@@ -290,6 +297,13 @@ export const fr = {
       "Mise en forme : **gras**, _italique_, et liens vers les règles, par exemple [[states:chancelant|chancelant]] ou [[qualities:perforant|Perforant]]. Sans version anglaise, le talent s’affiche en français avec la mention « FR seul ».",
     preview: "Aperçu",
     saved: (name: string) => `Talent « ${name} » enregistré.`,
+    deleted: (name: string) => `Talent « ${name} » supprimé.`,
+    confirmDelete: (npcs: number, links: number) =>
+      "Supprimer ce talent ?" +
+      (npcs ? ` ${npcs} PNJ l’utilise${npcs > 1 ? "nt" : ""}.` : "") +
+      (links
+        ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
+        : ""),
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -847,6 +861,10 @@ export const en: Catalog = {
     reload: "Reload",
     overwrite: "Overwrite",
     deleteAnyway: "Delete anyway",
+    delete: "Delete",
+    deleteKeep: "Keep",
+    deleteForGood: "Delete permanently",
+    deleteFinal: "This can’t be undone.",
     discardQuestion: "Discard your changes?",
     discard: "Discard",
     keepEditing: "Keep editing",
@@ -854,7 +872,10 @@ export const en: Catalog = {
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,
+    duplicateOf: (name) => `Duplicate ${name} as a homebrew talent`,
+    newTalent: "+ New talent",
     title: "Edit homebrew talent",
+    titleNew: "New homebrew talent",
     nameFr: "French name (required)",
     nameEn: "English name",
     nameRequired: "Enter at least the French name.",
@@ -864,6 +885,13 @@ export const en: Catalog = {
       "Formatting: **bold**, _italic_, and links to rules such as [[states:chancelant|staggered]] or [[qualities:perforant|Pierce]]. Without an English version, the talent shows in French marked “FR only”.",
     preview: "Preview",
     saved: (name) => `Talent “${name}” saved.`,
+    deleted: (name) => `Talent “${name}” deleted.`,
+    confirmDelete: (npcs, links) =>
+      "Delete this talent?" +
+      (npcs ? ` ${npcs} NPC${npcs > 1 ? "s use" : " uses"} it.` : "") +
+      (links
+        ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
+        : ""),
   },
   freeText: {
     only: (lang) => `${lang} only`,

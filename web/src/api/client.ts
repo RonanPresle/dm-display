@@ -60,6 +60,14 @@ export const getTalent = (id: string, fetchFn: Fetch, signal: AbortSignal) =>
     params: { path: { id } },
   });
 
+/** The server picks the id. */
+export const createTalent = (body: Omit<Talent, "id">, fetchFn: Fetch) =>
+  client.POST("/api/talents", {
+    parseAs: "text",
+    fetch: sending(fetchFn),
+    body,
+  });
+
 /** `etag` is the one the talent was opened with: a changed one answers 412. */
 export const replaceTalent = (body: Talent, etag: string, fetchFn: Fetch) =>
   client.PUT("/api/talents/{id}", {

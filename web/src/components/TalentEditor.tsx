@@ -1,95 +1,81 @@
-import { pickText } from "@dm-display/shared";
-import { useMemo, useState, type Ref } from "react";
+import {
+  countEntryUsage,
+  pickText,
+  totalLinks,
+  type Talent,
+} from "@dm-display/shared";
+import { useMemo } from "react";
+import type { Deletion } from "../hooks/useDeletePrompt";
 import { useEntryEditor } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
-import { loadErrorText, translateError, type Catalog } from "../i18n/catalog";
+import { loadErrorText } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
-import type { Fetch, Refusal } from "../utils/apiResponse";
-import { savedMessage } from "../utils/editorState";
-import type { EditorHandle } from "../utils/leavePrompt";
-import type { RuleLookup } from "../utils/ruleLookup";
-import { talentAccess, talentIssues } from "../utils/talentDraft";
-import { EditorPanel, FieldError } from "./EditorPanel";
-import { ResourceError } from "./ResourceError";
-import { TalentFields } from "./TalentFields";
-import { TalentPreview } from "./TalentPreview";
+import type { Fetch } from "../utils/apiResponse";
+import { talentAccess } from "../utils/talentDraft";
+import { loadScenarios, type UsageSources } from "../utils/talentUsage";
+import {
+  TalentPanel,
+  useTalentSaved,
+  type TalentEditorFrameProps,
+} from "./TalentPanel";
 
-export type TalentEditorProps = {
-  ref: Ref<EditorHandle>;
+export type TalentEditorProps = TalentEditorFrameProps & {
   /** The Custom talent edited; give each one its own `key`. */
   id: string;
-  ruleLookup: RuleLookup;
-  /** False while the Talents Page is hidden: the draft stays. */
-  active: boolean;
-  onClose: () => void;
-  /** The talent is saved: what lists it is stale, and the editor done. */
-  onSaved: (id: string) => void;
+  /** What may use or cite the talent, but the Scenarios. */
+  usage: UsageSources;
+  /** The talent is gone: what lists it is stale, and the editor done. */
+  onDeleted: () => void;
   fetchFn?: Fetch;
 };
 
-/** What no field shows of a refusal: its other issues, else its reason. */
-function formError(tx: Catalog, refusal: Refusal | null) {
-  if (!refusal) return null;
-  if (refusal.issues.length === 0) return loadErrorText(tx, refusal.error);
-  const { others } = talentIssues(refusal);
-  return others.map((i) => translateError(tx, i.code, i.params)).join(" · ");
-}
-
-/** The side panel that edits one Custom talent, with its live preview. */
+/** The editor of an existing Custom talent. */
 export function TalentEditor(p: TalentEditorProps) {
   const { tx, language } = useCatalog();
   const toast = useToast();
   const access = useMemo(() => talentAccess(p.id), [p.id]);
-  const { state, change, save, dirty, conflict } = useEntryEditor(
+  const onDeleted = (talent: Talent) => {
+    toast(tx.talentEditor.deleted(pickText(talent.name, language).text));
+    p.onDeleted();
+  };
+  const editor = useEntryEditor(
     access,
-    ({ entry, warnings }) => {
-      const name = pickText(entry.name, language).text;
-      toast(savedMessage(tx, tx.talentEditor.saved(name), warnings));
-      p.onSaved(entry.id);
-    },
-    // No delete button yet; a deleted talent leaves its lists stale too.
-    () => p.onSaved(p.id),
+    useTalentSaved(p.onSaved),
+    onDeleted,
     p.fetchFn,
   );
-  const [tried, setTried] = useState(false);
-  const editing = state.kind === "editing" ? state : null;
-  const nameMissing = tried && editing?.draft.nameFr.trim() === "";
-  const onSave = () => {
-    setTried(true);
-    if (editing?.draft.nameFr.trim()) void save();
+  /** A list not loaded counts as empty: why nothing can be counted, if so. */
+  const notCounted = () => {
+    if (p.usage.lists.some((l) => l.isLoading)) return tx.dataDir.loading;
+    const error = p.usage.lists.find((l) => l.error)?.error;
+    return error ? loadErrorText(tx, error) : null;
   };
-  const error = formError(tx, editing?.refusal ?? null);
-
+  const ask: Deletion["ask"] = async (signal) => {
+    const unready = notCounted();
+    if (unready !== null) return { ok: false, error: unready };
+    const loaded = await loadScenarios(
+      p.usage.worlds,
+      p.fetchFn ?? globalThis.fetch,
+      signal,
+    );
+    if (!loaded.ok)
+      return { ok: false, error: loadErrorText(tx, loaded.error) };
+    const { uses, links } = countEntryUsage(
+      { type: "talents", id: p.id },
+      { ...p.usage.data, scenarios: loaded.scenarios },
+    );
+    return {
+      ok: true,
+      question: tx.talentEditor.confirmDelete(uses.npcs, totalLinks(links)),
+    };
+  };
+  const deletion = { ask, confirm: () => void editor.remove() };
   return (
-    <EditorPanel
-      ref={p.ref}
+    <TalentPanel
+      {...p}
+      {...editor}
+      deletion={editor.state.kind === "editing" ? deletion : null}
       title={tx.talentEditor.title}
-      active={p.active}
-      onClose={p.onClose}
-      onSave={onSave}
-      canSave={editing !== null && !editing.saving}
-      saving={editing?.saving ?? false}
-      dirty={dirty}
-      error={error && <FieldError message={error} />}
-      conflict={conflict}
-    >
-      {state.kind === "loading" && <output>{tx.dataDir.loading}</output>}
-      {state.kind === "loadFailed" && (
-        <ResourceError message={loadErrorText(tx, state.error)} />
-      )}
-      {editing && (
-        <>
-          <TalentFields
-            id={p.id}
-            draft={editing.draft}
-            change={change}
-            refusal={editing.refusal}
-            nameMissing={nameMissing}
-            ruleLookup={p.ruleLookup}
-          />
-          <TalentPreview draft={editing.draft} ruleLookup={p.ruleLookup} />
-        </>
-      )}
-    </EditorPanel>
+    />
   );
 }
