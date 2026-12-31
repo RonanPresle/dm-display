@@ -347,6 +347,12 @@ export function RulesDrawer({
     };
   }, []);
 
+  // The saved Rule comes first: show it, wherever the list was scrolled.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (saved && listRef.current) listRef.current.scrollTop = 0;
+  }, [saved]);
+
   useOverlay(true, onClose);
 
   // A block with no entries has no chip: fall back to the first one shown.
@@ -426,7 +432,10 @@ export function RulesDrawer({
             className="size-8 flex-none"
           />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7">
+        <div
+          ref={listRef}
+          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7"
+        >
           {error && <RulesError error={error} />}
           <RulesBody
             hasBlock={selected !== undefined}

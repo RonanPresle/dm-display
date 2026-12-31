@@ -60,6 +60,7 @@ test("creates and edits a state, and duplicates an Official Skill", async ({
     await copy.getByRole("button", { name: "Enregistrer" }).click();
     await expect(copy).toBeHidden();
     // The saved card comes first and unfolded; its Reference already resolves.
+    await expect(card("Athlétisme (maison)")).toBeInViewport();
     await card("Athlétisme (maison)")
       .getByRole("button", { name: "trempé" })
       .click();
