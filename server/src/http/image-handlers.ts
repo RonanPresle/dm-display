@@ -41,9 +41,15 @@ const nameHint = (req: IncomingMessage) =>
 const urlOf = (scope: Scope) =>
   `/api/${scopeDir(scope).split("/").map(encodeURIComponent).join("/")}`;
 
+/** A refusal of the file itself (413, 415) says so as the body's issue. */
+const refuseFile = (
+  res: ServerResponse,
+  code: "payloadTooLarge" | "imageTypeMismatch" | "unsupportedMediaType",
+) => sendRefused(res, apiError(code, {}));
+
 function refuse(res: ServerResponse, code: DomainCode) {
   if (code === "payloadTooLarge" || code === "imageTypeMismatch")
-    return sendRefused(res, apiError(code, {}));
+    return refuseFile(res, code);
   return fail(res, code);
 }
 
@@ -57,7 +63,7 @@ async function upload(
   if (!open.ok) return sendError(res, open.error, {});
   const type = contentType(req);
   if (!Object.values(IMAGE_TYPES).includes(type))
-    return fail(res, "unsupportedMediaType");
+    return refuseFile(res, "unsupportedMediaType");
   const made = await createImage(open.data, scope, folder, {
     bytes: await readImage(req),
     type,

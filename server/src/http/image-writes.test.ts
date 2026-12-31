@@ -47,7 +47,10 @@ describe("image uploads", () => {
   ])("answers 415 to %s", async (_, type, code) => {
     const got = await post(WORLD, png, type);
     expect(got.status).toBe(415);
-    expect(got.body.error).toEqual({ code, params: {} });
+    expect(got.body).toEqual({
+      error: { code, params: {} },
+      issues: [{ path: "", code, params: {} }],
+    });
   });
 
   it("takes 20 MB, and answers 413 past it", async () => {
