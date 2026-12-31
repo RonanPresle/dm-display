@@ -324,6 +324,15 @@ export const fr = {
     },
     characteristic: "Caractéristique",
     saved: (name: string) => `Règle « ${name} » enregistrée.`,
+    deleted: (name: string) => `Règle « ${name} » supprimée.`,
+    confirmDelete: (uses: number, links: number) =>
+      "Supprimer cette règle ?" +
+      (uses
+        ? ` Elle est utilisée ${uses} fois (PNJ, armes ou combattants).`
+        : "") +
+      (links
+        ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
+        : ""),
   },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
@@ -932,6 +941,15 @@ export const en: Catalog = {
     },
     characteristic: "Characteristic",
     saved: (name) => `Rule “${name}” saved.`,
+    deleted: (name) => `Rule “${name}” deleted.`,
+    confirmDelete: (uses, links) =>
+      "Delete this rule?" +
+      (uses
+        ? ` It is used ${uses} time${uses > 1 ? "s" : ""} (NPCs, weapons or combatants).`
+        : "") +
+      (links
+        ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
+        : ""),
   },
   freeText: {
     only: (lang) => `${lang} only`,

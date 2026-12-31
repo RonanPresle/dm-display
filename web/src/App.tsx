@@ -376,6 +376,16 @@ function Shell({
     (source: TalentRecord) => openTalentEditor({ kind: "create", source }),
     [openTalentEditor],
   );
+  const onRuleDeleted = (type: RuleKind, id: string) => {
+    ruleEditor.close();
+    setSavedRule(null);
+    if (type === "states")
+      combatDispatch({ type: "removeConditionEverywhere", condition: id });
+    void (type === "skills" ? skills : rules).refresh();
+    void talents.refresh();
+    void data.npcs.refresh();
+    void data.translations.refresh();
+  };
   // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
     talentEditor.close();
@@ -464,6 +474,20 @@ function Shell({
   );
   const scopeLabel = activeWorld || tx.shell.allWorlds;
   const showMusicBar = music.tracks.length > 0 || music.error !== null;
+
+  /** What a delete confirmation counts. */
+  const usage: UsageSources = {
+    lists: [worlds, data.npcs, talents, rules, skills],
+    worlds: worlds.worlds.map((w) => w.name),
+    data: {
+      npcs,
+      combatants: combat.view.combatants,
+      talents: talents.talents,
+      states: rules.states,
+      qualities: rules.qualities,
+      skills: skills.skills,
+    },
+  };
 
   const pages: Record<Page, ReactNode> = {
     scenario: (
@@ -607,18 +631,7 @@ function Shell({
                         onClose={talentEditor.close}
                         onSaved={onTalentSaved}
                         onDeleted={onTalentDeleted}
-                        usage={{
-                          lists: [worlds, data.npcs, talents, rules, skills],
-                          worlds: worlds.worlds.map((w) => w.name),
-                          data: {
-                            npcs,
-                            combatants: combat.view.combatants,
-                            talents: talents.talents,
-                            states: rules.states,
-                            qualities: rules.qualities,
-                            skills: skills.skills,
-                          },
-                        }}
+                        usage={usage}
                       />
                       <RuleEditorSlot
                         ref={ruleEditor.ref}
@@ -626,6 +639,8 @@ function Shell({
                         ruleLookup={markupLookup}
                         onClose={ruleEditor.close}
                         onSaved={onRuleSaved}
+                        onDeleted={onRuleDeleted}
+                        usage={usage}
                       />
                       <Toast message={toast.message} />
                     </main>

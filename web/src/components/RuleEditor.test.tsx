@@ -8,6 +8,7 @@ import { ToastContext } from "../hooks/useToast";
 import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
 import { ruleLookupOf } from "../test/ruleLookup";
+import type { UsageSources } from "../utils/usageSources";
 import { NewRuleEditor, RuleEditor } from "./RuleEditor";
 
 const STEALTH: SkillEntry = {
@@ -21,6 +22,19 @@ let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(kind: RuleKind, id: string) => void>();
 const onClose = vi.fn<() => void>();
+const onDeleted = vi.fn<(kind: RuleKind, id: string) => void>();
+const NO_USAGE: UsageSources = {
+  lists: [{ isLoading: false, error: null }],
+  worlds: [],
+  data: {
+    npcs: [],
+    combatants: [],
+    talents: [],
+    states: [],
+    qualities: [],
+    skills: [],
+  },
+};
 
 beforeEach(() => {
   api = fakeApi();
@@ -41,6 +55,16 @@ const inShell = (editor: React.ReactNode) =>
         <ToastContext value={toast}>{editor}</ToastContext>
       </LanguageContext>
     </StrictMode>,
+  );
+const edit = (kind: RuleKind, id: string, usage = NO_USAGE) =>
+  inShell(
+    <RuleEditor
+      {...frame()}
+      kind={kind}
+      id={id}
+      usage={usage}
+      onDeleted={onDeleted}
+    />,
   );
 const create = (kind: RuleKind, sourceId: string | null = null) =>
   inShell(<NewRuleEditor {...frame()} kind={kind} sourceId={sourceId} />);
@@ -126,7 +150,7 @@ describe("RuleEditor", () => {
       200,
       { ETag: '"v1"' },
     );
-    inShell(<RuleEditor {...frame()} kind="qualities" id="sharp" />);
+    edit("qualities", "sharp");
     expect(
       await screen.findByRole("dialog", {
         name: "Modifier la qualité maison",
@@ -134,5 +158,113 @@ describe("RuleEditor", () => {
     ).toBeInTheDocument();
     expect(await screen.findByTitle("Introuvable")).toHaveTextContent("absent");
     expect(nameFr()).toHaveValue("Aigu");
+  });
+});
+
+describe("RuleEditor Delete", () => {
+  const npc = (
+    id: string,
+    over: Partial<UsageSources["data"]["npcs"][number]>,
+  ) => ({
+    id,
+    world: "eldoria",
+    filename: `${id}.json`,
+    name: id,
+    skills: [],
+    talents: [],
+    abilities: [],
+    equipment: [],
+    weapons: [],
+    ...over,
+  });
+  const blade = {
+    name: "Lame",
+    skill: "stealth",
+    qualities: [{ id: "sharp" }],
+  };
+  const holder = (...conditions: string[]) => ({
+    npcId: "ana",
+    conditions,
+  });
+  const citing = (id: string, type: RuleKind) => ({
+    id: "grit",
+    name: "Cran",
+    description: `Voir [[${type}:${id}]].`,
+  });
+  const URLS = {
+    states: "/api/states/dazed",
+    qualities: "/api/qualities/sharp",
+    skills: "/api/skills/stealth",
+  } as const;
+  const RULE = { id: "dazed", name: "Sonné", description: "Titube." };
+  const REPLIES = {
+    states: { state: RULE, warnings: [] },
+    qualities: { quality: { ...RULE, id: "sharp" }, warnings: [] },
+    skills: { skill: { ...STEALTH, source: undefined }, warnings: [] },
+  };
+  const click = (name: string) =>
+    userEvent.click(screen.getByRole("button", { name }));
+  const open = async (
+    kind: RuleKind,
+    data: Partial<UsageSources["data"]> = {},
+  ) => {
+    api.serve(URLS[kind], REPLIES[kind], 200, { ETag: '"v1"' });
+    const id = URLS[kind].split("/").at(-1) ?? "";
+    edit(kind, id, { ...NO_USAGE, data: { ...NO_USAGE.data, ...data } });
+    await screen.findByRole("textbox", {
+      name: "Nom en français (obligatoire)",
+    });
+  };
+  const asked = async () => {
+    await click("Supprimer");
+    return screen.findByRole("alertdialog");
+  };
+
+  it.each<[string, RuleKind, Partial<UsageSources["data"]>, string]>([
+    ["nothing uses", "states", {}, "Supprimer cette règle ?"],
+    [
+      "one Combatant has",
+      "states",
+      { combatants: [holder("dazed"), holder("prone")] },
+      "Supprimer cette règle ? Elle est utilisée 1 fois (PNJ, armes ou combattants).",
+    ],
+    [
+      "two weapons carry",
+      "qualities",
+      { npcs: [npc("ana", { weapons: [blade, blade] })] },
+      "Supprimer cette règle ? Elle est utilisée 2 fois (PNJ, armes ou combattants).",
+    ],
+    [
+      "an NPC and its weapon use, and one text cites",
+      "skills",
+      {
+        npcs: [npc("ana", { skills: [{ id: "stealth" }], weapons: [blade] })],
+        talents: [citing("stealth", "skills")],
+      },
+      "Supprimer cette règle ? Elle est utilisée 2 fois (PNJ, armes ou combattants). 1 lien dans les textes ne mènera plus nulle part.",
+    ],
+    [
+      "two texts cite",
+      "states",
+      {
+        talents: [citing("dazed", "states"), citing("dazed", "states")],
+      },
+      "Supprimer cette règle ? 2 liens dans les textes ne mèneront plus nulle part.",
+    ],
+  ])("counts what %s before asking", async (_, kind, data, question) => {
+    await open(kind, data);
+    expect(await asked()).toHaveAccessibleName(question);
+    expect(api.writes).toEqual([]);
+  });
+
+  it("deletes the version it opened, then says so", async () => {
+    api.serve(`DELETE ${URLS.states}`, null, 204);
+    await open("states");
+    await asked();
+    await click("Supprimer définitivement");
+
+    expect(api.writes).toMatchObject([{ method: "DELETE", ifMatch: '"v1"' }]);
+    expect(toast).toHaveBeenCalledWith("Règle « Sonné » supprimée.");
+    expect(onDeleted).toHaveBeenCalledWith("states", "dazed");
   });
 });
