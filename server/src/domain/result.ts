@@ -4,7 +4,12 @@ import type { StaleWrite } from "../storage/writer.ts";
 
 /** Every code a domain Result may fail with; `http/` maps each to a status. */
 export type DomainCode =
-  FileCode | "officialReadOnly" | "idTaken" | StaleWrite["code"];
+  | FileCode
+  | "officialReadOnly"
+  | "idTaken"
+  | "imageTypeMismatch"
+  | "payloadTooLarge"
+  | StaleWrite["code"];
 
 /** What reading one entry gives (ADR 0007); an Official entry has no ETag. */
 export type EntryResult<T> =

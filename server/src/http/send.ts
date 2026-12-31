@@ -29,6 +29,8 @@ const STATUS: Readonly<Record<SentCode, number>> = {
   preconditionFailed: 412,
   preconditionRequired: 428,
   unsupportedMediaType: 415,
+  imageTypeMismatch: 415,
+  payloadTooLarge: 413,
   internalError: 500,
   dataDirNotConfigured: 503,
   dataDirMissing: 503,

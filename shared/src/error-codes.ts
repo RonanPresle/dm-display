@@ -14,6 +14,10 @@ export const ERROR_CODES = {
   notFound: [],
   unsupportedMediaType: [],
   methodNotAllowed: [],
+  // Image uploads: bytes that are not the declared type or extension, or
+  // over 20 MB
+  imageTypeMismatch: [],
+  payloadTooLarge: [],
   // Writes: PUT or DELETE on an Official entry
   officialReadOnly: [],
   // A move to a catalog that already has an entry of that id
