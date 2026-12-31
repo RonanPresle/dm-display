@@ -1,38 +1,9 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../storage/writer.ts";
-import { createAppServer } from "./app.ts";
-import { repoFile, validated } from "./test/contract.ts";
+import { writeServer } from "./test/write-server.ts";
 
 const FILE = "common/talents.json";
-let dataDir = "";
-let base = "";
-let server: Server;
-beforeEach(async () => {
-  dataDir = await mkdtemp(join(tmpdir(), "dm-talent-writes-"));
-  await cp(repoFile("e2e/fixtures/data"), dataDir, { recursive: true });
-  server = createAppServer(dataDir);
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-afterEach(async () => {
-  await new Promise<void>((r) => server.close(() => r()));
-  await rm(dataDir, { recursive: true, force: true });
-});
-
-const text = (path = FILE) => readFile(join(dataDir, path), "utf8");
-const entries = async (path = FILE): Promise<{ id: string }[]> =>
-  JSON.parse(await text(path)).entries;
-/** The catalog rewritten canonically, to compare bytes after a write. */
-async function canonical() {
-  const doc = JSON.parse(await text());
-  await writeFile(join(dataDir, FILE), canonicalJson(doc));
-  return doc;
-}
+const { text, entries, canonical, get, send } = writeServer();
 
 const talent = {
   tier: 2,
@@ -42,36 +13,12 @@ const talent = {
   description: { fr: "Vise bien.", en: "" },
 };
 
-async function send(
-  operationId: string,
-  method: string,
-  path: string,
-  body?: unknown,
-  etag?: string | null,
-) {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (etag) headers["If-Match"] = etag;
-  const res = await fetch(base + path, {
-    method,
-    headers,
-    ...(body !== undefined && {
-      body: typeof body === "string" ? body : JSON.stringify(body),
-    }),
-  });
-  expect(await validated(operationId, res)).toMatchObject({ errors: null });
-  return {
-    status: res.status,
-    headers: res.headers,
-    body: res.status === 204 ? null : await res.json(),
-  };
-}
 const create = (body: unknown = talent) =>
   send("createTalent", "POST", "/api/talents", body);
 
 describe("talent writes", () => {
   it("creates one: 201, Location, ETag, Free text packed", async () => {
-    const doc = await canonical();
+    const doc = await canonical(FILE);
     const made = await create();
     const stored = {
       id: "oeil-vif",
@@ -81,23 +28,23 @@ describe("talent writes", () => {
     expect(made.status).toBe(201);
     expect(made.headers.get("location")).toBe("/api/talents/oeil-vif");
     expect(made.body).toEqual({ talent: stored, warnings: [] });
-    expect(await text()).toBe(
+    expect(await text(FILE)).toBe(
       canonicalJson({ ...doc, entries: [...doc.entries, stored] }),
     );
-    const read = await fetch(`${base}/api/talents/oeil-vif`);
+    const read = await get("/api/talents/oeil-vif");
     expect(made.headers.get("etag")).toBe(read.headers.get("etag"));
   });
 
   it("replaces one, leaving the other entries as they were", async () => {
     const etag = (await create()).headers.get("etag");
-    const doc = await canonical();
+    const doc = await canonical(FILE);
     const next = { id: "oeil-vif", ...talent, tier: 3, name: { en: "Eye" } };
     const url = "/api/talents/oeil-vif";
     const saved = await send("replaceTalent", "PUT", url, next, etag);
     expect(saved.status).toBe(200);
     const stored = { ...next, description: "Vise bien." };
     expect(saved.headers.get("etag")).not.toBe(etag);
-    expect(await text()).toBe(
+    expect(await text(FILE)).toBe(
       canonicalJson({ ...doc, entries: doc.entries.with(-1, stored) }),
     );
     const stale = await send("replaceTalent", "PUT", url, next, etag);
@@ -107,13 +54,13 @@ describe("talent writes", () => {
   });
 
   it("deletes one into .trash/", async () => {
-    const before = await canonical();
+    const before = await canonical(FILE);
     const made = await create();
     const etag = made.headers.get("etag");
     const url = "/api/talents/oeil-vif";
     const gone = await send("deleteTalent", "DELETE", url, undefined, etag);
     expect(gone.status).toBe(204);
-    expect(await text()).toBe(canonicalJson(before));
+    expect(await text(FILE)).toBe(canonicalJson(before));
     expect(await entries(`.trash/${FILE}`)).toEqual([made.body.talent]);
   });
 
@@ -147,14 +94,14 @@ describe("talent writes", () => {
       [{ path: "", code: "invalidJson", params: { line: 1, column: 2 } }],
     ],
   ])("refuses %s with 400 invalidBody", async (_, body, issues) => {
-    const before = await text();
+    const before = await text(FILE);
     const refused = await create(body);
     expect(refused.status).toBe(400);
     expect(refused.body).toEqual({
       error: { code: "invalidBody", params: {} },
       issues,
     });
-    expect(await text()).toBe(before);
+    expect(await text(FILE)).toBe(before);
   });
 
   it("refuses to change an id", async () => {
