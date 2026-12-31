@@ -375,6 +375,8 @@ export const fr = {
         : "") +
       (citations ? ` Le scénario y renvoie ${citations} fois.` : ""),
     deleted: (name: string) => `PNJ « ${name} » supprimé.`,
+    portraitMissing: (file: ParamValue) =>
+      `Le fichier du portrait est introuvable (${file}) : retirez le portrait avant de changer le PNJ de monde.`,
   },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
@@ -1091,6 +1093,8 @@ export const en: Catalog = {
         ? ` The scenario refers to it ${citations} time${citations > 1 ? "s" : ""}.`
         : ""),
     deleted: (name) => `NPC “${name}” deleted.`,
+    portraitMissing: (file) =>
+      `The portrait file is missing (${file}): remove the portrait before moving the NPC to another World.`,
   },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,
@@ -1498,12 +1502,15 @@ export type LoadError = {
   params: Readonly<Record<string, ParamValue>>;
 };
 
-/** Load failures the web app detects itself, with no server body to read. */
+/** Failures the web app detects itself, with no server code to translate. */
 export const NETWORK_ERRORS = {
   unreachable: "network.unreachable",
   httpError: "network.httpError",
   invalidResponse: "network.invalidResponse",
 } as const;
+
+/** A move refused: the saved portrait's file is gone, so it cannot follow. */
+export const PORTRAIT_MISSING = "move.portraitMissing";
 
 const NETWORK_TEXT: Readonly<
   Record<string, (catalog: Catalog, error: LoadError) => string>
@@ -1512,6 +1519,8 @@ const NETWORK_TEXT: Readonly<
   [NETWORK_ERRORS.invalidResponse]: (c) => c.load.invalidResponse,
   [NETWORK_ERRORS.httpError]: (c, { params }) =>
     c.load.httpError(params.status ?? "?"),
+  [PORTRAIT_MISSING]: (c, { params }) =>
+    c.npcEditor.portraitMissing(params.file ?? "?"),
 };
 
 export const loadErrorText = (catalog: Catalog, error: LoadError): string =>

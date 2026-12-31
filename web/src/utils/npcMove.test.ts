@@ -71,6 +71,19 @@ describe("moving an NPC to another World", () => {
     expect(sent()).toEqual([]);
   });
 
+  it("says to remove a portrait whose file is missing", async () => {
+    api.fail(IMAGE, "notFound", 404);
+
+    const reply = await saver()();
+
+    expect(reply.error).toEqual({
+      error: {
+        code: "move.portraitMissing",
+        params: { file: "pnj/guard.png" },
+      },
+    });
+  });
+
   it("deletes nothing when the creation is refused", async () => {
     api.fail(`POST ${TARGET}`, "invalidBody", 400);
 

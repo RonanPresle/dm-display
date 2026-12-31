@@ -11,6 +11,7 @@ import {
   worldImageUrl,
   type NpcKey,
 } from "../api/client";
+import { PORTRAIT_MISSING } from "../i18n/catalog";
 import type { ApiReply, Fetch } from "./apiResponse";
 import { imageDownloader } from "./imageDownloader";
 import type { NpcDraft, SavingNpc } from "./npcDraft";
@@ -33,6 +34,15 @@ async function changed(
     response: new Response(null, { status: 412, headers: { ETag: current } }),
   };
 }
+
+/** A missing portrait file is answered with what the GM can do about it. */
+const unreadable = ({ response, error }: ApiReply, file: string): ApiReply =>
+  response.status === 404
+    ? {
+        response,
+        error: { error: { code: PORTRAIT_MISSING, params: { file } } },
+      }
+    : { response, error };
 
 /** The NPC already created in the target by a move that did not finish. */
 type Copy = { key: NpcKey; etag: string; created: Response };
@@ -91,7 +101,7 @@ export function npcMover(key: NpcKey, saving: SavingNpc) {
     if (!picked && draft.portrait) {
       const url = worldImageUrl(key.world, draft.portrait);
       const saved = await download(url, fetchFn);
-      if ("refused" in saved) return saved.refused;
+      if ("refused" in saved) return unreadable(saved.refused, draft.portrait);
       picked = saved.file;
     }
     const written = await copy({ ...draft, picked }, fetchFn);
