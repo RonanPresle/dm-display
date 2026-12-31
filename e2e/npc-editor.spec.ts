@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
@@ -253,5 +253,78 @@ test("gives an NPC a weapon with a quality, and an ability with a Reference", as
         },
       ]),
     });
+  });
+});
+
+const guardPath = (dataDir: string) =>
+  join(dataDir, "worlds", "eldoria", "npcs", "city-guard.json");
+
+async function editGuard(page: Page) {
+  const panel = await openNpcs(page);
+  await panel.getByRole("button", { name: "City Guard", exact: true }).click();
+  const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+  await sheet.getByRole("button", { name: "Modifier" }).click();
+  return page.getByRole("dialog", { name: "Modifier le PNJ" });
+}
+
+test("shows a refused save on its field and keeps the file", async ({
+  page,
+}) => {
+  await withTempServer(page, "npc-refused-", async (dataDir) => {
+    const before = await readFile(guardPath(dataDir), "utf8");
+    const form = await editGuard(page);
+    await form.getByRole("button", { name: "+ Capacité" }).click();
+    const abilities = form.getByRole("region", { name: "Capacités" });
+    await abilities
+      .getByRole("textbox", { name: "Nom (français)" })
+      .last()
+      .fill("Allonge");
+    await save(page);
+
+    await expect(form.getByRole("alert")).toContainText(
+      "« Capacités (Allonge) › Effet »",
+    );
+    expect(await readFile(guardPath(dataDir), "utf8")).toBe(before);
+  });
+});
+
+/** Changes the guard's file, as another tab or a hand edit would. */
+async function renameOnDisk(dataDir: string, name: string) {
+  const npc: Record<string, unknown> = JSON.parse(
+    await readFile(guardPath(dataDir), "utf8"),
+  );
+  await writeFile(guardPath(dataDir), JSON.stringify({ ...npc, name }));
+}
+
+test("a stale save asks to reload or overwrite", async ({ page }) => {
+  await withTempServer(page, "npc-stale-", async (dataDir) => {
+    const form = await editGuard(page);
+    const name = form.getByRole("textbox", {
+      name: "Nom (français, obligatoire)",
+    });
+    const saveButton = form.getByRole("button", { name: "Enregistrer" });
+    const prompt = form.getByRole("alertdialog");
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Version du fichier");
+    await saveButton.click();
+    await expect(prompt).toBeVisible();
+    // Escape answers the prompt, not the editor.
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    await expect(name).toHaveValue("Ma version");
+
+    await saveButton.click();
+    await prompt.getByRole("button", { name: "Recharger" }).click();
+    await expect(name).toHaveValue("Version du fichier");
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Autre version");
+    await saveButton.click();
+    await prompt.getByRole("button", { name: "Écraser" }).click();
+    await expect(form).toBeHidden();
+    expect(
+      JSON.parse(await readFile(guardPath(dataDir), "utf8")),
+    ).toMatchObject({ name: "Ma version" });
   });
 });
