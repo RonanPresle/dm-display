@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
@@ -144,6 +144,28 @@ test("creates a Scenario from the template and writes scenario.md", async ({
     expect(await readFile(created, "utf8")).toMatch(
       /^# Titre du scénario\n[^]*\n- \[ \] \n$/,
     );
+  });
+});
+
+test("shows why a save is refused and keeps the draft", async ({ page }) => {
+  await withTempServer(page, "scenario-refused-", async (dataDir) => {
+    await openEditor(page);
+    await rewrite(page, "Mine.\n");
+    // Linked out of DATA_DIR by hand: the server never follows it.
+    const outside = `${dataDir}-outside.md`;
+    await writeFile(outside, "Theirs.\n");
+    try {
+      await rm(file(dataDir));
+      await symlink(outside, file(dataDir));
+      await button(page, "Enregistrer").click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: "Accès interdit" }),
+      ).toBeVisible();
+      await expect(textbox(page)).toHaveValue("Mine.\n");
+      expect(await readFile(outside, "utf8")).toBe("Theirs.\n");
+    } finally {
+      await rm(outside);
+    }
   });
 });
 
