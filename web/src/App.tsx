@@ -361,6 +361,8 @@ function Shell({
   const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
   const images = useIllustrationEditor(activeWorld, () => {
     void illustrations.refresh();
+    // Its warnings name the Illustrations it cannot resolve.
+    void scenario.refresh();
     void data.translations.refresh();
   });
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
@@ -652,6 +654,7 @@ function Shell({
                         active={editorActive("images")}
                         onClose={images.close}
                         onSaved={images.saved}
+                        usage={usage}
                       />
                       <RuleEditorSlot
                         ref={ruleEditor.ref}

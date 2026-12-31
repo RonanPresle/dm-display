@@ -129,6 +129,11 @@ export const fr = {
     store:
       "L’image est enregistrée dans images/illustrations/ du monde choisi (ou de Commun), ses informations dans son illustrations.json.",
     saved: (title: string) => `Illustration « ${title} » enregistrée.`,
+    confirmDelete: (n: number) =>
+      n
+        ? `Supprimer cette illustration ? Les scénarios y renvoient ${n} fois.`
+        : "Supprimer cette illustration ?",
+    deleted: (title: string) => `Illustration « ${title} » supprimée.`,
   },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
@@ -773,6 +778,11 @@ export const en: Catalog = {
     store:
       "The image is saved in the chosen World’s (or Common’s) images/illustrations/, its details in its illustrations.json.",
     saved: (title) => `Illustration “${title}” saved.`,
+    confirmDelete: (n) =>
+      n
+        ? `Delete this illustration? The scenarios refer to it ${enCount(n, "time", "times")}.`
+        : "Delete this illustration?",
+    deleted: (title) => `Illustration “${title}” deleted.`,
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,

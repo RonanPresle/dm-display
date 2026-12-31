@@ -1,4 +1,4 @@
-import { pickText } from "@dm-display/shared";
+import { pickText, totalLinks } from "@dm-display/shared";
 import { useMemo, useState, type Ref } from "react";
 import {
   useEntryEditor,
@@ -7,6 +7,8 @@ import {
   type EntryBody,
 } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
+import type { Deletion } from "../hooks/useDeletePrompt";
+import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { savedMessage, type EditorState } from "../utils/editorState";
@@ -23,6 +25,7 @@ import {
 } from "../utils/illustrationEditorTarget";
 import type { IllustrationCategory } from "../utils/illustrationScope";
 import type { EditorHandle } from "../utils/leavePrompt";
+import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
 import { IllustrationFields } from "./IllustrationFields";
 
@@ -34,7 +37,7 @@ export type IllustrationEditorFrameProps = {
   /** The Worlds an Illustration may belong to, besides Common. */
   worlds: readonly string[];
   onClose: () => void;
-  /** The entry is saved: what lists it is stale, and the editor done. */
+  /** The entry is saved or deleted: what lists it is stale. */
   onSaved: () => void;
   fetchFn?: Fetch;
 };
@@ -56,6 +59,8 @@ type PanelProps = IllustrationEditorFrameProps & {
   save: () => Promise<void>;
   dirty: boolean;
   conflict: Conflict | null;
+  /** Null for an Illustration that does not exist yet. */
+  deletion: Deletion | null;
 };
 
 function IllustrationPanel(p: PanelProps) {
@@ -63,7 +68,6 @@ function IllustrationPanel(p: PanelProps) {
   return (
     <EntryPanel
       {...p}
-      deletion={null}
       ready={(draft) => entry !== null || draft.picked !== null}
     >
       {(form) => (
@@ -79,21 +83,42 @@ function IllustrationPanel(p: PanelProps) {
   );
 }
 
+type IllustrationEditorProps = IllustrationEditorFrameProps & {
+  id: string;
+  /** Where Scenarios, which cite an Illustration, are found. */
+  usage: UsageSources;
+};
+
 /** The editor of a catalogued Illustration; give each one its own `key`. */
-export function IllustrationEditor(
-  p: IllustrationEditorFrameProps & { id: string },
-) {
-  const { tx } = useCatalog();
+export function IllustrationEditor(p: IllustrationEditorProps) {
+  const { tx, language } = useCatalog();
+  const toast = useToast();
   const access = useMemo(() => illustrationAccess(p.id), [p.id]);
-  // Deleting is not offered yet.
+  const onDeleted = (entry: IllustrationEntryWithWorld) => {
+    const title = pickText(entry.title, language).text;
+    toast(tx.illustrationEditor.deleted(title));
+    p.onSaved();
+  };
   const editor = useEntryEditor(
     access,
     useIllustrationSaved(p.onSaved),
-    p.onClose,
+    onDeleted,
     p.fetchFn,
   );
+  const ask = useUsageQuestion(
+    { type: "illustrations", id: p.id },
+    p.usage,
+    ({ links }) => tx.illustrationEditor.confirmDelete(totalLinks(links)),
+    p.fetchFn,
+  );
+  const deletion = { ask, confirm: () => void editor.remove() };
   return (
-    <IllustrationPanel {...p} {...editor} title={tx.illustrationEditor.title} />
+    <IllustrationPanel
+      {...p}
+      {...editor}
+      deletion={editor.state.kind === "editing" ? deletion : null}
+      title={tx.illustrationEditor.title}
+    />
   );
 }
 
@@ -117,6 +142,7 @@ export function NewIllustrationEditor(
     <IllustrationPanel
       {...p}
       {...editor}
+      deletion={null}
       title={tx.illustrationEditor.titleNew}
     />
   );
@@ -126,6 +152,7 @@ type IllustrationEditorSlotProps = Omit<
   IllustrationEditorFrameProps,
   "fetchFn"
 > & {
+  usage: UsageSources;
   /** None keeps the editor closed. */
   target: IllustrationEditorTarget | null;
 };
@@ -133,6 +160,7 @@ type IllustrationEditorSlotProps = Omit<
 /** The editor over its Page, hidden with it so the draft stays. */
 export function IllustrationEditorSlot({
   target,
+  usage,
   ...p
 }: IllustrationEditorSlotProps) {
   if (target === null) return null;
@@ -144,7 +172,7 @@ export function IllustrationEditorSlot({
       style={{ visibility: p.active ? "visible" : "hidden" }}
     >
       {target.kind === "edit" ? (
-        <IllustrationEditor key={key} id={target.id} {...p} />
+        <IllustrationEditor key={key} id={target.id} usage={usage} {...p} />
       ) : (
         <NewIllustrationEditor
           key={key}

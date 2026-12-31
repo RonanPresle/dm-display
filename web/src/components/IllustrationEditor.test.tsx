@@ -43,6 +43,24 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+const scenario = (markdown: string) => ({
+  scenario: { markdown },
+  warnings: [],
+});
+
+const USAGE = {
+  lists: [],
+  worlds: ["eldoria", "frostholm"],
+  data: {
+    npcs: [],
+    combatants: [],
+    talents: [],
+    states: [],
+    qualities: [],
+    skills: [],
+  },
+};
+
 const FRAME = {
   ref: null,
   active: true,
@@ -71,7 +89,14 @@ const openNew = () =>
   );
 
 const openEdit = async () => {
-  wrap(<IllustrationEditor {...FRAME} id="old-map" fetchFn={api.fetch} />);
+  wrap(
+    <IllustrationEditor
+      {...FRAME}
+      id="old-map"
+      usage={USAGE}
+      fetchFn={api.fetch}
+    />,
+  );
   await screen.findByRole("textbox", {
     name: "Titre en français (obligatoire)",
   });
@@ -248,6 +273,58 @@ describe("the Illustration editor", () => {
       expect(await screen.findByRole("alert")).toBeInTheDocument();
       expect(api.writes).toEqual([]);
       expect(onSaved).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("deleting", () => {
+    const del = () => screen.getByRole("button", { name: "Supprimer" });
+    const cite = (world: string, markdown: string) =>
+      api.serve(`/api/worlds/${world}/scenario`, scenario(markdown));
+
+    it("counts the citations of every World's Scenario", async () => {
+      cite(
+        "eldoria",
+        "[[illustrations:old-map]] [[illustrations:old-map|ici]]",
+      );
+      cite("frostholm", "[[illustrations:old-map]] [[illustrations:other]]");
+      await openEdit();
+      await userEvent.click(del());
+      expect(await screen.findByRole("alertdialog")).toHaveAccessibleName(
+        "Supprimer cette illustration ? Les scénarios y renvoient 3 fois.",
+      );
+    });
+
+    it("asks without a count when nothing cites it", async () => {
+      api.fail("/api/worlds/eldoria/scenario", "notFound", 404);
+      cite("frostholm", "Rien");
+      await openEdit();
+      await userEvent.click(del());
+      expect(await screen.findByRole("alertdialog")).toHaveAccessibleName(
+        "Supprimer cette illustration ?",
+      );
+    });
+
+    it("deletes the version opened, then says so", async () => {
+      cite("eldoria", "Rien");
+      cite("frostholm", "Rien");
+      api.serve(`DELETE ${URL_ENTRY}`, null, 204);
+      await openEdit();
+      await userEvent.click(del());
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Supprimer définitivement" }),
+      );
+      expect(api.writes).toMatchObject([
+        { method: "DELETE", url: URL_ENTRY, ifMatch: '"v1"' },
+      ]);
+      expect(toast).toHaveBeenCalledWith("Illustration « Carte » supprimée.");
+      expect(onSaved).toHaveBeenCalled();
+    });
+
+    it("is not offered for a new Illustration", () => {
+      openNew();
+      expect(
+        screen.queryByRole("button", { name: "Supprimer" }),
+      ).not.toBeInTheDocument();
     });
   });
 });
