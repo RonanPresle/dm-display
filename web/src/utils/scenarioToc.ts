@@ -11,6 +11,24 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 /** The anchor the Scenario renderer puts on the heading starting at `line`. */
 export const headingAnchor = (line: number) => `a${line}`;
 
+/** Puts the caret of `area` on the heading of `anchor`, and shows it. */
+export function showHeadingSource(area: HTMLTextAreaElement, anchor: string) {
+  const index = Number(anchor.slice(1)) - 1;
+  const lines = area.value.split("\n");
+  const offset = lines
+    .slice(0, index)
+    .reduce((total, line) => total + line.length + 1, 0);
+  area.focus();
+  area.setSelectionRange(offset, offset);
+  area.scrollTop = Math.max(0, (index / lines.length) * area.scrollHeight - 60);
+}
+
+/** Scrolls `to` as far through its text as `from` is through its own. */
+export function scrollAlong(from: HTMLElement, to: HTMLElement) {
+  const range = Math.max(1, from.scrollHeight - from.clientHeight);
+  to.scrollTop = (from.scrollTop / range) * (to.scrollHeight - to.clientHeight);
+}
+
 const plain = (text: string) =>
   text
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")

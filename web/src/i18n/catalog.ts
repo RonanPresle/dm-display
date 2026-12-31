@@ -73,6 +73,11 @@ export const fr = {
     pickWorld: "Choisissez un monde pour afficher son scénario.",
     noScenario: "Aucun scenario.md dans ce monde.",
     loading: "Chargement du scénario…",
+    edit: "Modifier le scénario",
+    editorTitle: (world: string) => `Scénario · ${world}`,
+    dirty: "Non enregistré",
+    textLabel: "Texte du scénario (Markdown)",
+    saved: (world: string) => `Scénario de ${world} enregistré.`,
     unavailable: (error: string) => `Scénario indisponible : ${error}`,
     references: {
       title: "Références",
@@ -798,6 +803,11 @@ export const en: Catalog = {
     pickWorld: "Pick a world to show its scenario.",
     noScenario: "No scenario.md in this world.",
     loading: "Loading the scenario…",
+    edit: "Edit scenario",
+    editorTitle: (world) => `Scenario · ${world}`,
+    dirty: "Not saved",
+    textLabel: "Scenario text (Markdown)",
+    saved: (world) => `${world} scenario saved.`,
     unavailable: (error) => `Scenario unavailable: ${error}`,
     references: {
       title: "References",
