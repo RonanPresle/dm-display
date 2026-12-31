@@ -1,4 +1,4 @@
-import { pickText, totalLinks } from "@dm-display/shared";
+import { pickText } from "@dm-display/shared";
 import { useMemo, useState, type Ref } from "react";
 import {
   useEntryEditor,
@@ -108,7 +108,7 @@ export function IllustrationEditor(p: IllustrationEditorProps) {
   const ask = useUsageQuestion(
     { type: "illustrations", id: p.id },
     p.usage,
-    ({ links }) => tx.illustrationEditor.confirmDelete(totalLinks(links)),
+    ({ links }) => tx.illustrationEditor.confirmDelete(links.scenarios),
     p.fetchFn,
   );
   const deletion = { ask, confirm: () => void editor.remove() };

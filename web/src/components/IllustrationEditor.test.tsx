@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { UsageData } from "@dm-display/shared";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,12 +89,12 @@ const openNew = () =>
     />,
   );
 
-const openEdit = async () => {
+const openEdit = async (talents: UsageData["talents"] = []) => {
   wrap(
     <IllustrationEditor
       {...FRAME}
       id="old-map"
-      usage={USAGE}
+      usage={{ ...USAGE, data: { ...USAGE.data, talents } }}
       fetchFn={api.fetch}
     />,
   );
@@ -287,7 +288,13 @@ describe("the Illustration editor", () => {
         "[[illustrations:old-map]] [[illustrations:old-map|ici]]",
       );
       cite("frostholm", "[[illustrations:old-map]] [[illustrations:other]]");
-      await openEdit();
+      await openEdit([
+        {
+          id: "cartographer",
+          name: "Cartographer",
+          description: "[[illustrations:old-map]]",
+        },
+      ]);
       await userEvent.click(del());
       expect(await screen.findByRole("alertdialog")).toHaveAccessibleName(
         "Supprimer cette illustration ? Les scénarios y renvoient 3 fois.",
