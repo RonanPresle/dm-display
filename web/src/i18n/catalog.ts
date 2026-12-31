@@ -305,6 +305,26 @@ export const fr = {
         ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
         : ""),
   },
+  ruleEditor: {
+    duplicateOf: (name: string) => `Dupliquer ${name} en règle maison`,
+    newRule: {
+      states: "+ Nouvel état",
+      qualities: "+ Nouvelle qualité",
+      skills: "+ Nouvelle compétence",
+    },
+    title: {
+      states: "Modifier l’état maison",
+      qualities: "Modifier la qualité maison",
+      skills: "Modifier la compétence maison",
+    },
+    titleNew: {
+      states: "Nouvel état maison",
+      qualities: "Nouvelle qualité maison",
+      skills: "Nouvelle compétence maison",
+    },
+    characteristic: "Caractéristique",
+    saved: (name: string) => `Règle « ${name} » enregistrée.`,
+  },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
     only: (lang: string) => `${lang} seul`,
@@ -892,6 +912,26 @@ export const en: Catalog = {
       (links
         ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
         : ""),
+  },
+  ruleEditor: {
+    duplicateOf: (name) => `Duplicate ${name} as a homebrew rule`,
+    newRule: {
+      states: "+ New condition",
+      qualities: "+ New quality",
+      skills: "+ New skill",
+    },
+    title: {
+      states: "Edit homebrew condition",
+      qualities: "Edit homebrew quality",
+      skills: "Edit homebrew skill",
+    },
+    titleNew: {
+      states: "New homebrew condition",
+      qualities: "New homebrew quality",
+      skills: "New homebrew skill",
+    },
+    characteristic: "Characteristic",
+    saved: (name) => `Rule “${name}” saved.`,
   },
   freeText: {
     only: (lang) => `${lang} only`,
