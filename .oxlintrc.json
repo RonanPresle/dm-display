@@ -29,7 +29,67 @@
   },
   "overrides": [
     {
+      "files": ["server/src/**"],
+      "excludeFiles": [
+        "server/src/storage/**",
+        "server/src/domain/**",
+        "server/src/generate-schemas.ts",
+        "**/*.test.ts",
+        "**/test/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:fs/promises",
+                "importNames": ["mkdir"],
+                "message": "Create folders with server/src/storage/dirs.ts, which keeps them in DATA_DIR."
+              },
+              {
+                "name": "node:fs",
+                "importNames": ["mkdir", "mkdirSync", "promises"],
+                "message": "Create folders with server/src/storage/dirs.ts, which keeps them in DATA_DIR."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["server/src/storage/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:fs/promises",
+                "importNames": ["mkdir"],
+                "message": "Create folders with server/src/storage/dirs.ts, which keeps them in DATA_DIR."
+              },
+              {
+                "name": "node:fs",
+                "importNames": ["mkdir", "mkdirSync", "promises"],
+                "message": "Create folders with server/src/storage/dirs.ts, which keeps them in DATA_DIR."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(domain|http)/",
+                "message": "storage/ never imports domain/ or http/ (ADR 0007)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "server/src/storage/dirs.ts",
+        "server/src/storage/**/*.test.ts"
+      ],
       "rules": {
         "eslint/no-restricted-imports": [
           "error",
@@ -46,6 +106,26 @@
     },
     {
       "files": ["server/src/domain/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(\\.\\./)+(http)/",
+                "message": "domain/ never imports http/ (ADR 0007)."
+              },
+              {
+                "regex": "^(node:)?fs(/promises)?$",
+                "message": "domain/ leaves files to storage/ (ADR 0007)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/src/domain/**/*.test.ts"],
       "rules": {
         "eslint/no-restricted-imports": [
           "error",

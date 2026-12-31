@@ -20,6 +20,10 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Write paths
+
+Adding or changing a POST, PUT, DELETE or an editor: start from `docs/agents/write-path.md`.
+
 ### Multi-ticket runs
 
 Briefing implementers over an integration branch: start from `docs/agents/implementer-brief.md`.

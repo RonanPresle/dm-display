@@ -27,6 +27,7 @@ const keptSchema = (raw: unknown) =>
     : {};
 
 async function write(
+  dataDir: string,
   path: string,
   value: unknown,
   schema: EntrySchema<object>,
@@ -34,7 +35,7 @@ async function write(
   fs: WriterFs,
 ): Promise<Written> {
   const doc = { ...kept, ...toStore(schema, value) };
-  await writeAtomic(path, canonicalJson(doc), fs);
+  await writeAtomic(dataDir, path, canonicalJson(doc), fs);
   return { ok: true, etag: entryEtag(doc) };
 }
 
@@ -49,7 +50,7 @@ export async function createDocument(
   const path = dataPath(dataDir, relPath);
   return withFileLock(path, async () => {
     if (await readStored(path, relPath)) return { ok: false, code: "idTaken" };
-    return write(path, value, schema, {}, fs);
+    return write(dataDir, path, value, schema, {}, fs);
   });
 }
 
@@ -78,7 +79,7 @@ export const replaceDocument = (
   fs: WriterFs = NODE_FS,
 ) =>
   onDocument(dataDir, relPath, expected, (path, raw) =>
-    write(path, value, schema, keptSchema(raw), fs),
+    write(dataDir, path, value, schema, keptSchema(raw), fs),
   );
 
 /** Deletes a file by moving it to the same path under `.trash/`. */

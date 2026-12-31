@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { lstat, open, readFile, rename, rm } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
+import { ensureDirInside } from "./dirs.ts";
 import { errCode } from "./errors.ts";
 import { fileEtag } from "./etag.ts";
 
@@ -63,14 +64,16 @@ export async function withFileLock<T>(
 
 /**
  * Replaces the file at `path` through a hidden temp file, fsync and rename,
- * so a crash leaves the old file or the new one. Creates missing folders.
+ * so a crash leaves the old file or the new one. Creates missing folders, and
+ * throws if they lead outside `dataDir`.
  */
 export async function writeAtomic(
+  dataDir: string,
   path: string,
   data: string | Uint8Array,
   fs: WriterFs,
 ) {
-  await mkdir(dirname(path), { recursive: true });
+  await ensureDirInside(dataDir, dirname(path));
   const temp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {
     const handle = await open(temp, "wx");
@@ -108,6 +111,7 @@ async function freePath(stem: string, ext: string) {
  * name it got. `dir` must exist.
  */
 export async function createFile(
+  dataDir: string,
   dir: string,
   stem: string,
   ext: string,
@@ -117,7 +121,7 @@ export async function createFile(
   // Held from the check to the rename, so two writes never pick one name.
   return withFileLock(dir, async () => {
     const path = await freePath(join(dir, stem), ext);
-    await writeAtomic(path, data, fs);
+    await writeAtomic(dataDir, path, data, fs);
     return basename(path);
   });
 }
@@ -134,7 +138,8 @@ export async function moveToTrash(
   const source = dataPath(dataDir, relPath);
   const ext = extname(relPath);
   const stem = join(dataDir, TRASH, relPath.slice(0, -ext.length));
-  await mkdir(dirname(stem), { recursive: true });
+  await ensureDirInside(dataDir, dirname(source));
+  await ensureDirInside(dataDir, dirname(stem));
   // Held from the check to the rename, so two moves never pick one name.
   await withFileLock(dirname(stem), async () => {
     await fs.rename(source, await freePath(stem, ext));
@@ -181,7 +186,7 @@ export async function writeTextFile(
   return withFileLock(path, async () =>
     ifCurrent(await currentFileEtag(path), expected, async () => {
       const data = normalized(text);
-      await writeAtomic(path, data, fs);
+      await writeAtomic(dataDir, path, data, fs);
       return { ok: true as const, etag: fileEtag(data) };
     }),
   );
