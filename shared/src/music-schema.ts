@@ -34,14 +34,14 @@ const text = z.string().trim().min(1);
 export const youtubeVideoIdSchema = z
   .string()
   .regex(YOUTUBE_ID_RE, "Invalid YouTube video id");
+const INVALID_URL = {
+  message: "Invalid YouTube URL or video id",
+  params: { code: "invalidYoutubeUrl" },
+};
 const youtubeUrlSchema = z.string().transform((val, ctx) => {
   const videoId = extractYoutubeVideoId(val);
   if (!videoId) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Invalid YouTube URL or video id",
-      params: { code: "invalidYoutubeUrl" },
-    });
+    ctx.addIssue({ code: "custom", ...INVALID_URL });
     return z.NEVER;
   }
   return videoId;
@@ -56,6 +56,20 @@ export const musicFileSchema = catalogFileShellSchema.extend({
   entries: z.array(musicEntrySchema),
 });
 
+/** A track as `music.json` holds it, its `url` kept as written. */
+export const trackEntrySchema = z.object({
+  title: text,
+  url: z
+    .string()
+    .trim()
+    .refine((url) => extractYoutubeVideoId(url) !== null, INVALID_URL),
+});
+
+/** A scope's whole track list, as the API reads and replaces it. */
+export const trackListSchema = z.object({
+  entries: z.array(trackEntrySchema),
+});
+
 export const musicTrackSchema = z.object({
   id: text,
   title: text,
@@ -65,4 +79,5 @@ export const musicTrackSchema = z.object({
 
 export type MusicEntry = z.infer<typeof musicEntrySchema>;
 export type MusicFile = z.infer<typeof musicFileSchema>;
+export type TrackList = z.infer<typeof trackListSchema>;
 export type MusicTrack = z.infer<typeof musicTrackSchema>;
