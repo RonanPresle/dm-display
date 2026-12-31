@@ -75,6 +75,8 @@ describe("routing", () => {
     ["PUT", "/api/common/images/maps/a.png"],
     ["POST", "/api/worlds/eldoria/images/a.png"],
     ["OPTIONS", "/api/npcs"],
+    // The Critical Injury table is read-only.
+    ["POST", "/api/rules"],
   ])("answers 405 with Allow to %s %s", async (method, path) => {
     expect(await send(method, path)).toEqual([405, "methodNotAllowed", "GET"]);
   });

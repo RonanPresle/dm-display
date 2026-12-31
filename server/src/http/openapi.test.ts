@@ -20,6 +20,8 @@ import {
   apiTalentsResponseSchema,
   apiWorldsResponseSchema,
   translationReportSchema,
+  OFFICIAL_RULES,
+  OFFICIAL_SKILLS,
   OFFICIAL_TALENTS,
 } from "@dm-display/shared";
 import { API_PATHS } from "@dm-display/shared/openapi";
@@ -102,24 +104,47 @@ const write = (method: string, body?: object, headers = {}): RequestInit => ({
   ...(body && { body: JSON.stringify(body) }),
 });
 const stale = { "If-Match": '"stale"' };
-const changing = (path: string, method: string, body: (id: string) => object) =>
+const changing = (
+  path: string,
+  method: string,
+  body: object,
+  [existing, official]: readonly [string, string],
+) =>
   (
     [
       // First: the 503 test sends it, and a valid request is what gets one.
-      [412, "iron-stance", stale],
+      [412, existing, stale],
       [400, ".hidden", stale],
-      [403, OFFICIAL_ID, stale],
+      [403, official, stale],
       [404, "nope", stale],
-      [428, "iron-stance", {}],
+      [428, existing, {}],
     ] as const
   ).map(([status, id, headers]) => {
     const init = write(
       method,
-      method === "DELETE" ? undefined : body(id),
+      method === "DELETE" ? undefined : { ...body, id },
       headers,
     );
     return [status, `${path}/${id}`, init] as const;
   });
+/** Every write operation of one catalog, by what its refusals need. */
+const catalogWrites = (
+  noun: string,
+  path: string,
+  body: object,
+  ids: readonly [string, string],
+) => ({
+  [`create${noun}`]: [
+    [400, path, write("POST", {})] as const,
+    [415, path, { method: "POST", body: "name=Aim" }] as const,
+  ],
+  [`replace${noun}`]: [
+    ...changing(path, "PUT", body, ids),
+    [415, `${path}/${ids[0]}`, { method: "PUT", headers: stale }] as const,
+  ],
+  [`delete${noun}`]: changing(path, "DELETE", body, ids),
+});
+const rule = { name: "Aim", description: "d" };
 const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
@@ -136,15 +161,24 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
     [404, "/api/worlds/nowhere/scenario"],
   ],
   getTalent: entry("/api/talents", "iron-stance"),
-  createTalent: [
-    [400, "/api/talents", write("POST", {})],
-    [415, "/api/talents", { method: "POST", body: "name=Aim" }],
-  ],
-  replaceTalent: [
-    ...changing("/api/talents", "PUT", (id) => ({ ...talent, id })),
-    [415, "/api/talents/iron-stance", { method: "PUT", headers: stale }],
-  ],
-  deleteTalent: changing("/api/talents", "DELETE", () => talent),
+  ...catalogWrites("Talent", "/api/talents", talent, [
+    "iron-stance",
+    OFFICIAL_ID,
+  ]),
+  ...catalogWrites(
+    "Skill",
+    "/api/skills",
+    { ...rule, characteristic: "intellect" },
+    ["lore", OFFICIAL_SKILLS[0]?.id ?? ""],
+  ),
+  ...catalogWrites("State", "/api/states", rule, [
+    "prone",
+    OFFICIAL_RULES.states[0]?.id ?? "",
+  ]),
+  ...catalogWrites("Quality", "/api/qualities", rule, [
+    "keen",
+    OFFICIAL_RULES.qualities[0]?.id ?? "",
+  ]),
   getSkill: entry("/api/skills", "lore"),
   getState: entry("/api/states", "prone"),
   getQuality: entry("/api/qualities", "keen"),
@@ -174,7 +208,9 @@ describe("the API contract", () => {
 
   it("uses the schema of each view's type as its body, not a copy", () => {
     const bodies = Object.fromEntries(
-      Object.values(API_PATHS).flatMap(({ get }) => {
+      Object.values(API_PATHS).flatMap((path) => {
+        if (!("get" in path)) return [];
+        const { get } = path;
         const content = get.responses[200].content ?? {};
         const body =
           "application/json" in content

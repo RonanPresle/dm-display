@@ -31,7 +31,51 @@ export interface paths {
         /** Every Skill */
         get: operations["listSkills"];
         put?: never;
-        post?: never;
+        /**
+         * Create a Custom Skill
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createSkill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Custom state
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/qualities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Custom quality
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createQuality"];
         delete?: never;
         options?: never;
         head?: never;
@@ -175,9 +219,14 @@ export interface paths {
         };
         /** A Skill */
         get: operations["getSkill"];
-        put?: never;
+        /**
+         * Replace a Custom Skill
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        put: operations["replaceSkill"];
         post?: never;
-        delete?: never;
+        /** Delete a Custom Skill */
+        delete: operations["deleteSkill"];
         options?: never;
         head?: never;
         patch?: never;
@@ -192,9 +241,14 @@ export interface paths {
         };
         /** A state */
         get: operations["getState"];
-        put?: never;
+        /**
+         * Replace a Custom state
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        put: operations["replaceState"];
         post?: never;
-        delete?: never;
+        /** Delete a Custom state */
+        delete: operations["deleteState"];
         options?: never;
         head?: never;
         patch?: never;
@@ -209,9 +263,14 @@ export interface paths {
         };
         /** A quality */
         get: operations["getQuality"];
-        put?: never;
+        /**
+         * Replace a Custom quality
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        put: operations["replaceQuality"];
         post?: never;
-        delete?: never;
+        /** Delete a Custom quality */
+        delete: operations["deleteQuality"];
         options?: never;
         head?: never;
         patch?: never;
@@ -429,6 +488,337 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
+                    description?: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description Create a Custom Skill */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        skill: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
+                            description?: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    createState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description Create a Custom state */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        state: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    createQuality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description Create a Custom quality */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        quality: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
                 };
             };
         };
@@ -1391,6 +1781,340 @@ export interface operations {
             };
         };
     };
+    replaceSkill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
+                    description?: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description a Custom Skill, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        skill: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            characteristic: "brawn" | "agility" | "intellect" | "cunning" | "willpower" | "presence";
+                            description?: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteSkill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getState: {
         parameters: {
             query?: never;
@@ -1461,6 +2185,336 @@ export interface operations {
             };
         };
     };
+    replaceState: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description a Custom state, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        state: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteState: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getQuality: {
         parameters: {
             query?: never;
@@ -1527,6 +2581,336 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replaceQuality: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name: components["schemas"]["FreeText"];
+                    description: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                };
+            };
+        };
+        responses: {
+            /** @description a Custom quality, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        quality: {
+                            id: string;
+                            name: components["schemas"]["FreeTextOutput"];
+                            description: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            source?: "core" | "expanded-players-guide" | "realms-of-terrinoth" | "lesser-evils" | "shadow-of-the-beanstalk" | "talents-expanded";
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteQuality: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The entry's id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
                 };
             };
         };

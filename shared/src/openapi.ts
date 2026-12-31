@@ -26,6 +26,8 @@ import {
 } from "./api-types.ts";
 import { freeTextSchema } from "./free-text.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
+import { ruleEntrySchema } from "./rule-schema.ts";
+import { skillEntrySchema } from "./skill-schema.ts";
 import { talentSchema } from "./talent-schema.ts";
 import { translationReportSchema } from "./translation-coverage.ts";
 
@@ -172,6 +174,8 @@ const stem = z.string().meta({ description: "An NPC file, without `.json`." });
 
 /** What `POST` sends: the server picks the id. */
 export const newTalentSchema = talentSchema.omit({ id: true });
+export const newRuleSchema = ruleEntrySchema.omit({ id: true });
+export const newSkillSchema = skillEntrySchema.omit({ id: true });
 
 /** The path parameters, which the server parses its requests with. */
 export const worldParams = z.object({ world });
@@ -220,7 +224,31 @@ const imageGet = <Id extends string>(
 
 export const API_PATHS = {
   "/api/worlds": view("listWorlds", "Every World", apiWorldsResponseSchema),
-  "/api/skills": view("listSkills", "Every Skill", apiSkillsResponseSchema),
+  "/api/skills": {
+    ...view("listSkills", "Every Skill", apiSkillsResponseSchema),
+    post: entryPost(
+      "createSkill",
+      "Create a Custom Skill",
+      newSkillSchema,
+      apiSkillResponseSchema,
+    ),
+  },
+  "/api/states": {
+    post: entryPost(
+      "createState",
+      "Create a Custom state",
+      newRuleSchema,
+      apiStateResponseSchema,
+    ),
+  },
+  "/api/qualities": {
+    post: entryPost(
+      "createQuality",
+      "Create a Custom quality",
+      newRuleSchema,
+      apiQualityResponseSchema,
+    ),
+  },
   "/api/rules": view("listRules", "The Rules", apiRulesResponseSchema),
   "/api/talents": {
     ...view("listTalents", "Every talent", apiTalentsResponseSchema),
@@ -253,24 +281,41 @@ export const API_PATHS = {
       apiTalentResponseSchema,
     ),
   },
-  "/api/skills/{id}": entryGet(
-    "getSkill",
-    "A Skill",
-    entryParams,
-    apiSkillResponseSchema,
-  ),
-  "/api/states/{id}": entryGet(
-    "getState",
-    "A state",
-    entryParams,
-    apiStateResponseSchema,
-  ),
-  "/api/qualities/{id}": entryGet(
-    "getQuality",
-    "A quality",
-    entryParams,
-    apiQualityResponseSchema,
-  ),
+  "/api/skills/{id}": {
+    ...entryGet("getSkill", "A Skill", entryParams, apiSkillResponseSchema),
+    ...entryWrites(
+      "replaceSkill",
+      "deleteSkill",
+      "a Custom Skill",
+      skillEntrySchema,
+      apiSkillResponseSchema,
+    ),
+  },
+  "/api/states/{id}": {
+    ...entryGet("getState", "A state", entryParams, apiStateResponseSchema),
+    ...entryWrites(
+      "replaceState",
+      "deleteState",
+      "a Custom state",
+      ruleEntrySchema,
+      apiStateResponseSchema,
+    ),
+  },
+  "/api/qualities/{id}": {
+    ...entryGet(
+      "getQuality",
+      "A quality",
+      entryParams,
+      apiQualityResponseSchema,
+    ),
+    ...entryWrites(
+      "replaceQuality",
+      "deleteQuality",
+      "a Custom quality",
+      ruleEntrySchema,
+      apiQualityResponseSchema,
+    ),
+  },
   "/api/illustrations/{id}": entryGet(
     "getIllustration",
     "An Illustration",

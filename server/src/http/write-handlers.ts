@@ -4,11 +4,24 @@ import { text } from "node:stream/consumers";
 import type { z } from "zod";
 import {
   packFreeText,
+  ruleEntrySchema,
+  skillEntrySchema,
   talentSchema,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { entryParams, newTalentSchema } from "@dm-display/shared/openapi";
-import { TALENTS, type CatalogResource } from "../domain/catalog-resource.ts";
+import {
+  entryParams,
+  newRuleSchema,
+  newSkillSchema,
+  newTalentSchema,
+} from "@dm-display/shared/openapi";
+import {
+  QUALITIES,
+  SKILLS,
+  STATES,
+  TALENTS,
+  type CatalogResource,
+} from "../domain/catalog-resource.ts";
 import {
   createEntry,
   deleteEntry,
@@ -169,8 +182,41 @@ const talents = catalogWrites({
   newSchema: newTalentSchema,
 });
 
+const skills = catalogWrites({
+  key: "skill",
+  url: "/api/skills",
+  resource: SKILLS,
+  schema: skillEntrySchema,
+  newSchema: newSkillSchema,
+});
+
+const states = catalogWrites({
+  key: "state",
+  url: "/api/states",
+  resource: STATES,
+  schema: ruleEntrySchema,
+  newSchema: newRuleSchema,
+});
+
+const qualities = catalogWrites({
+  key: "quality",
+  url: "/api/qualities",
+  resource: QUALITIES,
+  schema: ruleEntrySchema,
+  newSchema: newRuleSchema,
+});
+
 export const writeHandlers = {
   createTalent: talents.create,
   replaceTalent: talents.replace,
   deleteTalent: talents.remove,
+  createSkill: skills.create,
+  replaceSkill: skills.replace,
+  deleteSkill: skills.remove,
+  createState: states.create,
+  replaceState: states.replace,
+  deleteState: states.remove,
+  createQuality: qualities.create,
+  replaceQuality: qualities.replace,
+  deleteQuality: qualities.remove,
 };
