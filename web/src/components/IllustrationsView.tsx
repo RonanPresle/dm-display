@@ -86,6 +86,7 @@ function IllustrationCard({
           aria-label={tx.illustrationEditor.editOf(title)}
           title={tx.illustrationEditor.editOf(title)}
           onClick={() => onEdit(illustration.id)}
+          className="size-7 flex-none"
         />
       </figcaption>
     </figure>
