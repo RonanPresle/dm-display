@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { withTempServer } from "./temp-server";
 
 async function entries(dataDir: string, ...path: string[]) {
@@ -10,6 +10,81 @@ async function entries(dataDir: string, ...path: string[]) {
   );
   return catalog.entries;
 }
+
+const statesPath = (dataDir: string) =>
+  join(dataDir, "common", "rules", "states.json");
+
+/** Opens the editor of the fixtures' one Custom state. */
+async function editProne(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Règles" }).click();
+  const drawer = page.getByRole("dialog", { name: "Règles" });
+  await drawer.getByRole("radiogroup").getByText("États").click();
+  await drawer.getByRole("button", { name: "Modifier À terre" }).click();
+  return page.getByRole("dialog", { name: "Modifier l’état maison" });
+}
+
+/** Renames `prone` on disk, as another program would. */
+async function renameOnDisk(dataDir: string, fr: string) {
+  const catalog: { entries: { id: string; name: unknown }[] } = JSON.parse(
+    await readFile(statesPath(dataDir), "utf8"),
+  );
+  const state = catalog.entries.find((e) => e.id === "prone");
+  if (state) state.name = { fr, en: "Prone" };
+  await writeFile(statesPath(dataDir), JSON.stringify(catalog, null, 2));
+}
+
+test("shows a refused save and keeps the file", async ({ page }) => {
+  await withTempServer(page, "rule-refused-", async (dataDir) => {
+    const before = await readFile(statesPath(dataDir), "utf8");
+    const form = await editProne(page);
+    const french = form.getByRole("textbox", {
+      name: "Description en français",
+    });
+    await french.fill("");
+    await form
+      .getByRole("textbox", { name: "Description en anglais" })
+      .fill("");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+
+    await expect(form.getByRole("alert")).toHaveText(
+      "Champ « description » invalide",
+    );
+    await expect(french).toHaveValue("");
+    expect(await readFile(statesPath(dataDir), "utf8")).toBe(before);
+  });
+});
+
+test("a stale save asks to reload or overwrite", async ({ page }) => {
+  await withTempServer(page, "rule-stale-", async (dataDir) => {
+    const form = await editProne(page);
+    const name = form.getByRole("textbox", {
+      name: "Nom en français (obligatoire)",
+    });
+    const save = form.getByRole("button", { name: "Enregistrer" });
+    const prompt = form.getByRole("alertdialog");
+    const prone = async () =>
+      (await entries(dataDir, "rules", "states.json")).find(
+        (e) => e.id === "prone",
+      );
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Version du fichier");
+    await save.click();
+    await prompt.getByRole("button", { name: "Recharger" }).click();
+    await expect(name).toHaveValue("Version du fichier");
+    expect(await prone()).toMatchObject({
+      name: { fr: "Version du fichier" },
+    });
+
+    await name.fill("Ma version");
+    await renameOnDisk(dataDir, "Autre version");
+    await save.click();
+    await prompt.getByRole("button", { name: "Écraser" }).click();
+    await expect(form).toBeHidden();
+    expect(await prone()).toMatchObject({ name: { fr: "Ma version" } });
+  });
+});
 
 test("creates and edits a state, and duplicates an Official Skill", async ({
   page,
