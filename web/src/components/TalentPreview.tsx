@@ -4,6 +4,7 @@ import type { RuleLookup } from "../utils/ruleLookup";
 import type { TalentDraft } from "../utils/talentDraft";
 import { MarkdownReader } from "./MarkdownReader";
 import { useRuleReferences } from "./RuleReference";
+import { PreviewFrame } from "./PreviewFrame";
 import { Tag } from "./ui/Tag";
 
 /** A draft's two fields as the Free text they will be saved as. */
@@ -29,16 +30,7 @@ export function TalentPreview({
     language,
   );
   return (
-    <section
-      aria-label={tx.talentEditor.preview}
-      className="flex flex-col gap-[7px] rounded-md border border-dashed border-divider px-3 py-2.5"
-    >
-      <div
-        aria-hidden="true"
-        className="text-[10px] tracking-[0.1em] text-accent-700 uppercase"
-      >
-        {tx.talentEditor.preview}
-      </div>
+    <PreviewFrame className="gap-[7px]">
       <div className="flex items-baseline gap-2">
         <h3 className="mr-auto font-heading text-xl leading-tight font-semibold">
           {name.text || "—"}
@@ -61,6 +53,6 @@ export function TalentPreview({
         renderReference={renderReference}
         markUnresolved
       />
-    </section>
+    </PreviewFrame>
   );
 }

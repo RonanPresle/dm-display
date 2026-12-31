@@ -1,20 +1,14 @@
 import { pickText, type Talent } from "@dm-display/shared";
-import { useState, type Ref } from "react";
+import type { Ref } from "react";
 import type { Deletion } from "../hooks/useDeletePrompt";
 import type { Conflict, EntryBody } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
-import { loadErrorText } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
-import {
-  formError,
-  savedMessage,
-  type EditorState,
-} from "../utils/editorState";
+import { savedMessage, type EditorState } from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { TalentDraft } from "../utils/talentDraft";
-import { EditorPanel, FieldError } from "./EditorPanel";
-import { ResourceError } from "./ResourceError";
+import { EntryPanel } from "./EntryPanel";
 import { TalentFields } from "./TalentFields";
 import { TalentPreview } from "./TalentPreview";
 
@@ -55,48 +49,19 @@ type TalentPanelProps = Omit<TalentEditorFrameProps, "onSaved"> & {
 
 /** The side panel of one Custom talent's draft, with its live preview. */
 export function TalentPanel(p: TalentPanelProps) {
-  const { tx } = useCatalog();
-  const { state } = p;
-  const [tried, setTried] = useState(false);
-  const editing = state.kind === "editing" ? state : null;
-  const nameMissing = tried && editing?.draft.nameFr.trim() === "";
-  const onSave = () => {
-    setTried(true);
-    if (editing?.draft.nameFr.trim()) void p.save();
-  };
-  const error = formError(tx, editing?.refusal ?? null);
-
   return (
-    <EditorPanel
-      ref={p.ref}
-      title={p.title}
-      active={p.active}
-      onClose={p.onClose}
-      onSave={onSave}
-      canSave={editing !== null && !editing.saving}
-      saving={editing?.saving ?? false}
-      dirty={p.dirty}
-      error={error && <FieldError message={error} />}
-      conflict={p.conflict}
-      deletion={p.deletion}
-    >
-      {state.kind === "loading" && <output>{tx.dataDir.loading}</output>}
-      {state.kind === "loadFailed" && (
-        <ResourceError message={loadErrorText(tx, state.error)} />
-      )}
-      {editing && (
+    <EntryPanel {...p}>
+      {(form) => (
         <>
           <TalentFields
+            {...form}
             id={p.id}
-            draft={editing.draft}
             change={p.change}
-            refusal={editing.refusal}
-            nameMissing={nameMissing}
             ruleLookup={p.ruleLookup}
           />
-          <TalentPreview draft={editing.draft} ruleLookup={p.ruleLookup} />
+          <TalentPreview draft={form.draft} ruleLookup={p.ruleLookup} />
         </>
       )}
-    </EditorPanel>
+    </EntryPanel>
   );
 }

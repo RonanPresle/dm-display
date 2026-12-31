@@ -10,14 +10,9 @@ import {
 } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
 import { useUsageQuestion } from "../hooks/useUsageQuestion";
-import { loadErrorText } from "../i18n/catalog";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
-import {
-  formError,
-  savedMessage,
-  type EditorState,
-} from "../utils/editorState";
+import { savedMessage, type EditorState } from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
 import {
   newRuleAccess,
@@ -31,8 +26,7 @@ import {
 } from "../utils/ruleEditorTarget";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { UsageSources } from "../utils/usageSources";
-import { EditorPanel, FieldError } from "./EditorPanel";
-import { ResourceError } from "./ResourceError";
+import { EntryPanel } from "./EntryPanel";
 import { RuleFields, RulePreview } from "./RuleFields";
 
 type RuleEditorSlotProps = Omit<RuleEditorFrameProps, "kind"> &
@@ -169,53 +163,24 @@ type RulePanelProps = RuleEditorFrameProps & {
 
 /** The side panel of one Custom Rule's draft, with its live preview. */
 function RulePanel(p: RulePanelProps) {
-  const { tx } = useCatalog();
-  const { state } = p;
-  const [tried, setTried] = useState(false);
-  const editing = state.kind === "editing" ? state : null;
-  const nameMissing = tried && editing?.draft.nameFr.trim() === "";
-  const onSave = () => {
-    setTried(true);
-    if (editing?.draft.nameFr.trim()) void p.save();
-  };
-  const error = formError(tx, editing?.refusal ?? null);
-
   return (
-    <EditorPanel
-      ref={p.ref}
-      title={p.title}
-      active
-      onClose={p.onClose}
-      onSave={onSave}
-      canSave={editing !== null && !editing.saving}
-      saving={editing?.saving ?? false}
-      dirty={p.dirty}
-      error={error && <FieldError message={error} />}
-      conflict={p.conflict}
-      deletion={p.deletion}
-    >
-      {state.kind === "loading" && <output>{tx.dataDir.loading}</output>}
-      {state.kind === "loadFailed" && (
-        <ResourceError message={loadErrorText(tx, state.error)} />
-      )}
-      {editing && (
+    <EntryPanel {...p} active>
+      {(form) => (
         <>
           <RuleFields
+            {...form}
             kind={p.kind}
             id={p.id}
-            draft={editing.draft}
             change={p.change}
-            refusal={editing.refusal}
-            nameMissing={nameMissing}
             ruleLookup={p.ruleLookup}
           />
           <RulePreview
             kind={p.kind}
-            draft={editing.draft}
+            draft={form.draft}
             ruleLookup={p.ruleLookup}
           />
         </>
       )}
-    </EditorPanel>
+    </EntryPanel>
   );
 }

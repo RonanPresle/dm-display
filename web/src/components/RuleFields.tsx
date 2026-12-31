@@ -8,6 +8,7 @@ import type { RuleDraft } from "../utils/ruleDraft";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { DescriptionFields, NameFields } from "./FreeTextFields";
 import { MarkdownReader } from "./MarkdownReader";
+import { PreviewFrame } from "./PreviewFrame";
 import { useRuleReferences } from "./RuleReference";
 import { Select } from "./ui/Select";
 import { Tag } from "./ui/Tag";
@@ -105,16 +106,7 @@ export function RulePreview({
   const description = picked(draft.descriptionFr, draft.descriptionEn);
   return (
     <>
-      <section
-        aria-label={tx.talentEditor.preview}
-        className="flex flex-col gap-1.5 rounded-md border border-dashed border-divider px-3 py-2.5"
-      >
-        <div
-          aria-hidden="true"
-          className="text-[10px] tracking-[0.1em] text-accent-700 uppercase"
-        >
-          {tx.talentEditor.preview}
-        </div>
+      <PreviewFrame className="gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-heading text-[18px] font-semibold">
             {name.text || "—"}
@@ -138,7 +130,7 @@ export function RulePreview({
           renderReference={renderReference}
           markUnresolved
         />
-      </section>
+      </PreviewFrame>
       <span className="font-mono text-[11.5px] text-neutral-700">
         {FILES[kind]}
       </span>
