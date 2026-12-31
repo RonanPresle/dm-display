@@ -33,8 +33,9 @@ export type EntryAccess<E, D> = {
     etag: string,
     fetchFn: Fetch,
   ) => Promise<ApiReply>;
-  /** The DELETE of `entry`, if it still has `etag`. */
-  remove: (entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>;
+  /** The DELETE of `entry`, if it still has `etag`; null if it has none. */
+  remove:
+    ((entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>) | null;
   schema: Schema<EntryBody<E>>;
   toDraft: (entry: E) => D;
   /**
@@ -170,25 +171,27 @@ export function useEntryEditor<E, D>(
 
   const send = async (write: Write, draft: D, entry: E, etag: string) => {
     if (access === null) return;
-    return write === "save"
-      ? attempt(
-          () => access.replace(draft, entry, etag, fetchFn),
-          access.schema,
-          onSaved,
-          refuse,
-        )
-      : attempt(
-          () => access.remove(entry, etag, fetchFn),
-          NO_BODY,
-          () => onDeleted(entry),
-          refuse,
-        );
+    if (write === "save")
+      return attempt(
+        () => access.replace(draft, entry, etag, fetchFn),
+        access.schema,
+        onSaved,
+        refuse,
+      );
+    const { remove } = access;
+    if (remove === null) return;
+    return attempt(
+      () => remove(entry, etag, fetchFn),
+      NO_BODY,
+      () => onDeleted(entry),
+      refuse,
+    );
   };
 
   const write = (kind: Write) =>
     start(kind, ({ draft, entry, etag }) => send(kind, draft, entry, etag));
   const save = () => write("save");
-  const remove = () => write("delete");
+  const remove = () => (access?.remove ? write("delete") : Promise.resolve());
 
   const conflict = (): Conflict | null => {
     if (state.kind !== "editing") return null;

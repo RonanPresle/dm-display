@@ -45,7 +45,7 @@ export const scenarioAccess = (
   replace: async (draft, _, etag, fetchFn) =>
     orGone(await replaceScenario(world, draft, etag, fetchFn)),
   // The API has no DELETE, and the editor offers none.
-  remove: () => Promise.reject(new Error("A Scenario is not deleted")),
+  remove: null,
   schema: scenarioReply,
   toDraft: ({ markdown }) => ({ markdown: markdown.replace(/\r\n?/g, "\n") }),
   // A file written since the Page found none opens as it is.
