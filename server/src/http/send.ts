@@ -64,6 +64,12 @@ export const sendError = (
 export const fail = (res: ServerResponse, code: SentCode) =>
   sendError(res, apiError(code, {}), {});
 
+/** A refused upload, whose one issue is the whole body's (ADR 0003). */
+export const sendRefused = (
+  res: ServerResponse,
+  error: ApiError & { code: SentCode },
+) => send(res, STATUS[error.code], { error, issues: [{ path: "", ...error }] });
+
 /** A body that fails its schema, one issue per fault. */
 export const sendInvalid = (res: ServerResponse, issues: ValidationWarning[]) =>
   send(res, STATUS.invalidBody, {

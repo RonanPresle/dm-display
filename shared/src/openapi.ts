@@ -8,6 +8,7 @@ import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
 import {
   apiErrorResponseSchema,
   apiIllustrationResponseSchema,
+  apiImageResponseSchema,
   apiNpcResponseSchema,
   apiQualityResponseSchema,
   apiSkillResponseSchema,
@@ -199,15 +200,16 @@ export const entryParams = z.object({ id });
 export const npcParams = z.object({ world, stem });
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
+const imageContent = Object.fromEntries(
+  [...new Set(Object.values(IMAGE_TYPES))].map((type) => [
+    type,
+    { schema: { type: "string" as const, format: "binary" } },
+  ]),
+);
 const image: ZodOpenApiResponseObject = {
   description: "The image's bytes.",
   headers: validators,
-  content: Object.fromEntries(
-    [...new Set(Object.values(IMAGE_TYPES))].map((type) => [
-      type,
-      { schema: { type: "string", format: "binary" } },
-    ]),
-  ),
+  content: imageContent,
 };
 
 /** A GET of one image under a scope's `images/` folder. */
@@ -235,6 +237,51 @@ const imageGet = <Id extends string>(
       304: { description: "Not modified.", headers: validators },
       ...errors(400, 403, 404, 415, 500, 503),
     },
+  },
+});
+
+const UPLOAD_ERRORS = {
+  400: "An unsafe World or folder name (`invalidPath`).",
+  403: "The folder leads outside DATA_DIR (`forbidden`).",
+  404: "No such World (`notFound`).",
+  413: "Over 20 MB (`payloadTooLarge`).",
+  415: "Not an image type (`unsupportedMediaType`), or bytes or a filename extension of another one (`imageTypeMismatch`).",
+  500: ERRORS[500],
+  503: ERRORS[503],
+};
+
+/** The raw bytes of a new image file (ADR 0004). */
+const imagePost = <Id extends string>(
+  operationId: Id,
+  scope: z.ZodRawShape,
+) => ({
+  operationId,
+  summary: "Create an image file",
+  requestParams: {
+    path: z.object({
+      ...scope,
+      path: z.string().meta({
+        description: "The folder under `images/`: one segment.",
+      }),
+    }),
+    query: z.object({
+      name: z.string().optional().meta({
+        description: "The original filename, a hint for the file's name.",
+      }),
+    }),
+  },
+  requestBody: { required: true, content: imageContent },
+  responses: {
+    201: {
+      ...json("The new file's path under `images/`", apiImageResponseSchema),
+      headers: z.object({ Location: z.string() }),
+    },
+    ...Object.fromEntries(
+      Object.entries(UPLOAD_ERRORS).map(([status, description]) => [
+        status,
+        json(description, apiWriteErrorResponseSchema),
+      ]),
+    ),
   },
 });
 
@@ -374,8 +421,14 @@ export const API_PATHS = {
       },
     },
   },
-  "/api/common/images/{path}": imageGet("getCommonImage", {}),
-  "/api/worlds/{world}/images/{path}": imageGet("getWorldImage", { world }),
+  "/api/common/images/{path}": {
+    ...imageGet("getCommonImage", {}),
+    post: imagePost("createCommonImage", {}),
+  },
+  "/api/worlds/{world}/images/{path}": {
+    ...imageGet("getWorldImage", { world }),
+    post: imagePost("createWorldImage", { world }),
+  },
 };
 
 type OperationsOf<Item> = Item extends unknown ? Item[keyof Item] : never;

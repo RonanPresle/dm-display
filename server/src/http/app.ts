@@ -17,6 +17,7 @@ import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
 import { getScenario } from "../domain/scenario.ts";
 import { entryHandlers } from "./entry-handlers.ts";
+import { imageHandlers } from "./image-handlers.ts";
 import { writeHandlers } from "./write-handlers.ts";
 import {
   pathParams,
@@ -134,6 +135,7 @@ const view =
 export const handlers: Record<OperationId, Handler> = {
   ...entryHandlers,
   ...writeHandlers,
+  ...imageHandlers,
   listWorlds: view(LIST_VIEWS.worlds),
   listSkills: view(LIST_VIEWS.skills),
   listRules: view(LIST_VIEWS.rules),

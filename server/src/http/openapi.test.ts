@@ -151,6 +151,19 @@ const illustration = {
   category: "map",
   world: null,
 };
+const upload = (path: string, unknownWorld?: string) => {
+  const init = (type: string) => ({
+    method: "POST",
+    headers: { "Content-Type": type },
+    body: "not an image",
+  });
+  return [
+    [415, path, init("image/png")] as const,
+    [415, path, init("text/plain")] as const,
+    [400, `${path}/.hidden`, init("image/png")] as const,
+    ...(unknownWorld ? [[404, unknownWorld, init("image/png")] as const] : []),
+  ];
+};
 const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
@@ -195,6 +208,11 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   getNpc: entry("/api/worlds/eldoria/npcs", "city-guard"),
   getCommonImage: image("/api/common/images"),
   getWorldImage: image("/api/worlds/eldoria/images"),
+  createCommonImage: upload("/api/common/images/pnj"),
+  createWorldImage: upload(
+    "/api/worlds/eldoria/images/pnj",
+    "/api/worlds/nowhere/images/pnj",
+  ),
 };
 
 describe("the API contract", () => {

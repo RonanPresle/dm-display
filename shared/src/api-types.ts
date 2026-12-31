@@ -90,10 +90,15 @@ export const apiIllustrationResponseSchema = entryResponse({
   illustration: illustrationEntrySchema.extend({ world: str.nullable() }),
 });
 export const apiNpcResponseSchema = entryResponse({ npc: npcSchema });
+/** An image as created: its path under the scope's `images/`. */
+export const apiImageResponseSchema = z.object({ path: str });
 /** Every API error body (ADR 0003): a code from `ERROR_CODES`, never text. */
 export const apiErrorResponseSchema = z.object({ error: apiErrorSchema });
 
-/** A refused write; `issues` come with `invalidBody`, `path` a JSON Pointer. */
+/**
+ * A refused write; `issues` come with `invalidBody` and a refused image,
+ * `path` a JSON Pointer.
+ */
 export const apiWriteErrorResponseSchema = apiErrorResponseSchema.extend({
   issues: z.array(validationWarningSchema).optional(),
 });
@@ -119,6 +124,7 @@ export type ApiIllustrationResponse = z.infer<
   typeof apiIllustrationResponseSchema
 >;
 export type ApiNpcResponse = z.infer<typeof apiNpcResponseSchema>;
+export type ApiImageResponse = z.infer<typeof apiImageResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
 export type ApiWriteErrorResponse = z.infer<typeof apiWriteErrorResponseSchema>;
