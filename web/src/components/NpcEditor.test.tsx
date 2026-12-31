@@ -44,6 +44,10 @@ const ruleLookup = ruleLookupOf({
     { ...SKILL, id: "brawl", name: "Pugilat" },
     { ...SKILL, id: "forge", name: "Forge" },
   ],
+  qualities: [
+    { id: "pierce", name: "Perforant", description: "Perce." },
+    { id: "defensive", name: "Défensive", description: "Pare." },
+  ],
   talents: [
     { ...TALENT, id: "grit", name: "Cran", isCustom: false },
     { ...TALENT, id: "stance", name: "Posture", isCustom: true },
@@ -241,6 +245,44 @@ describe("NpcEditor", () => {
     );
     await userEvent.paste("Voir [[states:inconnu]].");
     expect(screen.getByText("1 référence introuvable")).toBeInTheDocument();
+  });
+
+  it("adds a weapon with a rated quality, and removes one", async () => {
+    api.serve(`PUT ${URL}`, { npc: GUARD, warnings: [] });
+    show(<NpcEditor {...frame} id="eldoria/guard" fetchFn={api.fetch} />);
+    await nameFr();
+    const click = (name: string) =>
+      userEvent.click(screen.getByRole("button", { name }));
+    const choose = (name: string, value: string) =>
+      userEvent.selectOptions(screen.getByRole("combobox", { name }), value);
+    const type = (role: "textbox" | "spinbutton", name: string, text: string) =>
+      userEvent.type(screen.getByRole(role, { name }), text);
+    await click("+ Arme");
+    await type("textbox", "Nom (français)", "Dague");
+    await click("Retirer : Dague");
+    await click("+ Arme");
+    await type("textbox", "Nom (français)", "Lance");
+    await choose("Compétence", "brawl");
+    await choose("Portée", "short");
+    await type("spinbutton", "Dégâts", "6");
+    await type("spinbutton", "Critique", "3");
+    await click("+ Qualité");
+    await choose("Qualité", "defensive");
+    await click("Retirer : Défensive");
+    await click("+ Qualité");
+    await choose("Qualité", "pierce");
+    await type("spinbutton", "Valeur", "2");
+    await save();
+    expect(api.writes[0]?.body).toHaveProperty("weapons", [
+      {
+        name: { fr: "Lance", en: "" },
+        skill: "brawl",
+        damage: 6,
+        critical: 3,
+        range: "short",
+        qualities: [{ id: "pierce", rating: 2 }],
+      },
+    ]);
   });
 });
 

@@ -1,15 +1,15 @@
 /** The NPC's lists and notes, under its stats. */
-import { pickText, type FreeText } from "@dm-display/shared";
 import { X } from "lucide-react";
 import { useMemo } from "react";
 import { useCatalog } from "../i18n/useCatalog";
-import type { Language } from "../utils/language";
+import { entryOptions, offeredOptions } from "../utils/entryOptions";
 import type { NpcDraft, SkillRow } from "../utils/npcDraft";
 import { ruleReferences } from "../utils/pickerReferences";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { editedRows, newKey } from "../utils/rows";
 import { MarkdownField } from "./MarkdownField";
 import { Abilities, Equipment, Notes, type References } from "./NpcExtraFields";
+import { Weapons } from "./NpcWeaponFields";
 import { NpcSection } from "./NpcFields";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
@@ -20,20 +20,6 @@ type ListProps = {
   change: (part: Partial<NpcDraft>) => void;
   ruleLookup: RuleLookup;
 };
-
-type Named = { id: string; name: FreeText; isCustom?: boolean };
-
-/** The merged Official and Custom entries by name, Custom ones starred. */
-const options = (
-  entries: readonly Named[],
-  language: Language,
-): SelectOption[] =>
-  entries
-    .map((e) => ({
-      value: e.id,
-      label: `${pickText(e.name, language).text}${e.isCustom ? " ★" : ""}`,
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, language));
 
 type RowProps = {
   label: string;
@@ -48,20 +34,14 @@ function Row(p: RowProps) {
   const { tx } = useCatalog();
   const t = tx.npcEditor;
   const { id } = p.row;
-  // An id no list holds stays chosen, to be kept or replaced.
   const known = p.options.find((o) => o.value === id);
-  const offered = [
-    { value: "", label: t.none },
-    ...(id && !known ? [{ value: id, label: id }] : []),
-    ...p.options,
-  ];
   const removeLabel = t.remove(known?.label ?? (id || p.label));
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_64px_auto] items-end gap-1.5">
       <Select
         label={p.label}
         value={id}
-        options={offered}
+        options={offeredOptions(p.options, id, t.none)}
         onChange={(value) => p.change({ id: value })}
       />
       <Input
@@ -87,7 +67,7 @@ function Skills({ draft, change, ruleLookup }: ListProps) {
   const { tx, language } = useCatalog();
   const t = tx.npcEditor;
   const { skills } = draft;
-  const choices = options(ruleLookup.sources.skills, language);
+  const choices = entryOptions(ruleLookup.sources.skills, language);
   const add = () =>
     change({ skills: [...skills, { key: newKey(skills), id: "", rank: "" }] });
   return (
@@ -124,7 +104,7 @@ function Talents(p: ListProps & { references: References }) {
   const { tx, language } = useCatalog();
   const t = tx.npcEditor;
   const { talents } = p.draft;
-  const choices = options(p.ruleLookup.sources.talents, language);
+  const choices = entryOptions(p.ruleLookup.sources.talents, language);
   const add = () =>
     p.change({
       talents: [
@@ -197,6 +177,7 @@ export function NpcListFields(p: ListProps) {
       <Skills {...p} />
       <Talents {...p} references={references} />
       <Abilities {...p} references={references} />
+      <Weapons {...p} />
       <Equipment {...p} />
       <Notes {...p} references={references} />
       <p className="text-xs leading-normal text-neutral-700">
