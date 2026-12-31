@@ -35,11 +35,17 @@ const entry =
     send(x.res, 200, body, headers);
   };
 
-const catalogEntry = <Item extends { id: string }, Entity>(
+const catalogEntry = <
+  Item extends { id: string },
+  Entity,
+  Stored extends { id: string },
+>(
   key: string,
-  resource: CatalogResource<Item, Entity>,
+  resource: CatalogResource<Item, Entity, Stored>,
 ) =>
-  entry(key, entryParams, (content, { id }) => getEntry(resource, content, id));
+  entry(key, entryParams, (content, { id }) =>
+    getEntry(resource, content, id, undefined),
+  );
 
 const npcEntry = entry("npc", npcParams, (content, { world, stem }) =>
   getNpc(content, world, stem),

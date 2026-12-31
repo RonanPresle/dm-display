@@ -19,7 +19,7 @@ afterEach(() => fs.rm(root, { recursive: true, force: true }));
 
 /** The writes of one descriptor, against its own Official list. */
 function writes<Item extends { id: string }, E extends { id: string }>(
-  resource: CatalogResource<Item, E>,
+  resource: CatalogResource<Item, E, E>,
   official: readonly { id: string }[],
   entry: Omit<E, "id">,
   file: string,

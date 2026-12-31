@@ -12,6 +12,7 @@ import {
 } from "../storage/catalog-writer.ts";
 import { withFileLock } from "../storage/writer.ts";
 import {
+  findEntry,
   getEntry,
   ILLUSTRATIONS,
   type CatalogResource,
@@ -27,23 +28,33 @@ const officialReadOnly = { ok: false, code: "officialReadOnly" } as const;
  * Held by every write of a resource, so that a deleted id is never reused and
  * no write of the API comes between the two halves of a move.
  */
-const withIds = <Item extends { id: string }, E extends { id: string }, T>(
-  resource: CatalogResource<Item, E>,
+const withIds = <
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+  T,
+>(
+  resource: CatalogResource<Item, E, S>,
   task: () => Promise<T>,
 ) => withFileLock(`ids:${resource.catalog(null)}`, task);
 
 /** What the id of a new entry comes from: its French name, else English. */
-function baseId<Item extends { id: string }, E extends { id: string }>(
-  resource: CatalogResource<Item, E>,
-  value: Omit<E, "id">,
-): string {
+function baseId<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>(resource: CatalogResource<Item, E, S>, value: Omit<E, "id">): string {
   const text = resource.slugText(value);
   return slug(frenchText(text) ?? englishText(text) ?? "", resource.typeName);
 }
 
 /** The entry as the data now gives it, read after the write. */
-async function saved<Item extends { id: string }, E extends { id: string }>(
-  resource: CatalogResource<Item, E>,
+async function saved<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>(
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   id: string,
   etag: string,
@@ -58,8 +69,9 @@ async function saved<Item extends { id: string }, E extends { id: string }>(
 export async function createEntry<
   Item extends { id: string },
   E extends { id: string },
+  S extends { id: string },
 >(
-  resource: CatalogResource<Item, E>,
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   value: Omit<E, "id">,
 ): Promise<Saved<E>> {
@@ -96,18 +108,23 @@ export async function createIllustration(
 async function worldOfEntry<
   Item extends { id: string },
   E extends { id: string },
->(resource: CatalogResource<Item, E>, dataDir: string, id: string) {
+  S extends { id: string },
+>(resource: CatalogResource<Item, E, S>, dataDir: string, id: string) {
   const { items } = await resource.read(openContent(dataDir));
-  const item = items.find((i) => i.id === id);
+  const item = findEntry(resource, items, id, undefined);
   return item && resource.worldOf(resource.entity(item));
 }
 
-const target = <Item extends { id: string }, E extends { id: string }>(
-  resource: CatalogResource<Item, E>,
+const target = <
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>(
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   { id, world }: { id: string; world: string | null },
   expected: string,
-): EntryTarget<{ id: string }> => ({
+): EntryTarget<S> => ({
   dataDir,
   relPath: resource.catalog(world),
   id,
@@ -120,11 +137,15 @@ const target = <Item extends { id: string }, E extends { id: string }>(
  * Moves the entry to `value`'s World: added there first, then removed from
  * `source`, so that a failure between the two loses nothing.
  */
-async function moveEntry<Item extends { id: string }, E extends { id: string }>(
-  resource: CatalogResource<Item, E>,
+async function moveEntry<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>(
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   value: E,
-  source: EntryTarget<{ id: string }>,
+  source: EntryTarget<S>,
 ): Promise<Saved<E> | WriteFailure> {
   const world = resource.worldOf(value);
   const catalog = resource.catalog(world);
@@ -145,8 +166,9 @@ async function moveEntry<Item extends { id: string }, E extends { id: string }>(
 export async function replaceEntryOf<
   Item extends { id: string },
   E extends { id: string },
+  S extends { id: string },
 >(
-  resource: CatalogResource<Item, E>,
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   value: E,
   expected: string,
@@ -170,8 +192,9 @@ export async function replaceEntryOf<
 export async function deleteEntry<
   Item extends { id: string },
   E extends { id: string },
+  S extends { id: string },
 >(
-  resource: CatalogResource<Item, E>,
+  resource: CatalogResource<Item, E, S>,
   dataDir: string,
   id: string,
   expected: string,

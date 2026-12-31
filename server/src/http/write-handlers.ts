@@ -110,28 +110,36 @@ function sendSaved(
   send(res, status, body, { ...headers, ETag: `"${saved.etag}"` });
 }
 
-type Writes<Item extends { id: string }, E extends { id: string }> = {
+type Writes<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+> = {
   /** The entity's key in the body, and its collection's URL. */
   key: string;
   url: string;
-  resource: CatalogResource<Item, E>;
+  resource: CatalogResource<Item, E, S>;
   schema: z.ZodType<E>;
   newSchema: z.ZodType<Omit<E, "id">>;
-  /** When a new entry can be refused; `createEntry` cannot. */
-  add?: (
+  /** Creates the entry: `createEntry`, or what may refuse it. */
+  add: (
     dataDir: string,
     value: Omit<E, "id">,
   ) => Promise<Saved<E> | WriteFailure>;
 };
 
-function catalogWrites<Item extends { id: string }, E extends { id: string }>({
+function catalogWrites<
+  Item extends { id: string },
+  E extends { id: string },
+  S extends { id: string },
+>({
   key,
   url,
   resource,
   schema,
   newSchema,
-  add = (dataDir, value) => createEntry(resource, dataDir, value),
-}: Writes<Item, E>): Record<"create" | "replace" | "remove", Handler> {
+  add,
+}: Writes<Item, E, S>): Record<"create" | "replace" | "remove", Handler> {
   return {
     create: async (_, x) => {
       const dataDir = await dataDirOf(x);
@@ -187,6 +195,7 @@ const talents = catalogWrites({
   resource: TALENTS,
   schema: talentSchema,
   newSchema: newTalentSchema,
+  add: (dataDir, value) => createEntry(TALENTS, dataDir, value),
 });
 
 const skills = catalogWrites({
@@ -195,6 +204,7 @@ const skills = catalogWrites({
   resource: SKILLS,
   schema: skillEntrySchema,
   newSchema: newSkillSchema,
+  add: (dataDir, value) => createEntry(SKILLS, dataDir, value),
 });
 
 const states = catalogWrites({
@@ -203,6 +213,7 @@ const states = catalogWrites({
   resource: STATES,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
+  add: (dataDir, value) => createEntry(STATES, dataDir, value),
 });
 
 const qualities = catalogWrites({
@@ -211,6 +222,7 @@ const qualities = catalogWrites({
   resource: QUALITIES,
   schema: ruleEntrySchema,
   newSchema: newRuleSchema,
+  add: (dataDir, value) => createEntry(QUALITIES, dataDir, value),
 });
 
 const illustrations = catalogWrites({

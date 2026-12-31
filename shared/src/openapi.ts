@@ -135,7 +135,7 @@ const entryWrites = <Replace extends string, Delete extends string>(
   noun: string,
   body: z.ZodType,
   saved: z.ZodType,
-  { scoped = false } = {},
+  scoped: boolean,
 ) => ({
   put: {
     operationId: replaceId,
@@ -346,6 +346,7 @@ export const API_PATHS = {
       "a Custom talent",
       talentSchema,
       apiTalentResponseSchema,
+      false,
     ),
   },
   "/api/skills/{id}": {
@@ -356,6 +357,7 @@ export const API_PATHS = {
       "a Custom Skill",
       skillEntrySchema,
       apiSkillResponseSchema,
+      false,
     ),
   },
   "/api/states/{id}": {
@@ -366,6 +368,7 @@ export const API_PATHS = {
       "a Custom state",
       ruleEntrySchema,
       apiStateResponseSchema,
+      false,
     ),
   },
   "/api/qualities/{id}": {
@@ -381,6 +384,7 @@ export const API_PATHS = {
       "a Custom quality",
       ruleEntrySchema,
       apiQualityResponseSchema,
+      false,
     ),
   },
   "/api/illustrations/{id}": {
@@ -396,7 +400,7 @@ export const API_PATHS = {
       "an Illustration",
       illustrationSchema,
       apiIllustrationResponseSchema,
-      { scoped: true },
+      true,
     ),
   },
   "/api/worlds/{world}/npcs/{stem}": entryGet(

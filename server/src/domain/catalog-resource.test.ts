@@ -39,7 +39,9 @@ beforeAll(async () => {
 afterAll(() => rm(dataDir, { recursive: true, force: true }));
 
 it("reads a Custom entry in its data-file shape, with its stored ETag", async () => {
-  expect(await getEntry(TALENTS, openContent(dataDir), "mine")).toEqual({
+  expect(
+    await getEntry(TALENTS, openContent(dataDir), "mine", undefined),
+  ).toEqual({
     ok: true,
     entity: talent,
     etag: entryEtag(talent),
@@ -49,13 +51,13 @@ it("reads a Custom entry in its data-file shape, with its stored ETag", async ()
 
 it("reads an Official entry without an ETag", async () => {
   const id = OFFICIAL_TALENTS[0]?.id ?? "";
-  const got = await getEntry(TALENTS, openContent(dataDir), id);
+  const got = await getEntry(TALENTS, openContent(dataDir), id, undefined);
   expect(got).toMatchObject({ ok: true, entity: { id }, etag: undefined });
 });
 
 it("names an Illustration's World beside its catalog entry", async () => {
   expect(
-    await getEntry(ILLUSTRATIONS, openContent(dataDir), "map"),
+    await getEntry(ILLUSTRATIONS, openContent(dataDir), "map", undefined),
   ).toMatchObject({
     entity: { ...map, world: "w" },
     etag: entryEtag(map),
@@ -67,7 +69,7 @@ it("reads an Illustration with no image, with its warning", async () => {
   const lost = { ...map, id: "lost", file: "gone.png" };
   await writeFile(file, JSON.stringify({ entries: [map, lost] }));
   expect(
-    await getEntry(ILLUSTRATIONS, openContent(dataDir), "lost"),
+    await getEntry(ILLUSTRATIONS, openContent(dataDir), "lost", undefined),
   ).toMatchObject({
     entity: { ...lost, world: "w" },
     etag: entryEtag(lost),
@@ -78,7 +80,7 @@ it("reads an Illustration with no image, with its warning", async () => {
 it("answers notFound for an unknown id, World or broken NPC file", async () => {
   const content = openContent(dataDir);
   const missing = { ok: false, code: "notFound" };
-  expect(await getEntry(TALENTS, content, "nope")).toEqual(missing);
+  expect(await getEntry(TALENTS, content, "nope", undefined)).toEqual(missing);
   expect(await getNpc(content, "nowhere", "broken")).toEqual(missing);
   expect(await getNpc(content, "w", "broken")).toEqual(missing);
 });
