@@ -323,6 +323,11 @@ export const fr = {
       "Glissez une image ou cliquez pour en choisir une (PNG, JPEG, WebP, GIF ou AVIF, 20 Mo au plus) ; survolez pour la remplacer ou la retirer. Elle est enregistrée dans images/pnj/ du monde. Sans image, la fiche affiche les initiales.",
     type: "Type",
     file: (path: string) => `Fichier : ${path}`,
+    moved: (world: string, from: string, refs: number) =>
+      `Le PNJ ira dans ${world}.` +
+      (refs
+        ? ` Le scénario de ${from} y renvoie ${refs} fois ; ${refs > 1 ? "ces liens ne mèneront" : "ce lien ne mènera"} plus nulle part.`
+        : ""),
     characteristics: "Caractéristiques",
     derived: "Valeurs dérivées",
     soak: "Encaissement",
@@ -1033,6 +1038,11 @@ export const en: Catalog = {
       "Drop an image or click to choose one (PNG, JPEG, WebP, GIF or AVIF, up to 20 MB); hover to replace or remove it. It is saved in the World’s images/pnj/. Without an image, the sheet shows initials.",
     type: "Type",
     file: (path) => `File: ${path}`,
+    moved: (world, from, refs) =>
+      `The NPC will move to ${world}.` +
+      (refs
+        ? ` The ${from} scenario refers to it ${refs} time${refs > 1 ? "s" : ""}; ${refs > 1 ? "those links" : "that link"} will lead nowhere.`
+        : ""),
     characteristics: "Characteristics",
     derived: "Derived values",
     soak: "Soak",

@@ -73,6 +73,7 @@ const edit = async () => {
       {...frame}
       usage={{ lists: [], worlds: [], data: NO_DATA }}
       onDeleted={() => {}}
+      onMoved={() => {}}
       id="eldoria/guard"
       fetchFn={api.fetch}
     />,

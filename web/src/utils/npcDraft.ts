@@ -326,6 +326,13 @@ export function newNpcAccess(draft: NpcDraft): CreateAccess<Npc, NpcDraft> {
   };
 }
 
-/** The stem a creation answered in `Location`, "" without one. */
-export const createdStem = (response: Response) =>
-  decodeURIComponent(response.headers.get("Location")?.split("/").pop() ?? "");
+/** The id of the NPC a creation answered in `Location`, null without one. */
+export function createdNpcId(response: Response) {
+  const [, world, stem] =
+    response.headers
+      .get("Location")
+      ?.match(/\/worlds\/([^/]+)\/npcs\/([^/]+)$/) ?? [];
+  return world && stem
+    ? `${decodeURIComponent(world)}/${decodeURIComponent(stem)}`
+    : null;
+}

@@ -120,7 +120,8 @@ function useDraft<E, D>(initial: () => EditorState<E, D>) {
  */
 export function useEntryEditor<E, D>(
   access: EntryAccess<E, D>,
-  onSaved: (saved: EntryBody<E>) => void,
+  /** Gets the answer too: a save that moved the entry says where. */
+  onSaved: (saved: EntryBody<E>, response: Response) => void,
   onDeleted: (entry: E) => void,
   fetchFn: Fetch = globalThis.fetch,
 ) {

@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import { translateError } from "../i18n/catalog";
 import { worldImageUrl } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
-import type { Refusal } from "../utils/apiResponse";
+import type { Fetch, Refusal } from "../utils/apiResponse";
 import { entryIssues } from "../utils/editorState";
 import type { CharacteristicKey, NpcDraft } from "../utils/npcDraft";
 import { FieldError } from "./EditorPanel";
 import { ImagePicker } from "./ImagePicker";
+import { NpcMoveNote } from "./NpcMoveNote";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 
@@ -17,10 +18,11 @@ export type NpcFieldsProps = {
   refusal: Refusal | null;
   /** The French name is blank and a save was asked. */
   nameMissing: boolean;
-  /** Every World a new NPC can go in. */
+  /** Every World the NPC can go in. */
   worlds: readonly string[];
-  /** The stem of the file edited; null for a new NPC, whose World is open. */
-  stem: string | null;
+  /** The file edited; null for a new NPC. */
+  saved: { world: string; stem: string } | null;
+  fetchFn: Fetch;
 };
 
 type SectionProps = {
@@ -61,11 +63,12 @@ const DERIVED = [
 ] as const;
 
 /** The portrait frame, with the picture chosen or saved (canvas NPC editor). */
-function Portrait({ draft, change }: NpcFieldsProps) {
+function Portrait({ draft, change, saved }: NpcFieldsProps) {
   const { tx } = useCatalog();
   const t = tx.npcEditor;
+  // A move copies the portrait on save: until then it is where it was saved.
   const url = draft.portrait
-    ? worldImageUrl(draft.world, draft.portrait)
+    ? worldImageUrl(saved?.world ?? draft.world, draft.portrait)
     : null;
   const filled = draft.picked !== null || url !== null;
   return (
@@ -92,7 +95,9 @@ function Portrait({ draft, change }: NpcFieldsProps) {
 function Identity(p: NpcFieldsProps) {
   const { tx } = useCatalog();
   const t = tx.npcEditor;
-  const { draft, change } = p;
+  const { draft, change, saved } = p;
+  const moved = saved !== null && draft.world !== saved.world;
+  const stem = saved && !moved ? saved.stem : "…";
   const nameErrors = p.nameMissing
     ? [t.nameRequired]
     : entryIssues(p.refusal).name.map((i) =>
@@ -120,7 +125,6 @@ function Identity(p: NpcFieldsProps) {
           <Select
             label={tx.shell.world}
             value={draft.world}
-            disabled={p.stem !== null}
             options={p.worlds.map((w) => ({ value: w, label: w }))}
             onChange={(world) => change({ world })}
           />
@@ -137,8 +141,11 @@ function Identity(p: NpcFieldsProps) {
             }}
           />
         </div>
+        {moved && (
+          <NpcMoveNote from={saved} to={draft.world} fetchFn={p.fetchFn} />
+        )}
         <p className="font-mono text-[11.5px] text-neutral-700">
-          {t.file(`worlds/${draft.world}/npcs/${p.stem ?? "…"}.json`)}
+          {t.file(`worlds/${draft.world}/npcs/${stem}.json`)}
         </p>
       </div>
     </div>

@@ -69,6 +69,7 @@ const onDeleted = vi.fn<(id: string) => void>();
 const frame = {
   usage,
   onDeleted,
+  onMoved: () => {},
   ref: null,
   ruleLookup,
   worlds: ["eldoria", "frostholm"],

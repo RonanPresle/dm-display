@@ -381,6 +381,10 @@ function Shell({
     void scenario.refresh();
     void data.translations.refresh();
   };
+  const onNpcMoved = (from: string, to: string) => {
+    combatDispatch({ type: "moveNpc", from, to });
+    onNpcSaved(to);
+  };
   const onNpcDeleted = (id: string) => {
     npcEditor.close();
     setSelectedNpcId((selected) => (selected === id ? null : selected));
@@ -674,6 +678,7 @@ function Shell({
                         onClose={npcEditor.close}
                         onSaved={onNpcSaved}
                         onDeleted={onNpcDeleted}
+                        onMoved={onNpcMoved}
                         usage={usage}
                       />
                       <TalentEditorSlot

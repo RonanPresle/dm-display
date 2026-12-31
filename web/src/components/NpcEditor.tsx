@@ -15,7 +15,7 @@ import { savedMessage, type EditorState } from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
 import {
-  createdStem,
+  createdNpcId,
   newNpcAccess,
   npcAccess,
   type NpcDraft,
@@ -23,7 +23,7 @@ import {
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
 import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
-import { NpcFields } from "./NpcFields";
+import { NpcFields, type NpcFieldsProps } from "./NpcFields";
 import { NpcListFields } from "./NpcListFields";
 
 /** What every NPC editor takes, to edit or to create. */
@@ -39,8 +39,10 @@ export type NpcEditorFrameProps = {
   fetchFn?: Fetch;
 };
 
-/** What deleting an NPC takes, besides the frame. */
-type NpcDeletionProps = {
+/** What editing a saved NPC takes, besides the frame. */
+type NpcSavedProps = {
+  /** The NPC `from` is now `to`, in another World: its Combatants follow. */
+  onMoved: (from: string, to: string) => void;
   /** Where its Combatants and the Scenarios citing it are found. */
   usage: UsageSources;
   /** The NPC `id` is deleted: its Combatants and what lists it are stale. */
@@ -48,7 +50,7 @@ type NpcDeletionProps = {
 };
 
 type NpcEditorSlotProps = NpcEditorFrameProps &
-  NpcDeletionProps & {
+  NpcSavedProps & {
     /** None keeps the editor closed. */
     target: NpcEditorTarget | null;
   };
@@ -58,6 +60,7 @@ export function NpcEditorSlot({
   target,
   usage,
   onDeleted,
+  onMoved,
   ...p
 }: NpcEditorSlotProps) {
   if (target === null) return null;
@@ -74,6 +77,7 @@ export function NpcEditorSlot({
           {...p}
           usage={usage}
           onDeleted={onDeleted}
+          onMoved={onMoved}
           id={target.id}
         />
       ) : (
@@ -94,7 +98,7 @@ function useSavedToast() {
 }
 
 export type NpcEditorProps = NpcEditorFrameProps &
-  NpcDeletionProps & {
+  NpcSavedProps & {
     /** The NPC edited, `<world>/<stem>`; give each one its own `key`. */
     id: string;
   };
@@ -106,9 +110,12 @@ export function NpcEditor(p: NpcEditorProps) {
   const [world = "", stem = ""] = p.id.split("/");
   const access = useMemo(() => npcAccess({ world, stem }), [world, stem]);
   const toast = useSavedToast();
-  const onSaved = (saved: EntryBody<Npc>) => {
+  const onSaved = (saved: EntryBody<Npc>, response: Response) => {
     toast(saved);
-    p.onSaved(p.id);
+    // Only a move creates a file.
+    const to = createdNpcId(response);
+    if (to) p.onMoved(p.id, to);
+    else p.onSaved(p.id);
   };
   const onDeleted = (npc: Npc) => {
     showToast(tx.npcEditor.deleted(pickText(npc.name, language).text));
@@ -128,7 +135,7 @@ export function NpcEditor(p: NpcEditorProps) {
       {...p}
       {...editor}
       deletion={editor.state.kind === "editing" ? deletion : null}
-      stem={stem}
+      saved={{ world, stem }}
       title={tx.npcEditor.title}
     />
   );
@@ -145,27 +152,20 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
   // The draft is taken once: a refresh of the source leaves it alone.
   const [access] = useState(() => newNpcAccess(p.initial));
   const toast = useSavedToast();
-  // The World saved in: the draft may have moved off the one opened on.
-  const [world, setWorld] = useState(p.initial.world);
   const editor = useNewEntry(
     access,
     (saved, response) => {
       toast(saved);
-      p.onSaved(`${world}/${createdStem(response)}`);
+      p.onSaved(createdNpcId(response) ?? "");
     },
     p.fetchFn,
   );
-  const change = (part: Partial<NpcDraft>) => {
-    if (part.world !== undefined) setWorld(part.world);
-    editor.change(part);
-  };
   return (
     <NpcPanel
       {...p}
       {...editor}
-      change={change}
       deletion={null}
-      stem={null}
+      saved={null}
       title={tx.npcEditor.titleNew}
     />
   );
@@ -173,7 +173,7 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
 
 type NpcPanelProps = NpcEditorFrameProps & {
   title: string;
-  stem: string | null;
+  saved: NpcFieldsProps["saved"];
   state: EditorState<unknown, NpcDraft>;
   change: (part: Partial<NpcDraft>) => void;
   save: () => Promise<void>;
@@ -193,7 +193,8 @@ function NpcPanel(p: NpcPanelProps) {
             {...form}
             change={p.change}
             worlds={p.worlds}
-            stem={p.stem}
+            saved={p.saved}
+            fetchFn={p.fetchFn ?? globalThis.fetch}
           />
           <NpcListFields
             draft={form.draft}
