@@ -84,9 +84,9 @@ function EditorHeader(p: EditorHeaderProps) {
         </>
       ) : (
         <>
-          <output className="text-[11.5px] text-accent-700">
+          <span className="text-[11.5px] text-accent-700">
             {p.dirty ? t.dirty : ""}
-          </output>
+          </span>
           <Button variant="secondary" onClick={p.onCancel} disabled={p.saving}>
             {tx.editor.cancel}
           </Button>

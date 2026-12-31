@@ -148,7 +148,8 @@ function ScenarioContents(p: ScenarioContentsProps) {
         <Button
           variant="secondary"
           icon={Pencil}
-          className="-mt-0.5 mb-2.5 self-start"
+          // The canvas's small button.
+          className="-mt-0.5 mb-2.5 gap-[5px] self-start px-[9px] py-[3px] text-[12.5px]"
           onClick={p.onEdit}
         >
           {t.edit}
