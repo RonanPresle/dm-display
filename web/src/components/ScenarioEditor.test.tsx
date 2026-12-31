@@ -52,7 +52,7 @@ const ART = [
 ];
 
 const toast = vi.fn<(message: string) => void>();
-const onSaved = vi.fn<() => void>();
+const onSaved = vi.fn<(world: string, data: unknown) => void>();
 
 function setup(markdown = SAVED) {
   const api = fakeApi();
@@ -165,7 +165,10 @@ describe("Scenario editor", () => {
         ifMatch: '"v1"',
       },
     ]);
-    expect(onSaved).toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledWith("eldoria", {
+      scenario: { markdown: SAVED },
+      warnings: [],
+    });
     expect(toast).toHaveBeenCalledWith("Scénario de eldoria enregistré.");
     reloaded(SAVED);
     expect(screen.queryByRole("textbox")).toBeNull();

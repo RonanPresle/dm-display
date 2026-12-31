@@ -52,6 +52,8 @@ export type ScenarioResource = {
   state: ScenarioState;
   /** Loads the selected World's Scenario again; the other Worlds' are dropped. */
   refresh: () => Promise<LoadOutcome>;
+  /** Shows what a write of `world`'s Scenario answered, ahead of a refresh. */
+  saved: (world: string, data: ApiScenarioResponse) => void;
 };
 
 /**
@@ -90,5 +92,9 @@ export function useScenario(
     return world === ALL_WORLDS ? "ok" : load(world);
   }, [world, load]);
 
-  return { state: scenarioState(cache, world), refresh };
+  const saved = useCallback((target: string, data: ApiScenarioResponse) => {
+    setCache((c) => ({ ...c, [target]: okEntry(data) }));
+  }, []);
+
+  return { state: scenarioState(cache, world), refresh, saved };
 }

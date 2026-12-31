@@ -1,4 +1,9 @@
-import type { MusicTrack, NpcRecord, TalentRecord } from "@dm-display/shared";
+import type {
+  ApiScenarioResponse,
+  MusicTrack,
+  NpcRecord,
+  TalentRecord,
+} from "@dm-display/shared";
 import {
   useCallback,
   useMemo,
@@ -372,12 +377,16 @@ function Shell({
     [worlds.worlds],
   );
   const npcEditor = useNpcEditor(activeWorld, worldNames);
-  const { refresh: reloadScenario } = scenario;
+  const { refresh: reloadScenario, saved: showSavedScenario } = scenario;
   const { refresh: reloadTranslations } = data.translations;
-  const onScenarioSaved = useCallback(() => {
-    void reloadScenario();
-    void reloadTranslations();
-  }, [reloadScenario, reloadTranslations]);
+  const onScenarioSaved = useCallback(
+    (world: string, saved: ApiScenarioResponse) => {
+      showSavedScenario(world, saved);
+      void reloadScenario();
+      void reloadTranslations();
+    },
+    [showSavedScenario, reloadScenario, reloadTranslations],
+  );
   // Every Page reads these resources, so each shows the saved NPC.
   const refreshAfterNpcWrite = () => {
     void data.npcs.refresh();

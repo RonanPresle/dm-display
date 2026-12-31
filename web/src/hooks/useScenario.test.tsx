@@ -51,6 +51,19 @@ describe("useScenario", () => {
     expect(urls()).toContain("/api/worlds/eldoria/scenario");
   });
 
+  it("shows what a write answered before the refresh returns", async () => {
+    serve("a", notFound);
+    const { result } = mount("a");
+    await waitFor(() => expect(shown(result)).toBe("absent"));
+    act(() => {
+      result.current.saved("a", {
+        scenario: { markdown: "New" },
+        warnings: [],
+      });
+    });
+    expect(result.current.state).toMatchObject({ markdown: "New" });
+  });
+
   it("keeps each World's copy: going back does not fetch again", async () => {
     serve("a", () => scenario("A"));
     serve("b", () => scenario("B"));

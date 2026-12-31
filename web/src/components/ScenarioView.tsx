@@ -1,4 +1,8 @@
-import { createReferenceResolver, type NpcRecord } from "@dm-display/shared";
+import {
+  createReferenceResolver,
+  type ApiScenarioResponse,
+  type NpcRecord,
+} from "@dm-display/shared";
 import { Pencil, PanelRight } from "lucide-react";
 import {
   memo,
@@ -52,8 +56,8 @@ export type ScenarioViewProps = {
   timers: Timers;
   /** False while the Page is hidden. */
   active: boolean;
-  /** The Scenario was written: what shows it is stale. */
-  onSaved: () => void;
+  /** The Scenario was written: `data` is what to show of it. */
+  onSaved: (world: string, data: ApiScenarioResponse) => void;
   fetchFn?: Fetch;
 };
 

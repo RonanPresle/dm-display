@@ -1,3 +1,4 @@
+import type { ApiScenarioResponse } from "@dm-display/shared";
 import { useMemo, useState } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
@@ -12,7 +13,7 @@ import { useToast } from "./useToast";
  */
 export function useScenarioEditor(
   world: string,
-  onSaved: () => void,
+  onSaved: (world: string, data: ApiScenarioResponse) => void,
   fetchFn: Fetch | undefined,
 ) {
   const { tx } = useCatalog();
@@ -29,10 +30,10 @@ export function useScenarioEditor(
   );
   const editor = useEntryEditor(
     access,
-    ({ warnings }) => {
+    ({ entry, warnings }) => {
       setEditing(null);
       toast(savedMessage(tx, tx.scenario.saved(world), warnings));
-      onSaved();
+      onSaved(world, { scenario: entry, warnings });
     },
     // A Scenario is never deleted.
     () => {},
