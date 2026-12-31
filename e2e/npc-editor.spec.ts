@@ -37,9 +37,12 @@ test("creates an NPC, then edits a characteristic and a Skill rank", async ({
     await form.getByRole("spinbutton", { name: "Rang" }).fill("1");
     await save(page);
 
-    await expect(page.getByRole("status")).toContainText(
-      "PNJ « Éclaireur » enregistré.",
-    );
+    // The form's not-found counts are status regions too.
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "PNJ « Éclaireur » enregistré." }),
+    ).toBeVisible();
     const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
     await expect(sheet.getByRole("heading", { level: 3 })).toContainText(
       "Éclaireur",
@@ -182,5 +185,73 @@ test("adds a portrait, replaces it, then removes it", async ({ page }) => {
       "city-guard.png",
       "watchman.png",
     ]);
+  });
+});
+
+test("gives an NPC a weapon with a quality, and an ability with a Reference", async ({
+  page,
+}) => {
+  await withTempServer(page, "npc-gear-", async (dataDir) => {
+    const panel = await openNpcs(page);
+    await panel
+      .getByRole("button", { name: "City Guard", exact: true })
+      .click();
+    const sheet = panel.getByRole("complementary", { name: "Fiche du PNJ" });
+    await sheet.getByRole("button", { name: "Modifier" }).click();
+    const form = page.getByRole("dialog", { name: "Modifier le PNJ" });
+
+    await form.getByRole("button", { name: "+ Arme" }).click();
+    const weapons = form.getByRole("region", { name: "Armes" });
+    await weapons
+      .getByRole("textbox", { name: "Nom (français)" })
+      .last()
+      .fill("Hallebarde");
+    await weapons.getByRole("spinbutton", { name: "Dégâts" }).last().fill("4");
+    await weapons.getByRole("button", { name: "+ Qualité" }).last().click();
+    await weapons
+      .getByRole("combobox", { name: "Qualité" })
+      .last()
+      .selectOption("pierce");
+    await weapons.getByRole("spinbutton", { name: "Valeur" }).last().fill("2");
+
+    await form.getByRole("button", { name: "+ Capacité" }).click();
+    const abilities = form.getByRole("region", { name: "Capacités" });
+    await abilities
+      .getByRole("textbox", { name: "Nom (français)" })
+      .last()
+      .fill("Allonge");
+    await abilities
+      .getByRole("textbox", { name: "Effet (français)" })
+      .last()
+      .fill("Frappe **loin**, avec [[qualities:pierce|sa pointe]].");
+    await save(page);
+    await expect(form).toBeHidden();
+
+    await expect(sheet.getByRole("region", { name: "Armes" })).toContainText(
+      "Hallebarde · ",
+    );
+    const sheetAbilities = sheet.getByRole("region", { name: "Capacités" });
+    await expect(sheetAbilities.locator("strong")).toHaveText("loin");
+    await expect(
+      sheetAbilities.getByRole("button", { name: "sa pointe" }),
+    ).toBeVisible();
+    expect(await npcFile(dataDir, "city-guard")).toMatchObject({
+      weapons: [
+        { name: "Shortsword" },
+        {
+          name: "Hallebarde",
+          skill: "melee-light",
+          damage: 4,
+          range: "engaged",
+          qualities: [{ id: "pierce", rating: 2 }],
+        },
+      ],
+      abilities: expect.arrayContaining([
+        {
+          name: "Allonge",
+          description: "Frappe **loin**, avec [[qualities:pierce|sa pointe]].",
+        },
+      ]),
+    });
   });
 });
