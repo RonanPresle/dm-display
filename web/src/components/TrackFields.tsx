@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useId } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { TrackDraft } from "../utils/trackDraft";
-import { trackFile } from "../utils/trackScope";
+import { scopeValue, trackFile, valueScope } from "../utils/trackScope";
 import { FieldError } from "./EditorPanel";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
@@ -87,12 +87,12 @@ export function TrackFields(p: TrackFieldsProps) {
       <div className="flex flex-col gap-1">
         <Select
           label={tx.shell.world}
-          value={draft.world ?? ""}
+          value={scopeValue(draft.world)}
           options={[
-            { value: "", label: t.global },
+            { value: scopeValue(null), label: t.global },
             ...p.worlds.map((w) => ({ value: w, label: w })),
           ]}
-          onChange={(world) => change({ world: world || null })}
+          onChange={(value) => change({ world: valueScope(value) })}
         />
         <span className="text-xs text-neutral-700">
           {draft.world === null ? t.scopeGlobal : t.scopeWorld(draft.world)}

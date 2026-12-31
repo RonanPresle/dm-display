@@ -70,6 +70,24 @@ export const trackListSchema = z.object({
   entries: z.array(trackEntrySchema),
 });
 
+/** Whose track list: a World's name, or `null` for Common. */
+export type TrackScope = string | null;
+
+/**
+ * Content-derived track id: `<scope>/<videoId>`, then `~2`, `~3`... for the
+ * repeats of a video in one list. Video ids hold no `/` or `~`, so ids stay
+ * unique. World names are never empty, so an empty prefix keeps Common apart
+ * from a World folder named "global".
+ */
+export function trackId(world: TrackScope, videoId: string, repeat: number) {
+  const id = `${world ?? ""}/${videoId}`;
+  return repeat === 1 ? id : `${id}~${repeat}`;
+}
+
+/** Which copy of its video a track is, from 1: what `trackId` was given. */
+export const trackRepeat = (id: string) =>
+  Number(id.slice(id.lastIndexOf("/")).split("~")[1] ?? 1);
+
 export const musicTrackSchema = z.object({
   id: text,
   title: text,

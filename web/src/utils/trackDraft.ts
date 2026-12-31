@@ -7,8 +7,10 @@
 import {
   apiTrackListResponseSchema,
   extractYoutubeVideoId,
+  trackRepeat,
   type MusicTrack,
   type TrackList,
+  type TrackScope,
 } from "@dm-display/shared";
 import { getTrackList, NO_FILE, replaceTrackList } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
@@ -18,8 +20,7 @@ import { readReply, type ApiReply, type Fetch } from "./apiResponse";
 export type TrackDraft = {
   title: string;
   url: string;
-  /** Null for Common. */
-  world: string | null;
+  world: TrackScope;
 };
 
 type Entry = TrackList["entries"][number];
@@ -34,7 +35,7 @@ const failed = (code: string, status: number): ApiReply => ({
 });
 
 /** A scope's list as it is now; a scope without `music.json` has an empty one. */
-async function readList(world: string | null, fetchFn: Fetch) {
+async function readList(world: TrackScope, fetchFn: Fetch) {
   // A write is never superseded, so its read is never aborted.
   const { signal } = new AbortController();
   const reply = await getTrackList(world, fetchFn, signal);
@@ -49,7 +50,7 @@ async function readList(world: string | null, fetchFn: Fetch) {
 
 /** A file deleted since it was read answers 412 with no `ETag`. */
 async function put(
-  world: string | null,
+  world: TrackScope,
   entries: Entry[],
   etag: string,
   fetchFn: Fetch,
@@ -68,9 +69,9 @@ const entryOf = (draft: TrackDraft): Entry => ({
   url: draft.url.trim(),
 });
 
-/** Where `track` is in its scope's list: ids number the repeats of a video. */
+/** Where `track` is in its scope's list. */
 function indexOfTrack(entries: readonly Entry[], track: MusicTrack) {
-  let repeat = Number(track.id.split("~")[1] ?? 1);
+  let repeat = trackRepeat(track.id);
   return entries.findIndex(
     (e) =>
       extractYoutubeVideoId(e.url) === track.videoId && (repeat -= 1) === 0,
@@ -79,7 +80,7 @@ function indexOfTrack(entries: readonly Entry[], track: MusicTrack) {
 
 /** Adds `entry` at the end of `world`'s list, unless `once` and it is there. */
 async function append(
-  world: string | null,
+  world: TrackScope,
   entry: Entry,
   once: boolean,
   fetchFn: Fetch,
@@ -95,7 +96,7 @@ async function append(
  * The first half of a move. A target that changed under it is no conflict of
  * the source: the save is refused, and sending it again reads the target anew.
  */
-async function appendMoved(world: string | null, entry: Entry, fetchFn: Fetch) {
+async function appendMoved(world: TrackScope, entry: Entry, fetchFn: Fetch) {
   const reply = await append(world, entry, true, fetchFn);
   return reply?.response.status === 412
     ? failed("preconditionFailed", 409)
@@ -165,7 +166,7 @@ export const trackAccess = (
 
 /** A blank track in `world`, added to whichever scope the draft ends on. */
 export const newTrackAccess = (
-  world: string | null,
+  world: TrackScope,
 ): CreateAccess<TrackList, TrackDraft> => ({
   draft: { title: "", url: "", world },
   create: async (draft, fetchFn) =>

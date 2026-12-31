@@ -1,6 +1,7 @@
 import {
   extractYoutubeVideoId,
   type MusicTrack,
+  type TrackScope,
   type ValidationWarning,
 } from "@dm-display/shared";
 import { useMemo, useRef, useState, type Ref } from "react";
@@ -42,7 +43,7 @@ type FrameProps = {
 type TrackPanelProps = FrameProps & {
   title: string;
   /** The scope the track is in, undefined for a new one. */
-  source: string | null | undefined;
+  source: TrackScope | undefined;
   state: EditorState<unknown, TrackDraft>;
   change: (part: Partial<TrackDraft>) => void;
   save: (draft: TrackDraft) => Promise<void>;
@@ -137,10 +138,7 @@ function TrackEditor({
   );
 }
 
-function NewTrackEditor({
-  world,
-  ...p
-}: FrameProps & { world: string | null }) {
+function NewTrackEditor({ world, ...p }: FrameProps & { world: TrackScope }) {
   const { tx } = useCatalog();
   // Taken once: the draft keeps what it was opened on.
   const [access] = useState(() => newTrackAccess(world));

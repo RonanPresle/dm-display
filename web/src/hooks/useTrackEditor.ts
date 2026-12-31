@@ -1,4 +1,4 @@
-import { extractYoutubeVideoId, type MusicTrack } from "@dm-display/shared";
+import type { MusicTrack, TrackScope } from "@dm-display/shared";
 import { useCallback, useRef, useState } from "react";
 import type { TrackDraft } from "../utils/trackDraft";
 import {
@@ -6,20 +6,8 @@ import {
   type TrackEditorTarget,
 } from "../utils/trackEditorTarget";
 import { resolveCurrentTrack } from "../utils/currentTrack";
+import { afterSave } from "../utils/trackSelection";
 import { useEditorTarget } from "./useEditorTarget";
-
-/** The track picked for playback: the same one after an edit of it. */
-function afterSave(
-  selected: MusicTrack | null,
-  previous: MusicTrack,
-  saved: TrackDraft,
-): MusicTrack | null {
-  if (selected?.id !== previous.id) return selected;
-  const videoId = extractYoutubeVideoId(saved.url);
-  if (videoId === null) return selected;
-  const { title, world } = saved;
-  return { id: `${world ?? ""}/${videoId}`, title, videoId, world };
-}
 
 type Music = { tracks: MusicTrack[]; refresh: () => Promise<unknown> };
 
@@ -41,7 +29,7 @@ export function useTrackEditor(music: Music) {
       playingRef.current && current?.id === track.id,
     ref: editor.ref,
     target: editor.target,
-    create: (world: string | null) => open({ kind: "new", world }),
+    create: (world: TrackScope) => open({ kind: "new", world }),
     edit: (track: MusicTrack) => open({ kind: "edit", track }),
     /** A refused move may still have written: the list is read again. */
     close: () => {
