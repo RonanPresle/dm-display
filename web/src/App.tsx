@@ -372,6 +372,12 @@ function Shell({
     [worlds.worlds],
   );
   const npcEditor = useNpcEditor(activeWorld, worldNames);
+  const { refresh: reloadScenario } = scenario;
+  const { refresh: reloadTranslations } = data.translations;
+  const onScenarioSaved = useCallback(() => {
+    void reloadScenario();
+    void reloadTranslations();
+  }, [reloadScenario, reloadTranslations]);
   // Every Page reads these resources, so each shows the saved NPC.
   const refreshAfterNpcWrite = () => {
     void data.npcs.refresh();
@@ -544,6 +550,8 @@ function Shell({
         illustrations={loadedIllustrations(illustrations)}
         onPortraitClick={setZoomedPortrait}
         onAddToCombat={addToCombat}
+        active={editorActive("scenario")}
+        onSaved={onScenarioSaved}
       />
     ),
     combat: (

@@ -38,6 +38,8 @@ const renderView = (
         onPortraitClick={onPortraitClick}
         onAddToCombat={onAddToCombat}
         timers={timers}
+        active
+        onSaved={() => {}}
       />
     </LanguageContext>,
   );
@@ -54,6 +56,8 @@ describe("ScenarioView", () => {
       onPortraitClick: () => {},
       onAddToCombat: () => {},
       timers: createFakeTimers(),
+      active: true,
+      onSaved: () => {},
     };
     const tree = () => (
       <LanguageContext value="fr">
@@ -396,6 +400,8 @@ describe("ScenarioView table of contents", () => {
         onPortraitClick={() => {}}
         onAddToCombat={() => {}}
         timers={timers}
+        active
+        onSaved={() => {}}
       />
     </LanguageContext>
   );
@@ -409,7 +415,7 @@ describe("ScenarioView table of contents", () => {
       within(toc())
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Act one", "Scene", "Act two"]);
+    ).toEqual(["Modifier le scénario", "Act one", "Scene", "Act two"]);
   });
 
   it("is empty when there is no Scenario", () => {
@@ -545,6 +551,8 @@ describe("ScenarioView Illustration references", () => {
           onPortraitClick={() => {}}
           onAddToCombat={() => {}}
           timers={createFakeTimers()}
+          active
+          onSaved={() => {}}
         />
       </LanguageContext>,
     );

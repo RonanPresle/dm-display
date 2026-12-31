@@ -165,9 +165,7 @@ export const replaceScenario = (
     params: {
       path: { world },
       header:
-        etag === NO_FILE
-          ? { "If-None-Match": NO_FILE }
-          : { "If-Match": etag },
+        etag === NO_FILE ? { "If-None-Match": NO_FILE } : { "If-Match": etag },
     },
     body,
   });
