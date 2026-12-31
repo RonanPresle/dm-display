@@ -34,11 +34,9 @@ const failed = (code: string, status: number): ApiReply => ({
 });
 
 /** A scope's list as it is now; a scope without `music.json` has an empty one. */
-async function readList(
-  world: string | null,
-  fetchFn: Fetch,
-  signal = new AbortController().signal,
-) {
+async function readList(world: string | null, fetchFn: Fetch) {
+  // A write is never superseded, so its read is never aborted.
+  const { signal } = new AbortController();
   const reply = await getTrackList(world, fetchFn, signal);
   if (reply.response.status === 404)
     return { ok: true as const, entries: [], warnings: [], etag: NO_FILE };
@@ -94,6 +92,17 @@ async function append(
 }
 
 /**
+ * The first half of a move. A target that changed under it is no conflict of
+ * the source: the save is refused, and sending it again reads the target anew.
+ */
+async function appendMoved(world: string | null, entry: Entry, fetchFn: Fetch) {
+  const reply = await append(world, entry, true, fetchFn);
+  return reply?.response.status === 412
+    ? failed("preconditionFailed", 409)
+    : reply;
+}
+
+/**
  * Rewrites the list `track` is in, over the version `etag`; `next` null takes
  * the track out. `before` runs only while that version still is the current one.
  */
@@ -103,13 +112,13 @@ async function rewrite(
   next: Entry | null,
   etag: string,
   fetchFn: Fetch,
-  before: () => Promise<ApiReply | null> = () => Promise.resolve(null),
+  before: (() => Promise<ApiReply | null>) | null,
 ): Promise<ApiReply> {
   const list = await readList(track.world, fetchFn);
   if (!list.ok) return list.reply;
   if (list.etag === etag) {
     if (list.warnings.length > 0) return failed(TRACK_LIST_READ_ONLY, 409);
-    const refused = await before();
+    const refused = await before?.();
     if (refused && !refused.response.ok) return refused;
   }
   const original = opened.entries[indexOfTrack(opened.entries, track)];
@@ -135,14 +144,14 @@ export const trackAccess = (
   replace: (draft, opened, etag, fetchFn) => {
     const entry = entryOf(draft);
     if (draft.world === track.world)
-      return rewrite(track, opened, entry, etag, fetchFn);
+      return rewrite(track, opened, entry, etag, fetchFn, null);
     // A move: the target is written first, so a failure never loses the track.
     return rewrite(track, opened, null, etag, fetchFn, () =>
-      append(draft.world, entry, true, fetchFn),
+      appendMoved(draft.world, entry, fetchFn),
     );
   },
   remove: (opened, etag, fetchFn) =>
-    rewrite(track, opened, null, etag, fetchFn),
+    rewrite(track, opened, null, etag, fetchFn, null),
   schema: trackReply,
   toDraft: (list) => {
     const entry = list.entries[indexOfTrack(list.entries, track)];

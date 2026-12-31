@@ -83,6 +83,22 @@ describe("trackAccess", () => {
     ]);
   });
 
+  it("does not offer the target's ETag when a move's target changes under it", async () => {
+    const fake = api([A, B], [A]);
+    fake.serve(`PUT ${WORLD}`, {}, 412, { ETag: '"w2"' });
+    const moved = { ...draft, world: "eldoria" };
+    const reply = await trackAccess(track).replace(
+      moved,
+      list,
+      '"c1"',
+      fake.fetch,
+    );
+    // A 412 would have Overwrite resend the source with the target's ETag.
+    expect(reply.response.status).toBe(409);
+    expect(reply.response.headers.has("ETag")).toBe(false);
+    expect(fake.writes.map((w) => w.url)).toEqual([WORLD]);
+  });
+
   it("writes nothing to a list that now has warnings", async () => {
     const fake = api([A, B], null);
     fake.serve(WORLD, body([], [WARNING]), 200, { ETag: '"w1"' });
