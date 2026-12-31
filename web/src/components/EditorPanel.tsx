@@ -42,6 +42,8 @@ type EditorPanelProps = {
   conflict: Conflict | null;
   /** Offers Delete, which asks first; null when there is nothing to delete. */
   deletion: Deletion | null;
+  /** The NPC editor's width (canvas), over the other editors'. */
+  wide?: boolean;
   children: ReactNode;
 };
 
@@ -98,7 +100,7 @@ export function EditorPanel(p: EditorPanelProps) {
       onClick={(e) => e.target === e.currentTarget && close()}
       className={`${SIDE_BACKDROP} z-55`}
     >
-      <div className={`${SIDE_PANEL} w-[580px]`}>
+      <div className={`${SIDE_PANEL} ${p.wide ? "w-[880px]" : "w-[580px]"}`}>
         <div className="flex flex-none items-center justify-between gap-3 border-b border-divider px-5 py-3.5">
           <h2 className="font-heading text-2xl font-semibold">{p.title}</h2>
           <Button
