@@ -253,7 +253,7 @@ export function npcBody(draft: NpcDraft) {
     soak: int(draft.soak, 0),
     woundThreshold: int(draft.woundThreshold, 1),
     ...(draft.type === "nemesis"
-      ? { strainThreshold: int(draft.strainThreshold, 10) }
+      ? { strainThreshold: int(draft.strainThreshold, DEFAULT_STRAIN) }
       : {}),
     defense: { melee: int(draft.melee, 0), ranged: int(draft.ranged, 0) },
     skills: draft.skills
@@ -324,15 +324,4 @@ export function newNpcAccess(draft: NpcDraft): CreateAccess<Npc, NpcDraft> {
       saving(sent, fetchFn, (body) => createNpc(sent.world, body, fetchFn)),
     schema: NPC_REPLY,
   };
-}
-
-/** The id of the NPC a creation answered in `Location`, null without one. */
-export function createdNpcId(response: Response) {
-  const [, world, stem] =
-    response.headers
-      .get("Location")
-      ?.match(/\/worlds\/([^/]+)\/npcs\/([^/]+)$/) ?? [];
-  return world && stem
-    ? `${decodeURIComponent(world)}/${decodeURIComponent(stem)}`
-    : null;
 }

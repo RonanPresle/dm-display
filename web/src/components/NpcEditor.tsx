@@ -14,12 +14,8 @@ import type { Fetch } from "../utils/apiResponse";
 import { savedMessage, type EditorState } from "../utils/editorState";
 import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
-import {
-  createdNpcId,
-  newNpcAccess,
-  npcAccess,
-  type NpcDraft,
-} from "../utils/npcDraft";
+import { createdNpc, npcId, parseNpcId } from "../api/client";
+import { newNpcAccess, npcAccess, type NpcDraft } from "../utils/npcDraft";
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
 import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
@@ -107,14 +103,14 @@ export type NpcEditorProps = NpcEditorFrameProps &
 export function NpcEditor(p: NpcEditorProps) {
   const { tx, language } = useCatalog();
   const showToast = useToast();
-  const [world = "", stem = ""] = p.id.split("/");
+  const { world, stem } = parseNpcId(p.id);
   const access = useMemo(() => npcAccess({ world, stem }), [world, stem]);
   const toast = useSavedToast();
   const onSaved = (saved: EntryBody<Npc>, response: Response) => {
     toast(saved);
     // Only a move creates a file.
-    const to = createdNpcId(response);
-    if (to) p.onMoved(p.id, to);
+    const to = createdNpc(response);
+    if (to) p.onMoved(p.id, npcId(to));
     else p.onSaved(p.id);
   };
   const onDeleted = (npc: Npc) => {
@@ -156,7 +152,8 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
     access,
     (saved, response) => {
       toast(saved);
-      p.onSaved(createdNpcId(response) ?? "");
+      const made = createdNpc(response);
+      p.onSaved(made ? npcId(made) : "");
     },
     p.fetchFn,
   );

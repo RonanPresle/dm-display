@@ -1,6 +1,7 @@
 import { countEntryUsage } from "@dm-display/shared";
 import { useEffect, useState } from "react";
 import { loadErrorText, type LoadError } from "../i18n/catalog";
+import { npcId } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { loadScenarios } from "../utils/usageSources";
@@ -26,7 +27,11 @@ function useCitations(world: string, stem: string, fetchFn: Fetch): Citations {
       const loaded = await loadScenarios([world], fetchFn, ac.signal);
       if (ac.signal.aborted) return;
       if (!loaded.ok) return setCitations({ error: loaded.error });
-      const npc = { id: `${world}/${stem}`, world, filename: `${stem}.json` };
+      const npc = {
+        id: npcId({ world, stem }),
+        world,
+        filename: `${stem}.json`,
+      };
       const { links } = countEntryUsage(
         { type: "npcs", npc },
         { ...NO_DATA, scenarios: loaded.scenarios },

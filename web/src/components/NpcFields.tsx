@@ -5,7 +5,8 @@ import { worldImageUrl } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch, Refusal } from "../utils/apiResponse";
 import { entryIssues } from "../utils/editorState";
-import type { CharacteristicKey, NpcDraft } from "../utils/npcDraft";
+import { CHARACTERISTICS } from "../utils/npcDisplay";
+import type { NpcDraft } from "../utils/npcDraft";
 import { FieldError } from "./EditorPanel";
 import { ImagePicker } from "./ImagePicker";
 import { NpcMoveNote } from "./NpcMoveNote";
@@ -44,15 +45,6 @@ export function NpcSection({ title, action, children }: SectionProps) {
     </section>
   );
 }
-
-const CHARACTERISTICS: CharacteristicKey[] = [
-  "brawn",
-  "agility",
-  "intellect",
-  "cunning",
-  "willpower",
-  "presence",
-];
 
 const DERIVED = [
   "soak",

@@ -373,13 +373,16 @@ function Shell({
   );
   const npcEditor = useNpcEditor(activeWorld, worldNames);
   // Every Page reads these resources, so each shows the saved NPC.
+  const refreshAfterNpcWrite = () => {
+    void data.npcs.refresh();
+    // The Scenario may cite the NPC, and its warnings name it once deleted.
+    void scenario.refresh();
+    void data.translations.refresh();
+  };
   const onNpcSaved = (id: string) => {
     npcEditor.close();
     setSelectedNpcId(id);
-    void data.npcs.refresh();
-    // A new NPC may be one the Scenario cites.
-    void scenario.refresh();
-    void data.translations.refresh();
+    refreshAfterNpcWrite();
   };
   const onNpcMoved = (from: string, to: string) => {
     combatDispatch({ type: "moveNpc", from, to });
@@ -389,10 +392,7 @@ function Shell({
     npcEditor.close();
     setSelectedNpcId((selected) => (selected === id ? null : selected));
     combatDispatch({ type: "removeNpc", npcId: id });
-    void data.npcs.refresh();
-    // The Scenario's warnings now name it.
-    void scenario.refresh();
-    void data.translations.refresh();
+    refreshAfterNpcWrite();
   };
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
   // Every Page resolves and warns on the Rules and what cites them.

@@ -3,6 +3,7 @@
  * failure halfway leaves a duplicate, never a loss.
  */
 import {
+  createdNpc,
   createNpc,
   deleteNpc,
   getNpc,
@@ -37,11 +38,11 @@ async function changed(
 type Copy = { key: NpcKey; etag: string; created: Response };
 
 /** The copy a creation answered, if it says which one. */
-function copyOf(world: string, created: Response): Copy | null {
-  const stem = created.headers.get("Location")?.split("/").pop();
+function copyOf(created: Response): Copy | null {
+  const key = createdNpc(created);
   const etag = created.headers.get("ETag");
-  if (!stem || etag === null) return null;
-  return { key: { world, stem: decodeURIComponent(stem) }, etag, created };
+  if (!key || etag === null) return null;
+  return { key, etag, created };
 }
 
 /**
@@ -69,7 +70,7 @@ function copier(saving: SavingNpc) {
     const reply = await saving(draft, fetchFn, (body) =>
       createNpc(draft.world, body, fetchFn),
     );
-    if (reply.response.ok) copy = copyOf(draft.world, reply.response);
+    if (reply.response.ok) copy = copyOf(reply.response);
     return reply;
   };
 }

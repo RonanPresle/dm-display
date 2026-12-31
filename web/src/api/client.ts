@@ -95,6 +95,25 @@ export const deleteTalent = (id: string, etag: string, fetchFn: Fetch) =>
 /** One NPC of a World, by its file's name without `.json`. */
 export type NpcKey = { world: string; stem: string };
 
+/** The NPC's read-model id, `<world>/<stem>`. */
+export const npcId = ({ world, stem }: NpcKey) => `${world}/${stem}`;
+
+export function parseNpcId(id: string): NpcKey {
+  const [world = "", stem = ""] = id.split("/");
+  return { world, stem };
+}
+
+/** The NPC a creation answered in `Location`, null without one. */
+export function createdNpc(response: Response): NpcKey | null {
+  const [, world, stem] =
+    response.headers
+      .get("Location")
+      ?.match(/\/worlds\/([^/]+)\/npcs\/([^/]+)$/) ?? [];
+  return world && stem
+    ? { world: decodeURIComponent(world), stem: decodeURIComponent(stem) }
+    : null;
+}
+
 export const getNpc = (path: NpcKey, fetchFn: Fetch, signal: AbortSignal) =>
   client.GET("/api/worlds/{world}/npcs/{stem}", {
     ...options(fetchFn, signal),
