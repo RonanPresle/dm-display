@@ -86,6 +86,8 @@ function IllustrationPanel(p: PanelProps) {
 
 type IllustrationEditorProps = IllustrationEditorFrameProps & {
   id: string;
+  /** The World that has the entry, null for Common. */
+  world: string | null;
   /** Where Scenarios, which cite an Illustration, are found. */
   usage: UsageSources;
 };
@@ -94,7 +96,10 @@ type IllustrationEditorProps = IllustrationEditorFrameProps & {
 export function IllustrationEditor(p: IllustrationEditorProps) {
   const { tx, language } = useCatalog();
   const toast = useToast();
-  const access = useMemo(() => illustrationAccess(p.id), [p.id]);
+  const access = useMemo(
+    () => illustrationAccess(p.id, p.world),
+    [p.id, p.world],
+  );
   const onDeleted = (entry: IllustrationEntryWithWorld) => {
     const title = pickText(entry.title, language).text;
     toast(tx.illustrationEditor.deleted(title));
@@ -173,7 +178,13 @@ export function IllustrationEditorSlot({
       style={{ visibility: p.active ? "visible" : "hidden" }}
     >
       {target.kind === "edit" ? (
-        <IllustrationEditor key={key} id={target.id} usage={usage} {...p} />
+        <IllustrationEditor
+          key={key}
+          id={target.id}
+          world={target.world}
+          usage={usage}
+          {...p}
+        />
       ) : (
         <NewIllustrationEditor
           key={key}

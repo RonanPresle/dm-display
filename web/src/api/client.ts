@@ -150,14 +150,21 @@ export const deleteRule = (
     params: { path: { id }, header: { "If-Match": etag } },
   });
 
+/** Which of two entries with one id: the one of `world`, null for Common. */
+const scopedEntry = (id: string, world: string | null) => ({
+  path: { id },
+  query: { currentWorld: world ?? "" },
+});
+
 export const getIllustration = (
   id: string,
+  world: string | null,
   fetchFn: Fetch,
   signal: AbortSignal,
 ) =>
   client.GET("/api/illustrations/{id}", {
     ...options(fetchFn, signal),
-    params: { path: { id } },
+    params: scopedEntry(id, world),
   });
 
 /** An Illustration as written; `world: null` is Common. */
@@ -170,19 +177,28 @@ export const createIllustration = (
 
 export const replaceIllustration = (
   body: IllustrationBody,
+  currentWorld: string | null,
   etag: string,
   fetchFn: Fetch,
 ) =>
   client.PUT("/api/illustrations/{id}", {
     ...writing(fetchFn),
-    params: { path: { id: body.id }, header: { "If-Match": etag } },
+    params: {
+      ...scopedEntry(body.id, currentWorld),
+      header: { "If-Match": etag },
+    },
     body,
   });
 
-export const deleteIllustration = (id: string, etag: string, fetchFn: Fetch) =>
+export const deleteIllustration = (
+  id: string,
+  world: string | null,
+  etag: string,
+  fetchFn: Fetch,
+) =>
   client.DELETE("/api/illustrations/{id}", {
     ...writing(fetchFn),
-    params: { path: { id }, header: { "If-Match": etag } },
+    params: { ...scopedEntry(id, world), header: { "If-Match": etag } },
   });
 
 /**

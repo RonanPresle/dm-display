@@ -15,19 +15,19 @@ const png = new File(["bytes"], "new.png", { type: "image/png" });
 function api() {
   const fake = fakeApi();
   fake.serve(`POST ${UPLOAD}`, { path: "illustrations/new.png" }, 201);
-  fake.serve("PUT /api/illustrations/old-map", {}, 200);
+  fake.serve("PUT /api/illustrations/old-map?currentWorld=eldoria", {}, 200);
   return fake;
 }
 
 const draft = {
-  ...illustrationAccess("old-map").toDraft(ENTRY),
+  ...illustrationAccess("old-map", "eldoria").toDraft(ENTRY),
   titleEn: "Map",
 };
 
 describe("saving an Illustration", () => {
   it("keeps the image when none was picked", async () => {
     const fake = api();
-    await illustrationAccess("old-map").replace(
+    await illustrationAccess("old-map", "eldoria").replace(
       draft,
       ENTRY,
       '"e1"',
@@ -35,7 +35,7 @@ describe("saving an Illustration", () => {
     );
     expect(fake.writes).toEqual([
       {
-        url: "/api/illustrations/old-map",
+        url: "/api/illustrations/old-map?currentWorld=eldoria",
         method: "PUT",
         ifMatch: '"e1"',
         body: { ...ENTRY, title: { fr: "Carte", en: "Map" } },
@@ -46,7 +46,7 @@ describe("saving an Illustration", () => {
   it("uploads the picked image to the scope, then saves its path", async () => {
     const fake = api();
     const picked = { ...draft, picked: png };
-    await illustrationAccess("old-map").replace(
+    await illustrationAccess("old-map", "eldoria").replace(
       picked,
       ENTRY,
       '"e1"',
@@ -54,7 +54,7 @@ describe("saving an Illustration", () => {
     );
     expect(fake.writes.map((w) => w.url)).toEqual([
       UPLOAD,
-      "/api/illustrations/old-map",
+      "/api/illustrations/old-map?currentWorld=eldoria",
     ]);
     expect(fake.writes[0]?.body).toBe(png);
     expect(fake.writes[1]?.body).toMatchObject({
@@ -64,7 +64,7 @@ describe("saving an Illustration", () => {
 
   it("does not upload the same image again when the save is retried", async () => {
     const fake = api();
-    const access = illustrationAccess("old-map");
+    const access = illustrationAccess("old-map", "eldoria");
     const picked = { ...draft, picked: png };
     await access.replace(picked, ENTRY, '"e1"', fake.fetch);
     await access.replace(picked, ENTRY, '"e2"', fake.fetch);
@@ -74,7 +74,7 @@ describe("saving an Illustration", () => {
   it("saves no entry when the upload is refused", async () => {
     const fake = api();
     fake.fail(`POST ${UPLOAD}`, "payloadTooLarge", 413);
-    const reply = await illustrationAccess("old-map").replace(
+    const reply = await illustrationAccess("old-map", "eldoria").replace(
       { ...draft, picked: png },
       ENTRY,
       '"e1"',
@@ -82,6 +82,19 @@ describe("saving an Illustration", () => {
     );
     expect(reply.response.status).toBe(413);
     expect(fake.writes).toHaveLength(1);
+  });
+
+  it("names Common's entry by an empty World", async () => {
+    const fake = fakeApi();
+    const url = "/api/illustrations/old-map?currentWorld=";
+    fake.serve(`DELETE ${url}`, null, 204);
+    const common = { ...ENTRY, world: null };
+    await illustrationAccess("old-map", null).remove(
+      common,
+      '"e1"',
+      fake.fetch,
+    );
+    expect(fake.writes).toMatchObject([{ url, method: "DELETE" }]);
   });
 
   it("creates a Common entry with the image uploaded to Common", async () => {

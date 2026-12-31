@@ -11,7 +11,7 @@ import {
   NewIllustrationEditor,
 } from "./IllustrationEditor";
 
-const URL_ENTRY = "/api/illustrations/old-map";
+const URL_ENTRY = "/api/illustrations/old-map?currentWorld=eldoria";
 const UPLOAD = "/api/worlds/eldoria/images/illustrations?name=ruins.png";
 const ENTRY = {
   id: "old-map",
@@ -94,6 +94,7 @@ const openEdit = async (talents: UsageData["talents"] = []) => {
     <IllustrationEditor
       {...FRAME}
       id="old-map"
+      world="eldoria"
       usage={{ ...USAGE, data: { ...USAGE.data, talents } }}
       fetchFn={api.fetch}
     />,

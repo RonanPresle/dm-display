@@ -26,7 +26,7 @@ export type IllustrationsViewProps = {
   error: string | null;
   /** Catalogues a new image, under `category`. */
   onNew: (category: IllustrationCategory) => void;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, world: string | null) => void;
 };
 
 const FRAME =
@@ -41,7 +41,7 @@ function IllustrationCard({
   illustration: Illustration;
   showWorld: boolean;
   onZoom: (illustration: Illustration) => void;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, world: string | null) => void;
 }) {
   const { tx, language } = useCatalog();
   const [broken, setBroken] = useState(false);
@@ -85,7 +85,7 @@ function IllustrationCard({
           icon={Pencil}
           aria-label={tx.illustrationEditor.editOf(title)}
           title={tx.illustrationEditor.editOf(title)}
-          onClick={() => onEdit(illustration.id)}
+          onClick={() => onEdit(illustration.id, illustration.world)}
           className="size-7 flex-none"
         />
       </figcaption>

@@ -17,7 +17,10 @@ export function useIllustrationEditor(
 ) {
   const { target, ref, open, close } =
     useEditorTarget<IllustrationEditorTarget>(illustrationTargetKey);
-  const edit = useCallback((id: string) => open({ kind: "edit", id }), [open]);
+  const edit = useCallback(
+    (id: string, world: string | null) => open({ kind: "edit", id, world }),
+    [open],
+  );
   const create = useCallback(
     (category: IllustrationCategory) =>
       open({

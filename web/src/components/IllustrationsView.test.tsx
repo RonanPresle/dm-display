@@ -23,7 +23,7 @@ const LIST = [
   make("guard", "eldoria", "npc", "Garde"),
 ];
 const onNew = vi.fn<(category: Illustration["category"]) => void>();
-const onEdit = vi.fn<(id: string) => void>();
+const onEdit = vi.fn<(id: string, world: string | null) => void>();
 const renderView = (world: string, list = LIST, language: "fr" | "en" = "fr") =>
   render(
     <LanguageContext value={language}>
@@ -47,7 +47,7 @@ describe("IllustrationsView", () => {
   it("offers to edit each card", () => {
     renderView("eldoria");
     fireEvent.click(screen.getByRole("button", { name: "Modifier Garde" }));
-    expect(onEdit).toHaveBeenCalledWith("guard");
+    expect(onEdit).toHaveBeenCalledWith("guard", "eldoria");
   });
 
   it("starts a new Illustration under the category filtered on, else places", () => {

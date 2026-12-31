@@ -137,22 +137,25 @@ const illustrationReply = apiIllustrationResponseSchema.transform(
   ({ illustration, warnings }) => ({ entry: illustration, warnings }),
 );
 
+/** The entry `id` of `world` (null for Common): an id may be in two scopes. */
 export function illustrationAccess(
   id: string,
+  world: string | null,
 ): EntryAccess<IllustrationEntryWithWorld, IllustrationDraft> {
   const saving = withImage();
   return {
-    load: (fetchFn, signal) => getIllustration(id, fetchFn, signal),
+    load: (fetchFn, signal) => getIllustration(id, world, fetchFn, signal),
     replace: (draft, entry, etag, fetchFn) =>
       saving(draft, entry, fetchFn, (file) =>
         replaceIllustration(
           { id: entry.id, ...fields(draft, file) },
+          entry.world,
           etag,
           fetchFn,
         ),
       ),
     remove: (entry, etag, fetchFn) =>
-      deleteIllustration(entry.id, etag, fetchFn),
+      deleteIllustration(entry.id, entry.world, etag, fetchFn),
     schema: illustrationReply,
     toDraft: illustrationDraft,
   };
