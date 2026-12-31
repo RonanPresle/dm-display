@@ -11,11 +11,14 @@ import {
 } from "@dm-display/shared";
 import {
   entryParams,
+  illustrationSchema,
+  newIllustrationSchema,
   newRuleSchema,
   newSkillSchema,
   newTalentSchema,
 } from "@dm-display/shared/openapi";
 import {
+  ILLUSTRATIONS,
   QUALITIES,
   SKILLS,
   STATES,
@@ -24,6 +27,7 @@ import {
 } from "../domain/catalog-resource.ts";
 import {
   createEntry,
+  createIllustration,
   deleteEntry,
   replaceEntryOf,
 } from "../domain/catalog-writes.ts";
@@ -117,6 +121,11 @@ type Writes<Item extends { id: string }, E extends { id: string }> = {
   resource: CatalogResource<Item, E>;
   schema: z.ZodType<E>;
   newSchema: z.ZodType<Omit<E, "id">>;
+  /** When a new entry can be refused; `createEntry` cannot. */
+  add?: (
+    dataDir: string,
+    value: Omit<E, "id">,
+  ) => Promise<Saved<E> | WriteFailure>;
 };
 
 function catalogWrites<Item extends { id: string }, E extends { id: string }>({
@@ -125,6 +134,7 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
   resource,
   schema,
   newSchema,
+  add = (dataDir, value) => createEntry(resource, dataDir, value),
 }: Writes<Item, E>): Record<"create" | "replace" | "remove", Handler> {
   return {
     create: async (_, x) => {
@@ -133,7 +143,8 @@ function catalogWrites<Item extends { id: string }, E extends { id: string }>({
       if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
       const body = await readBody(x.req, newSchema, resource.freeText);
       if (!body.ok) return sendInvalid(x.res, body.issues);
-      const made = await createEntry(resource, dataDir, body.value);
+      const made = await add(dataDir, body.value);
+      if (!made.ok) return refuse(x, made);
       const location = `${url}/${made.entity.id}`;
       sendSaved(x, 201, key, made, { Location: location });
     },
@@ -206,7 +217,19 @@ const qualities = catalogWrites({
   newSchema: newRuleSchema,
 });
 
+const illustrations = catalogWrites({
+  key: "illustration",
+  url: "/api/illustrations",
+  resource: ILLUSTRATIONS,
+  schema: illustrationSchema,
+  newSchema: newIllustrationSchema,
+  add: createIllustration,
+});
+
 export const writeHandlers = {
+  createIllustration: illustrations.create,
+  replaceIllustration: illustrations.replace,
+  deleteIllustration: illustrations.remove,
   createTalent: talents.create,
   replaceTalent: talents.replace,
   deleteTalent: talents.remove,

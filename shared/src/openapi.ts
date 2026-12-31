@@ -25,6 +25,7 @@ import {
   validationWarningSchema,
 } from "./api-types.ts";
 import { freeTextSchema } from "./free-text.ts";
+import { illustrationEntrySchema } from "./illustration-schema.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
@@ -73,7 +74,8 @@ const etag = z.object({
 const WRITE_ERRORS = {
   400: "An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`).",
   403: "An Official entry (`officialReadOnly`).",
-  404: "No such entry (`notFound`).",
+  404: "No such entry or World (`notFound`).",
+  409: "A move to a catalog that has the id (`idTaken`).",
   412: "The entry changed since it was read (`preconditionFailed`).",
   415: "Not a JSON body (`unsupportedMediaType`).",
   428: "No `If-Match` (`preconditionRequired`).",
@@ -107,6 +109,7 @@ const entryPost = <Id extends string>(
   summary: string,
   body: z.ZodType,
   saved: z.ZodType,
+  ...also: (keyof typeof WRITE_ERRORS)[]
 ) => ({
   operationId,
   summary,
@@ -117,27 +120,34 @@ const entryPost = <Id extends string>(
       ...json(summary, saved),
       headers: etag.extend({ Location: z.string() }),
     },
-    ...writeErrors(400, 415, 500, 503),
+    ...writeErrors(400, 415, 500, 503, ...also),
   },
 });
 
-/** The PUT and DELETE of one entry. */
+/**
+ * The PUT and DELETE of one entry. A `scoped` entry has a World a PUT can
+ * change, and no Official twin to refuse.
+ */
 const entryWrites = <Replace extends string, Delete extends string>(
   replaceId: Replace,
   deleteId: Delete,
   noun: string,
   body: z.ZodType,
   saved: z.ZodType,
+  { scoped = false } = {},
 ) => ({
   put: {
     operationId: replaceId,
     summary: `Replace ${noun}`,
-    description: FREE_TEXT,
+    description: scoped
+      ? `${FREE_TEXT} Another \`world\` moves the entry.`
+      : FREE_TEXT,
     requestParams: { path: entryParams, header: ifMatch },
     requestBody: jsonBody(body),
     responses: {
       200: { ...json(`${noun}, as saved`, saved), headers: etag },
-      ...writeErrors(400, 403, 404, 412, 415, 428, 500, 503),
+      ...writeErrors(400, 404, 412, 415, 428, 500, 503),
+      ...writeErrors(scoped ? 409 : 403),
     },
   },
   delete: {
@@ -146,7 +156,8 @@ const entryWrites = <Replace extends string, Delete extends string>(
     requestParams: { path: entryParams, header: ifMatch },
     responses: {
       204: { description: "Moved to `.trash/`." },
-      ...writeErrors(400, 403, 404, 412, 428, 500, 503),
+      ...writeErrors(400, 404, 412, 428, 500, 503),
+      ...(!scoped && writeErrors(403)),
     },
   },
 });
@@ -176,6 +187,11 @@ const stem = z.string().meta({ description: "An NPC file, without `.json`." });
 export const newTalentSchema = talentSchema.omit({ id: true });
 export const newRuleSchema = ruleEntrySchema.omit({ id: true });
 export const newSkillSchema = skillEntrySchema.omit({ id: true });
+/** An Illustration as written: its `world` picks the catalog. */
+export const illustrationSchema = illustrationEntrySchema.extend({
+  world: z.string().nullable(),
+});
+export const newIllustrationSchema = illustrationSchema.omit({ id: true });
 
 /** The path parameters, which the server parses its requests with. */
 export const worldParams = z.object({ world });
@@ -261,11 +277,20 @@ export const API_PATHS = {
   },
   "/api/npcs": view("listNpcs", "Every NPC", apiNpcsResponseSchema),
   "/api/music": view("listMusic", "Every track", apiMusicResponseSchema),
-  "/api/illustrations": view(
-    "listIllustrations",
-    "Every Illustration",
-    apiIllustrationsResponseSchema,
-  ),
+  "/api/illustrations": {
+    ...view(
+      "listIllustrations",
+      "Every Illustration",
+      apiIllustrationsResponseSchema,
+    ),
+    post: entryPost(
+      "createIllustration",
+      "Create an Illustration",
+      newIllustrationSchema,
+      apiIllustrationResponseSchema,
+      404,
+    ),
+  },
   "/api/translations": view(
     "getTranslationReport",
     "The Translation coverage",
@@ -316,12 +341,22 @@ export const API_PATHS = {
       apiQualityResponseSchema,
     ),
   },
-  "/api/illustrations/{id}": entryGet(
-    "getIllustration",
-    "An Illustration",
-    entryParams,
-    apiIllustrationResponseSchema,
-  ),
+  "/api/illustrations/{id}": {
+    ...entryGet(
+      "getIllustration",
+      "An Illustration",
+      entryParams,
+      apiIllustrationResponseSchema,
+    ),
+    ...entryWrites(
+      "replaceIllustration",
+      "deleteIllustration",
+      "an Illustration",
+      illustrationSchema,
+      apiIllustrationResponseSchema,
+      { scoped: true },
+    ),
+  },
   "/api/worlds/{world}/npcs/{stem}": entryGet(
     "getNpc",
     "An NPC",

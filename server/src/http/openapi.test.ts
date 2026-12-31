@@ -108,14 +108,14 @@ const changing = (
   path: string,
   method: string,
   body: object,
-  [existing, official]: readonly [string, string],
+  [existing, official]: readonly [string, string?],
 ) =>
   (
     [
       // First: the 503 test sends it, and a valid request is what gets one.
       [412, existing, stale],
       [400, ".hidden", stale],
-      [403, official, stale],
+      ...(official ? [[403, official, stale] as const] : []),
       [404, "nope", stale],
       [428, existing, {}],
     ] as const
@@ -132,7 +132,7 @@ const catalogWrites = (
   noun: string,
   path: string,
   body: object,
-  ids: readonly [string, string],
+  ids: readonly [string, string?],
 ) => ({
   [`create${noun}`]: [
     [400, path, write("POST", {})] as const,
@@ -145,6 +145,12 @@ const catalogWrites = (
   [`delete${noun}`]: changing(path, "DELETE", body, ids),
 });
 const rule = { name: "Aim", description: "d" };
+const illustration = {
+  file: "maps/overview.png",
+  title: "Map",
+  category: "map",
+  world: null,
+};
 const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
@@ -183,6 +189,9 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   getState: entry("/api/states", "prone"),
   getQuality: entry("/api/qualities", "keen"),
   getIllustration: entry("/api/illustrations", "realm-map"),
+  ...catalogWrites("Illustration", "/api/illustrations", illustration, [
+    "realm-map",
+  ]),
   getNpc: entry("/api/worlds/eldoria/npcs", "city-guard"),
   getCommonImage: image("/api/common/images"),
   getWorldImage: image("/api/worlds/eldoria/images"),

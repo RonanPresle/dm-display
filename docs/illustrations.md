@@ -37,13 +37,22 @@ Warnings carry a code and params (ADR 0003); `path` is the catalog.
 
 - An entry with a missing or invalid field, an unknown category or a bad id is dropped, with a warning on its field (`entries.<i>.<field>`).
 - A `file` with `..`, an absolute path or a disallowed extension is dropped with `unsafeIllustrationFile`; so is a file that is a link leaving `images/`.
-- A `file` missing from the scope's `images/` folder is dropped with `illustrationFileMissing`.
+- A `file` missing from the scope's `images/` folder is dropped from the list with `illustrationFileMissing`; `GET /api/illustrations/{id}` still gives the entry, with that warning.
 - An id used by two entries, in the same catalog or in two scopes, keeps both entries and warns on each with `duplicateIllustrationId`. Both are flagged unresolvable: a Scenario reference cannot name either until one id is renamed.
 - Titles without English appear in `pnpm validate:translations` and the Translations drawer.
 
 ## API
 
 `GET /api/illustrations` returns `{ illustrations: [{ id, world, url, title, category }], warnings }`: every valid Illustration, flat across scopes, Common first (`world: null`), then each World alphabetically, in catalog order. `url` is built by the server (`/api/common/images/<path>` or `/api/worlds/<world>/images/<path>`, each segment URL-encoded); the file path itself is not sent. A duplicate id stays in the list. `warnings` are the catalog warnings above, as `{ path, code, params }`.
+
+`GET`, `PUT` and `DELETE /api/illustrations/{id}` and `POST /api/illustrations` read and write one entry, as `{ id, file, title, category, world }`; `openapi.json` has their statuses and bodies. `world` picks the catalog (`null` is Common) and is not stored.
+
+- `POST` derives the id from the title and never reuses one that any catalog holds or has deleted.
+- A `PUT` with another `world` moves the entry: it is added to that catalog, then removed from the first one. If that catalog already has the id, nothing changes (`409 idTaken`). The image file is not moved; the client uploads a copy first.
+- `DELETE` moves the catalog entry to the same path under `.trash/`. The image file stays.
+- A `file` that does not exist is saved, with a warning.
+
+Of two entries with one id, these routes name the first: Common's, then the Worlds' alphabetically.
 
 Both image routes serve only the allowed image extensions, reject `..`, hidden or backslash segments with 400 and symlinks leaving `images/` with 403.
 
