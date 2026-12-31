@@ -22,6 +22,7 @@ type CombatantAction =
   | { type: "color"; id: string; color: CombatantColor | null }
   | { type: "addCondition"; id: string; condition: string }
   | { type: "removeCondition"; id: string; condition: string }
+  | { type: "removeConditionEverywhere"; condition: string }
   | { type: "addCrit"; id: string; total: number }
   | { type: "healCrit"; id: string; critId: string }
   | { type: "dropMinion"; id: string }
@@ -120,6 +121,10 @@ function transition(s: CombatState, a: CombatAction): CombatState {
       return onList(s, (l) => combatants.addCondition(l, a.id, a.condition));
     case "removeCondition":
       return onList(s, (l) => combatants.removeCondition(l, a.id, a.condition));
+    case "removeConditionEverywhere":
+      return onList(s, (l) =>
+        combatants.removeConditionEverywhere(l, a.condition),
+      );
     case "addCrit":
       return onList(s, (l) => combatants.addCombatantCrit(l, a.id, a.total));
     case "healCrit":

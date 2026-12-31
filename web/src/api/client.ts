@@ -2,7 +2,7 @@
  * The only way the web app reaches the API: openapi-fetch over the types of
  * `openapi.json` (ADR 0006). Bodies come back as text, for zod to parse.
  */
-import type { Talent } from "@dm-display/shared";
+import type { RuleEntry, SkillEntry, Talent } from "@dm-display/shared";
 import createClient from "openapi-fetch";
 import type { Fetch } from "../utils/apiResponse";
 import type { paths } from "./schema";
@@ -82,6 +82,65 @@ export const deleteTalent = (id: string, etag: string, fetchFn: Fetch) =>
   client.DELETE("/api/talents/{id}", {
     parseAs: "text",
     fetch: sending(fetchFn),
+    params: { path: { id }, header: { "If-Match": etag } },
+  });
+
+/** The Rules the GM writes, named as their API paths. */
+export type RuleKind = "states" | "qualities" | "skills";
+
+export const getRule = (
+  kind: RuleKind,
+  id: string,
+  fetchFn: Fetch,
+  signal: AbortSignal,
+) =>
+  client.GET(`/api/${kind}/{id}`, {
+    ...options(fetchFn, signal),
+    params: { path: { id } },
+  });
+
+const writing = (fetchFn: Fetch) => ({
+  parseAs: "text" as const,
+  fetch: sending(fetchFn),
+});
+
+/** The server picks the id of a new state or quality. */
+export const createRuleEntry = (
+  kind: Exclude<RuleKind, "skills">,
+  body: Omit<RuleEntry, "id">,
+  fetchFn: Fetch,
+) => client.POST(`/api/${kind}`, { ...writing(fetchFn), body });
+
+export const createSkill = (body: Omit<SkillEntry, "id">, fetchFn: Fetch) =>
+  client.POST("/api/skills", { ...writing(fetchFn), body });
+
+export const replaceRuleEntry = (
+  kind: Exclude<RuleKind, "skills">,
+  body: RuleEntry,
+  etag: string,
+  fetchFn: Fetch,
+) =>
+  client.PUT(`/api/${kind}/{id}`, {
+    ...writing(fetchFn),
+    params: { path: { id: body.id }, header: { "If-Match": etag } },
+    body,
+  });
+
+export const replaceSkill = (body: SkillEntry, etag: string, fetchFn: Fetch) =>
+  client.PUT("/api/skills/{id}", {
+    ...writing(fetchFn),
+    params: { path: { id: body.id }, header: { "If-Match": etag } },
+    body,
+  });
+
+export const deleteRule = (
+  kind: RuleKind,
+  id: string,
+  etag: string,
+  fetchFn: Fetch,
+) =>
+  client.DELETE(`/api/${kind}/{id}`, {
+    ...writing(fetchFn),
     params: { path: { id }, header: { "If-Match": etag } },
   });
 

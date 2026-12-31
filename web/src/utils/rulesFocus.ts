@@ -32,6 +32,13 @@ export function rulesStartState(
     : { chip: storedChip, query: "", highlight: null };
 }
 
+/** The drawer on a Rule just saved: its chip, nothing searched, it first. */
+export const rulesSavedState = (saved: RulesFocus): RulesSearchState => ({
+  chip: saved.type,
+  query: "",
+  highlight: ruleKey(saved),
+});
+
 /** An edit of the search or a change of chip. */
 export const dropHighlight = (s: RulesSearchState): RulesSearchState => ({
   ...s,

@@ -1,9 +1,10 @@
 import type { CriticalInjury, SharedRules } from "@dm-display/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageContext } from "../i18n/useCatalog";
 import { RULE_CHIP_STORAGE_KEY } from "../utils/ruleChipPrefs";
+import type { RuleEditorTarget } from "../utils/ruleEditorTarget";
 import type { RulesFocus } from "../utils/rulesFocus";
 import { ruleLookupOf } from "../test/ruleLookup";
 import { EMPTY_RULE_LOOKUP } from "../utils/ruleLookup";
@@ -28,18 +29,22 @@ const STATES = category("states", "États", [
 ]);
 const RULES: SharedRules = { states: STATES, qualities: QUALITIES };
 
+const onOpenEditor = vi.fn<(target: RuleEditorTarget) => void>();
+
 const drawer = (
   rules = RULES,
   criticalInjuries: CriticalInjury[] = [],
   ruleLookup = EMPTY_RULE_LOOKUP,
 ) => (
   <RulesDrawer
+    ref={null}
     focus={null}
     rules={rules}
     criticalInjuries={criticalInjuries}
     ruleLookup={ruleLookup}
     error={null}
     onClose={vi.fn<() => void>()}
+    onOpenEditor={onOpenEditor}
   />
 );
 const renderDrawer = (
@@ -50,12 +55,14 @@ const renderDrawer = (
 ) =>
   render(
     <RulesDrawer
+      ref={null}
       focus={null}
       rules={rules}
       criticalInjuries={criticalInjuries}
       ruleLookup={ruleLookup}
       error={null}
       onClose={onClose}
+      onOpenEditor={onOpenEditor}
     />,
   );
 const dialog = () => screen.getByRole("dialog", { name: "Règles" });
@@ -322,6 +329,7 @@ describe("RulesDrawer go-to", () => {
     render(
       <LanguageContext value={language}>
         <RulesDrawer
+          ref={null}
           focus={{ type: "qualities", id: "r1" }}
           rules={{
             states: STATES,
@@ -341,6 +349,7 @@ describe("RulesDrawer go-to", () => {
           ruleLookup={EMPTY_RULE_LOOKUP}
           error={null}
           onClose={vi.fn<() => void>()}
+          onOpenEditor={onOpenEditor}
         />
       </LanguageContext>,
     );
@@ -464,12 +473,14 @@ describe("RulesDrawer Skill folding", () => {
     localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
     return render(
       <RulesDrawer
+        ref={null}
         focus={focus}
         rules={rules}
         criticalInjuries={[]}
         ruleLookup={lookup}
         error={null}
         onClose={vi.fn<() => void>()}
+        onOpenEditor={onOpenEditor}
       />,
     );
   };
@@ -525,12 +536,14 @@ describe("RulesDrawer Skill folding", () => {
     localStorage.setItem(RULE_CHIP_STORAGE_KEY, "skills");
     render(
       <RulesDrawer
+        ref={null}
         focus={null}
         rules={rules}
         criticalInjuries={[]}
         ruleLookup={EMPTY_RULE_LOOKUP}
         error={null}
         onClose={vi.fn<() => void>()}
+        onOpenEditor={onOpenEditor}
       />,
     );
     expect(toggle("Athlétisme")).toHaveAttribute("aria-expanded", "false");
@@ -570,5 +583,52 @@ describe("RulesDrawer Skill folding", () => {
     fireEvent.click(chip(chipName));
     expect(screen.getByText(description)).toBeVisible();
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+  });
+});
+
+describe("RulesDrawer editor actions", () => {
+  const MIXED: SharedRules = {
+    states: {
+      type: "states",
+      label: "États",
+      entries: [
+        { id: "dazed", name: "Sonné", description: "x", source: "core" },
+        { id: "mine", name: "Trempé", description: "y" },
+      ],
+    },
+  };
+  const card = (name: string) =>
+    within(screen.getByRole("heading", { name }).closest("article")!);
+
+  beforeEach(() => onOpenEditor.mockClear());
+
+  it("offers Edit on Custom cards only, and Duplicate on all", async () => {
+    renderDrawer(MIXED);
+    expect(
+      card("Sonné").queryByRole("button", { name: "Modifier Sonné" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(button("Modifier Trempé"));
+    await userEvent.click(button("Dupliquer Sonné en règle maison"));
+    await userEvent.click(button("+ Nouvel état"));
+    expect(onOpenEditor.mock.calls.map(([target]) => target)).toEqual([
+      { mode: "edit", kind: "states", id: "mine" },
+      { mode: "create", kind: "states", sourceId: "dazed" },
+      { mode: "create", kind: "states", sourceId: null },
+    ]);
+  });
+
+  it("offers no action on the Critical injury table", async () => {
+    renderDrawer(MIXED, undefined, [
+      {
+        min: 1,
+        name: "Entaille",
+        description: "Saigne.",
+        severity: "easy",
+      },
+    ]);
+    await userEvent.click(chip("Blessures critiques"));
+    expect(
+      screen.queryByRole("button", { name: /Modifier|Dupliquer|^\+/ }),
+    ).not.toBeInTheDocument();
   });
 });

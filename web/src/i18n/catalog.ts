@@ -305,6 +305,35 @@ export const fr = {
         ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
         : ""),
   },
+  ruleEditor: {
+    duplicateOf: (name: string) => `Dupliquer ${name} en règle maison`,
+    newRule: {
+      states: "+ Nouvel état",
+      qualities: "+ Nouvelle qualité",
+      skills: "+ Nouvelle compétence",
+    },
+    title: {
+      states: "Modifier l’état maison",
+      qualities: "Modifier la qualité maison",
+      skills: "Modifier la compétence maison",
+    },
+    titleNew: {
+      states: "Nouvel état maison",
+      qualities: "Nouvelle qualité maison",
+      skills: "Nouvelle compétence maison",
+    },
+    characteristic: "Caractéristique",
+    saved: (name: string) => `Règle « ${name} » enregistrée.`,
+    deleted: (name: string) => `Règle « ${name} » supprimée.`,
+    confirmDelete: (uses: number, links: number) =>
+      "Supprimer cette règle ?" +
+      (uses
+        ? ` Elle est utilisée ${uses} fois (PNJ, armes ou combattants).`
+        : "") +
+      (links
+        ? ` ${links} lien${links > 1 ? "s" : ""} dans les textes ne ${links > 1 ? "mèneront" : "mènera"} plus nulle part.`
+        : ""),
+  },
   freeText: {
     /** Badge on game text shown in its only language, "FR" or "EN". */
     only: (lang: string) => `${lang} seul`,
@@ -889,6 +918,35 @@ export const en: Catalog = {
     confirmDelete: (npcs, links) =>
       "Delete this talent?" +
       (npcs ? ` ${npcs} NPC${npcs > 1 ? "s use" : " uses"} it.` : "") +
+      (links
+        ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
+        : ""),
+  },
+  ruleEditor: {
+    duplicateOf: (name) => `Duplicate ${name} as a homebrew rule`,
+    newRule: {
+      states: "+ New condition",
+      qualities: "+ New quality",
+      skills: "+ New skill",
+    },
+    title: {
+      states: "Edit homebrew condition",
+      qualities: "Edit homebrew quality",
+      skills: "Edit homebrew skill",
+    },
+    titleNew: {
+      states: "New homebrew condition",
+      qualities: "New homebrew quality",
+      skills: "New homebrew skill",
+    },
+    characteristic: "Characteristic",
+    saved: (name) => `Rule “${name}” saved.`,
+    deleted: (name) => `Rule “${name}” deleted.`,
+    confirmDelete: (uses, links) =>
+      "Delete this rule?" +
+      (uses
+        ? ` It is used ${uses} time${uses > 1 ? "s" : ""} (NPCs, weapons or combatants).`
+        : "") +
       (links
         ? ` ${links} link${links > 1 ? "s" : ""} in texts will lead nowhere.`
         : ""),

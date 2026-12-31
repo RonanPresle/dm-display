@@ -7,6 +7,7 @@ import {
   combatantTitle,
   isCombatantIncapacitated,
   pooledWoundThreshold,
+  removeConditionEverywhere,
   standingMembers,
   loadCombatState,
   saveCombatState,
@@ -141,6 +142,34 @@ describe("conditions", () => {
       getItem: () => JSON.stringify(legacy),
     });
     expect(loaded.combatants[0]?.conditions).toEqual([]);
+  });
+});
+
+describe("removeConditionEverywhere", () => {
+  const fight = () =>
+    addCombatants(addCombatants(EMPTY_COMBAT, warlord, 1), skeleton, 3)
+      .combatants;
+  const having = (...conditions: string[][]) =>
+    fight().map((c, i) => ({ ...c, conditions: conditions[i] ?? [] }));
+  const conditionsAfter = (list: ReturnType<typeof having>) =>
+    removeConditionEverywhere(list, "dazed").map((c) => c.conditions);
+
+  it("takes the state off a single Combatant and keeps the others", () => {
+    expect(conditionsAfter(having(["dazed", "prone"], ["prone"]))).toEqual([
+      ["prone"],
+      ["prone"],
+    ]);
+  });
+
+  it("takes it off a Minion group and every other holder at once", () => {
+    const list = having(["dazed"], ["prone", "dazed"]);
+    expect(list[1]?.members).toBe(3);
+    expect(conditionsAfter(list)).toEqual([[], ["prone"]]);
+  });
+
+  it("changes nothing when no Combatant has it", () => {
+    const list = having(["prone"]);
+    expect(removeConditionEverywhere(list, "dazed")).toBe(list);
   });
 });
 

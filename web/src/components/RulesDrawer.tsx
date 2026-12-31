@@ -3,9 +3,18 @@ import type {
   SharedRules,
   SkillEntry,
 } from "@dm-display/shared";
-import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Copy, Pencil, X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useOverlay } from "../hooks/useOverlay";
+import type { RuleKind } from "../api/client";
 import { useCatalog } from "../i18n/useCatalog";
 import {
   RULE_CHIPS,
@@ -15,10 +24,12 @@ import {
 import {
   dropHighlight,
   ruleKey,
+  rulesSavedState,
   rulesStartState,
   type RulesFocus,
 } from "../utils/rulesFocus";
 import { searchCritRows } from "../utils/criticalInjuries";
+import type { RuleEditorTarget } from "../utils/ruleEditorTarget";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { highlightFirst } from "../utils/highlightFirst";
 import { listRules, matchesRule, type ListedRule } from "../utils/ruleSearch";
@@ -36,7 +47,13 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tag } from "./ui/Tag";
 import { SIDE_BACKDROP, SIDE_PANEL } from "./ui/sidePanel";
 
+export type RulesDrawerHandle = {
+  /** A Rule was saved: its block opens on it, shown first. */
+  showSaved: (saved: RulesFocus) => void;
+};
+
 export type RulesDrawerProps = {
+  ref: Ref<RulesDrawerHandle>;
   /** The entry a go-to link opened the drawer on; null for the ordinary open. */
   focus: RulesFocus | null;
   rules: SharedRules;
@@ -47,6 +64,7 @@ export type RulesDrawerProps = {
   /** The `/api/rules` load error, shown above the rules. */
   error: string | null;
   onClose: () => void;
+  onOpenEditor: (target: RuleEditorTarget) => void;
 };
 
 const FALLBACK =
@@ -112,6 +130,51 @@ function RuleDescription({ rule, renderReference }: DescriptionProps) {
   );
 }
 
+const isRuleKind = (type: string): type is RuleKind =>
+  type === "states" || type === "qualities" || type === "skills";
+
+/** The kind of Rule a chip lists; null for the Critical injury table. */
+const ruleKindOf = (chip: { type: string } | undefined) =>
+  chip && isRuleKind(chip.type) ? chip.type : null;
+
+type RuleActionsProps = {
+  rule: ListedRule;
+  onOpenEditor: (target: RuleEditorTarget) => void;
+};
+
+/** Edit on a Custom Rule, Duplicate on every one. */
+function RuleActions({ rule, onOpenEditor }: RuleActionsProps) {
+  const { tx } = useCatalog();
+  const { type, id, source } = rule;
+  if (!isRuleKind(type)) return null;
+  const edit = tx.talentEditor.editOf(rule.name.text);
+  const duplicate = tx.ruleEditor.duplicateOf(rule.name.text);
+  return (
+    <>
+      {!source && (
+        <Button
+          variant="icon"
+          icon={Pencil}
+          aria-label={edit}
+          title={edit}
+          onClick={() => onOpenEditor({ mode: "edit", kind: type, id })}
+          className="size-7"
+        />
+      )}
+      <Button
+        variant="icon"
+        icon={Copy}
+        aria-label={duplicate}
+        title={duplicate}
+        onClick={() =>
+          onOpenEditor({ mode: "create", kind: type, sourceId: id })
+        }
+        className="size-7"
+      />
+    </>
+  );
+}
+
 /** A card's border, accented when it is the go-to target. */
 function RuleArticle(p: {
   highlighted: boolean;
@@ -130,6 +193,7 @@ function RuleArticle(p: {
 }
 
 type CardProps = DescriptionProps & {
+  onOpenEditor: (target: RuleEditorTarget) => void;
   tag: string | null;
   highlighted: boolean;
 };
@@ -141,6 +205,7 @@ function SkillCard({
   highlighted,
   skill,
   renderReference,
+  onOpenEditor,
 }: CardProps & { skill: SkillEntry | undefined }) {
   const id = useId();
   return (
@@ -164,17 +229,22 @@ function SkillCard({
           <RuleDescription rule={rule} renderReference={renderReference} />
         </div>
       </Foldable>
+      <div className="flex justify-end gap-1.5 px-3 pb-2">
+        <RuleActions rule={rule} onOpenEditor={onOpenEditor} />
+      </div>
     </RuleArticle>
   );
 }
 
 /** A State or quality card: always unfolded. */
-function RuleCard({ rule, tag, highlighted, renderReference }: CardProps) {
+function RuleCard(p: CardProps) {
+  const { rule, tag, highlighted, renderReference } = p;
   const id = useId();
   return (
     <RuleArticle highlighted={highlighted} className="gap-1 px-3 py-2.5">
       <RuleNameRow rule={rule} tag={tag} as="h3" id={id}>
         <RuleOrigin source={rule.source} />
+        <RuleActions rule={rule} onOpenEditor={p.onOpenEditor} />
       </RuleNameRow>
       <RuleDescription rule={rule} renderReference={renderReference} />
     </RuleArticle>
@@ -192,6 +262,7 @@ type RulesBodyProps = {
   tag: string | null;
   highlight: string | null;
   onClear: () => void;
+  onOpenEditor: (target: RuleEditorTarget) => void;
 };
 
 /** The selected block: its entries or table, or the matching empty state. */
@@ -211,6 +282,7 @@ function RulesBody(p: RulesBodyProps) {
       tag: p.tag,
       highlighted: ruleKey(rule) === p.highlight,
       renderReference,
+      onOpenEditor: p.onOpenEditor,
     };
     return rule.type === "skills" ? (
       <SkillCard
@@ -227,18 +299,41 @@ function RulesBody(p: RulesBodyProps) {
 const isRuleChip = (type: string): type is RuleChip =>
   RULE_CHIPS.some((chip) => chip === type);
 
+type NewRuleButtonProps = {
+  /** The chip selected; the Critical injury table offers nothing new. */
+  kind: RuleKind | null;
+  onOpenEditor: (target: RuleEditorTarget) => void;
+};
+
+function NewRuleButton({ kind, onOpenEditor }: NewRuleButtonProps) {
+  const { tx } = useCatalog();
+  if (!kind) return null;
+  return (
+    <Button
+      variant="primary"
+      className="h-[34px]"
+      onClick={() => onOpenEditor({ mode: "create", kind, sourceId: null })}
+    >
+      {tx.ruleEditor.newRule[kind]}
+    </Button>
+  );
+}
+
 /** The Rules, one block at a time, opened on the last chip used (canvas Rules drawer). */
 export function RulesDrawer({
+  ref,
   focus,
   rules,
   criticalInjuries,
   ruleLookup,
   error,
   onClose,
+  onOpenEditor,
 }: RulesDrawerProps) {
   const { tx, language } = useCatalog();
   const { categories, rules: allRules } = listRules(rules, language);
-  // The go-to highlight is an ordinary search state: any edit or chip change drops it.
+  // The go-to and saved highlights are ordinary search state: any edit or chip
+  // change drops them.
   const [search, setSearch] = useState(() => rulesStartState(focus, allRules));
   const { chip, query, highlight } = search;
   const setQuery = (next: string) =>
@@ -253,6 +348,25 @@ export function RulesDrawer({
       if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
     };
   }, []);
+
+  const [saved, setSaved] = useState<RulesFocus | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      showSaved: (rule) => {
+        setSearch(rulesSavedState(rule));
+        setSaved(rule);
+      },
+    }),
+    [],
+  );
+
+  // The saved Rule comes first: show it, wherever the list was scrolled.
+  // An effect, so it runs after the closed editor gives the focus back.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (saved && listRef.current) listRef.current.scrollTop = 0;
+  }, [saved]);
 
   useOverlay(true, onClose);
 
@@ -280,8 +394,8 @@ export function RulesDrawer({
     saveRuleChip(type);
   };
   const chipType = selected && isRuleChip(selected.type) && selected.type;
-  const tag =
-    chipType && chipType !== "criticalInjuries" ? tx.rules.tag[chipType] : null;
+  const kind = ruleKindOf(selected);
+  const tag = kind ? tx.rules.tag[kind] : null;
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape is handled by the shell's Overlay stack
@@ -320,6 +434,7 @@ export function RulesDrawer({
               filtered={query !== ""}
               onClear={() => setQuery("")}
               count={chipType ? tx.rules.count[chipType](shown) : ""}
+              action={<NewRuleButton kind={kind} onOpenEditor={onOpenEditor} />}
             />
           </div>
           <Button
@@ -330,7 +445,10 @@ export function RulesDrawer({
             className="size-8 flex-none"
           />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7">
+        <div
+          ref={listRef}
+          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3.5 pb-7"
+        >
           {error && <RulesError error={error} />}
           <RulesBody
             hasBlock={selected !== undefined}
@@ -343,6 +461,7 @@ export function RulesDrawer({
             tag={tag}
             highlight={highlight}
             onClear={() => setQuery("")}
+            onOpenEditor={onOpenEditor}
           />
         </div>
       </div>
