@@ -13,6 +13,8 @@ import { ResourceError } from "./ResourceError";
 type EntryForm<D> = {
   draft: D;
   refusal: Refusal | null;
+  /** A save was asked. */
+  tried: boolean;
   /** The French name or title is blank and a save was asked. */
   nameMissing: boolean;
 };
@@ -75,6 +77,7 @@ export function EntryPanel<D>(p: EntryPanelProps<D>) {
           draft: editing.draft,
           refusal: editing.refusal,
           nameMissing,
+          tried,
         })}
     </EditorPanel>
   );
