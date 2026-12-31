@@ -253,6 +253,20 @@ export function removeCondition(
   );
 }
 
+/** A deleted state leaves every Combatant's Conditions. */
+export function removeConditionEverywhere(
+  combatants: Combatant[],
+  condition: string,
+): Combatant[] {
+  return combatants.some((c) => c.conditions.includes(condition))
+    ? combatants.map((c) =>
+        c.conditions.includes(condition)
+          ? { ...c, conditions: c.conditions.filter((x) => x !== condition) }
+          : c,
+      )
+    : combatants;
+}
+
 export function addCombatantCrit(
   combatants: Combatant[],
   id: string,
