@@ -24,7 +24,12 @@ export type PickerReference = {
   otherName: string;
   /** Short plain text. */
   description: string;
+  /** Citable, so it resolves, but not offered. */
+  unlisted?: boolean;
 };
+
+const listed = (references: readonly PickerReference[]) =>
+  references.filter((r) => !r.unlisted);
 
 /** The order of the type filter. */
 const TYPES: readonly ReferenceType[] = [
@@ -36,11 +41,11 @@ const TYPES: readonly ReferenceType[] = [
   "talents",
 ];
 
-/** The types `references` holds, in filter order. */
+/** The types `references` offers, in filter order. */
 export const referenceTypes = (
   references: readonly PickerReference[],
 ): ReferenceType[] =>
-  TYPES.filter((type) => references.some((r) => r.type === type));
+  TYPES.filter((type) => listed(references).some((r) => r.type === type));
 
 /** What the World holds is listed before the rules. */
 const groupOf = ({ type }: PickerReference) => (isWorldType(type) ? 0 : 1);
@@ -66,7 +71,7 @@ export function searchReferences(
       .split(/\s+/)
       .some((word) => word.startsWith(needle));
   const collator = collatorFor(language);
-  return references
+  return listed(references)
     .filter(
       (r) =>
         (filter === "all" || r.type === filter) &&
