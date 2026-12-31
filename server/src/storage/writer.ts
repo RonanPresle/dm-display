@@ -177,13 +177,13 @@ export async function writeTextFile(
   text: string,
   expected: string | null,
   fs: WriterFs = NODE_FS,
-): Promise<{ ok: true; etag: string } | StaleWrite> {
+): Promise<{ ok: true; text: string; etag: string } | StaleWrite> {
   const path = dataPath(dataDir, relPath);
   return withFileLock(path, async () =>
     ifCurrent(await currentFileEtag(path), expected, async () => {
       const data = normalized(text);
       await writeAtomic(path, data, fs);
-      return { ok: true as const, etag: fileEtag(data) };
+      return { ok: true as const, text: data, etag: fileEtag(data) };
     }),
   );
 }

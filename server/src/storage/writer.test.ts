@@ -44,7 +44,11 @@ describe("writeTextFile", () => {
     const before = await etagOf(root);
     expect(await etagOf(root)).toBe(before);
     const written = await writeTextFile(root, FILE, "two", before);
-    expect(written).toEqual({ ok: true, etag: await etagOf(root) });
+    expect(written).toEqual({
+      ok: true,
+      text: "two\n",
+      etag: await etagOf(root),
+    });
     expect(await etagOf(root)).not.toBe(before);
   });
 

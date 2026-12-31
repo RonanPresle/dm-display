@@ -1,11 +1,6 @@
 import { WORLDS } from "./layout.ts";
 import { resolveFile, type FileCode } from "./paths.ts";
-import {
-  normalized,
-  readTextFile,
-  writeTextFile,
-  type StaleWrite,
-} from "./writer.ts";
+import { readTextFile, writeTextFile, type StaleWrite } from "./writer.ts";
 
 const segmentsOf = (world: string) => [WORLDS, world, "scenario.md"];
 
@@ -48,5 +43,7 @@ export async function writeScenario(
     return { ok: false, code: "forbidden" };
   const path = segments.join("/");
   const written = await writeTextFile(dataDir, path, markdown, expected);
-  return written.ok ? { ...written, markdown: normalized(markdown) } : written;
+  return written.ok
+    ? { ok: true, markdown: written.text, etag: written.etag }
+    : written;
 }
