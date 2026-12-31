@@ -28,6 +28,7 @@ import {
 import { freeTextSchema } from "./free-text.ts";
 import { illustrationEntrySchema } from "./illustration-schema.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
+import { npcSchema } from "./npc-schema.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
 import { talentSchema } from "./talent-schema.ts";
@@ -74,7 +75,7 @@ const etag = z.object({
 
 const WRITE_ERRORS = {
   400: "An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`).",
-  403: "An Official entry (`officialReadOnly`).",
+  403: "An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`).",
   404: "No such entry or World (`notFound`).",
   409: "A move to a catalog that has the id (`idTaken`).",
   412: "The entry changed since it was read (`preconditionFailed`).",
@@ -126,47 +127,47 @@ const entryPost = <Id extends string>(
 });
 
 /**
- * The PUT and DELETE of one entry. A `scoped` entry has a World a PUT can
- * change, and no Official twin to refuse.
+ * How an entry's writes differ: a `scoped` one has a World a PUT can change; a
+ * `catalog` one may have an Official twin to refuse.
  */
+const entryKind = (kind: "catalog" | "scoped" | "npc") => ({
+  path: kind === "npc" ? npcParams : entryParams,
+  ...(kind === "scoped" && { query: scopeQuery }),
+});
+
+/** The PUT and DELETE of one entry. */
 const entryWrites = <Replace extends string, Delete extends string>(
   replaceId: Replace,
   deleteId: Delete,
   noun: string,
   body: z.ZodType,
   saved: z.ZodType,
-  scoped: boolean,
+  kind: "catalog" | "scoped" | "npc",
 ) => ({
   put: {
     operationId: replaceId,
     summary: `Replace ${noun}`,
-    description: scoped
-      ? `${FREE_TEXT} Another \`world\` moves the entry.`
-      : FREE_TEXT,
-    requestParams: {
-      path: entryParams,
-      ...(scoped && { query: scopeQuery }),
-      header: ifMatch,
-    },
+    description:
+      kind === "scoped"
+        ? `${FREE_TEXT} Another \`world\` moves the entry.`
+        : FREE_TEXT,
+    requestParams: { ...entryKind(kind), header: ifMatch },
     requestBody: jsonBody(body),
     responses: {
       200: { ...json(`${noun}, as saved`, saved), headers: etag },
       ...writeErrors(400, 404, 412, 415, 428, 500, 503),
-      ...writeErrors(scoped ? 409 : 403),
+      ...(kind === "scoped" && writeErrors(409)),
+      ...(kind === "catalog" && writeErrors(403)),
     },
   },
   delete: {
     operationId: deleteId,
     summary: `Delete ${noun}`,
-    requestParams: {
-      path: entryParams,
-      ...(scoped && { query: scopeQuery }),
-      header: ifMatch,
-    },
+    requestParams: { ...entryKind(kind), header: ifMatch },
     responses: {
       204: { description: "Moved to `.trash/`." },
       ...writeErrors(400, 404, 412, 428, 500, 503),
-      ...(!scoped && writeErrors(403)),
+      ...(kind === "catalog" && writeErrors(403)),
     },
   },
 });
@@ -366,7 +367,7 @@ export const API_PATHS = {
       "a Custom talent",
       talentSchema,
       apiTalentResponseSchema,
-      false,
+      "catalog",
     ),
   },
   "/api/skills/{id}": {
@@ -382,7 +383,7 @@ export const API_PATHS = {
       "a Custom Skill",
       skillEntrySchema,
       apiSkillResponseSchema,
-      false,
+      "catalog",
     ),
   },
   "/api/states/{id}": {
@@ -398,7 +399,7 @@ export const API_PATHS = {
       "a Custom state",
       ruleEntrySchema,
       apiStateResponseSchema,
-      false,
+      "catalog",
     ),
   },
   "/api/qualities/{id}": {
@@ -414,7 +415,7 @@ export const API_PATHS = {
       "a Custom quality",
       ruleEntrySchema,
       apiQualityResponseSchema,
-      false,
+      "catalog",
     ),
   },
   "/api/illustrations/{id}": {
@@ -430,15 +431,33 @@ export const API_PATHS = {
       "an Illustration",
       illustrationSchema,
       apiIllustrationResponseSchema,
-      true,
+      "scoped",
     ),
   },
-  "/api/worlds/{world}/npcs/{stem}": entryGet(
-    "getNpc",
-    "An NPC",
-    { path: npcParams },
-    apiNpcResponseSchema,
-  ),
+  "/api/worlds/{world}/npcs": {
+    post: {
+      ...entryPost(
+        "createNpc",
+        "Create an NPC",
+        npcSchema,
+        apiNpcResponseSchema,
+        403,
+        404,
+      ),
+      requestParams: { path: worldParams },
+    },
+  },
+  "/api/worlds/{world}/npcs/{stem}": {
+    ...entryGet("getNpc", "An NPC", { path: npcParams }, apiNpcResponseSchema),
+    ...entryWrites(
+      "replaceNpc",
+      "deleteNpc",
+      "an NPC",
+      npcSchema,
+      apiNpcResponseSchema,
+      "npc",
+    ),
+  },
   "/api/worlds/{world}/scenario": {
     get: {
       operationId: "getScenario" as const,

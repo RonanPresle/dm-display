@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/worlds/{world}/npcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an NPC
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        post: operations["createNpc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/worlds/{world}/npcs/{stem}": {
         parameters: {
             query?: never;
@@ -311,9 +331,14 @@ export interface paths {
         };
         /** An NPC */
         get: operations["getNpc"];
-        put?: never;
+        /**
+         * Replace an NPC
+         * @description Free text is packed: blank languages are dropped, French alone is a plain string.
+         */
+        put: operations["replaceNpc"];
         post?: never;
-        delete?: never;
+        /** Delete an NPC */
+        delete: operations["deleteNpc"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1580,7 +1605,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1742,7 +1767,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1986,7 +2011,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2148,7 +2173,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2386,7 +2411,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2548,7 +2573,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2786,7 +2811,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2948,7 +2973,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An Official entry (`officialReadOnly`). */
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3449,6 +3474,247 @@ export interface operations {
             };
         };
     };
+    createNpc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    type: "minion" | "rival" | "nemesis";
+                    characteristics: {
+                        brawn: number;
+                        agility: number;
+                        intellect: number;
+                        cunning: number;
+                        willpower: number;
+                        presence: number;
+                    };
+                    soak: number;
+                    woundThreshold: number;
+                    strainThreshold?: number;
+                    defense: {
+                        melee: number;
+                        ranged: number;
+                    };
+                    /** @default [] */
+                    skills?: {
+                        id: string;
+                        rank?: number;
+                    }[];
+                    /** @default [] */
+                    talents?: {
+                        id: string;
+                        rank?: number;
+                        note?: components["schemas"]["FreeText"];
+                    }[];
+                    /** @default [] */
+                    abilities?: {
+                        name: components["schemas"]["FreeText"];
+                        description: components["schemas"]["FreeText"];
+                    }[];
+                    /** @default [] */
+                    weapons?: {
+                        name: components["schemas"]["FreeText"];
+                        skill: string;
+                        damage: number;
+                        critical?: number;
+                        /** @enum {string} */
+                        range: "engaged" | "short" | "medium" | "long" | "extreme";
+                        /** @default [] */
+                        qualities?: {
+                            id: string;
+                            rating?: number;
+                        }[];
+                    }[];
+                    /** @default [] */
+                    equipment?: components["schemas"]["FreeText"][];
+                    portrait?: string;
+                    notes?: components["schemas"]["FreeText"];
+                };
+            };
+        };
+        responses: {
+            /** @description Create an NPC */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        npc: {
+                            name: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            type: "minion" | "rival" | "nemesis";
+                            characteristics: {
+                                brawn: number;
+                                agility: number;
+                                intellect: number;
+                                cunning: number;
+                                willpower: number;
+                                presence: number;
+                            };
+                            soak: number;
+                            woundThreshold: number;
+                            strainThreshold?: number;
+                            defense: {
+                                melee: number;
+                                ranged: number;
+                            };
+                            /** @default [] */
+                            skills: {
+                                id: string;
+                                rank?: number;
+                            }[];
+                            /** @default [] */
+                            talents: {
+                                id: string;
+                                rank?: number;
+                                note?: components["schemas"]["FreeTextOutput"];
+                            }[];
+                            /** @default [] */
+                            abilities: {
+                                name: components["schemas"]["FreeTextOutput"];
+                                description: components["schemas"]["FreeTextOutput"];
+                            }[];
+                            /** @default [] */
+                            weapons: {
+                                name: components["schemas"]["FreeTextOutput"];
+                                skill: string;
+                                damage: number;
+                                critical?: number;
+                                /** @enum {string} */
+                                range: "engaged" | "short" | "medium" | "long" | "extreme";
+                                /** @default [] */
+                                qualities: {
+                                    id: string;
+                                    rating?: number;
+                                }[];
+                            }[];
+                            /** @default [] */
+                            equipment: components["schemas"]["FreeTextOutput"][];
+                            portrait?: string;
+                            notes?: components["schemas"]["FreeTextOutput"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
     getNpc: {
         parameters: {
             query?: never;
@@ -3564,6 +3830,400 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replaceNpc: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+                /** @description An NPC file, without `.json`. */
+                stem: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["FreeText"];
+                    /** @enum {string} */
+                    type: "minion" | "rival" | "nemesis";
+                    characteristics: {
+                        brawn: number;
+                        agility: number;
+                        intellect: number;
+                        cunning: number;
+                        willpower: number;
+                        presence: number;
+                    };
+                    soak: number;
+                    woundThreshold: number;
+                    strainThreshold?: number;
+                    defense: {
+                        melee: number;
+                        ranged: number;
+                    };
+                    /** @default [] */
+                    skills?: {
+                        id: string;
+                        rank?: number;
+                    }[];
+                    /** @default [] */
+                    talents?: {
+                        id: string;
+                        rank?: number;
+                        note?: components["schemas"]["FreeText"];
+                    }[];
+                    /** @default [] */
+                    abilities?: {
+                        name: components["schemas"]["FreeText"];
+                        description: components["schemas"]["FreeText"];
+                    }[];
+                    /** @default [] */
+                    weapons?: {
+                        name: components["schemas"]["FreeText"];
+                        skill: string;
+                        damage: number;
+                        critical?: number;
+                        /** @enum {string} */
+                        range: "engaged" | "short" | "medium" | "long" | "extreme";
+                        /** @default [] */
+                        qualities?: {
+                            id: string;
+                            rating?: number;
+                        }[];
+                    }[];
+                    /** @default [] */
+                    equipment?: components["schemas"]["FreeText"][];
+                    portrait?: string;
+                    notes?: components["schemas"]["FreeText"];
+                };
+            };
+        };
+        responses: {
+            /** @description an NPC, as saved */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        npc: {
+                            name: components["schemas"]["FreeTextOutput"];
+                            /** @enum {string} */
+                            type: "minion" | "rival" | "nemesis";
+                            characteristics: {
+                                brawn: number;
+                                agility: number;
+                                intellect: number;
+                                cunning: number;
+                                willpower: number;
+                                presence: number;
+                            };
+                            soak: number;
+                            woundThreshold: number;
+                            strainThreshold?: number;
+                            defense: {
+                                melee: number;
+                                ranged: number;
+                            };
+                            /** @default [] */
+                            skills: {
+                                id: string;
+                                rank?: number;
+                            }[];
+                            /** @default [] */
+                            talents: {
+                                id: string;
+                                rank?: number;
+                                note?: components["schemas"]["FreeTextOutput"];
+                            }[];
+                            /** @default [] */
+                            abilities: {
+                                name: components["schemas"]["FreeTextOutput"];
+                                description: components["schemas"]["FreeTextOutput"];
+                            }[];
+                            /** @default [] */
+                            weapons: {
+                                name: components["schemas"]["FreeTextOutput"];
+                                skill: string;
+                                damage: number;
+                                critical?: number;
+                                /** @enum {string} */
+                                range: "engaged" | "short" | "medium" | "long" | "extreme";
+                                /** @default [] */
+                                qualities: {
+                                    id: string;
+                                    rating?: number;
+                                }[];
+                            }[];
+                            /** @default [] */
+                            equipment: components["schemas"]["FreeTextOutput"][];
+                            portrait?: string;
+                            notes?: components["schemas"]["FreeTextOutput"];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    deleteNpc: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The entry's current ETag. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+                /** @description An NPC file, without `.json`. */
+                stem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved to `.trash/`. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The entry changed since it was read (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No `If-Match` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
                 };
             };
         };
