@@ -25,7 +25,11 @@ export const notFound = { ok: false, code: "notFound" } as const;
 
 /** Why an entry was not written; a stale write carries the current ETag. */
 export type WriteFailure =
-  { ok: false; code: "notFound" | "officialReadOnly" | "idTaken" } | StaleWrite;
+  | {
+      ok: false;
+      code: "notFound" | "forbidden" | "officialReadOnly" | "idTaken";
+    }
+  | StaleWrite;
 
 /** What a write gives: the entry as saved, and its new ETag. */
 export type Saved<T> = {
