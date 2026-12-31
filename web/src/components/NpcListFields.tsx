@@ -7,8 +7,13 @@ import type { NpcDraft, SkillRow } from "../utils/npcDraft";
 import { ruleReferences } from "../utils/pickerReferences";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { editedRows, newKey } from "../utils/rows";
-import { MarkdownField } from "./MarkdownField";
-import { Abilities, Equipment, Notes, type References } from "./NpcExtraFields";
+import {
+  Abilities,
+  BilingualText,
+  Equipment,
+  Notes,
+  type References,
+} from "./NpcExtraFields";
 import { Weapons } from "./NpcWeaponFields";
 import { NpcSection } from "./NpcFields";
 import { Button } from "./ui/Button";
@@ -109,7 +114,12 @@ function Talents(p: ListProps & { references: References }) {
     p.change({
       talents: [
         ...talents,
-        { key: newKey(talents), id: "", rank: "", noteFr: "", noteEn: "" },
+        {
+          key: newKey(talents),
+          id: "",
+          rank: "",
+          note: { fr: "", en: "" },
+        },
       ],
     });
   return (
@@ -136,24 +146,12 @@ function Talents(p: ListProps & { references: References }) {
               options={choices}
               change={set}
             />
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2.5">
-              <MarkdownField
-                profile="inline"
-                label={t.noteFr}
-                lang="fr"
-                value={row.noteFr}
-                onChange={(noteFr) => set({ noteFr })}
-                references={p.references.fr}
-              />
-              <MarkdownField
-                profile="inline"
-                label={t.noteEn}
-                lang="en"
-                value={row.noteEn}
-                onChange={(noteEn) => set({ noteEn })}
-                references={p.references.en}
-              />
-            </div>
+            <BilingualText
+              labels={[t.noteFr, t.noteEn]}
+              value={row.note}
+              change={(note) => set({ note })}
+              references={p.references}
+            />
             <span className="text-[11.5px] text-neutral-700">{t.noteHint}</span>
           </div>
         );

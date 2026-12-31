@@ -24,35 +24,34 @@ import { npcMover } from "./npcMove";
 
 export type CharacteristicKey = keyof Npc["characteristics"];
 
+/** A text as typed, one field per Language. */
+export type Bilingual = { fr: string; en: string };
+
 /** `key` tells rows apart while they are edited; it is not saved. */
 export type SkillRow = { key: number; id: string; rank: string };
-export type TalentRow = SkillRow & { noteFr: string; noteEn: string };
+export type TalentRow = SkillRow & { note: Bilingual };
 
 export type AbilityRow = {
   key: number;
-  nameFr: string;
-  nameEn: string;
-  textFr: string;
-  textEn: string;
+  name: Bilingual;
+  text: Bilingual;
 };
 export type QualityRow = { key: number; id: string; rating: string };
 export type WeaponRow = {
   key: number;
-  nameFr: string;
-  nameEn: string;
+  name: Bilingual;
   skill: string;
   damage: string;
   critical: string;
   range: NpcRange;
   qualities: QualityRow[];
 };
-export type EquipmentRow = { key: number; fr: string; en: string };
+export type EquipmentRow = { key: number; name: Bilingual };
 
 export type NpcDraft = {
   /** The World it is saved in. */
   world: string;
-  nameFr: string;
-  nameEn: string;
+  name: Bilingual;
   type: Npc["type"];
   characteristics: Record<CharacteristicKey, string>;
   soak: string;
@@ -69,15 +68,13 @@ export type NpcDraft = {
   abilities: AbilityRow[];
   weapons: WeaponRow[];
   equipment: EquipmentRow[];
-  notesFr: string;
-  notesEn: string;
+  notes: Bilingual;
 };
 
 const DEFAULT_STRAIN = 12;
 
 const BLANK: Omit<NpcDraft, "world"> = {
-  nameFr: "",
-  nameEn: "",
+  name: { fr: "", en: "" },
   type: "rival",
   characteristics: {
     brawn: "2",
@@ -99,27 +96,25 @@ const BLANK: Omit<NpcDraft, "world"> = {
   abilities: [],
   weapons: [],
   equipment: [],
-  notesFr: "",
-  notesEn: "",
+  notes: { fr: "", en: "" },
 };
 
 export const newNpcDraft = (world: string): NpcDraft => ({ ...BLANK, world });
 
-const french = (text: FreeText) => frenchText(text) ?? "";
-const english = (text: FreeText) => englishText(text) ?? "";
+const bilingual = (text: FreeText): Bilingual => ({
+  fr: frenchText(text) ?? "",
+  en: englishText(text) ?? "",
+});
 
 const abilityRow = (a: NpcNamedDescription, key: number): AbilityRow => ({
   key,
-  nameFr: french(a.name),
-  nameEn: english(a.name),
-  textFr: french(a.description),
-  textEn: english(a.description),
+  name: bilingual(a.name),
+  text: bilingual(a.description),
 });
 
 const weaponRow = (w: NpcWeapon, key: number): WeaponRow => ({
   key,
-  nameFr: french(w.name),
-  nameEn: english(w.name),
+  name: bilingual(w.name),
   skill: w.skill,
   damage: `${w.damage}`,
   critical: w.critical === undefined ? "" : `${w.critical}`,
@@ -135,8 +130,7 @@ const talentRow = (t: NpcTalent, key: number): TalentRow => ({
   key,
   id: t.id,
   rank: t.rank === undefined ? "" : `${t.rank}`,
-  noteFr: french(t.note ?? ""),
-  noteEn: english(t.note ?? ""),
+  note: bilingual(t.note ?? ""),
 });
 
 /** The draft of `npc`, in the World it is in. */
@@ -144,8 +138,7 @@ export function npcDraft(npc: Npc & { world?: string }): NpcDraft {
   const c = npc.characteristics;
   return {
     world: npc.world ?? "",
-    nameFr: french(npc.name),
-    nameEn: english(npc.name),
+    name: bilingual(npc.name),
     type: npc.type,
     characteristics: {
       brawn: `${c.brawn}`,
@@ -172,11 +165,9 @@ export function npcDraft(npc: Npc & { world?: string }): NpcDraft {
     weapons: npc.weapons.map(weaponRow),
     equipment: npc.equipment.map((item, key) => ({
       key,
-      fr: french(item),
-      en: english(item),
+      name: bilingual(item),
     })),
-    notesFr: french(npc.notes ?? ""),
-    notesEn: english(npc.notes ?? ""),
+    notes: bilingual(npc.notes ?? ""),
   };
 }
 
@@ -190,8 +181,10 @@ export function copyNpcDraft(npc: Npc, world: string): NpcDraft {
     ...draft,
     world,
     portrait: undefined,
-    nameFr: copyName(draft.nameFr, " (copie)"),
-    nameEn: copyName(draft.nameEn, " (copy)"),
+    name: {
+      fr: copyName(draft.name.fr, " (copie)"),
+      en: copyName(draft.name.en, " (copy)"),
+    },
   };
 }
 
@@ -210,22 +203,20 @@ const optional = <K extends string>(key: K, value: string) => {
 };
 
 /** Whether one of the texts of a row holds something. */
-const filled = (...texts: string[]) => texts.some((text) => text.trim());
+const filled = (...texts: Bilingual[]) =>
+  texts.some(({ fr, en }) => fr.trim() || en.trim());
 
 const abilities = (rows: readonly AbilityRow[]) =>
   rows
-    .filter((a) => filled(a.nameFr, a.nameEn, a.textFr, a.textEn))
-    .map((a) => ({
-      name: { fr: a.nameFr, en: a.nameEn },
-      description: { fr: a.textFr, en: a.textEn },
-    }));
+    .filter((a) => filled(a.name, a.text))
+    .map((a) => ({ name: a.name, description: a.text }));
 
 /** A weapon without a name is a row left blank. */
 const weapons = (rows: readonly WeaponRow[]) =>
   rows
-    .filter((w) => filled(w.nameFr, w.nameEn))
+    .filter((w) => filled(w.name))
     .map((w) => ({
-      name: { fr: w.nameFr, en: w.nameEn },
+      name: w.name,
       skill: w.skill,
       damage: int(w.damage, 0),
       ...optional("critical", w.critical),
@@ -240,7 +231,7 @@ export function npcBody(draft: NpcDraft) {
   const c = draft.characteristics;
   return {
     ...(draft.portrait ? { portrait: draft.portrait } : {}),
-    name: { fr: draft.nameFr, en: draft.nameEn },
+    name: draft.name,
     type: draft.type,
     characteristics: {
       brawn: characteristic(c.brawn),
@@ -264,14 +255,12 @@ export function npcBody(draft: NpcDraft) {
       .map((t) => ({
         id: t.id,
         ...optional("rank", t.rank),
-        note: { fr: t.noteFr, en: t.noteEn },
+        note: t.note,
       })),
     abilities: abilities(draft.abilities),
     weapons: weapons(draft.weapons),
-    equipment: draft.equipment
-      .filter((e) => filled(e.fr, e.en))
-      .map((e) => ({ fr: e.fr, en: e.en })),
-    notes: { fr: draft.notesFr, en: draft.notesEn },
+    equipment: draft.equipment.filter((e) => filled(e.name)).map((e) => e.name),
+    notes: draft.notes,
   };
 }
 

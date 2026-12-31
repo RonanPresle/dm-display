@@ -1,6 +1,6 @@
 /** The NPC's abilities, equipment and GM notes. */
 import { useCatalog } from "../i18n/useCatalog";
-import type { NpcDraft } from "../utils/npcDraft";
+import type { Bilingual, NpcDraft } from "../utils/npcDraft";
 import type { PickerReference } from "../utils/referencePicker";
 import { editedRows, newKey } from "../utils/rows";
 import { MarkdownField } from "./MarkdownField";
@@ -17,13 +17,13 @@ export type References = { fr: PickerReference[]; en: PickerReference[] };
 
 type BilingualProps = {
   labels: [string, string];
-  values: [string, string];
-  change: (language: "fr" | "en", value: string) => void;
+  value: Bilingual;
+  change: (value: Bilingual) => void;
   references: References;
 };
 
 /** A rich text in both Languages, side by side when there is room. */
-function BilingualText(p: BilingualProps) {
+export function BilingualText(p: BilingualProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2.5">
       {(["fr", "en"] as const).map((lang, i) => (
@@ -32,8 +32,8 @@ function BilingualText(p: BilingualProps) {
           profile="inline"
           label={p.labels[i] ?? ""}
           lang={lang}
-          value={p.values[i] ?? ""}
-          onChange={(value) => p.change(lang, value)}
+          value={p.value[lang]}
+          onChange={(text) => p.change({ ...p.value, [lang]: text })}
           references={p.references[lang]}
         />
       ))}
@@ -46,7 +46,7 @@ export function Abilities(p: ExtraProps & { references: References }) {
   const t = tx.npcEditor;
   const { abilities } = p.draft;
   const add = () => {
-    const blank = { nameFr: "", nameEn: "", textFr: "", textEn: "" };
+    const blank = { name: { fr: "", en: "" }, text: { fr: "", en: "" } };
     p.change({
       abilities: [...abilities, { key: newKey(abilities), ...blank }],
     });
@@ -70,19 +70,15 @@ export function Abilities(p: ExtraProps & { references: References }) {
           >
             <NpcNamePair
               labels={[t.rowNameFr, t.rowNameEn]}
-              values={[row.nameFr, row.nameEn]}
-              change={(lang, value) =>
-                set(lang === "fr" ? { nameFr: value } : { nameEn: value })
-              }
-              what={row.nameFr || tx.npcSheet.abilities}
+              value={row.name}
+              change={(name) => set({ name })}
+              what={row.name.fr || tx.npcSheet.abilities}
               remove={() => set(null)}
             />
             <BilingualText
               labels={[t.effectFr, t.effectEn]}
-              values={[row.textFr, row.textEn]}
-              change={(lang, value) =>
-                set(lang === "fr" ? { textFr: value } : { textEn: value })
-              }
+              value={row.text}
+              change={(text) => set({ text })}
               references={p.references}
             />
           </div>
@@ -98,7 +94,10 @@ export function Equipment(p: ExtraProps) {
   const { equipment } = p.draft;
   const add = () =>
     p.change({
-      equipment: [...equipment, { key: newKey(equipment), fr: "", en: "" }],
+      equipment: [
+        ...equipment,
+        { key: newKey(equipment), name: { fr: "", en: "" } },
+      ],
     });
   return (
     <NpcSection
@@ -116,9 +115,9 @@ export function Equipment(p: ExtraProps) {
           <NpcNamePair
             key={row.key}
             labels={[t.itemFr, t.itemEn]}
-            values={[row.fr, row.en]}
-            change={(lang, value) => set({ [lang]: value })}
-            what={row.fr || tx.npcSheet.equipment}
+            value={row.name}
+            change={(name) => set({ name })}
+            what={row.name.fr || tx.npcSheet.equipment}
             remove={() => set(null)}
           />
         );
@@ -134,10 +133,8 @@ export function Notes(p: ExtraProps & { references: References }) {
     <NpcSection title={tx.npcSheet.gmNotes}>
       <BilingualText
         labels={[t.notesFr, t.notesEn]}
-        values={[p.draft.notesFr, p.draft.notesEn]}
-        change={(lang, value) =>
-          p.change(lang === "fr" ? { notesFr: value } : { notesEn: value })
-        }
+        value={p.draft.notes}
+        change={(notes) => p.change({ notes })}
         references={p.references}
       />
     </NpcSection>

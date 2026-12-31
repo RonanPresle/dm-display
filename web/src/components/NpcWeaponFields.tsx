@@ -88,11 +88,9 @@ function WeaponCard(p: WeaponCardProps) {
     <div className="flex flex-col gap-1.5 rounded-md border border-divider px-2.5 py-2">
       <NpcNamePair
         labels={[t.rowNameFr, t.rowNameEn]}
-        values={[row.nameFr, row.nameEn]}
-        change={(lang, value) =>
-          change(lang === "fr" ? { nameFr: value } : { nameEn: value })
-        }
-        what={row.nameFr || tx.npcSheet.weapons}
+        value={row.name}
+        change={(name) => change({ name })}
+        what={row.name.fr || tx.npcSheet.weapons}
         remove={() => change(null)}
       />
       <div className="grid grid-cols-[minmax(0,1.6fr)_72px_72px_minmax(0,1fr)] items-end gap-1.5">
@@ -158,8 +156,7 @@ export function Weapons(p: WeaponsProps) {
         ...weapons,
         {
           key: newKey(weapons),
-          nameFr: "",
-          nameEn: "",
+          name: { fr: "", en: "" },
           skill: DEFAULT_SKILL,
           damage: "",
           critical: "",

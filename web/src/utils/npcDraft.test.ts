@@ -39,13 +39,16 @@ describe("npcBody", () => {
     const body = npcBody({
       ...newNpcDraft("eldoria"),
       abilities: [
-        { key: 0, nameFr: "Mur", nameEn: "", textFr: "**Tient**", textEn: "" },
+        {
+          key: 0,
+          name: { fr: "Mur", en: "" },
+          text: { fr: "**Tient**", en: "" },
+        },
       ],
       weapons: [
         {
           key: 0,
-          nameFr: "Lame",
-          nameEn: "Blade",
+          name: { fr: "Lame", en: "Blade" },
           skill: "melee-light",
           damage: "5",
           critical: "3",
@@ -57,8 +60,8 @@ describe("npcBody", () => {
           ],
         },
       ],
-      equipment: [{ key: 0, fr: "", en: "Horn" }],
-      notesFr: "Fuit.",
+      equipment: [{ key: 0, name: { fr: "", en: "Horn" } }],
+      notes: { fr: "Fuit.", en: "" },
     });
     expect(body.abilities).toEqual([
       {
@@ -90,9 +93,11 @@ describe("npcBody", () => {
     );
     const body = npcBody({
       ...draft,
-      abilities: [{ key: 0, nameFr: " ", nameEn: "", textFr: "", textEn: "" }],
-      weapons: draft.weapons.map((w) => ({ ...w, nameFr: " " })),
-      equipment: [{ key: 0, fr: "", en: " " }],
+      abilities: [
+        { key: 0, name: { fr: " ", en: "" }, text: { fr: "", en: "" } },
+      ],
+      weapons: draft.weapons.map((w) => ({ ...w, name: { fr: " ", en: "" } })),
+      equipment: [{ key: 0, name: { fr: "", en: " " } }],
     });
     expect(body.abilities).toEqual([]);
     expect(body.weapons).toEqual([]);
@@ -112,7 +117,7 @@ describe("npcBody", () => {
         { key: 0, id: "", rank: "2" },
         { key: 1, id: "melee", rank: "0" },
       ],
-      talents: [{ key: 0, id: "", rank: "", noteFr: "x", noteEn: "" }],
+      talents: [{ key: 0, id: "", rank: "", note: { fr: "x", en: "" } }],
     });
     expect(body.skills).toEqual([{ id: "melee" }]);
     expect(body.talents).toEqual([]);

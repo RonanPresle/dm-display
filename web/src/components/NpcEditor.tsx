@@ -183,7 +183,7 @@ type NpcPanelProps = NpcEditorFrameProps & {
 /** The side panel of one NPC's draft. */
 function NpcPanel(p: NpcPanelProps) {
   return (
-    <EntryPanel {...p} wide french={(d) => d.nameFr} ready={() => true}>
+    <EntryPanel {...p} wide french={(d) => d.name.fr} ready={() => true}>
       {(form) => (
         <>
           <NpcFields

@@ -105,14 +105,14 @@ function Identity(p: NpcFieldsProps) {
       <div className="flex min-w-0 flex-col gap-2.5">
         <Input
           label={t.nameFr}
-          value={draft.nameFr}
-          onChange={(nameFr) => change({ nameFr })}
+          value={draft.name.fr}
+          onChange={(fr) => change({ name: { ...draft.name, fr } })}
           aria-invalid={nameErrors.length > 0}
         />
         <Input
           label={t.nameEn}
-          value={draft.nameEn}
-          onChange={(nameEn) => change({ nameEn })}
+          value={draft.name.en}
+          onChange={(en) => change({ name: { ...draft.name, en } })}
         />
         {nameErrors.map((m) => (
           <FieldError key={m} message={m} />
