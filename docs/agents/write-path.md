@@ -28,4 +28,5 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 
 - Component tests use `fakeApi()` (`web/src/test/fakeApi.ts`): serve a write as `"PUT /api/..."`, read `writes`.
 - E2E specs that write use `withTempServer` (`e2e/temp-server.ts`).
+- Each editor's E2E covers a refused save, whose translated error names the field, and the `412` reload / overwrite prompt (edit the file on disk between open and save).
 - A new button on a Page changes its screenshot baselines in `e2e/*-snapshots/`.
