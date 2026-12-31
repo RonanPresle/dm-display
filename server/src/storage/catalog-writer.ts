@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { catalogFileShellSchema } from "@dm-display/shared";
 import type { EntrySchema } from "./catalog-file.ts";
 import { entryEtag, fileEtag } from "./etag.ts";
@@ -206,8 +207,28 @@ export async function trashedIds(dataDir: string, relPath: string) {
 }
 
 /**
- * Replaces the whole list of a catalog (a track list), keeping its other
- * keys, if the file still has the ETag `expected` (`null`: no file yet).
+ * `entries` as they are written: one that reads the same as a stored entry is
+ * written as stored, keeping what `schema` leaves out. Each stored entry is
+ * used once.
+ */
+function keepStored(
+  stored: readonly unknown[],
+  entries: readonly unknown[],
+  schema: EntrySchema<unknown>,
+) {
+  const unused = stored.map((raw) => ({ raw, read: schema.safeParse(raw) }));
+  return entries.map((entry) => {
+    const at = unused.findIndex(
+      ({ read }) => read.success && isDeepStrictEqual(read.data, entry),
+    );
+    const [kept] = at < 0 ? [] : unused.splice(at, 1);
+    return kept ? kept.raw : entry;
+  });
+}
+
+/**
+ * Replaces the whole list of a catalog (a track list), keeping its other keys
+ * and its untouched entries as they are, if the file still has the ETag `expected` (`null`: no file yet).
  */
 export async function replaceEntries(
   dataDir: string,
@@ -222,7 +243,10 @@ export async function replaceEntries(
   return withFileLock(path, async () =>
     ifCurrent(await currentFileEtag(path), expected, async () => {
       const file = await readCatalog(path, relPath);
-      const data = canonicalJson({ ...file?.doc, entries });
+      const data = canonicalJson({
+        ...file?.doc,
+        entries: keepStored(file?.entries ?? [], entries, schema),
+      });
       await writeAtomic(dataDir, path, data, fs);
       return { ok: true as const, etag: fileEtag(data) };
     }),

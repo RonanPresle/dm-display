@@ -80,6 +80,31 @@ describe("track list writes", () => {
     expect(saved.headers.get("etag")).toBe(await currentEtag());
   });
 
+  it("keeps every untouched entry as the file holds it", async () => {
+    const noted = { ...intro, note: "for the tavern" };
+    const spaced = { url: " bbbbbbbbbbb ", title: " Boss ", volume: 3 };
+    await write(file, { entries: [noted, spaced] });
+    const stored = async () => JSON.parse(await text(file)).entries;
+    const added = { title: "Storm", url: "ccccccccccc" };
+
+    // A client sends what a GET gave it: known keys, trimmed.
+    await put([intro, boss, added], await currentEtag());
+    expect(await stored()).toEqual([noted, spaced, added]);
+    await put([boss, added], await currentEtag());
+    expect(await stored()).toEqual([spaced, added]);
+  });
+
+  it("drops the unknown keys of the edited entry only", async () => {
+    const noted = { ...intro, note: "mine" };
+    await write(file, { entries: [noted, { ...boss, note: "theirs" }] });
+    const renamed = { ...intro, title: "Opening" };
+    await put([renamed, boss], await currentEtag());
+    expect(JSON.parse(await text(file)).entries).toEqual([
+      renamed,
+      { ...boss, note: "theirs" },
+    ]);
+  });
+
   it("keeps a new order", async () => {
     await put([intro, boss], await currentEtag());
     await put([boss, intro], await currentEtag());
