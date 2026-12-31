@@ -72,7 +72,7 @@ YouTube playlists and non-YouTube URLs are rejected.
 A scope's whole list is one resource, in the shape of its file: `GET` and `PUT /api/common/music` and `/api/worlds/{world}/music`.
 
 - The body is `{ "entries": [{ "title", "url" }] }`; `GET` and a successful `PUT` answer `{ "music": { "entries" }, "warnings" }` with an `ETag` of the file's bytes. `GET` answers `404` for a scope with no `music.json`.
-- A `PUT` sends `If-Match` to replace the file, or `If-None-Match: *` to create it. It writes the tracks in the order sent, as canonical JSON, keeping `$schema`. Each `url` stays as written.
+- A `PUT` sends `If-Match` to replace the file, or `If-None-Match: *` to create it. It writes the tracks in the order sent, as canonical JSON, keeping `$schema`. Each `url` stays as written. An entry sent as `GET` gave it stays in the file as it was, unknown keys and spacing included; only a changed or new entry is written afresh.
 - A link that is not a recognised YouTube video is refused (`400`, `invalidYoutubeUrl`), and nothing is written.
 - `GET` leaves out an invalid entry and warns about it, so a `PUT` of the list it gave removes that entry from the file.
 
