@@ -199,3 +199,72 @@ describe("Scenario editor", () => {
     expect(api.writes.map((w) => w.ifMatch)).toEqual(['"v1"', '"v2"']);
   });
 });
+
+/** A World without a Scenario, its Page as the shell shows it. */
+function setupAbsent() {
+  const api = fakeApi();
+  api.fail(URL, "notFound", 404);
+  render(
+    <ToastContext value={toast}>
+      <ScenarioView
+        world="eldoria"
+        state={{ kind: "absent" }}
+        ruleLookup={EMPTY_RULE_LOOKUP}
+        npcs={[]}
+        illustrations={[]}
+        onPortraitClick={() => {}}
+        onAddToCombat={() => {}}
+        timers={createFakeTimers()}
+        active
+        onSaved={onSaved}
+        fetchFn={api.fetch}
+      />
+    </ToastContext>,
+  );
+  return { api, user: userEvent.setup() };
+}
+
+describe("Scenario creation", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    onSaved.mockClear();
+  });
+
+  it("starts from the template, unsaved, and creates the file", async () => {
+    const { api, user } = setupAbsent();
+    api.serve(
+      `PUT ${URL}`,
+      { scenario: { markdown: SAVED }, warnings: [] },
+      201,
+    );
+    await user.click(button("Partir du modèle"));
+    const area = await text();
+    expect(area).toHaveDisplayValue(/^# Titre du scénario\n/);
+    expect(screen.getByText("Non enregistré")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Page blanche" })).toBeNull();
+    await user.click(button("Enregistrer"));
+    expect(api.writes).toMatchObject([
+      { url: URL, method: "PUT", ifNoneMatch: "*" },
+    ]);
+    expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("starts from a blank page, with nothing to discard", async () => {
+    const { user } = setupAbsent();
+    await user.click(button("Page blanche"));
+    expect(await text()).toHaveValue("");
+    expect(screen.queryByText("Non enregistré")).toBeNull();
+    await user.click(button("Annuler"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("opens a file written meanwhile instead of the template", async () => {
+    const { api, user } = setupAbsent();
+    api.serve(URL, { scenario: { markdown: SAVED }, warnings: [] }, 200, {
+      ETag: '"v1"',
+    });
+    await user.click(button("Partir du modèle"));
+    expect(await text()).toHaveValue(SAVED);
+    expect(screen.queryByText("Non enregistré")).toBeNull();
+  });
+});

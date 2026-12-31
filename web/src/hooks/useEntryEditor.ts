@@ -37,6 +37,11 @@ export type EntryAccess<E, D> = {
   remove: (entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>;
   schema: Schema<EntryBody<E>>;
   toDraft: (entry: E) => D;
+  /**
+   * What to write into the draft of the version just opened, unsaved; null to
+   * leave it as opened.
+   */
+  prefill?: (etag: string) => Partial<D> | null;
 };
 
 /** How one kind of entry is created: nothing to load, no version to match. */
@@ -149,6 +154,8 @@ export function useEntryEditor<E, D>(
         });
       const { entry } = body.data;
       dispatch({ type: "opened", entry, draft: access.toDraft(entry), etag });
+      const unsaved = access.prefill?.(etag);
+      if (unsaved) dispatch({ type: "changed", change: unsaved });
     };
     void open().catch(() => {
       if (!ac.signal.aborted)

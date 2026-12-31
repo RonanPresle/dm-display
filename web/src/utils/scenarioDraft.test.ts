@@ -4,7 +4,7 @@ import { readReply, readWriteReply, type Fetch } from "./apiResponse";
 import { scenarioAccess } from "./scenarioDraft";
 
 const URL = "/api/worlds/eldoria/scenario";
-const access = scenarioAccess("eldoria");
+const access = scenarioAccess("eldoria", "");
 const signal = new AbortController().signal;
 const GONE = { error: { code: "preconditionFailed", params: {} } };
 

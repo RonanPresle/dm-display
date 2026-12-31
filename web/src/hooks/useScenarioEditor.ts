@@ -17,10 +17,14 @@ export function useScenarioEditor(
 ) {
   const { tx } = useCatalog();
   const toast = useToast();
-  const [editing, setEditing] = useState<string | null>(null);
-  if (editing !== null && editing !== world) setEditing(null);
+  const [editing, setEditing] = useState<{
+    world: string;
+    newText: string;
+  } | null>(null);
+  if (editing !== null && editing.world !== world) setEditing(null);
   const access = useMemo(
-    () => (editing === null ? null : scenarioAccess(editing)),
+    () =>
+      editing === null ? null : scenarioAccess(editing.world, editing.newText),
     [editing],
   );
   const editor = useEntryEditor(
@@ -43,7 +47,8 @@ export function useScenarioEditor(
       open && editor.state.kind === "editing"
         ? editor.state.draft.markdown
         : null,
-    start: () => setEditing(world),
+    /** `newText` is what a Scenario still to be created starts from. */
+    start: (newText: string) => setEditing({ world, newText }),
     close: () => setEditing(null),
   };
 }

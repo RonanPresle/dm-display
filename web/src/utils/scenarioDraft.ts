@@ -35,8 +35,10 @@ const orGone = (reply: ApiReply): ApiReply =>
     ? { ...reply, response: noFile(412) }
     : reply;
 
+/** `newText` is what a Scenario still to be created starts from. */
 export const scenarioAccess = (
   world: string,
+  newText: string,
 ): EntryAccess<ScenarioDraft, ScenarioDraft> => ({
   load: async (fetchFn, signal) =>
     orBlank(await getScenario(world, fetchFn, signal)),
@@ -46,4 +48,6 @@ export const scenarioAccess = (
   remove: () => Promise.reject(new Error("A Scenario is not deleted")),
   schema: scenarioReply,
   toDraft: ({ markdown }) => ({ markdown: markdown.replace(/\r\n?/g, "\n") }),
+  // A file written since the Page found none opens as it is.
+  prefill: (etag) => (etag === NO_FILE ? { markdown: newText } : null),
 });

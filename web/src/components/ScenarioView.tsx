@@ -102,14 +102,34 @@ function useReferencesColumn(hasReferences: boolean, editing: boolean) {
 
 const NO_ILLUSTRATIONS: readonly Illustration[] = [];
 
+type ScenarioStatusProps = {
+  state: ScenarioState;
+  /** Opens the editor to create the Scenario; null while it is open. */
+  onCreate: ((newText: string) => void) | null;
+};
+
 /** What the reading column says while it has no text. */
-function ScenarioStatus({ state }: { state: ScenarioState }) {
+function ScenarioStatus({ state, onCreate }: ScenarioStatusProps) {
   const { tx } = useCatalog();
   const t = tx.scenario;
   if (state.kind === "pickWorld")
     return <p className={EMPTY_CLS}>{t.pickWorld}</p>;
   if (state.kind === "absent")
-    return <p className={EMPTY_CLS}>{t.noScenario}</p>;
+    return (
+      <>
+        <p className={`${EMPTY_CLS} mb-4`}>{t.noScenario}</p>
+        {onCreate && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => onCreate(t.template)}>
+              {t.fromTemplate}
+            </Button>
+            <Button variant="secondary" onClick={() => onCreate("")}>
+              {t.blank}
+            </Button>
+          </div>
+        )}
+      </>
+    );
   if (state.kind === "loading")
     return <output className={EMPTY_CLS}>{t.loading}</output>;
   if (state.kind === "error")
@@ -372,7 +392,9 @@ export const ScenarioView = memo(function ScenarioView({
         <ScenarioContents
           worldLabel={worldLabel}
           {...contents}
-          onEdit={state.kind === "ok" && !editing ? session.start : null}
+          onEdit={
+            state.kind === "ok" && !editing ? () => session.start("") : null
+          }
           hidden={editing && !column.wide}
         />
         {editing && (
@@ -389,7 +411,10 @@ export const ScenarioView = memo(function ScenarioView({
         )}
         <div ref={body} className="min-w-0 overflow-y-auto px-8 pt-5 pb-12">
           {markdown === null ? (
-            <ScenarioStatus state={state} />
+            <ScenarioStatus
+              state={state}
+              onCreate={editing ? null : session.start}
+            />
           ) : (
             // The Scenario is the GM's own text: never translated.
             <MarkdownReader
