@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { EntrySchema } from "./catalog-file.ts";
 import { isJsonFile } from "./dir-entries.ts";
@@ -92,6 +92,24 @@ export const trashDocument = (
     await moveToTrash(dataDir, relPath, fs);
     return { ok: true as const };
   });
+
+/**
+ * The names, less `.json`, that are taken in a folder, readable or not;
+ * `undefined` when it is not a real folder (a link is never written through).
+ */
+export async function liveStems(dataDir: string, relDir: string) {
+  const path = dataPath(dataDir, relDir);
+  try {
+    if (!(await lstat(path)).isDirectory()) return undefined;
+    const names = await readdir(path);
+    return names
+      .filter((name) => name.toLowerCase().endsWith(".json"))
+      .map((name) => name.slice(0, -5));
+  } catch (err) {
+    if (errCode(err) === "ENOENT") return [];
+    throw err;
+  }
+}
 
 /** The names, less `.json`, of a folder's deleted files, which stay taken. */
 export async function trashedStems(dataDir: string, relDir: string) {

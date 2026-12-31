@@ -306,6 +306,82 @@ export const fr = {
     unsavedWorld:
       "Enregistrez ou abandonnez vos modifications avant de changer de monde.",
   },
+  npcEditor: {
+    newNpc: "+ Nouveau PNJ",
+    edit: "Modifier",
+    duplicate: "Dupliquer",
+    titleNew: "Nouveau PNJ",
+    title: "Modifier le PNJ",
+    nameFr: "Nom (français, obligatoire)",
+    nameEn: "Nom (anglais)",
+    nameRequired: "Indiquez le nom du PNJ.",
+    portrait: "Portrait",
+    portraitDrop: "Glissez une image ici",
+    portraitReplace: "Remplacer",
+    portraitRemove: "Retirer",
+    portraitHint:
+      "Glissez une image ou cliquez pour en choisir une (PNG, JPEG, WebP, GIF ou AVIF, 20 Mo au plus) ; survolez pour la remplacer ou la retirer. Elle est enregistrée dans images/pnj/ du monde. Sans image, la fiche affiche les initiales.",
+    type: "Type",
+    file: (path: string) => `Fichier : ${path}`,
+    moved: (world: string, from: string, refs: number) =>
+      `Le PNJ ira dans ${world}.` +
+      (refs
+        ? ` Le scénario de ${from} y renvoie ${refs} fois ; ${refs > 1 ? "ces liens ne mèneront" : "ce lien ne mènera"} plus nulle part.`
+        : ""),
+    characteristics: "Caractéristiques",
+    derived: "Valeurs dérivées",
+    soak: "Encaissement",
+    woundThreshold: "Seuil de blessures",
+    strainThreshold: "Seuil de stress",
+    melee: "Défense contact",
+    ranged: "Défense distance",
+    skills: "Compétences",
+    skill: "Compétence",
+    rank: "Rang",
+    addSkill: "+ Compétence",
+    minionRank:
+      "Sbires : la compétence est celle du groupe, laissez le rang vide.",
+    talents: "Talents",
+    talent: "Talent",
+    addTalent: "+ Talent",
+    noteFr: "Note (français)",
+    noteEn: "Note (anglais)",
+    noteHint: "Sans note, la fiche affiche la description du talent.",
+    // A field as a refused save names it, when no label stands for both.
+    fieldName: "Nom",
+    fieldNote: "Note",
+    fieldEffect: "Effet",
+    addAbility: "+ Capacité",
+    rowNameFr: "Nom (français)",
+    rowNameEn: "Nom (anglais)",
+    effectFr: "Effet (français)",
+    effectEn: "Effet (anglais)",
+    addWeapon: "+ Arme",
+    damage: "Dégâts",
+    critical: "Critique",
+    range: "Portée",
+    qualities: "Qualités :",
+    quality: "Qualité",
+    rating: "Valeur",
+    addQuality: "+ Qualité",
+    addItem: "+ Objet",
+    itemFr: "Objet (français)",
+    itemEn: "Objet (anglais)",
+    notesFr: "Notes du MJ (français)",
+    notesEn: "Notes du MJ (anglais)",
+    remove: (what: string) => `Retirer : ${what}`,
+    none: "—",
+    saved: (name: string) => `PNJ « ${name} » enregistré.`,
+    confirmDelete: (combatants: number, citations: number) =>
+      "Supprimer ce PNJ ?" +
+      (combatants
+        ? ` ${combatants} combattant${combatants > 1 ? "s" : ""} en jeu ${combatants > 1 ? "seront retirés" : "sera retiré"}.`
+        : "") +
+      (citations ? ` Le scénario y renvoie ${citations} fois.` : ""),
+    deleted: (name: string) => `PNJ « ${name} » supprimé.`,
+    portraitMissing: (file: ParamValue) =>
+      `Le fichier du portrait est introuvable (${file}) : retirez le portrait avant de changer le PNJ de monde.`,
+  },
   talentEditor: {
     editOf: (name: string) => `Modifier ${name}`,
     duplicateOf: (name: string) => `Dupliquer ${name} en talent maison`,
@@ -951,6 +1027,82 @@ export const en: Catalog = {
     keepEditing: "Keep editing",
     unsavedWorld: "Save or discard your changes before changing world.",
   },
+  npcEditor: {
+    newNpc: "+ New NPC",
+    edit: "Edit",
+    duplicate: "Duplicate",
+    titleNew: "New NPC",
+    title: "Edit NPC",
+    nameFr: "Name (French, required)",
+    nameEn: "Name (English)",
+    nameRequired: "Enter the NPC’s name.",
+    portrait: "Portrait",
+    portraitDrop: "Drop an image here",
+    portraitReplace: "Replace",
+    portraitRemove: "Remove",
+    portraitHint:
+      "Drop an image or click to choose one (PNG, JPEG, WebP, GIF or AVIF, up to 20 MB); hover to replace or remove it. It is saved in the World’s images/pnj/. Without an image, the sheet shows initials.",
+    type: "Type",
+    file: (path) => `File: ${path}`,
+    moved: (world, from, refs) =>
+      `The NPC will move to ${world}.` +
+      (refs
+        ? ` The ${from} scenario refers to it ${refs} time${refs > 1 ? "s" : ""}; ${refs > 1 ? "those links" : "that link"} will lead nowhere.`
+        : ""),
+    characteristics: "Characteristics",
+    derived: "Derived values",
+    soak: "Soak",
+    woundThreshold: "Wound threshold",
+    strainThreshold: "Strain threshold",
+    melee: "Melee defense",
+    ranged: "Ranged defense",
+    skills: "Skills",
+    skill: "Skill",
+    rank: "Rank",
+    addSkill: "+ Skill",
+    minionRank: "Minions: the skill is the group’s, leave the rank empty.",
+    talents: "Talents",
+    talent: "Talent",
+    addTalent: "+ Talent",
+    noteFr: "Note (French)",
+    noteEn: "Note (English)",
+    noteHint: "Without a note, the sheet shows the talent’s description.",
+    fieldName: "Name",
+    fieldNote: "Note",
+    fieldEffect: "Effect",
+    addAbility: "+ Ability",
+    rowNameFr: "Name (French)",
+    rowNameEn: "Name (English)",
+    effectFr: "Effect (French)",
+    effectEn: "Effect (English)",
+    addWeapon: "+ Weapon",
+    damage: "Damage",
+    critical: "Critical",
+    range: "Range",
+    qualities: "Qualities:",
+    quality: "Quality",
+    rating: "Rating",
+    addQuality: "+ Quality",
+    addItem: "+ Item",
+    itemFr: "Item (French)",
+    itemEn: "Item (English)",
+    notesFr: "GM notes (French)",
+    notesEn: "GM notes (English)",
+    remove: (what) => `Remove: ${what}`,
+    none: "—",
+    saved: (name) => `NPC “${name}” saved.`,
+    confirmDelete: (combatants, citations) =>
+      "Delete this NPC?" +
+      (combatants
+        ? ` ${combatants} combatant${combatants > 1 ? "s" : ""} in play will be removed.`
+        : "") +
+      (citations
+        ? ` The scenario refers to it ${citations} time${citations > 1 ? "s" : ""}.`
+        : ""),
+    deleted: (name) => `NPC “${name}” deleted.`,
+    portraitMissing: (file) =>
+      `The portrait file is missing (${file}): remove the portrait before moving the NPC to another World.`,
+  },
   talentEditor: {
     editOf: (name) => `Edit ${name}`,
     duplicateOf: (name) => `Duplicate ${name} as a homebrew talent`,
@@ -1357,12 +1509,15 @@ export type LoadError = {
   params: Readonly<Record<string, ParamValue>>;
 };
 
-/** Load failures the web app detects itself, with no server body to read. */
+/** Failures the web app detects itself, with no server code to translate. */
 export const NETWORK_ERRORS = {
   unreachable: "network.unreachable",
   httpError: "network.httpError",
   invalidResponse: "network.invalidResponse",
 } as const;
+
+/** A move refused: the saved portrait's file is gone, so it cannot follow. */
+export const PORTRAIT_MISSING = "move.portraitMissing";
 
 const NETWORK_TEXT: Readonly<
   Record<string, (catalog: Catalog, error: LoadError) => string>
@@ -1371,6 +1526,8 @@ const NETWORK_TEXT: Readonly<
   [NETWORK_ERRORS.invalidResponse]: (c) => c.load.invalidResponse,
   [NETWORK_ERRORS.httpError]: (c, { params }) =>
     c.load.httpError(params.status ?? "?"),
+  [PORTRAIT_MISSING]: (c, { params }) =>
+    c.npcEditor.portraitMissing(params.file ?? "?"),
 };
 
 export const loadErrorText = (catalog: Catalog, error: LoadError): string =>

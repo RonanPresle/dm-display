@@ -30,6 +30,11 @@ type CombatantAction =
   | { type: "clear" }
   | { type: "select"; id: string | null };
 
+/** What follows an NPC file that was deleted or moved. */
+type NpcFileAction =
+  | { type: "removeNpc"; npcId: string }
+  | { type: "moveNpc"; from: string; to: string };
+
 type SlotAction =
   | { type: "addSlot"; side: SlotSide }
   | { type: "switchSlot"; id: string }
@@ -39,7 +44,7 @@ type SlotAction =
   | { type: "next" }
   | { type: "reset" };
 
-export type CombatAction = CombatantAction | SlotAction;
+export type CombatAction = CombatantAction | NpcFileAction | SlotAction;
 
 /** The one way the Combat page changes the fight. */
 export type CombatDispatch = (action: CombatAction) => void;
@@ -103,6 +108,17 @@ function slotTransition(state: CombatState, a: SlotAction): CombatState {
   }
 }
 
+function npcFileOrSlotTransition(
+  state: CombatState,
+  a: NpcFileAction | SlotAction,
+): CombatState {
+  if (a.type === "removeNpc")
+    return combatants.removeNpcFromState(state, a.npcId);
+  if (a.type === "moveNpc")
+    return combatants.moveNpcInState(state, a.from, a.to);
+  return slotTransition(state, a);
+}
+
 function transition(s: CombatState, a: CombatAction): CombatState {
   switch (a.type) {
     case "add":
@@ -138,7 +154,7 @@ function transition(s: CombatState, a: CombatAction): CombatState {
     case "select":
       return { ...s, selectedCombatantId: a.id };
     default:
-      return slotTransition(s, a);
+      return npcFileOrSlotTransition(s, a);
   }
 }
 

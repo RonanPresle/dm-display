@@ -32,6 +32,7 @@ type EntryPanelProps<D> = {
   french: (draft: D) => string;
   /** Whether the draft holds all a save needs, besides that. */
   ready: (draft: D) => boolean;
+  wide: boolean;
   /** The form and the preview, once there is a draft. */
   children: (form: EntryForm<D>) => ReactNode;
 };
@@ -55,6 +56,7 @@ export function EntryPanel<D>(p: EntryPanelProps<D>) {
       ref={p.ref}
       title={p.title}
       active={p.active}
+      wide={p.wide}
       onClose={p.onClose}
       onSave={onSave}
       canSave={editing !== null && !editing.saving && p.ready(editing.draft)}

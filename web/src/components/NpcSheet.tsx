@@ -10,7 +10,7 @@ import {
 import { Fragment, type ReactNode } from "react";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Language } from "../utils/language";
-import { withNumber } from "../utils/npcDisplay";
+import { CHARACTERISTICS, withNumber } from "../utils/npcDisplay";
 import { EMPTY_RULE_LOOKUP, type RuleLookup } from "../utils/ruleLookup";
 import { GameText } from "./GameText";
 import { MarkdownReader } from "./MarkdownReader";
@@ -24,15 +24,6 @@ export type NpcSheetProps = {
   /** Characteristics three per row (the Scenario's References column). */
   threeColumns?: boolean;
 };
-
-const STATS: (keyof Npc["characteristics"])[] = [
-  "brawn",
-  "agility",
-  "intellect",
-  "cunning",
-  "willpower",
-  "presence",
-];
 
 /* Canvas npcView: h6 headings, a ruled grid of characteristics, tag chips. */
 const H4_BASE =
@@ -235,7 +226,7 @@ export function NpcSheet(props: NpcSheetProps) {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <dl aria-label={t.characteristics} className={`${GRID} ${columns}`}>
-        {STATS.map((key) => (
+        {CHARACTERISTICS.map((key) => (
           <div key={key} className={BOX}>
             <dt className={DT}>{t.characteristicNames[key]}</dt>
             <dd className={DD}>{npc.characteristics[key]}</dd>

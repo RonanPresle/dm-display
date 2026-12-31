@@ -67,6 +67,7 @@ function IllustrationPanel(p: PanelProps) {
   const entry = p.state.kind === "editing" ? p.state.entry : null;
   return (
     <EntryPanel
+      wide={false}
       {...p}
       french={(draft) => draft.titleFr}
       ready={(draft) => entry !== null || draft.picked !== null}

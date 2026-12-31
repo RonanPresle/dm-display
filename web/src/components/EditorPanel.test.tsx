@@ -10,6 +10,7 @@ const frame = (p: { dirty?: boolean; conflict?: Conflict | null }) => {
   const view = (conflict: Conflict | null) => (
     <LanguageContext value="en">
       <EditorPanel
+        wide={false}
         ref={null}
         title="Edit"
         active
@@ -105,6 +106,7 @@ describe("EditorPanel", () => {
     render(
       <LanguageContext value="en">
         <EditorPanel
+          wide={false}
           ref={null}
           title="Edit"
           active

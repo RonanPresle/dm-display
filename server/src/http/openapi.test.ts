@@ -151,6 +151,22 @@ const illustration = {
   category: "map",
   world: null,
 };
+const npc = {
+  name: "Orc",
+  type: "rival",
+  characteristics: {
+    brawn: 2,
+    agility: 2,
+    intellect: 2,
+    cunning: 2,
+    willpower: 2,
+    presence: 2,
+  },
+  soak: 2,
+  woundThreshold: 10,
+  defense: { melee: 0, ranged: 0 },
+};
+const npcs = "/api/worlds/eldoria/npcs";
 const upload = (path: string, unknownWorld?: string) => {
   const init = (type: string) => ({
     method: "POST",
@@ -206,6 +222,16 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
     "realm-map",
   ]),
   getNpc: entry("/api/worlds/eldoria/npcs", "city-guard"),
+  createNpc: [
+    [400, npcs, write("POST", {})],
+    [415, npcs, { method: "POST", body: "name=Orc" }],
+    [404, "/api/worlds/nowhere/npcs", write("POST", npc)],
+  ],
+  replaceNpc: [
+    ...changing(npcs, "PUT", npc, ["city-guard"]),
+    [415, `${npcs}/city-guard`, { method: "PUT", headers: stale }],
+  ],
+  deleteNpc: changing(npcs, "DELETE", npc, ["city-guard"]),
   getCommonImage: image("/api/common/images"),
   getWorldImage: image("/api/worlds/eldoria/images"),
   createCommonImage: upload("/api/common/images/pnj"),

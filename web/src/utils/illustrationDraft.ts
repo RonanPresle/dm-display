@@ -1,7 +1,6 @@
 /** An Illustration as its editor holds it, and how it is read and written. */
 import {
   apiIllustrationResponseSchema,
-  apiImageResponseSchema,
   englishText,
   frenchText,
   type ApiIllustrationResponse,
@@ -12,11 +11,12 @@ import {
   deleteIllustration,
   getIllustration,
   replaceIllustration,
-  uploadImage,
   worldImageUrl,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import { readReply, type ApiReply, type Fetch } from "./apiResponse";
+import type { ApiReply, Fetch } from "./apiResponse";
+import { imageDownloader } from "./imageDownloader";
+import { imageUploader } from "./imageUploader";
 import type { IllustrationCategory } from "./illustrationScope";
 
 export type IllustrationEntryWithWorld =
@@ -49,62 +49,8 @@ export const illustrationImageUrl = ({
 }: IllustrationEntryWithWorld) =>
   world === null ? commonImageUrl(file) : worldImageUrl(world, file);
 
-/** A refusal with no JSON body has no code; any other failure is thrown. */
-function noJsonBody(err: unknown): null {
-  if (err instanceof SyntaxError) return null;
-  throw err;
-}
-
-/**
- * Reads saved images back as files, once each, so that the uploader sees the
- * same file when a save is sent again.
- */
-function downloader() {
-  const done = new Map<string, File>();
-  return async (
-    entry: IllustrationEntryWithWorld,
-    fetchFn: Fetch,
-  ): Promise<{ file: File } | { refused: ApiReply }> => {
-    const url = illustrationImageUrl(entry);
-    const known = done.get(url);
-    if (known) return { file: known };
-    const response = await fetchFn(url, {});
-    if (!response.ok) {
-      const error = await response.json().catch(noJsonBody);
-      return { refused: { response, error } };
-    }
-    const blob = await response.blob();
-    const name = entry.file.slice(entry.file.lastIndexOf("/") + 1);
-    const file = new File([blob], name, { type: blob.type });
-    done.set(url, file);
-    return { file };
-  };
-}
-
 /** The folder under `images/` that holds Illustrations. */
 const FOLDER = "illustrations";
-
-/**
- * Uploads each picked image once per scope, so a save sent again (refused, or
- * stale) leaves no copy behind.
- */
-function uploader() {
-  const done = new WeakMap<File, Map<string | null, string>>();
-  return async (
-    file: File,
-    world: string | null,
-    fetchFn: Fetch,
-  ): Promise<{ path: string } | { refused: ApiReply }> => {
-    const paths = done.get(file) ?? new Map<string | null, string>();
-    const known = paths.get(world);
-    if (known !== undefined) return { path: known };
-    const reply = await uploadImage(world, FOLDER, file, fetchFn);
-    const body = readReply(reply, apiImageResponseSchema);
-    if (!body.ok) return { refused: reply };
-    done.set(file, paths.set(world, body.data.path));
-    return body.data;
-  };
-}
 
 /** The draft's fields; the server drops the blank languages. */
 const fields = (draft: IllustrationDraft, file: string) => ({
@@ -119,8 +65,8 @@ const fields = (draft: IllustrationDraft, file: string) => ({
  * uploaded, else the saved one's, copied there first when the scope changes.
  */
 function withImage() {
-  const upload = uploader();
-  const download = downloader();
+  const upload = imageUploader(FOLDER);
+  const download = imageDownloader();
   return async (
     draft: IllustrationDraft,
     saved: IllustrationEntryWithWorld | null,
@@ -129,7 +75,7 @@ function withImage() {
   ) => {
     let image = draft.picked;
     if (!image && saved && draft.world !== saved.world) {
-      const copy = await download(saved, fetchFn);
+      const copy = await download(illustrationImageUrl(saved), fetchFn);
       if ("refused" in copy) return copy.refused;
       image = copy.file;
     }
