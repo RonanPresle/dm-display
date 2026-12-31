@@ -77,13 +77,17 @@ function Portrait({ draft, change, saved }: NpcFieldsProps) {
       url={url}
       onPick={(picked) => change({ picked })}
       // Only the NPC lets go of the file, which stays on disk.
-      onRemove={
-        filled ? () => change({ portrait: undefined, picked: null }) : undefined
+      removal={
+        filled
+          ? {
+              label: t.portraitRemove,
+              onRemove: () => change({ portrait: undefined, picked: null }),
+            }
+          : undefined
       }
       label={t.portrait}
       drop={t.portraitDrop}
       replace={t.portraitReplace}
-      remove={t.portraitRemove}
       hint={t.portraitHint}
       shape="aspect-[4/5]"
       fit="object-cover"

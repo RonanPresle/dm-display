@@ -21,7 +21,7 @@ type ListProps = {
   ruleLookup: RuleLookup;
 };
 
-type RowProps = {
+type RankedEntryRowProps = {
   label: string;
   maxRank: number;
   row: SkillRow;
@@ -30,7 +30,7 @@ type RowProps = {
 };
 
 /** An entry's id, its rank and its removal. */
-function Row(p: RowProps) {
+function RankedEntryRow(p: RankedEntryRowProps) {
   const { tx } = useCatalog();
   const t = tx.npcEditor;
   const { id } = p.row;
@@ -84,7 +84,7 @@ function Skills({ draft, change, ruleLookup }: ListProps) {
       )}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-3.5 gap-y-1.5">
         {skills.map((row) => (
-          <Row
+          <RankedEntryRow
             key={row.key}
             label={t.skill}
             maxRank={5}
@@ -129,7 +129,7 @@ function Talents(p: ListProps & { references: References }) {
             key={row.key}
             className="flex flex-col gap-1.5 rounded-md border border-divider px-2.5 py-2"
           >
-            <Row
+            <RankedEntryRow
               label={t.talent}
               maxRank={10}
               row={row}

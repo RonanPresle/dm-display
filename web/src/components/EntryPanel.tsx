@@ -32,7 +32,7 @@ type EntryPanelProps<D> = {
   french: (draft: D) => string;
   /** Whether the draft holds all a save needs, besides that. */
   ready: (draft: D) => boolean;
-  wide?: boolean;
+  wide: boolean;
   /** The form and the preview, once there is a draft. */
   children: (form: EntryForm<D>) => ReactNode;
 };

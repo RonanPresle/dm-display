@@ -43,7 +43,7 @@ type EditorPanelProps = {
   /** Offers Delete, which asks first; null when there is nothing to delete. */
   deletion: Deletion | null;
   /** The NPC editor's width (canvas), over the other editors'. */
-  wide?: boolean;
+  wide: boolean;
   children: ReactNode;
 };
 

@@ -108,7 +108,7 @@ function slotTransition(state: CombatState, a: SlotAction): CombatState {
   }
 }
 
-function otherTransition(
+function npcFileOrSlotTransition(
   state: CombatState,
   a: NpcFileAction | SlotAction,
 ): CombatState {
@@ -154,7 +154,7 @@ function transition(s: CombatState, a: CombatAction): CombatState {
     case "select":
       return { ...s, selectedCombatantId: a.id };
     default:
-      return otherTransition(s, a);
+      return npcFileOrSlotTransition(s, a);
   }
 }
 

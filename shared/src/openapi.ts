@@ -130,7 +130,7 @@ const entryPost = <Id extends string>(
  * How an entry's writes differ: a `scoped` one has a World a PUT can change; a
  * `catalog` one may have an Official twin to refuse.
  */
-const entryKind = (kind: "catalog" | "scoped" | "npc") => ({
+const entryRequestParams = (kind: "catalog" | "scoped" | "npc") => ({
   path: kind === "npc" ? npcParams : entryParams,
   ...(kind === "scoped" && { query: scopeQuery }),
 });
@@ -151,7 +151,7 @@ const entryWrites = <Replace extends string, Delete extends string>(
       kind === "scoped"
         ? `${FREE_TEXT} Another \`world\` moves the entry.`
         : FREE_TEXT,
-    requestParams: { ...entryKind(kind), header: ifMatch },
+    requestParams: { ...entryRequestParams(kind), header: ifMatch },
     requestBody: jsonBody(body),
     responses: {
       200: { ...json(`${noun}, as saved`, saved), headers: etag },
@@ -163,7 +163,7 @@ const entryWrites = <Replace extends string, Delete extends string>(
   delete: {
     operationId: deleteId,
     summary: `Delete ${noun}`,
-    requestParams: { ...entryKind(kind), header: ifMatch },
+    requestParams: { ...entryRequestParams(kind), header: ifMatch },
     responses: {
       204: { description: "Moved to `.trash/`." },
       ...writeErrors(400, 404, 412, 428, 500, 503),

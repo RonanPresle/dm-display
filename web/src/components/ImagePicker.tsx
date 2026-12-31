@@ -51,8 +51,7 @@ type ImagePickerProps = {
   drop: string;
   replace: string;
   /** The button that empties a filled frame, and its text. */
-  onRemove?: () => void;
-  remove?: string;
+  removal?: { label: string; onRemove: () => void };
   hint: string;
   /** The frame's aspect ratio. */
   shape: string;
@@ -116,13 +115,13 @@ export function ImagePicker(p: ImagePickerProps) {
             }}
           />
         </label>
-        {p.onRemove && (
+        {p.removal && (
           <button
             type="button"
-            onClick={p.onRemove}
+            onClick={p.removal.onRemove}
             className="absolute right-2 bottom-2 cursor-pointer rounded-md border border-divider bg-bg/90 px-2.5 py-1 text-xs text-text opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {p.remove}
+            {p.removal.label}
           </button>
         )}
       </div>
