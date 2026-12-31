@@ -84,6 +84,34 @@ describe("saving an Illustration", () => {
     expect(fake.writes).toHaveLength(1);
   });
 
+  describe("when the image to move cannot be read", () => {
+    const OLD = "/api/worlds/eldoria/images/illustrations/old.png";
+    const move = (response: Response) => {
+      const access = illustrationAccess("old-map", "eldoria");
+      return access.replace(
+        { ...draft, world: null },
+        ENTRY,
+        '"e1"',
+        (url, init) =>
+          url === OLD ? Promise.resolve(response) : api().fetch(url, init),
+      );
+    };
+
+    it("answers with the refusal, even with no JSON body", async () => {
+      const reply = await move(new Response("Nope", { status: 502 }));
+      expect(reply.response.status).toBe(502);
+    });
+
+    it("throws when the body cannot be received", async () => {
+      const broken = new ReadableStream({
+        start: (c) => c.error(new TypeError("connection lost")),
+      });
+      await expect(move(new Response(broken, { status: 502 }))).rejects.toThrow(
+        "connection lost",
+      );
+    });
+  });
+
   it("names Common's entry by an empty World", async () => {
     const fake = fakeApi();
     const url = "/api/illustrations/old-map?currentWorld=";

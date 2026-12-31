@@ -49,6 +49,12 @@ export const illustrationImageUrl = ({
 }: IllustrationEntryWithWorld) =>
   world === null ? commonImageUrl(file) : worldImageUrl(world, file);
 
+/** A refusal with no JSON body has no code; any other failure is thrown. */
+function noJsonBody(err: unknown): null {
+  if (err instanceof SyntaxError) return null;
+  throw err;
+}
+
 /**
  * Reads saved images back as files, once each, so that the uploader sees the
  * same file when a save is sent again.
@@ -64,7 +70,7 @@ function downloader() {
     if (known) return { file: known };
     const response = await fetchFn(url, {});
     if (!response.ok) {
-      const error: unknown = await response.json().catch(() => null);
+      const error = await response.json().catch(noJsonBody);
       return { refused: { response, error } };
     }
     const blob = await response.blob();
