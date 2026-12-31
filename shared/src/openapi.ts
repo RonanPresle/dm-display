@@ -244,16 +244,27 @@ const filePreconditions = (noun: string) =>
   });
 
 /** The PUT that both replaces and creates a whole file. */
-const filePut = <Id extends string>(
-  operationId: Id,
-  noun: string,
-  summary: string,
-  stored: string,
-  requestParams: { path?: z.ZodObject },
-  body: z.ZodType,
-  saved: z.ZodType,
-  ...also: (keyof typeof WRITE_ERRORS)[]
-) => ({
+const filePut = <Id extends string>({
+  operationId,
+  noun,
+  summary,
+  stored,
+  requestParams,
+  body,
+  saved,
+  also,
+}: {
+  operationId: Id;
+  noun: string;
+  summary: string;
+  /** How the body ends up on disk, the start of the description. */
+  stored: string;
+  requestParams: { path?: z.ZodObject };
+  body: z.ZodType;
+  saved: z.ZodType;
+  /** Error statuses beyond those of every whole-file PUT. */
+  also: (keyof typeof WRITE_ERRORS)[];
+}) => ({
   operationId,
   summary,
   description: `${stored} A PUT sends \`If-Match\` to replace the ${noun}, or \`If-None-Match: *\` to create it: 428 when it sends neither, 412 when the ${noun} changed, is gone, or already exists.`,
@@ -313,16 +324,16 @@ const trackList = <Get extends string, Put extends string>(
     requestParams,
     apiTrackListResponseSchema,
   ),
-  put: filePut(
-    putId,
-    "track list",
-    `Replace or create ${scope}'s track list`,
-    TRACKS_STORED,
+  put: filePut({
+    operationId: putId,
+    noun: "track list",
+    summary: `Replace or create ${scope}'s track list`,
+    stored: TRACKS_STORED,
     requestParams,
-    trackListSchema,
-    apiTrackListResponseSchema,
-    ...also,
-  ),
+    body: trackListSchema,
+    saved: apiTrackListResponseSchema,
+    also,
+  }),
 });
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
@@ -565,16 +576,16 @@ export const API_PATHS = {
       { path: worldParams },
       apiScenarioResponseSchema,
     ),
-    put: filePut(
-      "replaceScenario",
-      "Scenario",
-      "Replace or create a World's Scenario",
-      SCENARIO_STORED,
-      { path: worldParams },
-      scenarioSchema,
-      apiScenarioResponseSchema,
-      404,
-    ),
+    put: filePut({
+      operationId: "replaceScenario",
+      noun: "Scenario",
+      summary: "Replace or create a World's Scenario",
+      stored: SCENARIO_STORED,
+      requestParams: { path: worldParams },
+      body: scenarioSchema,
+      saved: apiScenarioResponseSchema,
+      also: [404],
+    }),
   },
   "/api/common/music": trackList(
     "getCommonMusic",
