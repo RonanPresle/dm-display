@@ -66,6 +66,19 @@ export type Conflict = {
   overwrite: () => void;
 };
 
+/** An editor's draft and its writes, as its panel takes them. */
+export type EntryEditor<E, D> = {
+  state: EditorState<E, D>;
+  change: (part: Partial<D>) => void;
+  save: () => Promise<void>;
+  /** Null for an entry that does not exist yet. */
+  remove: (() => Promise<void>) | null;
+  /** Unsaved changes. */
+  dirty: boolean;
+  /** Set when the last write was stale. */
+  conflict: Conflict | null;
+};
+
 const unreachable: LoadError = {
   code: NETWORK_ERRORS.unreachable,
   params: {},
@@ -131,7 +144,7 @@ export function useEntryEditor<E, D>(
   onSaved: (saved: EntryBody<E>, response: Response) => void,
   onDeleted: (entry: E) => void,
   fetchFn: Fetch = globalThis.fetch,
-) {
+): EntryEditor<E, D> & { remove: () => Promise<void> } {
   const { state, dispatch, change, refuse, start, dirty } = useDraft<E, D>(
     () => ({ kind: "loading" }),
   );
@@ -228,7 +241,7 @@ export function useNewEntry<E, D>(
   /** Gets the answer too: its `Location` names the new entry. */
   onSaved: (saved: EntryBody<E>, response: Response) => void,
   fetchFn: Fetch = globalThis.fetch,
-) {
+): EntryEditor<null, D> {
   const { state, change, refuse, start, dirty } = useDraft<null, D>(() =>
     openedState(null, access.draft, ""),
   );
@@ -241,5 +254,5 @@ export function useNewEntry<E, D>(
         refuse,
       ),
     );
-  return { state, change, save, dirty, conflict: null };
+  return { state, change, save, remove: null, dirty, conflict: null };
 }
