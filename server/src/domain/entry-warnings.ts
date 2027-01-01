@@ -1,10 +1,13 @@
 /**
- * The warnings of one entry, one function per type: what a single-entry GET
- * (and later a write) returns with it. An Official entry has no file and gets
- * none.
+ * The warnings of entries beyond those of their file, one function per type.
+ * A list endpoint asks for all its items, a single-entry GET or a write for
+ * one, so both tell the same. An Official entry has no file and gets none: the
+ * shared integrity test checks those texts.
  */
 import {
+  createReferenceResolver,
   markupTexts,
+  npcTextFields,
   ruleTextFields,
   skillTextFields,
   talentTextFields,
@@ -12,12 +15,13 @@ import {
   type RuleEntry,
   type SkillEntry,
   type TalentRecord,
+  type UnresolvedReference,
   type ValidationWarning,
 } from "@dm-display/shared";
 import type { Illustration } from "../storage/illustrations-scanner.ts";
+import { warning } from "../storage/warnings.ts";
 import type { Content } from "./content.ts";
 import { validateNpcIds } from "./npc-refs.ts";
-import { validateNpcRuleRefs, validateRefs } from "./rules-scanner.ts";
 
 /** What References can name: Rules, Skills and talents. */
 async function vocabulary(content: Content) {
@@ -30,45 +34,71 @@ async function vocabulary(content: Content) {
   return { states, qualities, skills: skills.items, talents: talents.items };
 }
 
-/** The References of `texts` that do not resolve, on the entry's file. */
-async function textWarnings(
+/** The warning for a Reference that does not resolve. */
+const refWarning = (path: string, { type, id, kind }: UnresolvedReference) => {
+  const ref = `${type}:${id}`;
+  if (kind === "unknownType") return warning(path, "unknownRuleType", { ref });
+  const code = type === "talents" ? "unknownTalent" : "unknownRule";
+  return warning(path, code, { ref });
+};
+
+/** Each item's distinct References that do not resolve, on its file. */
+async function refWarnings<T>(
   content: Content,
-  texts: string[],
-  path: string | undefined,
+  items: readonly T[],
+  textsOf: (item: T) => string[],
+  fileOf: (item: T) => string | undefined,
 ): Promise<ValidationWarning[]> {
-  if (path === undefined) return [];
-  const { talents, ...rules } = await vocabulary(content);
-  return validateRefs(texts, path, rules, talents);
+  const resolver = createReferenceResolver(await vocabulary(content));
+  return items.flatMap((item) => {
+    const path = fileOf(item);
+    if (path === undefined) return [];
+    return resolver.unresolved(textsOf(item)).map((r) => refWarning(path, r));
+  });
 }
 
 export async function talentEntryWarnings(
   content: Content,
-  talent: TalentRecord,
+  talents: readonly TalentRecord[],
 ): Promise<ValidationWarning[]> {
   const { fileOf } = await content.talents();
-  const texts = markupTexts(talentTextFields(talent));
-  return textWarnings(content, texts, fileOf(talent));
+  const texts = (t: TalentRecord) => markupTexts(talentTextFields(t));
+  return refWarnings(content, talents, texts, fileOf);
 }
 
 export async function skillEntryWarnings(
   content: Content,
-  skill: SkillEntry,
+  skills: readonly SkillEntry[],
 ): Promise<ValidationWarning[]> {
   const { fileOf } = await content.skills();
-  const texts = markupTexts(skillTextFields(skill));
-  return textWarnings(content, texts, fileOf(skill));
+  const texts = (s: SkillEntry) => markupTexts(skillTextFields(s));
+  return refWarnings(content, skills, texts, fileOf);
 }
 
-/** A state's or a quality's. */
+/** States' or qualities'. */
 export async function ruleEntryWarnings(
   content: Content,
-  rule: RuleEntry,
+  rules: readonly RuleEntry[],
 ): Promise<ValidationWarning[]> {
   const { fileOf } = await content.rules();
-  const texts = markupTexts(ruleTextFields(rule));
-  return textWarnings(content, texts, fileOf(rule));
+  const texts = (r: RuleEntry) => markupTexts(ruleTextFields(r));
+  return refWarnings(content, rules, texts, fileOf);
 }
 
+/** NPCs' unknown References, then their unknown ids. */
+export async function npcEntryWarnings(
+  content: Content,
+  npcs: readonly NpcRecord[],
+): Promise<ValidationWarning[]> {
+  const { fileOf } = await content.npcs();
+  const texts = (n: NpcRecord) => markupTexts(npcTextFields(n));
+  return [
+    ...(await refWarnings(content, npcs, texts, fileOf)),
+    ...validateNpcIds(npcs, await vocabulary(content), fileOf),
+  ];
+}
+
+/** One Illustration's share of its catalog's warnings. */
 export async function illustrationEntryWarnings(
   content: Content,
   illustration: Illustration,
@@ -85,21 +115,4 @@ export async function illustrationEntryWarnings(
       w.params["id"] === illustration.id,
   );
   return own ? [own] : [];
-}
-
-/** The NPC file's own warnings, then its unknown References and ids. */
-export async function npcEntryWarnings(
-  content: Content,
-  npc: NpcRecord,
-): Promise<ValidationWarning[]> {
-  const [{ warnings, fileOf }, { talents, ...rules }] = await Promise.all([
-    content.npcs(),
-    vocabulary(content),
-  ]);
-  const path = fileOf(npc);
-  return [
-    ...warnings.filter((w) => w.path === path),
-    ...validateNpcRuleRefs([npc], rules, talents, fileOf),
-    ...validateNpcIds([npc], { ...rules, talents }, fileOf),
-  ];
 }

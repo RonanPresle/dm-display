@@ -40,5 +40,6 @@ The file is an object with an optional `$schema` and an `entries` array, describ
 
 - An invalid Skill is dropped with a warning on its field (`entries.<i>.<field>`); the others load.
 - A Skill whose id is an Official Skill's, or already used in the file, is dropped with a `duplicateSkillId` warning; the first one is kept.
+- A Skill whose description holds a `[[type:id]]` reference that does not resolve gets an `unknownRule`, `unknownTalent` or `unknownRuleType` warning.
 - An NPC citing an id that is neither Official nor Custom gets an `unknownSkillId` warning on `/api/npcs`, and its sheet shows the raw id.
 - Custom Skill names and descriptions (when there is one) without English appear in `pnpm validate:translations` and the Translations drawer. Official Skills are complete by test.

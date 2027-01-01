@@ -4,7 +4,7 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 
 ## Which shape is the new thing?
 
-- **An entry of a catalog file** (talent, Skill, state, quality, Illustration): add a descriptor in `server/src/domain/catalog-resource.ts`. `catalog-writes.ts` and `http/write-handlers.ts` then do the work.
+- **An entry of a catalog file** (talent, Skill, state, quality, Illustration): add a descriptor in `server/src/domain/catalog-resource.ts`. If it has an Official list, its file, schema and ids go in `domain/custom-catalog.ts`, which the read side shares. Its warnings are one function of `domain/entry-warnings.ts`, used by the list and the single entry alike. `catalog-writes.ts` and `http/write-handlers.ts` then do the work.
 - **A file of its own** (NPC): `server/src/domain/npc-writes.ts`, `http/npc-handlers.ts`, `storage/document-writer.ts`.
 - **A whole text file** (Scenario) or a whole list (tracks): `writeTextFile` in `storage/writer.ts`, `replaceEntries` in `storage/catalog-writer.ts`.
 - **Image bytes**: `uploadImage` in `web/src/api/client.ts`. Images are create-only (ADR 0004), so upload first, then write the entry that names the file.

@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validateTalentRuleRefs } from "./rules-scanner.ts";
 import { openContent } from "./content.ts";
 import { LIST_VIEWS } from "./list-views.ts";
 
@@ -129,12 +128,10 @@ describe("talents scanner", () => {
     expect(at("2:fan-the-hammer:false")).toBeLessThan(at("2:hb2:true"));
     expect(at("2:hb2:true")).toBeLessThan(at("2:heightened-awareness:false"));
   });
-  it("validates talent descriptions and deduplicates missing refs per talent", () => {
+  it("warns once about a Reference a talent repeats", async () => {
     const d = td("hb", "[[bogus:x]] [[states:bad]]", "[[STATES:Bad|Bad]]");
-    const rules = { states: [], qualities: [], skills: [] };
-    const talents = [{ ...d, isCustom: true }];
-    const fileOf = () => FILE;
-    expect(validateTalentRuleRefs(talents, rules, fileOf)).toEqual([
+    const r = await scanTalents(await mk([d]));
+    expect(r.warnings).toEqual([
       ...w("unknownRuleType", { ref: "bogus:x" }),
       ...w("unknownRule", { ref: "states:bad" }),
     ]);

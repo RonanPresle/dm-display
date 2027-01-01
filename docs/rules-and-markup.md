@@ -160,6 +160,8 @@ The Rules drawer edits Custom states, qualities and Skills, and the PNJ Page edi
 ## Warnings and Refresh
 
 - Malformed JSON, an old top-level array (`catalogFileIsArray`), a root that is not `{ "entries": [...] }`, or case-colliding rule filenames reject only that file and emit a non-blocking `common/rules/<filename>` warning in the top banner. An invalid entry, or one repeating an earlier `id` of its file (`duplicateRuleId`), is skipped alone with a warning on its field.
+- An unresolved `[[type:id]]` reference in a Custom state, quality or Skill emits a non-blocking warning on its file, from `GET /api/rules` or `GET /api/skills`; the entry still loads.
+- The case of `states.json` and `qualities.json` does not matter: the GM screen saves into the file it reads, such as `States.json`.
 - If `GET /api/rules` fails, the Combat, PNJ and Talents Pages and the **Rules** drawer show the error; other Pages keep working.
 - Unresolved `[[type:id]]` references in a valid NPC render as plain `<display>` (or `<id>`) without brackets and emit a non-blocking `worlds/<world>/npcs/<npc>.json` warning without dropping the NPC.
 - **Endpoint**: `GET /api/npcs` serves `{ npcs, warnings }`, every World's NPCs, each with its `world`. It reads `common/rules/`, `common/talents.json` and `common/skills.json` (plus the Official content) to check NPC references.

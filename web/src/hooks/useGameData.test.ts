@@ -54,13 +54,18 @@ describe("useGameData", () => {
   });
 
   const SCENARIO_OF_ELDORIA = "/api/worlds/eldoria/scenario";
-  const CITERS = ["/api/talents", "/api/npcs", "/api/translations"];
+  const CITERS = [
+    "/api/rules",
+    "/api/skills",
+    "/api/talents",
+    "/api/npcs",
+    "/api/translations",
+  ];
   it.each<[Written, string[]]>([
-    // An NPC's rank warnings follow the talent's `ranked`.
-    ["talents", ["/api/talents", "/api/npcs", "/api/translations"]],
-    ["states", ["/api/rules", ...CITERS]],
-    ["qualities", ["/api/rules", ...CITERS]],
-    ["skills", ["/api/skills", ...CITERS]],
+    ["talents", CITERS],
+    ["states", CITERS],
+    ["qualities", CITERS],
+    ["skills", CITERS],
     ["npcs", ["/api/npcs", "/api/translations", SCENARIO_OF_ELDORIA]],
     [
       "illustrations",
