@@ -274,7 +274,9 @@ describe("the Illustration editor", () => {
       await openEdit();
       await toCommon();
       await userEvent.click(save());
-      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "choisissez une autre image",
+      );
       expect(api.writes).toEqual([]);
       expect(onSaved).not.toHaveBeenCalled();
     });

@@ -74,13 +74,15 @@ describe("saving an Illustration", () => {
   it("saves no entry when the upload is refused", async () => {
     const fake = api();
     fake.fail(`POST ${UPLOAD}`, "payloadTooLarge", 413);
-    const reply = await illustrationAccess("old-map", "eldoria").replace(
+    const outcome = await illustrationAccess("old-map", "eldoria").replace(
       { ...draft, picked: png },
       ENTRY,
       '"e1"',
       fake.fetch,
     );
-    expect(reply.response.status).toBe(413);
+    expect(outcome).toMatchObject({
+      refusal: { error: { code: "payloadTooLarge" } },
+    });
     expect(fake.writes).toHaveLength(1);
   });
 
@@ -98,8 +100,10 @@ describe("saving an Illustration", () => {
     };
 
     it("answers with the refusal, even with no JSON body", async () => {
-      const reply = await move(new Response("Nope", { status: 502 }));
-      expect(reply.response.status).toBe(502);
+      const outcome = await move(new Response("Nope", { status: 502 }));
+      expect(outcome).toMatchObject({
+        refusal: { error: { params: { status: 502 } } },
+      });
     });
 
     it("throws when the body cannot be received", async () => {

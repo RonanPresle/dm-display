@@ -23,7 +23,7 @@ import type {
   EntryAccess,
   EntryBody,
 } from "../hooks/useEntryEditor";
-import type { Schema } from "./apiResponse";
+import { deleted, outcomeOf, type Schema } from "./apiResponse";
 import { customCopyNames } from "./customCopyNames";
 
 export type Rule = RuleEntry | SkillEntry;
@@ -91,18 +91,21 @@ export const ruleAccess = (
   kind: RuleKind,
   id: string,
 ): EntryAccess<Rule, RuleDraft> => ({
-  load: (fetchFn, signal) => getRule(kind, id, fetchFn, signal),
+  load: (fetchFn, signal) =>
+    outcomeOf(REPLIES[kind])(getRule(kind, id, fetchFn, signal)),
   replace: (draft, rule, etag, fetchFn) =>
-    kind === "skills"
-      ? replaceSkill({ ...rule, ...skillBody(draft) }, etag, fetchFn)
-      : replaceRuleEntry(
-          kind,
-          { id: rule.id, ...ruleBody(draft) },
-          etag,
-          fetchFn,
-        ),
-  remove: (rule, etag, fetchFn) => deleteRule(kind, rule.id, etag, fetchFn),
-  schema: REPLIES[kind],
+    outcomeOf(REPLIES[kind])(
+      kind === "skills"
+        ? replaceSkill({ ...rule, ...skillBody(draft) }, etag, fetchFn)
+        : replaceRuleEntry(
+            kind,
+            { id: rule.id, ...ruleBody(draft) },
+            etag,
+            fetchFn,
+          ),
+    ),
+  remove: (rule, etag, fetchFn) =>
+    deleted(deleteRule(kind, rule.id, etag, fetchFn)),
   toDraft: ruleDraft,
 });
 
@@ -112,8 +115,9 @@ export const newRuleAccess = (
 ): CreateAccess<Rule, RuleDraft> => ({
   draft: newRuleDraft(source),
   create: (draft, fetchFn) =>
-    kind === "skills"
-      ? createSkill(skillBody(draft), fetchFn)
-      : createRuleEntry(kind, ruleBody(draft), fetchFn),
-  schema: REPLIES[kind],
+    outcomeOf(REPLIES[kind])(
+      kind === "skills"
+        ? createSkill(skillBody(draft), fetchFn)
+        : createRuleEntry(kind, ruleBody(draft), fetchFn),
+    ),
 });

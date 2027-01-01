@@ -42,15 +42,17 @@ const moved: NpcDraft = { ...npcDraft(GUARD), world: "frostholm" };
 
 /** Saves `draft` over the source, as the editor does. */
 const saver = () => {
-  const access = npcAccess({ world: "eldoria", stem: "guard" });
+  const key = { world: "eldoria", stem: "guard" };
+  const access = npcAccess(key);
+  const entry = { ...GUARD, ...key };
   return (draft: NpcDraft = moved, etag = '"v1"') =>
-    access.replace(draft, GUARD, etag, api.fetch);
+    access.replace(draft, entry, etag, api.fetch);
 };
 const sent = () => api.writes.map((w) => `${w.method} ${w.url}`);
 
 describe("moving an NPC to another World", () => {
   it("copies the portrait, creates in the target, then deletes the source", async () => {
-    const reply = await saver()();
+    const outcome = await saver()();
 
     expect(sent()).toEqual([
       `POST ${UPLOAD}`,
@@ -59,61 +61,64 @@ describe("moving an NPC to another World", () => {
     ]);
     expect(api.writes[1]?.body).toMatchObject({ portrait: "pnj/guard.png" });
     expect(api.writes[2]?.ifMatch).toBe('"v1"');
-    expect(reply.response.headers.get("Location")).toBe(COPY);
-  });
-
-  it("deletes nothing when the portrait cannot be read", async () => {
-    api.fail(IMAGE, "notFound", 404);
-
-    const reply = await saver()();
-
-    expect(reply.response.status).toBe(404);
-    expect(sent()).toEqual([]);
+    expect(outcome).toMatchObject({
+      ok: true,
+      data: { entry: { world: "frostholm", stem: "guard-2" } },
+    });
   });
 
   it("says to remove a portrait whose file is missing", async () => {
     api.fail(IMAGE, "notFound", 404);
 
-    const reply = await saver()();
+    const outcome = await saver()();
 
-    expect(reply.error).toEqual({
-      error: {
-        code: "move.portraitMissing",
-        params: { file: "pnj/guard.png" },
+    expect(outcome).toMatchObject({
+      refusal: {
+        error: {
+          code: "move.portraitMissing",
+          params: { file: "pnj/guard.png" },
+        },
       },
     });
+    expect(sent()).toEqual([]);
   });
 
   it("deletes nothing when the creation is refused", async () => {
     api.fail(`POST ${TARGET}`, "invalidBody", 400);
 
-    const reply = await saver()();
+    const outcome = await saver()();
 
-    expect(reply.response.status).toBe(400);
+    expect(outcome).toMatchObject({
+      refusal: { error: { code: "invalidBody" } },
+    });
     expect(sent()).not.toContain(`DELETE ${SOURCE}`);
   });
 
   it("copies nothing when the source changed since it was opened", async () => {
     api.serve(SOURCE, SAVED, 200, { ETag: '"v2"' });
 
-    const reply = await saver()();
+    const outcome = await saver()();
 
-    expect(reply.response.status).toBe(412);
-    expect(reply.response.headers.get("ETag")).toBe('"v2"');
+    expect(outcome).toMatchObject({
+      refusal: { error: { code: "preconditionFailed" }, etag: '"v2"' },
+    });
     expect(sent()).toEqual([]);
   });
 
   it("writes over the copy already made when the move is sent again", async () => {
     api.fail(`DELETE ${SOURCE}`, "internal", 500);
     const save = saver();
-    expect((await save()).response.status).toBe(500);
+    expect((await save()).ok).toBe(false);
     api.serve(`DELETE ${SOURCE}`, null, 204);
 
-    const reply = await save();
+    const outcome = await save();
 
     expect(sent().slice(3)).toEqual([`PUT ${COPY}`, `DELETE ${SOURCE}`]);
     expect(api.writes[3]?.ifMatch).toBe('"c1"');
-    expect(reply.response.headers.get("Location")).toBe(COPY);
+    expect(outcome).toMatchObject({
+      ok: true,
+      data: { entry: { world: "frostholm", stem: "guard-2" } },
+    });
   });
 
   it("creates again when the copy is gone meanwhile", async () => {

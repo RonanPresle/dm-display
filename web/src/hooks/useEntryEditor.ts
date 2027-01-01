@@ -7,14 +7,7 @@ import {
   useState,
 } from "react";
 import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
-import {
-  readReply,
-  readWriteReply,
-  type ApiReply,
-  type Fetch,
-  type Refusal,
-  type Schema,
-} from "../utils/apiResponse";
+import { type Fetch, type Outcome, type Refusal } from "../utils/apiResponse";
 import {
   editorReducer,
   isDirty,
@@ -31,18 +24,18 @@ export type EntryBody<E> = { entry: E; warnings: ValidationWarning[] };
 /** How one kind of entry is read and written; keep its identity stable. */
 export type EntryAccess<E, D> = {
   /** The single-entry GET, which gives the ETag. */
-  load: (fetchFn: Fetch, signal: AbortSignal) => Promise<ApiReply>;
+  load: (fetchFn: Fetch, signal: AbortSignal) => Promise<Outcome<EntryBody<E>>>;
   /** The PUT of `draft` over `entry`, if it still has `etag`. */
   replace: (
     draft: D,
     entry: E,
     etag: string,
     fetchFn: Fetch,
-  ) => Promise<ApiReply>;
+  ) => Promise<Outcome<EntryBody<E>>>;
   /** The DELETE of `entry`, if it still has `etag`; null if it has none. */
   remove:
-    ((entry: E, etag: string, fetchFn: Fetch) => Promise<ApiReply>) | null;
-  schema: Schema<EntryBody<E>>;
+    | ((entry: E, etag: string, fetchFn: Fetch) => Promise<Outcome<unknown>>)
+    | null;
   toDraft: (entry: E) => D;
   /**
    * What to write into the draft of the version just opened, unsaved; null to
@@ -56,8 +49,7 @@ export type CreateAccess<E, D> = {
   /** What the editor opens on. */
   draft: D;
   /** The POST of `draft`. */
-  create: (draft: D, fetchFn: Fetch) => Promise<ApiReply>;
-  schema: Schema<EntryBody<E>>;
+  create: (draft: D, fetchFn: Fetch) => Promise<Outcome<EntryBody<E>>>;
 };
 
 /** A write refused because the entry changed, and the ways out. */
@@ -85,16 +77,13 @@ export type EntryEditor<E, D> = {
   conflict: Conflict | null;
 };
 
-/** What a write was sent with, and answered. */
-export type Sent<D> = {
-  /** The draft as sent: an Overwrite sends what was typed since the refusal. */
-  draft: D;
-  response: Response;
-};
-
-/** What the writes of an editor tell it; `onSaved` gets the entry as saved. */
+/** What the writes of an editor tell it. */
 export type WriteEvents<E, D> = {
-  onSaved: (saved: EntryBody<E>, sent: Sent<D>) => void;
+  /**
+   * The entry as saved, and the draft as sent: an Overwrite sends what was
+   * typed since the refusal.
+   */
+  onSaved: (saved: EntryBody<E>, sent: D) => void;
   /**
    * The lists may be stale though nothing was saved, and the editor stays: a
    * refused move may have written half, and a conflict or an entry that cannot
@@ -108,23 +97,16 @@ const unreachable: LoadError = {
   params: {},
 };
 
-/** A DELETE answers 204: there is nothing to read. */
-const NO_BODY: Schema<null> = {
-  safeParse: () => ({ success: true, data: null }),
-};
-
 /** One write: `done` gets its answer, else `refused` says why not. */
 async function attempt<T>(
-  request: () => Promise<ApiReply>,
-  schema: Schema<T>,
-  done: (data: T, response: Response) => void,
+  request: () => Promise<Outcome<T>>,
+  done: (data: T) => void,
   refused: (refusal: Refusal) => void,
 ) {
   try {
-    const reply = await request();
-    const written = readWriteReply(reply, schema);
-    if (written.ok) return done(written.data, reply.response);
-    refused(written.refusal);
+    const outcome = await request();
+    if (outcome.ok) return done(outcome.data);
+    refused(outcome.refusal);
   } catch {
     // fetch rejects only when the server cannot be reached.
     refused({ error: unreachable, issues: [], etag: null });
@@ -193,18 +175,17 @@ export function useEntryEditor<E, D>(
     if (access === null) return;
     const ac = new AbortController();
     const open = async () => {
-      const reply = await access.load(fetchFn, ac.signal);
+      const outcome = await access.load(fetchFn, ac.signal);
       if (ac.signal.aborted) return;
-      const body = readReply(reply, access.schema);
-      if (!body.ok) return openFailed(body.error);
-      const etag = reply.response.headers.get("ETag");
+      if (!outcome.ok) return openFailed(outcome.refusal.error);
+      const { data, etag } = outcome;
       // Only an Official entry has none, and it offers no editor.
       if (etag === null)
         return dispatch({
           type: "openFailed",
           error: { code: "officialReadOnly", params: {} },
         });
-      const { entry } = body.data;
+      const { entry } = data;
       dispatch({ type: "opened", entry, draft: access.toDraft(entry), etag });
       const unsaved = access.prefill?.(etag);
       if (unsaved) dispatch({ type: "changed", change: unsaved });
@@ -221,15 +202,13 @@ export function useEntryEditor<E, D>(
     if (write === "save")
       return attempt(
         () => access.replace(draft, entry, etag, fetchFn),
-        access.schema,
-        (saved, response) => onSaved(saved, { draft, response }),
+        (saved) => onSaved(saved, draft),
         refuse,
       );
     const { remove } = access;
     if (remove === null) return;
     return attempt(
       () => remove(entry, etag, fetchFn),
-      NO_BODY,
       () => onDeleted(entry),
       refuse,
     );
@@ -283,8 +262,7 @@ export function useNewEntry<E, D>(
     start("save", ({ draft }) =>
       attempt(
         () => access.create(draft, fetchFn),
-        access.schema,
-        (saved, response) => onSaved(saved, { draft, response }),
+        (saved) => onSaved(saved, draft),
         refuse,
       ),
     );

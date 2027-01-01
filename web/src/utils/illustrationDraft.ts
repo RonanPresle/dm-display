@@ -13,8 +13,13 @@ import {
   replaceIllustration,
   worldImageUrl,
 } from "../api/client";
-import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import type { ApiReply, Fetch } from "./apiResponse";
+import type {
+  CreateAccess,
+  EntryAccess,
+  EntryBody,
+} from "../hooks/useEntryEditor";
+import { IMAGE_MISSING } from "../i18n/catalog";
+import { deleted, outcomeOf, type Fetch, type Outcome } from "./apiResponse";
 import { imageDownloader } from "./imageDownloader";
 import { imageUploader } from "./imageUploader";
 import type { IllustrationCategory } from "./illustrationScope";
@@ -60,22 +65,32 @@ const fields = (draft: IllustrationDraft, file: string) => ({
   world: draft.world,
 });
 
+type IllustrationOutcome = Outcome<EntryBody<IllustrationEntryWithWorld>>;
+
+const illustrationOutcome = outcomeOf(
+  apiIllustrationResponseSchema.transform(({ illustration, warnings }) => ({
+    entry: illustration,
+    warnings,
+  })),
+);
+
 /**
  * `send` with the image's path in the draft's scope: the picked image's once
  * uploaded, else the saved one's, copied there first when the scope changes.
  */
 function withImage() {
   const upload = imageUploader(FOLDER);
-  const download = imageDownloader();
+  const download = imageDownloader(IMAGE_MISSING);
   return async (
     draft: IllustrationDraft,
     saved: IllustrationEntryWithWorld | null,
     fetchFn: Fetch,
-    send: (file: string) => Promise<ApiReply>,
-  ) => {
+    send: (file: string) => Promise<IllustrationOutcome>,
+  ): Promise<IllustrationOutcome> => {
     let image = draft.picked;
     if (!image && saved && draft.world !== saved.world) {
-      const copy = await download(illustrationImageUrl(saved), fetchFn);
+      const source = { url: illustrationImageUrl(saved), path: saved.file };
+      const copy = await download(source, fetchFn);
       if ("refused" in copy) return copy.refused;
       image = copy.file;
     }
@@ -85,10 +100,6 @@ function withImage() {
   };
 }
 
-const illustrationReply = apiIllustrationResponseSchema.transform(
-  ({ illustration, warnings }) => ({ entry: illustration, warnings }),
-);
-
 /** The entry `id` of `world` (null for Common): an id may be in two scopes. */
 export function illustrationAccess(
   id: string,
@@ -96,19 +107,21 @@ export function illustrationAccess(
 ): EntryAccess<IllustrationEntryWithWorld, IllustrationDraft> {
   const saving = withImage();
   return {
-    load: (fetchFn, signal) => getIllustration(id, world, fetchFn, signal),
+    load: (fetchFn, signal) =>
+      illustrationOutcome(getIllustration(id, world, fetchFn, signal)),
     replace: (draft, entry, etag, fetchFn) =>
       saving(draft, entry, fetchFn, (file) =>
-        replaceIllustration(
-          { id: entry.id, ...fields(draft, file) },
-          entry.world,
-          etag,
-          fetchFn,
+        illustrationOutcome(
+          replaceIllustration(
+            { id: entry.id, ...fields(draft, file) },
+            entry.world,
+            etag,
+            fetchFn,
+          ),
         ),
       ),
     remove: (entry, etag, fetchFn) =>
-      deleteIllustration(entry.id, entry.world, etag, fetchFn),
-    schema: illustrationReply,
+      deleted(deleteIllustration(entry.id, entry.world, etag, fetchFn)),
     toDraft: illustrationDraft,
   };
 }
@@ -124,8 +137,7 @@ export function newIllustrationAccess(
     // The editor saves only once an image is picked.
     create: (draft, fetchFn) =>
       saving(draft, null, fetchFn, (file) =>
-        createIllustration(fields(draft, file), fetchFn),
+        illustrationOutcome(createIllustration(fields(draft, file), fetchFn)),
       ),
-    schema: illustrationReply,
   };
 }

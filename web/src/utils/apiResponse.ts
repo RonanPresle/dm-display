@@ -126,25 +126,5 @@ export const fileOutcomeOf = <T>(schema: Schema<T>) => {
   };
 };
 
-export type WriteReply<T> =
-  { ok: true; data: T } | { ok: false; refusal: Refusal };
-
-export function readWriteReply<T>(
-  reply: ApiReply,
-  schema: Schema<T>,
-): WriteReply<T> {
-  const read = readReply(reply, schema);
-  if (read.ok) return read;
-  const body = apiWriteErrorResponseSchema.safeParse(reply.error);
-  return {
-    ok: false,
-    refusal: {
-      error: read.error,
-      issues: (body.success && body.data.issues) || [],
-      etag: reply.response.headers.get("ETag"),
-    },
-  };
-}
-
 /** How a load ended: "superseded" when a newer load replaced it. */
 export type LoadOutcome = "ok" | "failed" | "superseded";

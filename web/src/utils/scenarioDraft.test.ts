@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "../test/fakeApi";
-import { readReply, readWriteReply, type Fetch } from "./apiResponse";
+import type { Fetch } from "./apiResponse";
 import { scenarioAccess } from "./scenarioDraft";
 
 const URL = "/api/worlds/eldoria/scenario";
@@ -23,10 +23,9 @@ describe("scenarioAccess", () => {
   it("opens a Scenario that has no file as an empty one, to be created", async () => {
     const api = fakeApi();
     api.fail(URL, "notFound", 404);
-    const reply = await access.load(api.fetch, signal);
-    expect(reply.response.headers.get("ETag")).toBe("*");
-    expect(readReply(reply, access.schema)).toMatchObject({
+    expect(await access.load(api.fetch, signal)).toMatchObject({
       ok: true,
+      etag: "*",
       data: { entry: { markdown: "" } },
     });
   });
@@ -36,8 +35,7 @@ describe("scenarioAccess", () => {
     api.serve(`PUT ${URL}`, GONE, 412);
     const { sent, fetch } = preconditions(api.fetch);
     const draft = { markdown: "# Mine" };
-    const reply = await access.replace(draft, draft, '"v1"', fetch);
-    const written = readWriteReply(reply, access.schema);
+    const written = await access.replace(draft, draft, '"v1"', fetch);
     expect(written).toMatchObject({ refusal: { etag: "*" } });
     await access.replace(draft, draft, "*", fetch);
     expect(sent).toEqual([

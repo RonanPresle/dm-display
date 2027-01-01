@@ -11,9 +11,22 @@ import {
   type TrackList,
   type TrackScope,
 } from "@dm-display/shared";
-import { getTrackList, NO_FILE, replaceTrackList } from "../api/client";
-import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import { readReply, type ApiReply, type Fetch } from "./apiResponse";
+import { getTrackList, replaceTrackList } from "../api/client";
+import type {
+  CreateAccess,
+  EntryAccess,
+  EntryBody,
+} from "../hooks/useEntryEditor";
+import { NETWORK_ERRORS } from "../i18n/catalog";
+import {
+  fileOutcomeOf,
+  isRefusedAs,
+  NO_FILE,
+  outcomeOf,
+  refused,
+  type Fetch,
+  type Outcome,
+} from "./apiResponse";
 
 export type TrackDraft = {
   title: string;
@@ -23,42 +36,36 @@ export type TrackDraft = {
 
 type Entry = TrackList["entries"][number];
 
-const trackReply = apiTrackListResponseSchema.transform(
-  ({ music, warnings }) => ({ entry: music, warnings }),
-);
+const REPLY = apiTrackListResponseSchema.transform(({ music, warnings }) => ({
+  entry: music,
+  warnings,
+}));
+const listRead = outcomeOf(REPLY);
+const listWritten = fileOutcomeOf(REPLY);
 
-const failed = (code: string, status: number): ApiReply => ({
-  error: { error: { code, params: {} } },
-  response: new Response(null, { status }),
-});
+type ListOutcome = Outcome<EntryBody<TrackList>>;
 
 /** A scope's list as it is now; a scope without `music.json` has an empty one. */
 async function readList(world: TrackScope, fetchFn: Fetch) {
   // A write is never superseded, so its read is never aborted.
   const { signal } = new AbortController();
-  const reply = await getTrackList(world, fetchFn, signal);
-  if (reply.response.status === 404)
+  const read = await listRead(getTrackList(world, fetchFn, signal));
+  if (isRefusedAs(read, "notFound"))
     return { ok: true as const, entries: [], warnings: [], etag: NO_FILE };
-  const body = readReply(reply, apiTrackListResponseSchema);
-  const etag = reply.response.headers.get("ETag");
-  if (!body.ok || etag === null) return { ok: false as const, reply };
-  const { music, warnings } = body.data;
-  return { ok: true as const, entries: music.entries, warnings, etag };
+  if (!read.ok) return read;
+  const { data, etag } = read;
+  if (etag === null) return refused(NETWORK_ERRORS.invalidResponse);
+  const { entry, warnings } = data;
+  return { ok: true as const, entries: entry.entries, warnings, etag };
 }
 
-/** A file deleted since it was read answers 412 with no `ETag`. */
-async function put(
+const put = (
   world: TrackScope,
   entries: Entry[],
   etag: string,
   fetchFn: Fetch,
-): Promise<ApiReply> {
-  const reply = await replaceTrackList(world, { entries }, etag, fetchFn);
-  if (reply.response.status !== 412 || reply.response.headers.has("ETag"))
-    return reply;
-  const gone = new Response(null, { status: 412, headers: { ETag: NO_FILE } });
-  return { ...reply, response: gone };
-}
+): Promise<ListOutcome> =>
+  listWritten(replaceTrackList(world, { entries }, etag, fetchFn));
 
 const same = (a: Entry, b: Entry) => a.title === b.title && a.url === b.url;
 
@@ -82,9 +89,9 @@ async function append(
   entry: Entry,
   once: boolean,
   fetchFn: Fetch,
-): Promise<ApiReply | null> {
+): Promise<ListOutcome | null> {
   const list = await readList(world, fetchFn);
-  if (!list.ok) return list.reply;
+  if (!list.ok) return list;
   if (once && list.entries.some((e) => same(e, entry))) return null;
   return put(world, [...list.entries, entry], list.etag, fetchFn);
 }
@@ -94,10 +101,10 @@ async function append(
  * the source: the save is refused, and sending it again reads the target anew.
  */
 async function appendMoved(world: TrackScope, entry: Entry, fetchFn: Fetch) {
-  const reply = await append(world, entry, true, fetchFn);
-  return reply?.response.status === 412
-    ? failed("preconditionFailed", 409)
-    : reply;
+  const outcome = await append(world, entry, true, fetchFn);
+  return outcome && isRefusedAs(outcome, "preconditionFailed")
+    ? refused("preconditionFailed")
+    : outcome;
 }
 
 /**
@@ -110,15 +117,15 @@ async function rewrite(
   next: Entry | null,
   etag: string,
   fetchFn: Fetch,
-  before: (() => Promise<ApiReply | null>) | null,
-): Promise<ApiReply> {
+  before: (() => Promise<ListOutcome | null>) | null,
+): Promise<ListOutcome> {
   const list = await readList(track.world, fetchFn);
-  if (!list.ok) return list.reply;
+  if (!list.ok) return list;
   if (before && list.etag === etag) {
     // Refused before the other list is written: a move must not stop halfway.
-    if (list.warnings.length > 0) return failed("invalidEntries", 409);
-    const refused = await before();
-    if (refused && !refused.response.ok) return refused;
+    if (list.warnings.length > 0) return refused("invalidEntries");
+    const moved = await before();
+    if (moved && !moved.ok) return moved;
   }
   const original = opened.entries[indexOfTrack(opened.entries, track)];
   const at = list.entries.findIndex((e) => original && same(e, original));
@@ -133,12 +140,11 @@ export const trackAccess = (
   track: MusicTrack,
 ): EntryAccess<TrackList, TrackDraft> => ({
   load: async (fetchFn, signal) => {
-    const reply = await getTrackList(track.world, fetchFn, signal);
-    const body = readReply(reply, apiTrackListResponseSchema);
+    const read = await listRead(getTrackList(track.world, fetchFn, signal));
     // The file changed since the track list was loaded.
-    return body.ok && indexOfTrack(body.data.music.entries, track) < 0
-      ? failed("notFound", 404)
-      : reply;
+    return read.ok && indexOfTrack(read.data.entry.entries, track) < 0
+      ? refused("notFound")
+      : read;
   },
   replace: (draft, opened, etag, fetchFn) => {
     const entry = entryOf(draft);
@@ -151,7 +157,6 @@ export const trackAccess = (
   },
   remove: (opened, etag, fetchFn) =>
     rewrite(track, opened, null, etag, fetchFn, null),
-  schema: trackReply,
   toDraft: (list) => {
     const entry = list.entries[indexOfTrack(list.entries, track)];
     return {
@@ -169,6 +174,5 @@ export const newTrackAccess = (
   draft: { title: "", url: "", world },
   create: async (draft, fetchFn) =>
     (await append(draft.world, entryOf(draft), false, fetchFn)) ??
-    failed("internalError", 500),
-  schema: trackReply,
+    refused("internalError"),
 });

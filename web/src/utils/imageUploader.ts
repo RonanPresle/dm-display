@@ -1,6 +1,6 @@
 import { apiImageResponseSchema } from "@dm-display/shared";
 import { uploadImage } from "../api/client";
-import { readReply, type ApiReply, type Fetch } from "./apiResponse";
+import { outcomeOf, type Fetch, type Refused } from "./apiResponse";
 
 /**
  * Uploads each picked image once per scope, so a save sent again (refused, or
@@ -12,14 +12,14 @@ export function imageUploader(folder: string) {
     file: File,
     world: string | null,
     fetchFn: Fetch,
-  ): Promise<{ path: string } | { refused: ApiReply }> => {
+  ): Promise<{ path: string } | { refused: Refused }> => {
     const paths = done.get(file) ?? new Map<string | null, string>();
     const known = paths.get(world);
     if (known !== undefined) return { path: known };
-    const reply = await uploadImage(world, folder, file, fetchFn);
-    const body = readReply(reply, apiImageResponseSchema);
-    if (!body.ok) return { refused: reply };
-    done.set(file, paths.set(world, body.data.path));
-    return body.data;
+    const sent = uploadImage(world, folder, file, fetchFn);
+    const uploaded = await outcomeOf(apiImageResponseSchema)(sent);
+    if (!uploaded.ok) return { refused: uploaded };
+    done.set(file, paths.set(world, uploaded.data.path));
+    return uploaded.data;
   };
 }

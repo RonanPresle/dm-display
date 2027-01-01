@@ -1,7 +1,6 @@
 import type { MusicTrack } from "@dm-display/shared";
 import { describe, expect, it } from "vitest";
 import { fakeApi } from "../test/fakeApi";
-import { readWriteReply } from "./apiResponse";
 import { newTrackAccess, trackAccess, type TrackDraft } from "./trackDraft";
 
 const URL_A = "https://youtu.be/AAAAAAAAAAA";
@@ -85,17 +84,19 @@ describe("trackAccess", () => {
 
   it("does not offer the target's ETag when a move's target changes under it", async () => {
     const fake = api([A, B], [A]);
-    fake.serve(`PUT ${WORLD}`, {}, 412, { ETag: '"w2"' });
+    const stale = { error: { code: "preconditionFailed", params: {} } };
+    fake.serve(`PUT ${WORLD}`, stale, 412, { ETag: '"w2"' });
     const moved = { ...draft, world: "eldoria" };
-    const reply = await trackAccess(track).replace(
+    const outcome = await trackAccess(track).replace(
       moved,
       list,
       '"c1"',
       fake.fetch,
     );
-    // A 412 would have Overwrite resend the source with the target's ETag.
-    expect(reply.response.status).toBe(409);
-    expect(reply.response.headers.has("ETag")).toBe(false);
+    // With one, Overwrite would resend the source over the target's version.
+    expect(outcome).toMatchObject({
+      refusal: { error: { code: "preconditionFailed" }, etag: null },
+    });
     expect(fake.writes.map((w) => w.url)).toEqual([WORLD]);
   });
 
@@ -103,14 +104,14 @@ describe("trackAccess", () => {
     const fake = api([A, B], null);
     fake.serve(COMMON, body([A, B], [WARNING]), 200, { ETag: '"c1"' });
     const moved = { ...draft, world: "eldoria" };
-    const reply = await trackAccess(track).replace(
+    const outcome = await trackAccess(track).replace(
       moved,
       list,
       '"c1"',
       fake.fetch,
     );
     expect(fake.writes).toEqual([]);
-    expect(readWriteReply(reply, trackAccess(track).schema)).toMatchObject({
+    expect(outcome).toMatchObject({
       ok: false,
       refusal: { error: { code: "invalidEntries" } },
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readWriteReply, type Refusal } from "./apiResponse";
+import { readOutcome, type Refusal } from "./apiResponse";
 import {
   editorReducer,
   isDirty,
@@ -127,7 +127,7 @@ describe("issuesOn", () => {
   });
 });
 
-describe("readWriteReply", () => {
+describe("readOutcome", () => {
   const schema = {
     safeParse: (v: unknown) => ({ success: true as const, data: v }),
   };
@@ -139,14 +139,14 @@ describe("readWriteReply", () => {
       status: 412,
       headers: { ETag: '"b"' },
     });
-    expect(
-      readWriteReply({ error: { error, issues }, response }, schema),
-    ).toEqual({ ok: false, refusal: { error, issues, etag: '"b"' } });
+    expect(readOutcome({ error: { error, issues }, response }, schema)).toEqual(
+      { ok: false, refusal: { error, issues, etag: '"b"' } },
+    );
   });
 
   it("names the status of a refusal with no readable body", () => {
     const response = new Response(null, { status: 502 });
-    expect(readWriteReply({ error: "Bad", response }, schema)).toMatchObject({
+    expect(readOutcome({ error: "Bad", response }, schema)).toMatchObject({
       refusal: { error: { params: { status: 502 } }, issues: [] },
     });
   });
