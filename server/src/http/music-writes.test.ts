@@ -105,6 +105,16 @@ describe("track list writes", () => {
     ]);
   });
 
+  it("refuses to replace a list that holds invalid tracks, which it would erase", async () => {
+    const bad = { title: "Bad", url: "https://example.com/x" };
+    await write(file, { entries: [intro, bad] });
+    const before = await text(file);
+    const refused = await put([intro], await currentEtag());
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("invalidEntries");
+    expect(await text(file)).toBe(before);
+  });
+
   it("keeps a new order", async () => {
     await put([intro, boss], await currentEtag());
     await put([boss, intro], await currentEtag());

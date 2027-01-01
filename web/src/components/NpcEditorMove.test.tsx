@@ -38,6 +38,7 @@ const NO_DATA = {
 const onSaved = vi.fn<(id: string) => void>();
 const onMoved = vi.fn<(from: string, to: string) => void>();
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const cite = (times: number) =>
   api.serve(SCENARIO, {
@@ -51,6 +52,7 @@ beforeEach(() => {
   cite(2);
   onSaved.mockClear();
   onMoved.mockClear();
+  onStale.mockClear();
 });
 
 const edit = async () => {
@@ -64,6 +66,7 @@ const edit = async () => {
             worlds={["eldoria", "frostholm"]}
             active
             onClose={() => {}}
+            onStale={onStale}
             onSaved={onSaved}
             onMoved={onMoved}
             onDeleted={() => {}}
@@ -151,7 +154,7 @@ describe("moving an NPC in its editor", () => {
     expect(file()).toBe("Fichier : worlds/frostholm/npcs/oeil-d-eclair.json");
   });
 
-  it("saves as a move, telling both ids", async () => {
+  const serveCopy = () => {
     api.serve("/api/worlds/eldoria/images/pnj/guard.png", "png");
     api.serve(
       "POST /api/worlds/frostholm/images/pnj?name=guard.png",
@@ -164,6 +167,22 @@ describe("moving an NPC in its editor", () => {
       201,
       { Location: "/api/worlds/frostholm/npcs/garde", ETag: '"c1"' },
     );
+  };
+
+  it("says the lists are stale when the move stops halfway", async () => {
+    serveCopy();
+    api.fail(`DELETE ${SOURCE}`, "internalError", 500);
+    await edit();
+    await pick("frostholm");
+
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await vi.waitFor(() => expect(onStale).toHaveBeenCalledOnce());
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
+  it("saves as a move, telling both ids", async () => {
+    serveCopy();
     api.serve(`DELETE ${SOURCE}`, null, 204);
     await edit();
     await pick("frostholm");

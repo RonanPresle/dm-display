@@ -27,6 +27,7 @@ const COPY = {
   description: { fr: "Détourne.", en: "Deflects." },
 };
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
@@ -56,6 +57,7 @@ const open = (source: TalentRecord | null) =>
             ruleLookup={ruleLookupOf({ talents: [PARRY] })}
             active
             onClose={onClose}
+            onStale={onStale}
             onSaved={onSaved}
             fetchFn={api.fetch}
           />

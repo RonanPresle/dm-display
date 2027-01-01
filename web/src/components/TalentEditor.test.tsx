@@ -28,6 +28,7 @@ const lookup = ruleLookupOf({
   talents: [{ ...GRIT, isCustom: true }, PARRY],
 });
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
@@ -70,6 +71,7 @@ const open = async (
             ruleLookup={lookup}
             active
             onClose={onClose}
+            onStale={onStale}
             onSaved={onSaved}
             onDeleted={onDeleted}
             usage={usage}
@@ -222,6 +224,14 @@ describe("TalentEditor", () => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
       await save();
       expect(api.writes.at(-1)?.ifMatch).toBe('"v2"');
+    });
+
+    it("does not overwrite with a blank French name", async () => {
+      await saveStale();
+      await userEvent.clear(nameFr());
+      await click("Écraser");
+      expect(api.writes).toHaveLength(1);
+      expect(nameFr()).toBeInvalid();
     });
 
     it("sends the draft over the current ETag on Overwrite", async () => {

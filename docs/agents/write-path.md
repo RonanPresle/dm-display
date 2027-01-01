@@ -14,16 +14,16 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 1. Declare the operation in `shared/src/openapi.ts`, then run `pnpm generate:openapi` and `pnpm generate:api-types`.
 2. A new refusal code goes in `shared/src/error-codes.ts` with a French and an English text in `web/src/i18n/catalog.ts`.
 3. A write schema keeps only the keys it declares, and accepts `source`: a duplicate's draft drops it, or the Custom entry claims a book.
-4. Handlers share `http/exchange.ts` (params, `dataDirOf`) and `http/write-exchange.ts` (body, `If-Match`, replies).
+4. A handler is built by `getHandler` (`http/exchange.ts`) or by `createHandler`, `replaceHandler`, `fileHandler` or `deleteHandler` (`http/write-exchange.ts`), which run path, DATA_DIR, media type, precondition, body and reply in order. Give it the params, the schema and one domain call.
 5. HTTP tests start from `writeServer()` in `server/src/http/test/write-server.ts`, a copy of the E2E fixtures.
 
 ## Web
 
 1. Calls go in `api/client.ts`.
-2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them.
-3. The panel is `components/EntryPanel.tsx` (it requires a French name); an editor without one builds on `components/EditorPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`, `TrackEditor`. A refused save's field errors and footer text come from `entryIssues` and `formError` (`utils/editorState.ts`).
+2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them. `onSaved` gets the draft as sent; `onStale` says that the lists may be stale though nothing was saved (a move stopped halfway, a conflict, an entry gone).
+3. The panel is `components/EntryPanel.tsx`: hand it the whole `editor`. It requires a French name, runs `valid` before Save and Overwrite alike, and wires Delete. Toasts come from `useEntryToasts`, and `PageEditor` hides an editor with its Page; an editor without one builds on `components/EditorPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`, `TrackEditor`. A refused save's field errors and footer text come from `entryIssues` and `formError` (`utils/editorState.ts`).
 4. Delete counts what cites the entry with `useUsageQuestion`; the counting is `shared/src/entry-usage.ts`.
-5. In `App.tsx`, an editor asked to switch entry `leave`s first, and a write refreshes every view whose entries or warnings name what changed (the Scenario's warnings name Illustrations).
+5. In `App.tsx`, an editor asked to switch entry `leave`s first, and `onSaved`, `onDeleted` and `onStale` all call `refreshAfter(kind)`. What each kind makes stale is the `STALE_AFTER` table of `hooks/useGameData.ts`: a new kind, or a new warning that names an entry, changes that table.
 
 ## Tests
 

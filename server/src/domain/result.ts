@@ -7,6 +7,7 @@ export type DomainCode =
   | FileCode
   | "officialReadOnly"
   | "idTaken"
+  | "invalidEntries"
   | "imageTypeMismatch"
   | "payloadTooLarge"
   | StaleWrite["code"];
@@ -27,7 +28,12 @@ export const notFound = { ok: false, code: "notFound" } as const;
 export type WriteFailure =
   | {
       ok: false;
-      code: "notFound" | "forbidden" | "officialReadOnly" | "idTaken";
+      code:
+        | "notFound"
+        | "forbidden"
+        | "officialReadOnly"
+        | "idTaken"
+        | "invalidEntries";
     }
   | StaleWrite;
 

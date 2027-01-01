@@ -1,5 +1,11 @@
 import type { ValidationWarning } from "@dm-display/shared";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useState,
+} from "react";
 import { NETWORK_ERRORS, type LoadError } from "../i18n/catalog";
 import {
   readReply,
@@ -66,6 +72,37 @@ export type Conflict = {
   overwrite: () => void;
 };
 
+/** An editor's draft and its writes, as its panel takes them. */
+export type EntryEditor<E, D> = {
+  state: EditorState<E, D>;
+  change: (part: Partial<D>) => void;
+  save: () => Promise<void>;
+  /** Null for an entry that does not exist yet. */
+  remove: (() => Promise<void>) | null;
+  /** Unsaved changes. */
+  dirty: boolean;
+  /** Set when the last write was stale. */
+  conflict: Conflict | null;
+};
+
+/** What a write was sent with, and answered. */
+export type Sent<D> = {
+  /** The draft as sent: an Overwrite sends what was typed since the refusal. */
+  draft: D;
+  response: Response;
+};
+
+/** What the writes of an editor tell it; `onSaved` gets the entry as saved. */
+export type WriteEvents<E, D> = {
+  onSaved: (saved: EntryBody<E>, sent: Sent<D>) => void;
+  /**
+   * The lists may be stale though nothing was saved, and the editor stays: a
+   * refused move may have written half, and a conflict or an entry that cannot
+   * be opened means that someone else wrote.
+   */
+  onStale: () => void;
+};
+
 const unreachable: LoadError = {
   code: NETWORK_ERRORS.unreachable,
   params: {},
@@ -95,7 +132,7 @@ async function attempt<T>(
 }
 
 /** The draft of one editor, and the guard that runs one write at a time. */
-function useDraft<E, D>(initial: () => EditorState<E, D>) {
+function useDraft<E, D>(initial: () => EditorState<E, D>, onStale: () => void) {
   const [state, dispatch] = useReducer(
     (s: EditorState<E, D>, a: EditorAction<E, D>) => editorReducer(s, a),
     undefined,
@@ -105,7 +142,10 @@ function useDraft<E, D>(initial: () => EditorState<E, D>) {
     (part: Partial<D>) => dispatch({ type: "changed", change: part }),
     [],
   );
-  const refuse = (refusal: Refusal) => dispatch({ type: "refused", refusal });
+  const refuse = (refusal: Refusal) => {
+    dispatch({ type: "refused", refusal });
+    onStale();
+  };
   const start = async (
     write: Write,
     send: (
@@ -121,22 +161,29 @@ function useDraft<E, D>(initial: () => EditorState<E, D>) {
 
 /**
  * The save path every editor shares: opens the entry with its ETag, holds the
- * draft, and saves or deletes that version. `onSaved` gets the entry as saved;
- * a refused write keeps the draft, and a stale one comes as a `conflict`.
+ * draft, and saves or deletes that version. A refused write keeps the draft,
+ * and a stale one comes as a `conflict`.
  */
 export function useEntryEditor<E, D>(
   /** Null while the editor is closed: the next one opens anew. */
   access: EntryAccess<E, D> | null,
-  /** Gets the answer too: a save that moved the entry says where. */
-  onSaved: (saved: EntryBody<E>, response: Response) => void,
-  onDeleted: (entry: E) => void,
+  {
+    onSaved,
+    onStale,
+    onDeleted,
+  }: WriteEvents<E, D> & { onDeleted: (entry: E) => void },
   fetchFn: Fetch = globalThis.fetch,
-) {
+): EntryEditor<E, D> & { remove: () => Promise<void> } {
   const { state, dispatch, change, refuse, start, dirty } = useDraft<E, D>(
     () => ({ kind: "loading" }),
+    onStale,
   );
 
   const [reloads, setReloads] = useState(0);
+  const openFailed = useEffectEvent((error: LoadError) => {
+    dispatch({ type: "openFailed", error });
+    onStale();
+  });
 
   // A closed editor drops its draft, so that the next one opens anew.
   if (access === null && state.kind !== "loading")
@@ -149,7 +196,7 @@ export function useEntryEditor<E, D>(
       const reply = await access.load(fetchFn, ac.signal);
       if (ac.signal.aborted) return;
       const body = readReply(reply, access.schema);
-      if (!body.ok) return dispatch({ type: "openFailed", error: body.error });
+      if (!body.ok) return openFailed(body.error);
       const etag = reply.response.headers.get("ETag");
       // Only an Official entry has none, and it offers no editor.
       if (etag === null)
@@ -175,7 +222,7 @@ export function useEntryEditor<E, D>(
       return attempt(
         () => access.replace(draft, entry, etag, fetchFn),
         access.schema,
-        onSaved,
+        (saved, response) => onSaved(saved, { draft, response }),
         refuse,
       );
     const { remove } = access;
@@ -225,21 +272,21 @@ export function useEntryEditor<E, D>(
 /** The same save path for an entry that does not exist yet. */
 export function useNewEntry<E, D>(
   access: CreateAccess<E, D>,
-  /** Gets the answer too: its `Location` names the new entry. */
-  onSaved: (saved: EntryBody<E>, response: Response) => void,
+  { onSaved, onStale }: WriteEvents<E, D>,
   fetchFn: Fetch = globalThis.fetch,
-) {
-  const { state, change, refuse, start, dirty } = useDraft<null, D>(() =>
-    openedState(null, access.draft, ""),
+): EntryEditor<null, D> {
+  const { state, change, refuse, start, dirty } = useDraft<null, D>(
+    () => openedState(null, access.draft, ""),
+    onStale,
   );
   const save = () =>
     start("save", ({ draft }) =>
       attempt(
         () => access.create(draft, fetchFn),
         access.schema,
-        onSaved,
+        (saved, response) => onSaved(saved, { draft, response }),
         refuse,
       ),
     );
-  return { state, change, save, dirty, conflict: null };
+  return { state, change, save, remove: null, dirty, conflict: null };
 }

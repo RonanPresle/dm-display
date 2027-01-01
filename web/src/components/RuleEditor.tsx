@@ -1,19 +1,16 @@
-import { pickText, totalLinks } from "@dm-display/shared";
-import { useMemo, useState, type Ref } from "react";
+import { totalLinks } from "@dm-display/shared";
+import { useMemo, useState } from "react";
 import type { RuleKind } from "../api/client";
 import type { Deletion } from "../hooks/useDeletePrompt";
 import {
   useEntryEditor,
   useNewEntry,
-  type Conflict,
-  type EntryBody,
+  type EntryEditor,
 } from "../hooks/useEntryEditor";
-import { useToast } from "../hooks/useToast";
+import { useEntryToasts } from "../hooks/useEntryToasts";
 import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
-import { savedMessage, type EditorState } from "../utils/editorState";
-import type { EditorHandle } from "../utils/leavePrompt";
 import {
   newRuleAccess,
   ruleAccess,
@@ -26,7 +23,7 @@ import {
 } from "../utils/ruleEditorTarget";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { UsageSources } from "../utils/usageSources";
-import { EntryPanel } from "./EntryPanel";
+import { EntryPanel, type EditorFrame } from "./EntryPanel";
 import { RuleFields, RulePreview } from "./RuleFields";
 
 type RuleEditorSlotProps = Omit<RuleEditorFrameProps, "kind"> &
@@ -52,26 +49,16 @@ export function RuleEditorSlot({ target, ...p }: RuleEditorSlotProps) {
 }
 
 /** What every Rule editor takes, to edit or to create. */
-type RuleEditorFrameProps = {
-  ref: Ref<EditorHandle>;
+type RuleEditorFrameProps = Omit<EditorFrame, "active"> & {
   kind: RuleKind;
   ruleLookup: RuleLookup;
-  onClose: () => void;
   /** The Rule is saved: what lists it is stale, and the editor done. */
   onSaved: (kind: RuleKind, id: string) => void;
   fetchFn?: Fetch;
 };
 
-/** The Toast of a saved Rule, then the editor is done. */
-function useRuleSaved({ kind, onSaved }: RuleEditorFrameProps) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
-  return ({ entry, warnings }: EntryBody<Rule>) => {
-    const name = pickText(entry.name, language).text;
-    toast(savedMessage(tx, tx.ruleEditor.saved(name), warnings));
-    onSaved(kind, entry.id);
-  };
-}
+const useRuleToasts = () =>
+  useEntryToasts(useCatalog().tx.ruleEditor, (rule: Rule) => rule.name);
 
 /** What only an existing Rule takes: it can be deleted. */
 type RuleDeleteProps = {
@@ -89,15 +76,25 @@ export type RuleEditorProps = RuleEditorFrameProps &
 
 /** The editor of an existing Custom state, quality or Skill. */
 export function RuleEditor(p: RuleEditorProps) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
+  const { tx } = useCatalog();
+  const toasts = useRuleToasts();
   const access = useMemo(() => ruleAccess(p.kind, p.id), [p.kind, p.id]);
-  const onDeleted = (rule: Rule) => {
-    toast(tx.ruleEditor.deleted(pickText(rule.name, language).text));
-    p.onDeleted(p.kind, rule.id);
-  };
-  const editor = useEntryEditor(access, useRuleSaved(p), onDeleted, p.fetchFn);
-  const ask = useUsageQuestion(
+  const editor = useEntryEditor(
+    access,
+    {
+      onSaved: (saved) => {
+        toasts.saved(saved);
+        p.onSaved(p.kind, saved.entry.id);
+      },
+      onStale: p.onStale,
+      onDeleted: (rule) => {
+        toasts.deleted(rule);
+        p.onDeleted(p.kind, rule.id);
+      },
+    },
+    p.fetchFn,
+  );
+  const askDelete = useUsageQuestion(
     { type: p.kind, id: p.id },
     p.usage,
     ({ uses, links }) =>
@@ -107,12 +104,11 @@ export function RuleEditor(p: RuleEditorProps) {
       ),
     p.fetchFn,
   );
-  const deletion = { ask, confirm: () => void editor.remove() };
   return (
     <RulePanel
       {...p}
-      {...editor}
-      deletion={editor.state.kind === "editing" ? deletion : null}
+      editor={editor}
+      askDelete={askDelete}
       title={tx.ruleEditor.title[p.kind]}
     />
   );
@@ -137,39 +133,48 @@ export function NewRuleEditor(p: NewRuleEditorProps) {
           : p.ruleLookup.get(p.kind, id)?.entry;
     return newRuleAccess(p.kind, source ?? null);
   });
-  const editor = useNewEntry(access, useRuleSaved(p), p.fetchFn);
+  const toasts = useRuleToasts();
+  const editor = useNewEntry(
+    access,
+    {
+      onSaved: (saved) => {
+        toasts.saved(saved);
+        p.onSaved(p.kind, saved.entry.id);
+      },
+      onStale: p.onStale,
+    },
+    p.fetchFn,
+  );
   return (
     <RulePanel
       {...p}
-      {...editor}
+      editor={editor}
       id={null}
-      deletion={null}
+      askDelete={null}
       title={tx.ruleEditor.titleNew[p.kind]}
     />
   );
 }
 
-type RulePanelProps = RuleEditorFrameProps & {
+type RulePanelProps<E> = RuleEditorFrameProps & {
   title: string;
   /** The Rule edited; null for a new one. */
   id: string | null;
-  state: EditorState<unknown, RuleDraft>;
-  change: (part: Partial<RuleDraft>) => void;
-  save: () => Promise<void>;
-  dirty: boolean;
-  conflict: Conflict | null;
-  deletion: Deletion | null;
+  editor: EntryEditor<E, RuleDraft>;
+  askDelete: Deletion["ask"] | null;
 };
 
 /** The side panel of one Custom Rule's draft, with its live preview. */
-function RulePanel(p: RulePanelProps) {
+function RulePanel<E>(p: RulePanelProps<E>) {
   return (
     <EntryPanel
       {...p}
-      wide={false}
       active
       french={(d) => d.nameFr}
+      valid={() => true}
       ready={() => true}
+      deleteBlocked={false}
+      wide={false}
     >
       {(form) => (
         <>
@@ -177,7 +182,6 @@ function RulePanel(p: RulePanelProps) {
             {...form}
             kind={p.kind}
             id={p.id}
-            change={p.change}
             ruleLookup={p.ruleLookup}
           />
           <RulePreview

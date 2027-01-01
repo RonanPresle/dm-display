@@ -33,14 +33,16 @@ export async function readTrackList(dataDir: string, scope: Scope) {
 
 /**
  * Replaces a scope's track list, if `music.json` has the ETag `expected`
- * (`null`: there must be none yet). A link out of DATA_DIR is never followed.
+ * (`null`: there must be none yet) and no invalid track. A link out of DATA_DIR is never followed.
  */
 export async function writeTrackList(
   dataDir: string,
   scope: Scope,
   { entries }: TrackList,
   expected: string | null,
-): Promise<Written | { ok: false; code: "forbidden" } | StaleWrite> {
+): Promise<
+  Written | { ok: false; code: "forbidden" | "invalidEntries" } | StaleWrite
+> {
   const path = scopePath(scope, MUSIC_FILE);
   const found = await resolve(dataDir, path);
   if (!found.ok && found.code === "forbidden")

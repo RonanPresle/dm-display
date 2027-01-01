@@ -7184,7 +7184,7 @@
             }
           },
           "409": {
-            "description": "A move to a catalog that has the id (`idTaken`).",
+            "description": "A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -11296,6 +11296,53 @@
               }
             }
           },
+          "409": {
+            "description": "A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "params"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "412": {
             "description": "The track list changed, is gone or already exists (`preconditionFailed`).",
             "headers": {
@@ -11961,6 +12008,53 @@
           },
           "404": {
             "description": "No such entry or World (`notFound`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "params"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationWarning"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`).",
             "content": {
               "application/json": {
                 "schema": {

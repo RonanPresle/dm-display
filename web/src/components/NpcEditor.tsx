@@ -1,36 +1,30 @@
-import { pickText, type Npc } from "@dm-display/shared";
-import { useMemo, useState, type Ref } from "react";
+import type { Npc } from "@dm-display/shared";
+import { useMemo, useState } from "react";
+import type { Deletion } from "../hooks/useDeletePrompt";
 import {
   useEntryEditor,
   useNewEntry,
-  type Conflict,
-  type EntryBody,
+  type EntryEditor,
 } from "../hooks/useEntryEditor";
-import type { Deletion } from "../hooks/useDeletePrompt";
-import { useToast } from "../hooks/useToast";
+import { useEntryToasts } from "../hooks/useEntryToasts";
 import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
-import { savedMessage, type EditorState } from "../utils/editorState";
-import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
 import { createdNpc, npcId, parseNpcId } from "../api/client";
 import { newNpcAccess, npcAccess, type NpcDraft } from "../utils/npcDraft";
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
 import { labelledRefusal } from "../utils/npcIssues";
 import type { UsageSources } from "../utils/usageSources";
-import { EntryPanel } from "./EntryPanel";
+import { EntryPanel, type EditorFrame } from "./EntryPanel";
 import { NpcFields, type NpcFieldsProps } from "./NpcFields";
 import { NpcListFields } from "./NpcListFields";
+import { PageEditor } from "./PageEditor";
 
 /** What every NPC editor takes, to edit or to create. */
-export type NpcEditorFrameProps = {
-  ref: Ref<EditorHandle>;
+export type NpcEditorFrameProps = EditorFrame & {
   worlds: readonly string[];
   ruleLookup: RuleLookup;
-  /** False while the PNJ Page is hidden: the draft stays. */
-  active: boolean;
-  onClose: () => void;
   /** The NPC is saved under `id`: what lists it is stale. */
   onSaved: (id: string) => void;
   fetchFn?: Fetch;
@@ -52,7 +46,7 @@ type NpcEditorSlotProps = NpcEditorFrameProps &
     target: NpcEditorTarget | null;
   };
 
-/** The NPC editor over the PNJ Page, hidden with it so the draft stays. */
+/** The NPC editor over the PNJ Page. */
 export function NpcEditorSlot({
   target,
   usage,
@@ -63,11 +57,7 @@ export function NpcEditorSlot({
   if (target === null) return null;
   const key = npcTargetKey(target);
   return (
-    <div
-      className="contents"
-      inert={!p.active}
-      style={{ visibility: p.active ? "visible" : "hidden" }}
-    >
+    <PageEditor active={p.active}>
       {target.kind === "edit" ? (
         <NpcEditor
           key={key}
@@ -80,19 +70,12 @@ export function NpcEditorSlot({
       ) : (
         <NewNpcEditor key={key} {...p} initial={target.initial} />
       )}
-    </div>
+    </PageEditor>
   );
 }
 
-/** The Toast of a saved NPC. */
-function useSavedToast() {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
-  return ({ entry, warnings }: EntryBody<Npc>) => {
-    const name = pickText(entry.name, language).text;
-    toast(savedMessage(tx, tx.npcEditor.saved(name), warnings));
-  };
-}
+const useNpcToasts = () =>
+  useEntryToasts(useCatalog().tx.npcEditor, (npc: Npc) => npc.name);
 
 export type NpcEditorProps = NpcEditorFrameProps &
   NpcSavedProps & {
@@ -102,36 +85,40 @@ export type NpcEditorProps = NpcEditorFrameProps &
 
 /** The editor of an existing NPC. */
 export function NpcEditor(p: NpcEditorProps) {
-  const { tx, language } = useCatalog();
-  const showToast = useToast();
+  const { tx } = useCatalog();
+  const toasts = useNpcToasts();
   const { world, stem } = parseNpcId(p.id);
   const access = useMemo(() => npcAccess({ world, stem }), [world, stem]);
-  const toast = useSavedToast();
-  const onSaved = (saved: EntryBody<Npc>, response: Response) => {
-    toast(saved);
-    // Only a move creates a file.
-    const to = createdNpc(response);
-    if (to) p.onMoved(p.id, npcId(to));
-    else p.onSaved(p.id);
-  };
-  const onDeleted = (npc: Npc) => {
-    showToast(tx.npcEditor.deleted(pickText(npc.name, language).text));
-    p.onDeleted(p.id);
-  };
-  const editor = useEntryEditor(access, onSaved, onDeleted, p.fetchFn);
-  const ask = useUsageQuestion(
+  const editor = useEntryEditor(
+    access,
+    {
+      onSaved: (saved, { response }) => {
+        toasts.saved(saved);
+        // Only a move creates a file.
+        const to = createdNpc(response);
+        if (to) p.onMoved(p.id, npcId(to));
+        else p.onSaved(p.id);
+      },
+      onStale: p.onStale,
+      onDeleted: (npc) => {
+        toasts.deleted(npc);
+        p.onDeleted(p.id);
+      },
+    },
+    p.fetchFn,
+  );
+  const askDelete = useUsageQuestion(
     { type: "npcs", npc: { id: p.id, world, filename: `${stem}.json` } },
     p.usage,
     ({ uses, links }) =>
       tx.npcEditor.confirmDelete(uses.combatants, links.scenarios),
     p.fetchFn,
   );
-  const deletion = { ask, confirm: () => void editor.remove() };
   return (
     <NpcPanel
       {...p}
-      {...editor}
-      deletion={editor.state.kind === "editing" ? deletion : null}
+      editor={editor}
+      askDelete={askDelete}
       saved={{ world, stem }}
       title={tx.npcEditor.title}
     />
@@ -148,43 +135,41 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
   const { tx } = useCatalog();
   // The draft is taken once: a refresh of the source leaves it alone.
   const [access] = useState(() => newNpcAccess(p.initial));
-  const toast = useSavedToast();
+  const toasts = useNpcToasts();
   const editor = useNewEntry(
     access,
-    (saved, response) => {
-      toast(saved);
-      const made = createdNpc(response);
-      p.onSaved(made ? npcId(made) : "");
+    {
+      onSaved: (saved, { response }) => {
+        toasts.saved(saved);
+        const made = createdNpc(response);
+        p.onSaved(made ? npcId(made) : "");
+      },
+      onStale: p.onStale,
     },
     p.fetchFn,
   );
   return (
     <NpcPanel
       {...p}
-      {...editor}
-      deletion={null}
+      editor={editor}
+      askDelete={null}
       saved={null}
       title={tx.npcEditor.titleNew}
     />
   );
 }
 
-type NpcPanelProps = NpcEditorFrameProps & {
+type NpcPanelProps<E> = NpcEditorFrameProps & {
   title: string;
   saved: NpcFieldsProps["saved"];
-  state: EditorState<unknown, NpcDraft>;
-  change: (part: Partial<NpcDraft>) => void;
-  save: () => Promise<void>;
-  dirty: boolean;
-  conflict: Conflict | null;
-  /** Null for an NPC that does not exist yet. */
-  deletion: Deletion | null;
+  editor: EntryEditor<E, NpcDraft>;
+  askDelete: Deletion["ask"] | null;
 };
 
 /** The side panel of one NPC's draft. */
-function NpcPanel(p: NpcPanelProps) {
+function NpcPanel<E>(p: NpcPanelProps<E>) {
   const { tx } = useCatalog();
-  const { state } = p;
+  const { state } = p.editor;
   const named =
     state.kind === "editing"
       ? {
@@ -195,23 +180,24 @@ function NpcPanel(p: NpcPanelProps) {
   return (
     <EntryPanel
       {...p}
-      state={named}
+      editor={{ ...p.editor, state: named }}
       wide
       french={(d) => d.name.fr}
+      valid={() => true}
       ready={() => true}
+      deleteBlocked={false}
     >
       {(form) => (
         <>
           <NpcFields
             {...form}
-            change={p.change}
             worlds={p.worlds}
             saved={p.saved}
             fetchFn={p.fetchFn ?? globalThis.fetch}
           />
           <NpcListFields
             draft={form.draft}
-            change={p.change}
+            change={form.change}
             ruleLookup={p.ruleLookup}
           />
         </>

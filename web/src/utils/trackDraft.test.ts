@@ -99,9 +99,9 @@ describe("trackAccess", () => {
     expect(fake.writes.map((w) => w.url)).toEqual([WORLD]);
   });
 
-  it("writes nothing to a list that now has warnings", async () => {
+  it("leaves both lists alone when the source of a move has invalid tracks", async () => {
     const fake = api([A, B], null);
-    fake.serve(WORLD, body([], [WARNING]), 200, { ETag: '"w1"' });
+    fake.serve(COMMON, body([A, B], [WARNING]), 200, { ETag: '"c1"' });
     const moved = { ...draft, world: "eldoria" };
     const reply = await trackAccess(track).replace(
       moved,
@@ -112,7 +112,7 @@ describe("trackAccess", () => {
     expect(fake.writes).toEqual([]);
     expect(readWriteReply(reply, trackAccess(track).schema)).toMatchObject({
       ok: false,
-      refusal: { error: { code: "music.readOnlyList" } },
+      refusal: { error: { code: "invalidEntries" } },
     });
   });
 });

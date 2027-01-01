@@ -22,6 +22,7 @@ const ENTRY = {
 };
 const png = new File(["bytes"], "ruins.png", { type: "image/png" });
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<() => void>();
@@ -67,6 +68,7 @@ const FRAME = {
   active: true,
   worlds: ["eldoria", "frostholm"],
   onClose,
+  onStale,
   onSaved,
 };
 

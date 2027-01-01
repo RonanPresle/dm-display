@@ -1,5 +1,5 @@
 import type { ValidationWarning } from "@dm-display/shared";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { loadErrorText, type Catalog, type LoadError } from "../i18n/catalog";
 import type { Fetch, LoadOutcome } from "../utils/apiResponse";
 import { ALL_WORLDS } from "../utils/pages";
@@ -34,6 +34,48 @@ export type ResourceErrors = Record<
   string | null
 >;
 
+/** What a write may change, named as its API path. */
+export type Written =
+  | "talents"
+  | "states"
+  | "qualities"
+  | "skills"
+  | "npcs"
+  | "illustrations"
+  | "music"
+  | "scenario";
+
+type Refreshable =
+  | "rules"
+  | "talents"
+  | "npcs"
+  | "music"
+  | "translations"
+  | "skills"
+  | "illustrations"
+  | "scenario";
+
+// NPCs and talents warn about the Rules they cite.
+const CITERS_OF_RULES = ["talents", "npcs", "translations"] as const;
+
+/**
+ * What a write of each kind makes stale: the lists that hold the entry, and
+ * those whose warnings or Translations name it. The server works these out
+ * (`views.ts`, `translation-coverage.ts` in `server/src/domain/`).
+ */
+const STALE_AFTER: Record<Written, readonly Refreshable[]> = {
+  // An NPC's talent ranks are checked against `ranked`.
+  talents: ["talents", "npcs", "translations"],
+  states: ["rules", ...CITERS_OF_RULES],
+  qualities: ["rules", ...CITERS_OF_RULES],
+  skills: ["skills", ...CITERS_OF_RULES],
+  // A Scenario warns about the NPCs and Illustrations it cannot resolve.
+  npcs: ["npcs", "scenario", "translations"],
+  illustrations: ["illustrations", "scenario", "translations"],
+  music: ["music"],
+  scenario: ["scenario"],
+};
+
 export type GameData = {
   worlds: ReturnType<typeof useWorlds>;
   rules: ReturnType<typeof useRules>;
@@ -62,6 +104,8 @@ export type GameData = {
    * null when a newer refresh superseded this one.
    */
   refreshAll: () => Promise<string | null>;
+  /** Reloads what a write of `kind` makes stale, warnings elsewhere included. */
+  refreshAfter: (kind: Written) => Promise<void>;
 };
 
 /**
@@ -126,8 +170,37 @@ export function useGameData(
       tx,
       await Promise.all([...loads, scenario].map((r) => r.refresh())),
     );
+  const refreshers = useMemo(
+    () => ({
+      rules: rules.refresh,
+      talents: talents.refresh,
+      npcs: npcs.refresh,
+      music: music.refresh,
+      translations: translations.refresh,
+      skills: skills.refresh,
+      illustrations: illustrations.refresh,
+      scenario: scenario.refresh,
+    }),
+    [
+      rules.refresh,
+      talents.refresh,
+      npcs.refresh,
+      music.refresh,
+      translations.refresh,
+      skills.refresh,
+      illustrations.refresh,
+      scenario.refresh,
+    ],
+  );
+  const refreshAfter = useCallback(
+    async (kind: Written) => {
+      await Promise.all(STALE_AFTER[kind].map((name) => refreshers[name]()));
+    },
+    [refreshers],
+  );
   return {
     refreshAll,
+    refreshAfter,
     ruleLookup,
     errors,
     worlds,

@@ -212,15 +212,12 @@ export async function trashedIds(dataDir: string, relPath: string) {
  * used once.
  */
 function keepStored(
-  stored: readonly unknown[],
+  stored: readonly { raw: unknown; read: unknown }[],
   entries: readonly unknown[],
-  schema: EntrySchema<unknown>,
 ) {
-  const unused = stored.map((raw) => ({ raw, read: schema.safeParse(raw) }));
+  const unused = [...stored];
   return entries.map((entry) => {
-    const at = unused.findIndex(
-      ({ read }) => read.success && isDeepStrictEqual(read.data, entry),
-    );
+    const at = unused.findIndex(({ read }) => isDeepStrictEqual(read, entry));
     const [kept] = at < 0 ? [] : unused.splice(at, 1);
     return kept ? kept.raw : entry;
   });
@@ -228,7 +225,9 @@ function keepStored(
 
 /**
  * Replaces the whole list of a catalog (a track list), keeping its other keys
- * and its untouched entries as they are, if the file still has the ETag `expected` (`null`: no file yet).
+ * and its untouched entries as they are, if the file still has the ETag
+ * `expected` (`null`: no file yet). A list with an entry that fails `schema` is
+ * refused: no reader shows that entry, so replacing the list would erase it.
  */
 export async function replaceEntries(
   dataDir: string,
@@ -237,15 +236,22 @@ export async function replaceEntries(
   schema: EntrySchema<unknown>,
   expected: string | null,
   fs: WriterFs = NODE_FS,
-): Promise<Written | StaleWrite> {
+): Promise<Written | StaleWrite | { ok: false; code: "invalidEntries" }> {
   const path = dataPath(dataDir, relPath);
   const entries = values.map((value) => toStore(schema, value));
   return withFileLock(path, async () =>
     ifCurrent(await currentFileEtag(path), expected, async () => {
       const file = await readCatalog(path, relPath);
+      const stored = [];
+      for (const raw of file?.entries ?? []) {
+        const read = schema.safeParse(raw);
+        if (!read.success)
+          return { ok: false as const, code: "invalidEntries" as const };
+        stored.push({ raw, read: read.data });
+      }
       const data = canonicalJson({
         ...file?.doc,
-        entries: keepStored(file?.entries ?? [], entries, schema),
+        entries: keepStored(stored, entries),
       });
       await writeAtomic(dataDir, path, data, fs);
       return { ok: true as const, etag: fileEtag(data) };

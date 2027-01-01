@@ -18,6 +18,7 @@ const STEALTH: SkillEntry = {
   source: "core",
 };
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(kind: RuleKind, id: string) => void>();
@@ -45,6 +46,7 @@ const frame = () => ({
   ref: null,
   ruleLookup: ruleLookupOf({ skills: [STEALTH] }),
   onClose,
+  onStale,
   onSaved,
   fetchFn: api.fetch,
 });

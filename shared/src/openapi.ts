@@ -79,7 +79,7 @@ const WRITE_ERRORS = {
   400: "An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`).",
   403: "An Official entry (`officialReadOnly`), or a folder never written through (`forbidden`).",
   404: "No such entry or World (`notFound`).",
-  409: "A move to a catalog that has the id (`idTaken`).",
+  409: "A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`).",
   412: "The entry changed since it was read (`preconditionFailed`).",
   415: "Not a JSON body (`unsupportedMediaType`).",
   428: "No `If-Match` (`preconditionRequired`).",
@@ -592,6 +592,7 @@ export const API_PATHS = {
     "replaceCommonMusic",
     "Common",
     {},
+    409,
   ),
   "/api/worlds/{world}/music": trackList(
     "getWorldMusic",
@@ -599,6 +600,7 @@ export const API_PATHS = {
     "a World",
     { path: worldParams },
     404,
+    409,
   ),
   "/api/common/images/{path}": {
     ...imageGet("getCommonImage", {}),

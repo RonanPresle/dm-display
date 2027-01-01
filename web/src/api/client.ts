@@ -62,6 +62,12 @@ const sending = (fetchFn: Fetch) => async (request: Request) => {
   });
 };
 
+/** The options of a write, as `options` are those of a read. */
+const writing = (fetchFn: Fetch) => ({
+  parseAs: "text" as const,
+  fetch: sending(fetchFn),
+});
+
 export const getTalent = (id: string, fetchFn: Fetch, signal: AbortSignal) =>
   client.GET("/api/talents/{id}", {
     ...options(fetchFn, signal),
@@ -71,16 +77,14 @@ export const getTalent = (id: string, fetchFn: Fetch, signal: AbortSignal) =>
 /** The server picks the id. */
 export const createTalent = (body: Omit<Talent, "id">, fetchFn: Fetch) =>
   client.POST("/api/talents", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     body,
   });
 
 /** `etag` is the one the talent was opened with: a changed one answers 412. */
 export const replaceTalent = (body: Talent, etag: string, fetchFn: Fetch) =>
   client.PUT("/api/talents/{id}", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: { path: { id: body.id }, header: { "If-Match": etag } },
     body,
   });
@@ -88,8 +92,7 @@ export const replaceTalent = (body: Talent, etag: string, fetchFn: Fetch) =>
 /** Like the PUT, only over the version the talent was opened with. */
 export const deleteTalent = (id: string, etag: string, fetchFn: Fetch) =>
   client.DELETE("/api/talents/{id}", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: { path: { id }, header: { "If-Match": etag } },
   });
 
@@ -124,8 +127,7 @@ export const getNpc = (path: NpcKey, fetchFn: Fetch, signal: AbortSignal) =>
 /** The server picks the stem, and answers it in `Location`. */
 export const createNpc = (world: string, body: Npc, fetchFn: Fetch) =>
   client.POST("/api/worlds/{world}/npcs", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: { path: { world } },
     body,
   });
@@ -137,16 +139,14 @@ export const replaceNpc = (
   fetchFn: Fetch,
 ) =>
   client.PUT("/api/worlds/{world}/npcs/{stem}", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: { path, header: { "If-Match": etag } },
     body,
   });
 
 export const deleteNpc = (path: NpcKey, etag: string, fetchFn: Fetch) =>
   client.DELETE("/api/worlds/{world}/npcs/{stem}", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: { path, header: { "If-Match": etag } },
   });
 
@@ -161,8 +161,7 @@ export const replaceScenario = (
   fetchFn: Fetch,
 ) =>
   client.PUT("/api/worlds/{world}/scenario", {
-    parseAs: "text",
-    fetch: sending(fetchFn),
+    ...writing(fetchFn),
     params: {
       path: { world },
       header:
@@ -195,11 +194,7 @@ export const replaceTrackList = (
     etag === NO_FILE
       ? ({ "If-None-Match": NO_FILE } as const)
       : { "If-Match": etag };
-  const request = {
-    parseAs: "text" as const,
-    fetch: sending(fetchFn),
-    body,
-  };
+  const request = { ...writing(fetchFn), body };
   return world === null
     ? client.PUT("/api/common/music", { ...request, params: { header } })
     : client.PUT("/api/worlds/{world}/music", {
@@ -221,11 +216,6 @@ export const getRule = (
     ...options(fetchFn, signal),
     params: { path: { id } },
   });
-
-const writing = (fetchFn: Fetch) => ({
-  parseAs: "text" as const,
-  fetch: sending(fetchFn),
-});
 
 /** The server picks the id of a new state or quality. */
 export const createRuleEntry = (

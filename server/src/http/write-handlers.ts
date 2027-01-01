@@ -30,19 +30,16 @@ import {
 import type { Saved, WriteFailure } from "../domain/result.ts";
 import {
   anyScope,
-  dataDirOf,
   namedScope,
-  pathParams,
+  noParams,
+  paramsOf,
   type Handler,
   type ScopeOfRequest,
 } from "./exchange.ts";
-import { fail, sendInvalid } from "./send.ts";
 import {
-  ifMatch,
-  isJson,
-  readBody,
-  refuse,
-  sendSaved,
+  createHandler,
+  deleteHandler,
+  replaceHandler,
 } from "./write-exchange.ts";
 
 type Writes<
@@ -78,59 +75,32 @@ function catalogWrites<
   scope,
   add,
 }: Writes<Item, E, S>): Record<"create" | "replace" | "remove", Handler> {
+  const { freeText } = resource;
+  const params = paramsOf(entryParams);
   return {
-    create: async (_, x) => {
-      const dataDir = await dataDirOf(x);
-      if (dataDir === undefined) return;
-      if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
-      const body = await readBody(x.req, newSchema, resource.freeText);
-      if (!body.ok) return sendInvalid(x.res, body.issues);
-      const made = await add(dataDir, body.value);
-      if (!made.ok) return refuse(x, made);
-      const location = `${url}/${made.entity.id}`;
-      sendSaved(x, 201, key, made, { Location: location });
-    },
-    replace: async (context, x) => {
-      const params = pathParams(entryParams, context, x);
-      if (!params) return fail(x.res, "invalidPath");
-      const dataDir = await dataDirOf(x);
-      if (dataDir === undefined) return;
-      if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
-      const expected = ifMatch(x.req);
-      if (expected === undefined) return fail(x.res, "preconditionRequired");
-      const body = await readBody(x.req, schema, resource.freeText);
-      if (!body.ok) return sendInvalid(x.res, body.issues);
-      if (body.value.id !== params.id)
-        return sendInvalid(x.res, [
-          { path: "/id", code: "invalidValue", params: { field: "id" } },
-        ]);
-      const saved = await replaceEntryOf(
-        resource,
-        dataDir,
-        body.value,
-        expected,
-        scope(x),
-      );
-      if (!saved.ok) return refuse(x, saved);
-      sendSaved(x, 200, key, saved, {});
-    },
-    remove: async (context, x) => {
-      const params = pathParams(entryParams, context, x);
-      if (!params) return fail(x.res, "invalidPath");
-      const dataDir = await dataDirOf(x);
-      if (dataDir === undefined) return;
-      const expected = ifMatch(x.req);
-      if (expected === undefined) return fail(x.res, "preconditionRequired");
-      const gone = await deleteEntry(
-        resource,
-        dataDir,
-        params.id,
-        expected,
-        scope(x),
-      );
-      if (!gone.ok) return refuse(x, gone);
-      x.res.writeHead(204, { "Cache-Control": "no-store" }).end();
-    },
+    create: createHandler({
+      params: noParams,
+      schema: newSchema,
+      freeText,
+      key,
+      create: (dataDir, _, value) => add(dataDir, value),
+      location: ({ entity }) => `${url}/${entity.id}`,
+    }),
+    replace: replaceHandler({
+      params,
+      schema,
+      freeText,
+      key,
+      check: ({ id }, value) =>
+        value.id === id
+          ? []
+          : [{ path: "/id", code: "invalidValue", params: { field: "id" } }],
+      save: (dataDir, _, value, expected, x) =>
+        replaceEntryOf(resource, dataDir, value, expected, scope(x)),
+    }),
+    remove: deleteHandler(params, (dataDir, { id }, expected, x) =>
+      deleteEntry(resource, dataDir, id, expected, scope(x)),
+    ),
   };
 }
 
