@@ -207,6 +207,8 @@ export const fr = {
         ? `Supprimer cette illustration ? Les scénarios y renvoient ${n} fois.`
         : "Supprimer cette illustration ?",
     deleted: (title: string) => `Illustration « ${title} » supprimée.`,
+    imageMissing: (file: ParamValue) =>
+      `Le fichier de l’image est introuvable (${file}) : choisissez une autre image avant de changer l’illustration de monde.`,
   },
   load: {
     httpError: (status: ParamValue) => `Échec du chargement (HTTP ${status})`,
@@ -1034,6 +1036,8 @@ export const en: Catalog = {
         ? `Delete this illustration? The scenarios refer to it ${enCount(n, "time", "times")}.`
         : "Delete this illustration?",
     deleted: (title) => `Illustration “${title}” deleted.`,
+    imageMissing: (file) =>
+      `The image file is missing (${file}): choose another image before moving the illustration to another World.`,
   },
   load: {
     httpError: (status) => `Loading failed (HTTP ${status})`,
@@ -1721,6 +1725,8 @@ export const NETWORK_ERRORS = {
 
 /** A move refused: the saved portrait's file is gone, so it cannot follow. */
 export const PORTRAIT_MISSING = "move.portraitMissing";
+/** The same for an Illustration's image. */
+export const IMAGE_MISSING = "move.imageMissing";
 
 const NETWORK_TEXT: Readonly<
   Record<string, (catalog: Catalog, error: LoadError) => string>
@@ -1731,6 +1737,8 @@ const NETWORK_TEXT: Readonly<
     c.load.httpError(params.status ?? "?"),
   [PORTRAIT_MISSING]: (c, { params }) =>
     c.npcEditor.portraitMissing(params.file ?? "?"),
+  [IMAGE_MISSING]: (c, { params }) =>
+    c.illustrationEditor.imageMissing(params.file ?? "?"),
 };
 
 export const loadErrorText = (catalog: Catalog, error: LoadError): string =>

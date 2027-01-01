@@ -12,7 +12,7 @@ import type {
 } from "@dm-display/shared";
 import { IMAGE_TYPES } from "@dm-display/shared";
 import createClient from "openapi-fetch";
-import type { Fetch } from "../utils/apiResponse";
+import { NO_FILE, type Fetch } from "../utils/apiResponse";
 import type { paths } from "./schema";
 
 /** A path of the contract whose GET takes no path parameter: a read view. */
@@ -149,9 +149,6 @@ export const deleteNpc = (path: NpcKey, etag: string, fetchFn: Fetch) =>
     ...writing(fetchFn),
     params: { path, header: { "If-Match": etag } },
   });
-
-/** The version of a file that does not exist: writing over it creates it. */
-export const NO_FILE = "*";
 
 /** `etag` is the one the Scenario was opened with, or `NO_FILE`. */
 export const replaceScenario = (

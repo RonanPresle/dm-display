@@ -14,6 +14,7 @@ import {
   replaceTalent,
 } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
+import { deleted, outcomeOf } from "./apiResponse";
 import { customCopyNames } from "./customCopyNames";
 
 export type TalentDraft = {
@@ -71,16 +72,19 @@ export const talentBody = (draft: TalentDraft, talent: Talent): Talent => ({
   ...newTalentBody(draft),
 });
 
-const talentReply = apiTalentResponseSchema.transform(
-  ({ talent, warnings }) => ({ entry: talent, warnings }),
+const talentOutcome = outcomeOf(
+  apiTalentResponseSchema.transform(({ talent, warnings }) => ({
+    entry: talent,
+    warnings,
+  })),
 );
 
 export const talentAccess = (id: string): EntryAccess<Talent, TalentDraft> => ({
-  load: (fetchFn, signal) => getTalent(id, fetchFn, signal),
+  load: (fetchFn, signal) => talentOutcome(getTalent(id, fetchFn, signal)),
   replace: (draft, talent, etag, fetchFn) =>
-    replaceTalent(talentBody(draft, talent), etag, fetchFn),
-  remove: (talent, etag, fetchFn) => deleteTalent(talent.id, etag, fetchFn),
-  schema: talentReply,
+    talentOutcome(replaceTalent(talentBody(draft, talent), etag, fetchFn)),
+  remove: (talent, etag, fetchFn) =>
+    deleted(deleteTalent(talent.id, etag, fetchFn)),
   toDraft: talentDraft,
 });
 
@@ -88,6 +92,6 @@ export const newTalentAccess = (
   source: TalentRecord | null,
 ): CreateAccess<Talent, TalentDraft> => ({
   draft: newTalentDraft(source),
-  create: (draft, fetchFn) => createTalent(newTalentBody(draft), fetchFn),
-  schema: talentReply,
+  create: (draft, fetchFn) =>
+    talentOutcome(createTalent(newTalentBody(draft), fetchFn)),
 });

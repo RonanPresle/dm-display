@@ -27,23 +27,27 @@ export function useTrackEditor(
     current,
     select: setSelected,
     playerRef,
-    isPlaying: (track: MusicTrack) =>
-      current?.id === track.id && playerRef.current?.isPlaying() === true,
-    ref: editor.ref,
-    target: editor.target,
     create: (world: TrackScope) => open({ kind: "new", world }),
     edit: (track: MusicTrack) => open({ kind: "edit", track }),
-    close,
-    deleted: () => {
-      close();
-      void refresh();
-    },
-    saved: (previous: MusicTrack | null, draft: TrackDraft) => {
-      close();
-      // Picked once the list holds it, so that playback does not stop between.
-      void refresh().then(() => {
-        if (previous) setSelected((s) => afterSave(s, previous, draft));
-      });
+    /** What the editor's slot takes. */
+    slot: {
+      ref: editor.ref,
+      target: editor.target,
+      isPlaying: (track: MusicTrack) =>
+        current?.id === track.id && playerRef.current?.isPlaying() === true,
+      onClose: close,
+      onStale: () => void refresh(),
+      onDeleted: () => {
+        close();
+        void refresh();
+      },
+      onSaved: (previous: MusicTrack | null, draft: TrackDraft) => {
+        close();
+        // Picked once the list holds it, so that playback does not stop between.
+        void refresh().then(() => {
+          if (previous) setSelected((s) => afterSave(s, previous, draft));
+        });
+      },
     },
   };
 }

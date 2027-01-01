@@ -31,7 +31,7 @@ const lookup = ruleLookupOf({
 const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
-const onSaved = vi.fn<(id: string) => void>();
+const onSaved = vi.fn<(talent: Talent) => void>();
 const onDeleted = vi.fn<() => void>();
 const LOADED = { isLoading: false, error: null };
 const NO_USAGE: UsageSources = {
@@ -138,7 +138,7 @@ describe("TalentEditor", () => {
     expect(toast).toHaveBeenCalledWith(
       expect.stringMatching(/^Talent « Aplomb » enregistré\. · .*talents:x/),
     );
-    expect(onSaved).toHaveBeenCalledWith("grit");
+    expect(onSaved.mock.lastCall?.[0].id).toBe("grit");
   });
 
   it("shows a refused field's reason and keeps the draft", async () => {
@@ -243,7 +243,7 @@ describe("TalentEditor", () => {
         ifMatch: '"v2"',
         body: { name: { fr: "Aplomb" } },
       });
-      expect(onSaved).toHaveBeenCalledWith("grit");
+      expect(onSaved.mock.lastCall?.[0].id).toBe("grit");
     });
   });
 
@@ -265,7 +265,7 @@ describe("TalentEditor", () => {
     expect(onClose).not.toHaveBeenCalled();
 
     await act(async () => answer());
-    expect(onSaved).toHaveBeenCalledWith("grit");
+    expect(onSaved.mock.lastCall?.[0].id).toBe("grit");
   });
 
   it("asks before closing only once the draft has changed", async () => {

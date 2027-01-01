@@ -10,7 +10,6 @@ import {
   useEntryEditor,
   useNewEntry,
   type EntryEditor,
-  type Sent,
 } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
 import { useCatalog } from "../i18n/useCatalog";
@@ -74,7 +73,7 @@ function TrackPanel<E>(p: TrackPanelProps<E>) {
 function useTrackSaved(p: FrameProps, previous: MusicTrack | null) {
   const { tx } = useCatalog();
   const toast = useToast();
-  return (_: unknown, { draft }: Sent<TrackDraft>) => {
+  return (_: unknown, draft: TrackDraft) => {
     toast(tx.trackEditor.saved(draft.title.trim()));
     p.onSaved(previous, draft);
   };

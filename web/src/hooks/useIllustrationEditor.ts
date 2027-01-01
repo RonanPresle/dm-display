@@ -34,5 +34,16 @@ export function useIllustrationEditor(
     close();
     void refresh();
   };
-  return { target, ref, close, edit, create, saved };
+  return {
+    edit,
+    create,
+    /** What the editor's slot takes. */
+    slot: {
+      ref,
+      target,
+      onClose: close,
+      onStale: () => void refresh(),
+      onSaved: saved,
+    },
+  };
 }

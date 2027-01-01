@@ -11,7 +11,7 @@ import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import type { RuleLookup } from "../utils/ruleLookup";
-import { createdNpc, npcId, parseNpcId } from "../api/client";
+import { npcId, parseNpcId } from "../api/client";
 import { newNpcAccess, npcAccess, type NpcDraft } from "../utils/npcDraft";
 import { npcTargetKey, type NpcEditorTarget } from "../utils/npcEditorTarget";
 import { labelledRefusal } from "../utils/npcIssues";
@@ -92,12 +92,11 @@ export function NpcEditor(p: NpcEditorProps) {
   const editor = useEntryEditor(
     access,
     {
-      onSaved: (saved, { response }) => {
+      onSaved: (saved) => {
         toasts.saved(saved);
-        // Only a move creates a file.
-        const to = createdNpc(response);
-        if (to) p.onMoved(p.id, npcId(to));
-        else p.onSaved(p.id);
+        const id = npcId(saved.entry);
+        if (id === p.id) p.onSaved(id);
+        else p.onMoved(p.id, id);
       },
       onStale: p.onStale,
       onDeleted: (npc) => {
@@ -139,10 +138,9 @@ export function NewNpcEditor(p: NewNpcEditorProps) {
   const editor = useNewEntry(
     access,
     {
-      onSaved: (saved, { response }) => {
+      onSaved: (saved) => {
         toasts.saved(saved);
-        const made = createdNpc(response);
-        p.onSaved(made ? npcId(made) : "");
+        p.onSaved(npcId(saved.entry));
       },
       onStale: p.onStale,
     },
