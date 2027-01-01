@@ -13,6 +13,8 @@ Scaffold `<DATA_DIR>/worlds/<world>/` in one shot with `npcs/`, `images/`, and `
 2. Verify the resolved path exists and is a readable directory.
 3. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 
+The GM screen writes the same tree, and may rewrite a file at any time: see "Files the GM screen writes too" in `.agents/skills/data-writing-rules.md`. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
+
 ## 2. Validate the world name
 
 1. Ask for the target world directory name if the user did not provide one.
@@ -46,7 +48,7 @@ Before writing anything:
    - Keep all sections as clean GitHub Flavored Markdown (GFM), including the `- [ ]` task list under `TODOs`.
    - Keep French by default; translate headings and prompts only if the user explicitly requested another language.
    - If the user supplied world or scenario context (pitch, setting, NPCs, scenes, etc.), fill in the relevant sections directly; otherwise leave the placeholder prompts ready to complete.
-   - Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file.
+   - Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file with LF line endings and one trailing newline.
 
 ## 5. Report
 

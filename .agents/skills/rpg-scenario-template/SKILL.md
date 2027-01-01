@@ -13,6 +13,8 @@ Generate `<DATA_DIR>/worlds/<world>/scenario.md` in one shot from the colocated 
 2. Verify the resolved path exists and is a readable directory.
 3. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 
+The GM screen writes the same tree, and may rewrite a file at any time: see "Files the GM screen writes too" in `.agents/skills/data-writing-rules.md`. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
+
 ## 2. Validate the world name
 
 1. Ask for the target world directory name if the user did not provide one.
@@ -39,7 +41,7 @@ Target file: `<DATA_DIR>/worlds/<world>/scenario.md`.
 3. Keep all sections as clean GitHub Flavored Markdown (GFM), including the `- [ ]` task list under `TODOs`.
 4. Keep French by default; translate headings and prompts only if the user explicitly requested another language.
 5. If the user supplied scenario context (pitch, setting notes, NPCs, scenes, etc.), fill in the relevant sections directly; otherwise leave the placeholder prompts ready to complete.
-6. Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file (and create `worlds/<world>/npcs/` and `worlds/<world>/images/` only if the user chose full scaffolding).
+6. Write `<DATA_DIR>/worlds/<world>/scenario.md` as a regular UTF-8 file with LF line endings and one trailing newline (and create `worlds/<world>/npcs/` and `worlds/<world>/images/` only if the user chose full scaffolding).
 
 ## 5. References
 
@@ -47,6 +49,8 @@ The Scénario Page turns two markups into links and fills its References column 
 
 - `[[npcs:<stem>]]` / `[[npcs:<stem>|<display>]]`: the NPC `worlds/<world>/npcs/<stem>.json` of the same World only.
 - `[[illustrations:<id>]]` / `[[illustrations:<id>|<display>]]`: an Illustration of any World or Common, by its `illustrations.json` id (see `rpg-add-illustration`). Ids must be unique across DATA_DIR.
+
+In a table row, write the pipe of a labelled Reference as `\|` (`[[npcs:<stem>\|<display>]]`), or it ends the cell.
 
 When the user supplied NPCs or Illustrations, cite them this way (check that the NPC file exists and the id is in a catalog). A reference that resolves to nothing shows as plain text and raises a warning, so never invent a stem or an id.
 

@@ -9,7 +9,7 @@ Interactively create `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` and validate i
 
 ## 1. Resolve `DATA_DIR` and choose the world
 
-1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says. The GM screen writes the same files: follow "Files the GM screen writes too" there. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
 2. List existing World directories in `<DATA_DIR>/worlds/`: immediate subdirectories whose name does not start with `.`.
 3. Ask the user to pick an existing world (if not already given). If no playable world exists, or if the user wants a new world, suggest running `rpg-new-world` first instead of creating a half-scaffolded world.
 4. Enforce the same path-safety rules as `server/src/storage/paths.ts` on the chosen world name:
@@ -39,17 +39,17 @@ Before drafting stats, inspect the data available (missing or empty files are no
    - `abilities[].description`, `talents[].note` and `notes` are GFM Markdown (see the data-writing rules; a pipe inside a table row is `\|`).
    - `strainThreshold` is typically set for a `nemesis` and omitted for a `minion` or `rival`; a minion's group skills have no `rank`.
    - A talent's `rank` follows its `ranked` flag in the talent list: a ranked talent needs it, an unranked one has none.
-   - `portrait` is a path relative to `<DATA_DIR>/worlds/<world>/images/` of an image found in step 2 (e.g. `capitaine.png` or `pnj/capitaine.png`); omit it when none is chosen.
+   - `portrait` is a path relative to `<DATA_DIR>/worlds/<world>/images/` of an image found in step 2 (e.g. `capitaine.png` or `pnj/capitaine.png`); omit it when none is chosen. A portrait the user has outside `images/` is copied (never moved, never over a file) into `images/pnj/`, where the screen puts portraits.
 4. **Offer English**: once the French stat block is settled, ask whether to add English. If yes, translate every free-text field following the data-writing rules.
 
 ## 4. Preview and confirm before writing
 
-1. Derive a safe lowercase slug filename `<slug>.json` from the NPC name (non-empty ASCII kebab-case, matching `server/src/storage/paths.ts` safe-segment rules: no `/`, `\`, `..`, `\0`, or leading `.`). If a safe slug cannot be derived, ask the user for one. Target path: `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`.
+1. Derive the filename `<slug>.json` from the NPC name with the slug rule of `.agents/skills/data-writing-rules.md`. A name already in `npcs/` or in `<DATA_DIR>/.trash/worlds/<world>/npcs/` is taken, ignoring case: a new NPC gets the next suffix. Target path: `<DATA_DIR>/worlds/<world>/npcs/<slug>.json`.
 2. Show the full JSON preview and exact target path, and ask the user for explicit confirmation before writing.
 3. Before writing, check filesystem safety without following symlinks (`lstat`):
    - **Never delete existing files.**
    - **`npcs/` directory**: if `<DATA_DIR>/worlds/<world>/npcs` does not exist, create it; if it exists as a file or symlink rather than a directory, stop and warn the user.
-   - **Overwrite protection**: if `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` already exists, **never** overwrite it silently. Stop and warn if it is a directory or symlink; otherwise ask for explicit confirmation to overwrite or offer a different slug.
+   - **Overwrite protection**: if `<DATA_DIR>/worlds/<world>/npcs/<slug>.json` already exists, **never** overwrite it silently. Stop and warn if it is a directory or symlink; otherwise ask whether the user means to change that NPC (it keeps its file name) or to add another (next suffix), and overwrite only on explicit confirmation.
 
 ## 5. Write and validate
 

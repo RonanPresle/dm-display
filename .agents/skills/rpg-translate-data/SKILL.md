@@ -9,7 +9,7 @@ Work the Translation coverage report of `DATA_DIR`: add English to every French 
 
 ## 1. Resolve `DATA_DIR`
 
-Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says. The GM screen writes the same files: follow "Files the GM screen writes too" there. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
 
 ## 2. Start valid
 

@@ -9,16 +9,16 @@ Interactively author a custom Genesys talent in the Custom talent catalog, `<DAT
 
 ## 1. Resolve `DATA_DIR` and inspect existing data
 
-1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+1. Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says. The GM screen writes the same files: follow "Files the GM screen writes too" there. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
 2. Inspect existing optional data (a missing file or directory is normal and must not block creation):
-   - **Official talents (`GET /api/talents`, `isCustom: false`)** and **Custom talents (the `entries` of `<DATA_DIR>/common/talents.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions.
+   - **Official talents (`GET /api/talents`, `isCustom: false`)** and **Custom talents (the `entries` of `<DATA_DIR>/common/talents.json`)**: collect every existing talent `id` (normalized lowercase) to detect collisions. Add those of `<DATA_DIR>/.trash/common/talents.json`: a deleted id stays taken.
    - **Rules**: the Official states and qualities (`GET /api/rules`) and the Custom ones of `<DATA_DIR>/common/rules/states.json` and `qualities.json`: list their ids, the only `states` and `qualities` ids a Reference may cite.
 
 ## 2. Interactive Q&A
 
 Ask concise questions (French by default) to fill every field of a talent entry in `schemas/talents.schema.json`, the JSON Schema of the talent catalog, following `.agents/skills/data-writing-rules.md` for free text, game wording and References. What the schema does not say:
 
-- **`id`**: propose a kebab-case slug derived from the name. Check it at once against every id collected in step 1 (case-insensitive, Official and Custom): a Custom talent never reuses an existing id, so pick another on a collision.
+- **`id`**: propose the slug of the French name (the slug rule of the data-writing rules). Check it at once against every id collected in step 1 (case-insensitive, Official and Custom): a Custom talent never reuses an existing id, so pick another on a collision.
 - **`description`**: GFM Markdown; raw HTML is escaped, so write none. Its References use ids found in step 1 (e.g. `[[states:disoriented]]`, `[[qualities:pierce|Pierce 2]]`).
 - **`source`**: the campaign or setting label, omitted when there is none.
 - Leave out `isCustom`: the server sets it on every talent of `<DATA_DIR>/common/talents.json`.
