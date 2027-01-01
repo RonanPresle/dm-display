@@ -22,6 +22,9 @@ export const ERROR_CODES = {
   officialReadOnly: [],
   // A move to a catalog that already has an entry of that id
   idTaken: [],
+  // A whole list replaced while its file holds invalid entries, which no read
+  // gives and the write would erase
+  invalidEntries: [],
   // A body that fails its schema; the response lists the issues
   invalidBody: [],
   // A PUT or DELETE without `If-Match`

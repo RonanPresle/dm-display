@@ -671,8 +671,6 @@ export const fr = {
     readOnly: (scope: string) => `${scope} : liste en lecture seule`,
     readOnlyFix:
       "Corrigez music.json à la main puis actualisez. Enregistrer maintenant effacerait les pistes invalides.",
-    saveRefused:
-      "La liste est en lecture seule : corrigez music.json à la main.",
     confirmDelete: (playing: boolean) =>
       "Supprimer cette piste ?" +
       (playing ? " Elle est en cours de lecture et sera arrêtée." : ""),
@@ -802,6 +800,8 @@ export const fr = {
     payloadTooLarge: () => "Fichier trop volumineux (20 Mo maximum)",
     officialReadOnly: () => "Le contenu officiel est en lecture seule",
     idTaken: () => "La destination a déjà une entrée avec cet identifiant",
+    invalidEntries: () =>
+      "La liste est en lecture seule : son fichier contient des entrées invalides, à corriger à la main",
     invalidBody: () => "Les données envoyées ne sont pas valides",
     preconditionRequired: () => "La version modifiée n’est pas précisée",
     preconditionFailed: () => "Les données ont changé depuis leur lecture",
@@ -1486,7 +1486,6 @@ export const en: Catalog = {
     readOnly: (scope) => `${scope}: read-only list`,
     readOnlyFix:
       "Fix music.json by hand, then refresh. Saving now would drop the invalid tracks.",
-    saveRefused: "The list is read-only: fix music.json by hand.",
     confirmDelete: (playing) =>
       "Delete this track?" + (playing ? " It is playing and will stop." : ""),
     saved: (title) => `Track “${title}” saved.`,
@@ -1612,6 +1611,8 @@ export const en: Catalog = {
     payloadTooLarge: () => "File too large (20 MB at most)",
     officialReadOnly: () => "Official content is read-only",
     idTaken: () => "The destination already has an entry with this id",
+    invalidEntries: () =>
+      "The list is read-only: its file holds invalid entries, to fix by hand",
     invalidBody: () => "The data sent is not valid",
     preconditionRequired: () => "The version being changed is not given",
     preconditionFailed: () => "The data changed since it was read",
@@ -1721,9 +1722,6 @@ export const NETWORK_ERRORS = {
 /** A move refused: the saved portrait's file is gone, so it cannot follow. */
 export const PORTRAIT_MISSING = "move.portraitMissing";
 
-/** A track save refused: the list has warnings, which the web checks itself. */
-export const TRACK_LIST_READ_ONLY = "music.readOnlyList";
-
 const NETWORK_TEXT: Readonly<
   Record<string, (catalog: Catalog, error: LoadError) => string>
 > = {
@@ -1733,7 +1731,6 @@ const NETWORK_TEXT: Readonly<
     c.load.httpError(params.status ?? "?"),
   [PORTRAIT_MISSING]: (c, { params }) =>
     c.npcEditor.portraitMissing(params.file ?? "?"),
-  [TRACK_LIST_READ_ONLY]: (c) => c.trackEditor.saveRefused,
 };
 
 export const loadErrorText = (catalog: Catalog, error: LoadError): string =>

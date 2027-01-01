@@ -74,13 +74,13 @@ A scope's whole list is one resource, in the shape of its file: `GET` and `PUT /
 - The body is `{ "entries": [{ "title", "url" }] }`; `GET` and a successful `PUT` answer `{ "music": { "entries" }, "warnings" }` with an `ETag` of the file's bytes. `GET` answers `404` for a scope with no `music.json`.
 - A `PUT` sends `If-Match` to replace the file, or `If-None-Match: *` to create it. It writes the tracks in the order sent, as canonical JSON, keeping `$schema`. Each `url` stays as written. An entry sent as `GET` gave it stays in the file as it was, unknown keys and spacing included; only a changed or new entry is written afresh.
 - A link that is not a recognised YouTube video is refused (`400`, `invalidYoutubeUrl`), and nothing is written.
-- `GET` leaves out an invalid entry and warns about it, so a `PUT` of the list it gave removes that entry from the file.
+- `GET` leaves out an invalid entry and warns about it, so a `PUT` over a file that holds one is refused (`409`, `invalidEntries`), and nothing is written: it would erase that entry.
 
 ## Editing on the GM screen
 
 The track list of the music bar offers **+ New track** and an **Edit** button on each track, which also removes it. The editor takes a title, a YouTube link and a scope (a World or Global, for Common). Every change saves the scope's whole list; changing the scope writes the target list first, then removes the track from the old one. There is no reordering on screen: edit `music.json` for that.
 
-A scope whose `music.json` has warnings is read-only on screen, because saving the list would remove the invalid entries. Fix the file by hand, then **Refresh**.
+A scope whose `music.json` has warnings is read-only on screen, because saving the list would erase the invalid entries; the server refuses such a save too. Fix the file by hand, then **Refresh**.
 
 A track list is always saved whole: the file is rewritten as canonical JSON (2-space indent, trailing newline) with the list as sent, and a removed track is not kept in `.trash/`. The screen may rewrite it at any time.
 

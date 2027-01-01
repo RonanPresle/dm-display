@@ -3283,7 +3283,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description A move to a catalog that has the id (`idTaken`). */
+            /** @description A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4714,6 +4714,23 @@ export interface operations {
                     };
                 };
             };
+            /** @description A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
             /** @description The track list changed, is gone or already exists (`preconditionFailed`). */
             412: {
                 headers: {
@@ -4981,6 +4998,23 @@ export interface operations {
             };
             /** @description No such entry or World (`notFound`). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A move to a catalog that has the id (`idTaken`), or a list whose file holds invalid entries (`invalidEntries`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

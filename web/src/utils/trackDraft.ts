@@ -1,8 +1,7 @@
 /**
  * How the track editor reads and writes `music.json`. The API takes a scope's
- * whole list, so every write starts from the list as it is now, and is refused
- * if that list has warnings: the server leaves invalid tracks out of it, and
- * saving it would drop them.
+ * whole list, so every write starts from the list as it is now. The server
+ * refuses to replace a list that holds invalid tracks, which it would erase.
  */
 import {
   apiTrackListResponseSchema,
@@ -14,7 +13,6 @@ import {
 } from "@dm-display/shared";
 import { getTrackList, NO_FILE, replaceTrackList } from "../api/client";
 import type { CreateAccess, EntryAccess } from "../hooks/useEntryEditor";
-import { TRACK_LIST_READ_ONLY } from "../i18n/catalog";
 import { readReply, type ApiReply, type Fetch } from "./apiResponse";
 
 export type TrackDraft = {
@@ -87,7 +85,6 @@ async function append(
 ): Promise<ApiReply | null> {
   const list = await readList(world, fetchFn);
   if (!list.ok) return list.reply;
-  if (list.warnings.length > 0) return failed(TRACK_LIST_READ_ONLY, 409);
   if (once && list.entries.some((e) => same(e, entry))) return null;
   return put(world, [...list.entries, entry], list.etag, fetchFn);
 }
@@ -117,9 +114,10 @@ async function rewrite(
 ): Promise<ApiReply> {
   const list = await readList(track.world, fetchFn);
   if (!list.ok) return list.reply;
-  if (list.etag === etag) {
-    if (list.warnings.length > 0) return failed(TRACK_LIST_READ_ONLY, 409);
-    const refused = await before?.();
+  if (before && list.etag === etag) {
+    // Refused before the other list is written: a move must not stop halfway.
+    if (list.warnings.length > 0) return failed("invalidEntries", 409);
+    const refused = await before();
     if (refused && !refused.response.ok) return refused;
   }
   const original = opened.entries[indexOfTrack(opened.entries, track)];
