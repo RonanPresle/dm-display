@@ -9,7 +9,7 @@ Interactively add one entry to `<DATA_DIR>/worlds/<world>/illustrations.json` or
 
 ## 1. Resolve `DATA_DIR`
 
-Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
+Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says. The GM screen writes the same files: follow "Files the GM screen writes too" there. A folder written before the GM screen could edit it is converted first: `pnpm format:data`, with the server stopped.
 
 ## 2. Choose the scope and the source file
 
@@ -22,8 +22,8 @@ Resolve `DATA_DIR` as `.agents/skills/data-writing-rules.md` says.
 1. **Category**: one of `map`, `place`, `npc`, `lore`, `handout` (Cartes, Lieux, PNJ, Univers, Aides de jeu). The category is never inferred from the folder: always ask or confirm.
 2. **French title**: non-empty, trimmed. It is shown on screen and must not leak a filename or a spoiler.
 3. **English title**: offer it, following `.agents/skills/data-writing-rules.md`. Store a plain French string when the user declines English, otherwise `{ "fr": ..., "en": ... }`.
-4. **Destination file** (`file`): the path relative to the scope's `images/`. Propose `<category>/<name>` (e.g. `maps/tavern.png`; the folder is a convention only, subfolders are free), with `<name>` a lowercase ASCII kebab-case version of the title plus the source extension. Each segment must be non-empty, without `\`, `..`, `\0` or a leading `.`; never absolute.
-5. **Id**: propose a slug from the title (lowercase ASCII kebab-case, matching `^[a-z0-9][a-z0-9_-]*$`). Ids are unique across **all** of DATA_DIR (Common and every World), so check before proposing: read `<DATA_DIR>/common/illustrations.json` and every `<DATA_DIR>/worlds/*/illustrations.json` that exists, collect every `entries[].id`, and if the slug is taken, ask for another or suggest a suffixed one. A duplicate would flag both entries unresolvable for Scenario references.
+4. **Destination file** (`file`): the path relative to the scope's `images/`. Propose `illustrations/<name>` (e.g. `illustrations/tavern.png`), where the screen puts its uploads, with `<name>` the slug of the title plus the source extension. A file already under `images/` keeps its path: subfolders are free. Each segment must be non-empty, without `\`, `..`, `\0` or a leading `.`; never absolute.
+5. **Id**: propose the slug of the French title (the slug rule of the data-writing rules). Ids are unique across **all** of DATA_DIR (Common and every World), so check before proposing: read `<DATA_DIR>/common/illustrations.json` and every `<DATA_DIR>/worlds/*/illustrations.json` that exists, and the same catalogs under `<DATA_DIR>/.trash/` (a deleted id stays taken), collect every `entries[].id`, and if the slug is taken, ask for another or suggest a suffixed one. A duplicate would flag both entries unresolvable for Scenario references.
 
 ## 4. Preview and confirm before writing
 
