@@ -62,6 +62,70 @@ export type Refusal = {
   etag: string | null;
 };
 
+export type Refused = { ok: false; refusal: Refusal };
+
+/**
+ * What became of a request on one entry, free of HTTP: status codes and
+ * headers stop here. `etag` is the version read or written, null for an
+ * Official entry or a delete.
+ */
+export type Outcome<T> = { ok: true; data: T; etag: string | null } | Refused;
+
+/** A refusal decided here; `etag` is the current version of a stale write. */
+export const refused = (
+  code: string,
+  params: LoadError["params"] = {},
+  etag: string | null = null,
+): Refused => ({
+  ok: false,
+  refusal: { error: { code, params }, issues: [], etag },
+});
+
+export const isRefusedAs = <T>(outcome: Outcome<T>, code: string) =>
+  !outcome.ok && outcome.refusal.error.code === code;
+
+export function readOutcome<T>(reply: ApiReply, schema: Schema<T>): Outcome<T> {
+  const read = readReply(reply, schema);
+  const etag = reply.response.headers.get("ETag");
+  if (read.ok) return { ...read, etag };
+  const body = apiWriteErrorResponseSchema.safeParse(reply.error);
+  const issues = (body.success && body.data.issues) || [];
+  return { ok: false, refusal: { error: read.error, issues, etag } };
+}
+
+/** `readOutcome` over `schema`, for a request just sent. */
+export const outcomeOf =
+  <T>(schema: Schema<T>) =>
+  async (reply: Promise<ApiReply>) =>
+    readOutcome(await reply, schema);
+
+/** A DELETE answers 204: there is nothing to read. */
+export const deleted = outcomeOf<null>({
+  safeParse: () => ({ success: true, data: null }),
+});
+
+/** The version of a file that does not exist: writing over it creates it. */
+export const NO_FILE = "*";
+
+/**
+ * `outcomeOf` for the PUT of a whole file (a Scenario, a track list). One
+ * deleted since it was opened is stale with no current ETag: its version is
+ * then `NO_FILE`, so that overwriting creates it again.
+ */
+export const fileOutcomeOf = <T>(schema: Schema<T>) => {
+  const read = outcomeOf(schema);
+  return async (reply: Promise<ApiReply>): Promise<Outcome<T>> => {
+    const outcome = await read(reply);
+    if (outcome.ok || !isRefusedAs(outcome, "preconditionFailed"))
+      return outcome;
+    const { refusal } = outcome;
+    return {
+      ok: false,
+      refusal: { ...refusal, etag: refusal.etag ?? NO_FILE },
+    };
+  };
+};
+
 export type WriteReply<T> =
   { ok: true; data: T } | { ok: false; refusal: Refusal };
 
