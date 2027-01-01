@@ -13,9 +13,9 @@ The GM screen edits the same files, and may rewrite one at any time: read a file
 
 - JSON is canonical: 2-space indent, LF line endings, one trailing newline. A save from the screen writes the edited entry in the schema's field order and drops its unknown keys; the other entries, the top-level keys and `$schema` stay as they were.
 - **Slug**, the id of a new entry: take the French name (or title), else the English one; decompose it (NFD) and strip the accents; lowercase; `œ` → `oe`, `æ` → `ae`; turn each run outside `[a-z0-9]` into one `-`; trim the dashes; cut at 60 characters and trim again. When nothing is left, use the type: `talent`, `skill`, `state`, `quality`, `illustration` or `npc`. An NPC's slug is its file name, less `.json`.
-- A taken slug gets `-2`, `-3`…
-- **An id never changes**, NPC file names included, even when the name does: other files cite it.
-- **Deleted content stays taken.** The screen moves it to `<DATA_DIR>/.trash/`, at the same path: a deleted entry into a catalog of the same name, a deleted NPC as its file. An id found there is taken: never give it to a new entry. For an NPC, that is `.trash/worlds/<world>/npcs/`. Leave `.trash/` as it is.
+- A slug is taken by a live entry, a deleted one (below) or an Official one of the same type; a taken slug gets `-2`, `-3`…
+- **An id never changes**, NPC file names included, even when the name does: other files cite it. The one exception: the screen moves an NPC to another World by creating it there, under the slug of its current name, and deleting the old file.
+- **A deleted id stays taken.** The screen moves a deleted NPC file or catalog entry (talent, Skill, state, quality, Illustration) to the same path under `<DATA_DIR>/.trash/`, such as `.trash/worlds/<world>/npcs/`. Never give an id found there to a new entry, and leave `.trash/` as it is. Music tracks have no stored id: a removed one is not kept.
 - A folder written before the GM screen could edit it (talents still in `common/talents/`, JSON not canonical) is converted by `pnpm format:data`, run with the server stopped.
 
 ## Vocabulary by id
