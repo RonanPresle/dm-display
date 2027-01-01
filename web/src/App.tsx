@@ -623,6 +623,7 @@ function Shell({
                         ruleLookup={markupLookup}
                         active={editorActive("npcs")}
                         onClose={npcEditor.close}
+                        onStale={() => void refreshAfter("npcs")}
                         onSaved={onNpcSaved}
                         onDeleted={onNpcDeleted}
                         onMoved={onNpcMoved}
@@ -634,6 +635,7 @@ function Shell({
                         ruleLookup={markupLookup}
                         active={editorActive("talents")}
                         onClose={talentEditor.close}
+                        onStale={() => void refreshAfter("talents")}
                         onSaved={onTalentSaved}
                         onDeleted={onTalentDeleted}
                         usage={usage}
@@ -644,6 +646,7 @@ function Shell({
                         worlds={usage.worlds}
                         active={editorActive("images")}
                         onClose={images.close}
+                        onStale={() => void refreshAfter("illustrations")}
                         onSaved={images.saved}
                         usage={usage}
                       />
@@ -655,6 +658,7 @@ function Shell({
                         isPlaying={tracks.isPlaying}
                         active={ruleEditor.target === null}
                         onClose={tracks.close}
+                        onStale={() => void refreshAfter("music")}
                         onSaved={tracks.saved}
                         onDeleted={tracks.deleted}
                       />
@@ -663,6 +667,10 @@ function Shell({
                         target={ruleEditor.target}
                         ruleLookup={markupLookup}
                         onClose={ruleEditor.close}
+                        onStale={() => {
+                          if (ruleEditor.target)
+                            void refreshAfter(ruleEditor.target.kind);
+                        }}
                         onSaved={onRuleSaved}
                         onDeleted={onRuleDeleted}
                         usage={usage}

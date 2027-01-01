@@ -1,64 +1,46 @@
-import { pickText, type Talent } from "@dm-display/shared";
-import type { Ref } from "react";
+import type { Talent } from "@dm-display/shared";
 import type { Deletion } from "../hooks/useDeletePrompt";
-import type { Conflict, EntryBody } from "../hooks/useEntryEditor";
-import { useToast } from "../hooks/useToast";
+import type { EntryEditor } from "../hooks/useEntryEditor";
+import { useEntryToasts } from "../hooks/useEntryToasts";
 import { useCatalog } from "../i18n/useCatalog";
-import { savedMessage, type EditorState } from "../utils/editorState";
-import type { EditorHandle } from "../utils/leavePrompt";
 import type { RuleLookup } from "../utils/ruleLookup";
 import type { TalentDraft } from "../utils/talentDraft";
-import { EntryPanel } from "./EntryPanel";
+import { EntryPanel, type EditorFrame } from "./EntryPanel";
 import { TalentFields } from "./TalentFields";
 import { TalentPreview } from "./TalentPreview";
 
 /** What every talent editor takes, to edit or to create. */
-export type TalentEditorFrameProps = {
-  ref: Ref<EditorHandle>;
+export type TalentEditorFrameProps = EditorFrame & {
   ruleLookup: RuleLookup;
-  /** False while the Talents Page is hidden: the draft stays. */
-  active: boolean;
-  onClose: () => void;
   /** The talent is saved: what lists it is stale, and the editor done. */
   onSaved: (id: string) => void;
 };
 
-/** The Toast of a saved talent, then the editor is done. */
-export function useTalentSaved(onSaved: (id: string) => void) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
-  return ({ entry, warnings }: EntryBody<Talent>) => {
-    const name = pickText(entry.name, language).text;
-    toast(savedMessage(tx, tx.talentEditor.saved(name), warnings));
-    onSaved(entry.id);
-  };
-}
+export const useTalentToasts = () =>
+  useEntryToasts(useCatalog().tx.talentEditor, (talent: Talent) => talent.name);
 
-type TalentPanelProps = Omit<TalentEditorFrameProps, "onSaved"> & {
+type TalentPanelProps<E> = TalentEditorFrameProps & {
   title: string;
   /** The talent edited; null for a new one. */
   id: string | null;
-  state: EditorState<unknown, TalentDraft>;
-  change: (part: Partial<TalentDraft>) => void;
-  save: () => Promise<void>;
-  dirty: boolean;
-  conflict: Conflict | null;
-  /** Null for a talent that does not exist yet. */
-  deletion: Deletion | null;
+  editor: EntryEditor<E, TalentDraft>;
+  askDelete: Deletion["ask"] | null;
 };
 
 /** The side panel of one Custom talent's draft, with its live preview. */
-export function TalentPanel(p: TalentPanelProps) {
+export function TalentPanel<E>(p: TalentPanelProps<E>) {
   return (
-    <EntryPanel {...p} wide={false} french={(d) => d.nameFr} ready={() => true}>
+    <EntryPanel
+      {...p}
+      french={(d) => d.nameFr}
+      valid={() => true}
+      ready={() => true}
+      deleteBlocked={false}
+      wide={false}
+    >
       {(form) => (
         <>
-          <TalentFields
-            {...form}
-            id={p.id}
-            change={p.change}
-            ruleLookup={p.ruleLookup}
-          />
+          <TalentFields {...form} id={p.id} ruleLookup={p.ruleLookup} />
           <TalentPreview draft={form.draft} ruleLookup={p.ruleLookup} />
         </>
       )}

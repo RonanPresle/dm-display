@@ -30,13 +30,17 @@ export function useScenarioEditor(
   );
   const editor = useEntryEditor(
     access,
-    ({ entry, warnings }) => {
-      setEditing(null);
-      toast(savedMessage(tx, tx.scenario.saved(world), warnings));
-      onSaved(world, { scenario: entry, warnings });
+    {
+      onSaved: ({ entry, warnings }) => {
+        setEditing(null);
+        toast(savedMessage(tx, tx.scenario.saved(world), warnings));
+        onSaved(world, { scenario: entry, warnings });
+      },
+      // Nothing else shows a Scenario, and the editor shows the draft.
+      onStale: () => {},
+      // A Scenario is never deleted.
+      onDeleted: () => {},
     },
-    // A Scenario is never deleted.
-    () => {},
     fetchFn,
   );
   const open = editing !== null;

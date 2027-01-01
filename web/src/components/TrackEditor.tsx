@@ -4,18 +4,17 @@ import {
   type TrackScope,
   type ValidationWarning,
 } from "@dm-display/shared";
-import { useMemo, useRef, useState, type Ref } from "react";
+import { useMemo, useState } from "react";
 import type { Deletion } from "../hooks/useDeletePrompt";
 import {
   useEntryEditor,
   useNewEntry,
-  type Conflict,
+  type EntryEditor,
+  type Sent,
 } from "../hooks/useEntryEditor";
 import { useToast } from "../hooks/useToast";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
-import type { EditorState } from "../utils/editorState";
-import type { EditorHandle } from "../utils/leavePrompt";
 import {
   newTrackAccess,
   trackAccess,
@@ -23,56 +22,39 @@ import {
 } from "../utils/trackDraft";
 import type { TrackEditorTarget } from "../utils/trackEditorTarget";
 import { readOnlyLists } from "../utils/trackScope";
-import { EntryPanel } from "./EntryPanel";
+import { EntryPanel, type EditorFrame } from "./EntryPanel";
 import { TrackFields } from "./TrackFields";
 import { TrackListNotice } from "./TrackListNotice";
 
-type FrameProps = {
-  ref: Ref<EditorHandle>;
+type FrameProps = EditorFrame & {
   worlds: readonly string[];
   /** The warnings of the track list, which make a scope read-only. */
   warnings: readonly ValidationWarning[];
-  active: boolean;
-  onClose: () => void;
   /** `previous` is the track edited, null for a new one. The shell closes. */
   onSaved: (previous: MusicTrack | null, saved: TrackDraft) => void;
   onDeleted: () => void;
   fetchFn?: Fetch;
 };
 
-type TrackPanelProps = FrameProps & {
+type TrackPanelProps<E> = FrameProps & {
   title: string;
   /** The scope the track is in, undefined for a new one. */
   source: TrackScope | undefined;
-  state: EditorState<unknown, TrackDraft>;
-  change: (part: Partial<TrackDraft>) => void;
-  save: (draft: TrackDraft) => Promise<void>;
-  dirty: boolean;
-  conflict: Conflict | null;
-  deletion: Deletion | null;
+  editor: EntryEditor<E, TrackDraft>;
+  askDelete: Deletion["ask"] | null;
 };
 
-function TrackPanel(p: TrackPanelProps) {
-  const draft = p.state.kind === "editing" ? p.state.draft : null;
+function TrackPanel<E>(p: TrackPanelProps<E>) {
+  const { state } = p.editor;
+  const draft = state.kind === "editing" ? state.draft : null;
   const scopes = [p.source, draft?.world].filter((w) => w !== undefined);
   const readOnly = readOnlyLists(scopes, p.warnings);
-  const save = () => {
-    if (!draft || extractYoutubeVideoId(draft.url) === null)
-      return Promise.resolve();
-    return p.save(draft);
-  };
   return (
     <EntryPanel
-      ref={p.ref}
-      title={p.title}
-      active={p.active}
-      onClose={p.onClose}
-      state={p.state}
-      save={save}
-      dirty={p.dirty}
-      conflict={p.conflict}
-      deletion={p.deletion && { ...p.deletion, blocked: readOnly.length > 0 }}
+      {...p}
+      deleteBlocked={readOnly.length > 0}
       french={(d) => d.title}
+      valid={(d) => extractYoutubeVideoId(d.url) !== null}
       ready={() => readOnly.length === 0}
       wide={false}
     >
@@ -81,24 +63,21 @@ function TrackPanel(p: TrackPanelProps) {
           {readOnly.map((list) => (
             <TrackListNotice key={list.path} list={list} />
           ))}
-          <TrackFields {...form} change={p.change} worlds={p.worlds} />
+          <TrackFields {...form} worlds={p.worlds} />
         </>
       )}
     </EntryPanel>
   );
 }
 
-/** Tells the shell, then the GM, that `saved` is on disk. */
+/** Tells the shell, then the GM, that the draft sent is on disk. */
 function useTrackSaved(p: FrameProps, previous: MusicTrack | null) {
   const { tx } = useCatalog();
   const toast = useToast();
-  const sentRef = useRef<TrackDraft | null>(null);
-  const onSaved = () => {
-    if (!sentRef.current) return;
-    toast(tx.trackEditor.saved(sentRef.current.title.trim()));
-    p.onSaved(previous, sentRef.current);
+  return (_: unknown, { draft }: Sent<TrackDraft>) => {
+    toast(tx.trackEditor.saved(draft.title.trim()));
+    p.onSaved(previous, draft);
   };
-  return { sentRef, onSaved };
 }
 
 function TrackEditor({
@@ -109,31 +88,30 @@ function TrackEditor({
   const { tx } = useCatalog();
   const toast = useToast();
   const access = useMemo(() => trackAccess(track), [track]);
-  const { sentRef, onSaved } = useTrackSaved(p, track);
-  const onDeleted = () => {
-    toast(tx.trackEditor.deleted(track.title));
-    p.onDeleted();
-  };
-  const editor = useEntryEditor(access, onSaved, onDeleted, p.fetchFn);
-  const deletion: Deletion = {
-    ask: () =>
-      Promise.resolve({
-        ok: true,
-        question: tx.trackEditor.confirmDelete(isPlaying()),
-      }),
-    confirm: () => void editor.remove(),
-  };
+  const editor = useEntryEditor(
+    access,
+    {
+      onSaved: useTrackSaved(p, track),
+      onStale: p.onStale,
+      onDeleted: () => {
+        toast(tx.trackEditor.deleted(track.title));
+        p.onDeleted();
+      },
+    },
+    p.fetchFn,
+  );
   return (
     <TrackPanel
       {...p}
-      {...editor}
+      editor={editor}
       title={tx.trackEditor.titleEdit}
       source={track.world}
-      save={(draft) => {
-        sentRef.current = draft;
-        return editor.save();
-      }}
-      deletion={editor.state.kind === "editing" ? deletion : null}
+      askDelete={() =>
+        Promise.resolve({
+          ok: true,
+          question: tx.trackEditor.confirmDelete(isPlaying()),
+        })
+      }
     />
   );
 }
@@ -142,19 +120,18 @@ function NewTrackEditor({ world, ...p }: FrameProps & { world: TrackScope }) {
   const { tx } = useCatalog();
   // Taken once: the draft keeps what it was opened on.
   const [access] = useState(() => newTrackAccess(world));
-  const { sentRef, onSaved } = useTrackSaved(p, null);
-  const editor = useNewEntry(access, onSaved, p.fetchFn);
+  const editor = useNewEntry(
+    access,
+    { onSaved: useTrackSaved(p, null), onStale: p.onStale },
+    p.fetchFn,
+  );
   return (
     <TrackPanel
       {...p}
-      {...editor}
+      editor={editor}
       title={tx.trackEditor.titleNew}
       source={undefined}
-      save={(draft) => {
-        sentRef.current = draft;
-        return editor.save();
-      }}
-      deletion={null}
+      askDelete={null}
     />
   );
 }

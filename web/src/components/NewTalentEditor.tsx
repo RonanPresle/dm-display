@@ -6,7 +6,7 @@ import type { Fetch } from "../utils/apiResponse";
 import { newTalentAccess } from "../utils/talentDraft";
 import {
   TalentPanel,
-  useTalentSaved,
+  useTalentToasts,
   type TalentEditorFrameProps,
 } from "./TalentPanel";
 
@@ -21,13 +21,24 @@ export function NewTalentEditor(p: NewTalentEditorProps) {
   const { tx } = useCatalog();
   // The draft is taken once: a refresh of the source leaves it alone.
   const [access] = useState(() => newTalentAccess(p.source));
-  const editor = useNewEntry(access, useTalentSaved(p.onSaved), p.fetchFn);
+  const toasts = useTalentToasts();
+  const editor = useNewEntry(
+    access,
+    {
+      onSaved: (saved) => {
+        toasts.saved(saved);
+        p.onSaved(saved.entry.id);
+      },
+      onStale: p.onStale,
+    },
+    p.fetchFn,
+  );
   return (
     <TalentPanel
       {...p}
-      {...editor}
+      editor={editor}
       id={null}
-      deletion={null}
+      askDelete={null}
       title={tx.talentEditor.titleNew}
     />
   );

@@ -28,6 +28,7 @@ const lookup = ruleLookupOf({
   talents: [{ ...GRIT, isCustom: true }, PARRY],
 });
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
@@ -70,6 +71,7 @@ const open = async (
             ruleLookup={lookup}
             active
             onClose={onClose}
+            onStale={onStale}
             onSaved={onSaved}
             onDeleted={onDeleted}
             usage={usage}

@@ -1,7 +1,6 @@
-import { pickText, totalLinks, type Talent } from "@dm-display/shared";
+import { totalLinks } from "@dm-display/shared";
 import { useMemo } from "react";
 import { useEntryEditor } from "../hooks/useEntryEditor";
-import { useToast } from "../hooks/useToast";
 import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
@@ -15,7 +14,7 @@ import { NewTalentEditor } from "./NewTalentEditor";
 import { PageEditor } from "./PageEditor";
 import {
   TalentPanel,
-  useTalentSaved,
+  useTalentToasts,
   type TalentEditorFrameProps,
 } from "./TalentPanel";
 
@@ -31,32 +30,36 @@ export type TalentEditorProps = TalentEditorFrameProps & {
 
 /** The editor of an existing Custom talent. */
 export function TalentEditor(p: TalentEditorProps) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
+  const { tx } = useCatalog();
+  const toasts = useTalentToasts();
   const access = useMemo(() => talentAccess(p.id), [p.id]);
-  const onDeleted = (talent: Talent) => {
-    toast(tx.talentEditor.deleted(pickText(talent.name, language).text));
-    p.onDeleted();
-  };
   const editor = useEntryEditor(
     access,
-    useTalentSaved(p.onSaved),
-    onDeleted,
+    {
+      onSaved: (saved) => {
+        toasts.saved(saved);
+        p.onSaved(saved.entry.id);
+      },
+      onStale: p.onStale,
+      onDeleted: (talent) => {
+        toasts.deleted(talent);
+        p.onDeleted();
+      },
+    },
     p.fetchFn,
   );
-  const ask = useUsageQuestion(
+  const askDelete = useUsageQuestion(
     { type: "talents", id: p.id },
     p.usage,
     ({ uses, links }) =>
       tx.talentEditor.confirmDelete(uses.npcs, totalLinks(links)),
     p.fetchFn,
   );
-  const deletion = { ask, confirm: () => void editor.remove() };
   return (
     <TalentPanel
       {...p}
-      {...editor}
-      deletion={editor.state.kind === "editing" ? deletion : null}
+      editor={editor}
+      askDelete={askDelete}
       title={tx.talentEditor.title}
     />
   );

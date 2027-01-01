@@ -24,6 +24,7 @@ const BROKEN: ValidationWarning = {
   params: { field: "entries.0.url" },
 };
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onClose = vi.fn<() => void>();
@@ -53,6 +54,7 @@ const open = (target: TrackEditorTarget, warnings: ValidationWarning[] = []) =>
             isPlaying={() => true}
             active
             onClose={onClose}
+            onStale={onStale}
             onSaved={onSaved}
             onDeleted={onDeleted}
             fetchFn={api.fetch}

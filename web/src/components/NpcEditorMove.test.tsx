@@ -38,6 +38,7 @@ const NO_DATA = {
 const onSaved = vi.fn<(id: string) => void>();
 const onMoved = vi.fn<(from: string, to: string) => void>();
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const cite = (times: number) =>
   api.serve(SCENARIO, {
@@ -64,6 +65,7 @@ const edit = async () => {
             worlds={["eldoria", "frostholm"]}
             active
             onClose={() => {}}
+            onStale={onStale}
             onSaved={onSaved}
             onMoved={onMoved}
             onDeleted={() => {}}

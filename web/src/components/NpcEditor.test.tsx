@@ -28,6 +28,7 @@ const GUARD = npcSchema.parse({
   equipment: ["Cor"],
 });
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
 const onSaved = vi.fn<(id: string) => void>();
@@ -75,6 +76,7 @@ const frame = {
   worlds: ["eldoria", "frostholm"],
   active: true,
   onClose: () => {},
+  onStale,
   onSaved,
 };
 

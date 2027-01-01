@@ -1,17 +1,15 @@
-import { pickText } from "@dm-display/shared";
-import { useMemo, useState, type Ref } from "react";
+import { useMemo, useState } from "react";
+import type { Deletion } from "../hooks/useDeletePrompt";
 import {
   useEntryEditor,
   useNewEntry,
-  type Conflict,
   type EntryBody,
+  type EntryEditor,
 } from "../hooks/useEntryEditor";
-import { useToast } from "../hooks/useToast";
-import type { Deletion } from "../hooks/useDeletePrompt";
+import { useEntryToasts } from "../hooks/useEntryToasts";
 import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
-import { savedMessage, type EditorState } from "../utils/editorState";
 import {
   illustrationAccess,
   illustrationImageUrl,
@@ -24,59 +22,63 @@ import {
   type IllustrationEditorTarget,
 } from "../utils/illustrationEditorTarget";
 import type { IllustrationCategory } from "../utils/illustrationScope";
-import type { EditorHandle } from "../utils/leavePrompt";
 import type { UsageSources } from "../utils/usageSources";
-import { EntryPanel } from "./EntryPanel";
+import { EntryPanel, type EditorFrame } from "./EntryPanel";
 import { IllustrationFields } from "./IllustrationFields";
 import { PageEditor } from "./PageEditor";
 
 /** What both Illustration editors take. */
-export type IllustrationEditorFrameProps = {
-  ref: Ref<EditorHandle>;
-  /** False while the Illustrations Page is hidden: the draft stays. */
-  active: boolean;
+export type IllustrationEditorFrameProps = EditorFrame & {
   /** The Worlds an Illustration may belong to, besides Common. */
   worlds: readonly string[];
-  onClose: () => void;
   /** The entry is saved or deleted: what lists it is stale. */
   onSaved: () => void;
   fetchFn?: Fetch;
 };
 
-function useIllustrationSaved(onSaved: () => void) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
-  return ({ entry, warnings }: EntryBody<IllustrationEntryWithWorld>) => {
-    const title = pickText(entry.title, language).text;
-    toast(savedMessage(tx, tx.illustrationEditor.saved(title), warnings));
-    onSaved();
+/** The Toasts of an Illustration, and what follows a save. */
+function useIllustrationEvents({
+  onSaved,
+  onStale,
+}: IllustrationEditorFrameProps) {
+  const toasts = useEntryToasts(
+    useCatalog().tx.illustrationEditor,
+    (entry: IllustrationEntryWithWorld) => entry.title,
+  );
+  return {
+    onSaved: (saved: EntryBody<IllustrationEntryWithWorld>) => {
+      toasts.saved(saved);
+      onSaved();
+    },
+    onStale,
+    onDeleted: (entry: IllustrationEntryWithWorld) => {
+      toasts.deleted(entry);
+      onSaved();
+    },
   };
 }
 
 type PanelProps = IllustrationEditorFrameProps & {
   title: string;
-  state: EditorState<IllustrationEntryWithWorld | null, IllustrationDraft>;
-  change: (part: Partial<IllustrationDraft>) => void;
-  save: () => Promise<void>;
-  dirty: boolean;
-  conflict: Conflict | null;
-  /** Null for an Illustration that does not exist yet. */
-  deletion: Deletion | null;
+  editor: EntryEditor<IllustrationEntryWithWorld | null, IllustrationDraft>;
+  askDelete: Deletion["ask"] | null;
 };
 
 function IllustrationPanel(p: PanelProps) {
-  const entry = p.state.kind === "editing" ? p.state.entry : null;
+  const { state } = p.editor;
+  const entry = state.kind === "editing" ? state.entry : null;
   return (
     <EntryPanel
-      wide={false}
       {...p}
       french={(draft) => draft.titleFr}
+      valid={() => true}
+      deleteBlocked={false}
+      wide={false}
       ready={(draft) => entry !== null || draft.picked !== null}
     >
       {(form) => (
         <IllustrationFields
           {...form}
-          change={p.change}
           url={entry && illustrationImageUrl(entry)}
           saved={entry}
           worlds={p.worlds}
@@ -96,35 +98,23 @@ type IllustrationEditorProps = IllustrationEditorFrameProps & {
 
 /** The editor of a catalogued Illustration; give each one its own `key`. */
 export function IllustrationEditor(p: IllustrationEditorProps) {
-  const { tx, language } = useCatalog();
-  const toast = useToast();
+  const { tx } = useCatalog();
   const access = useMemo(
     () => illustrationAccess(p.id, p.world),
     [p.id, p.world],
   );
-  const onDeleted = (entry: IllustrationEntryWithWorld) => {
-    const title = pickText(entry.title, language).text;
-    toast(tx.illustrationEditor.deleted(title));
-    p.onSaved();
-  };
-  const editor = useEntryEditor(
-    access,
-    useIllustrationSaved(p.onSaved),
-    onDeleted,
-    p.fetchFn,
-  );
-  const ask = useUsageQuestion(
+  const editor = useEntryEditor(access, useIllustrationEvents(p), p.fetchFn);
+  const askDelete = useUsageQuestion(
     { type: "illustrations", id: p.id },
     p.usage,
     ({ links }) => tx.illustrationEditor.confirmDelete(links.scenarios),
     p.fetchFn,
   );
-  const deletion = { ask, confirm: () => void editor.remove() };
   return (
     <IllustrationPanel
       {...p}
-      {...editor}
-      deletion={editor.state.kind === "editing" ? deletion : null}
+      editor={editor}
+      askDelete={askDelete}
       title={tx.illustrationEditor.title}
     />
   );
@@ -141,16 +131,12 @@ export function NewIllustrationEditor(
   const { tx } = useCatalog();
   // Taken once: the draft keeps what it was opened on.
   const [access] = useState(() => newIllustrationAccess(p.world, p.category));
-  const editor = useNewEntry(
-    access,
-    useIllustrationSaved(p.onSaved),
-    p.fetchFn,
-  );
+  const editor = useNewEntry(access, useIllustrationEvents(p), p.fetchFn);
   return (
     <IllustrationPanel
       {...p}
-      {...editor}
-      deletion={null}
+      editor={editor}
+      askDelete={null}
       title={tx.illustrationEditor.titleNew}
     />
   );
@@ -165,7 +151,7 @@ type IllustrationEditorSlotProps = Omit<
   target: IllustrationEditorTarget | null;
 };
 
-/** The editor over its Page, hidden with it so the draft stays. */
+/** The editor over its Page. */
 export function IllustrationEditorSlot({
   target,
   usage,

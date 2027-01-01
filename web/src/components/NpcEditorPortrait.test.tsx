@@ -2,7 +2,7 @@ import { npcSchema } from "@dm-display/shared";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastContext } from "../hooks/useToast";
 import { LanguageContext } from "../i18n/useCatalog";
 import { fakeApi } from "../test/fakeApi";
@@ -30,6 +30,7 @@ const GUARD = npcSchema.parse({
 });
 const face = new File(["png"], "face.png", { type: "image/png" });
 
+const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const NO_DATA = {
   npcs: [],
@@ -45,6 +46,7 @@ const frame = {
   worlds: ["eldoria"],
   active: true,
   onClose: () => {},
+  onStale,
   onSaved: () => {},
 };
 

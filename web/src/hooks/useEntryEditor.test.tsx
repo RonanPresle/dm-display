@@ -19,6 +19,7 @@ const GRIT: Talent = {
 const access = talentAccess("grit");
 const onSaved = vi.fn<() => void>();
 const onDeleted = vi.fn<() => void>();
+const onStale = vi.fn<() => void>();
 
 let api: ReturnType<typeof fakeApi>;
 const serveOpen = (etag: string) =>
@@ -37,11 +38,12 @@ beforeEach(() => {
   serveOpen('"v1"');
   onSaved.mockClear();
   onDeleted.mockClear();
+  onStale.mockClear();
 });
 
 const open = async () => {
   const { result } = renderHook(
-    () => useEntryEditor(access, onSaved, onDeleted, api.fetch),
+    () => useEntryEditor(access, { onSaved, onStale, onDeleted }, api.fetch),
     { wrapper: StrictMode },
   );
   await waitFor(() => expect(result.current.state.kind).toBe("editing"));
