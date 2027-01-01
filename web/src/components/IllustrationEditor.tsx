@@ -28,6 +28,7 @@ import type { EditorHandle } from "../utils/leavePrompt";
 import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
 import { IllustrationFields } from "./IllustrationFields";
+import { PageEditor } from "./PageEditor";
 
 /** What both Illustration editors take. */
 export type IllustrationEditorFrameProps = {
@@ -173,11 +174,7 @@ export function IllustrationEditorSlot({
   if (target === null) return null;
   const key = illustrationTargetKey(target);
   return (
-    <div
-      className="contents"
-      inert={!p.active}
-      style={{ visibility: p.active ? "visible" : "hidden" }}
-    >
+    <PageEditor active={p.active}>
       {target.kind === "edit" ? (
         <IllustrationEditor
           key={key}
@@ -194,6 +191,6 @@ export function IllustrationEditorSlot({
           {...p}
         />
       )}
-    </div>
+    </PageEditor>
   );
 }

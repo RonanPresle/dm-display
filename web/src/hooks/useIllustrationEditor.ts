@@ -13,7 +13,7 @@ import { useEditorTarget } from "./useEditorTarget";
  */
 export function useIllustrationEditor(
   activeWorld: string,
-  refresh: () => void,
+  refresh: () => Promise<void>,
 ) {
   const { target, ref, open, close } =
     useEditorTarget<IllustrationEditorTarget>(illustrationTargetKey);
@@ -32,7 +32,7 @@ export function useIllustrationEditor(
   );
   const saved = () => {
     close();
-    refresh();
+    void refresh();
   };
   return { target, ref, close, edit, create, saved };
 }

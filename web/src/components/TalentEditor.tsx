@@ -6,7 +6,13 @@ import { useUsageQuestion } from "../hooks/useUsageQuestion";
 import { useCatalog } from "../i18n/useCatalog";
 import type { Fetch } from "../utils/apiResponse";
 import { talentAccess } from "../utils/talentDraft";
+import {
+  targetKey,
+  type TalentEditorTarget,
+} from "../utils/talentEditorTarget";
 import type { UsageSources } from "../utils/usageSources";
+import { NewTalentEditor } from "./NewTalentEditor";
+import { PageEditor } from "./PageEditor";
 import {
   TalentPanel,
   useTalentSaved,
@@ -53,5 +59,25 @@ export function TalentEditor(p: TalentEditorProps) {
       deletion={editor.state.kind === "editing" ? deletion : null}
       title={tx.talentEditor.title}
     />
+  );
+}
+
+type TalentEditorSlotProps = Omit<TalentEditorProps, "id" | "fetchFn"> & {
+  /** None keeps the editor closed. */
+  target: TalentEditorTarget | null;
+};
+
+/** The talent editor over its Page. */
+export function TalentEditorSlot({ target, ...p }: TalentEditorSlotProps) {
+  if (target === null) return null;
+  const key = targetKey(target);
+  return (
+    <PageEditor active={p.active}>
+      {target.kind === "edit" ? (
+        <TalentEditor key={key} id={target.id} {...p} />
+      ) : (
+        <NewTalentEditor key={key} source={target.source} {...p} />
+      )}
+    </PageEditor>
   );
 }

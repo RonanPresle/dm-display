@@ -10,12 +10,16 @@ import { resolveCurrentTrack } from "../utils/currentTrack";
 import { afterSave } from "../utils/trackSelection";
 import { useEditorTarget } from "./useEditorTarget";
 
-type Music = { tracks: MusicTrack[]; refresh: () => Promise<unknown> };
-
-/** The playing track and the track editor, which each change the other. */
-export function useTrackEditor(music: Music) {
+/**
+ * The playing track and the track editor, which each change the other;
+ * `refresh` reloads what a write makes stale.
+ */
+export function useTrackEditor(
+  tracks: MusicTrack[],
+  refresh: () => Promise<void>,
+) {
   const [selected, setSelected] = useState<MusicTrack | null>(null);
-  const current = resolveCurrentTrack(music.tracks, selected);
+  const current = resolveCurrentTrack(tracks, selected);
   const editor = useEditorTarget<TrackEditorTarget>(trackTargetKey);
   const { open, close } = editor;
   const playerRef = useRef<PlayerHandle>(null);
@@ -29,15 +33,15 @@ export function useTrackEditor(music: Music) {
     target: editor.target,
     create: (world: TrackScope) => open({ kind: "new", world }),
     edit: (track: MusicTrack) => open({ kind: "edit", track }),
-    /** A refused move may still have written: the list is read again. */
-    close: () => {
+    close,
+    deleted: () => {
       close();
-      void music.refresh();
+      void refresh();
     },
     saved: (previous: MusicTrack | null, draft: TrackDraft) => {
       close();
       // Picked once the list holds it, so that playback does not stop between.
-      void music.refresh().then(() => {
+      void refresh().then(() => {
         if (previous) setSelected((s) => afterSave(s, previous, draft));
       });
     },

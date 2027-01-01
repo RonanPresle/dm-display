@@ -3,14 +3,7 @@ import type {
   NpcRecord,
   TalentRecord,
 } from "@dm-display/shared";
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { TrackEditorSlot } from "./components/TrackEditor";
@@ -41,8 +34,7 @@ import {
   RulesError,
   type RulesDrawerHandle,
 } from "./components/RulesDrawer";
-import { NewTalentEditor } from "./components/NewTalentEditor";
-import { TalentEditor } from "./components/TalentEditor";
+import { TalentEditorSlot } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
@@ -64,7 +56,6 @@ import {
 import type { RuleKind } from "./api/client";
 import { ruleTargetKey, type RuleEditorTarget } from "./utils/ruleEditorTarget";
 import { saveRuleChip } from "./utils/ruleChipPrefs";
-import type { EditorHandle } from "./utils/leavePrompt";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
@@ -228,37 +219,6 @@ function NamesDrawerSlot({
   ) : null;
 }
 
-type TalentEditorSlotProps = {
-  ref: Ref<EditorHandle>;
-  /** None keeps the editor closed. */
-  target: TalentEditorTarget | null;
-  ruleLookup: GameData["ruleLookup"];
-  active: boolean;
-  onClose: () => void;
-  onSaved: (id: string) => void;
-  usage: UsageSources;
-  onDeleted: () => void;
-};
-
-/** The talent editor over its Page, hidden with it so the draft stays. */
-function TalentEditorSlot({ target, ...p }: TalentEditorSlotProps) {
-  if (target === null) return null;
-  const key = targetKey(target);
-  return (
-    <div
-      className="contents"
-      inert={!p.active}
-      style={{ visibility: p.active ? "visible" : "hidden" }}
-    >
-      {target.kind === "edit" ? (
-        <TalentEditor key={key} id={target.id} {...p} />
-      ) : (
-        <NewTalentEditor key={key} source={target.source} {...p} />
-      )}
-    </div>
-  );
-}
-
 /** The catalog once its first load has ended (a failure leaves it empty). */
 const loadedIllustrations = (r: GameData["illustrations"]) =>
   r.isLoading ? null : r.illustrations;
@@ -302,7 +262,7 @@ function Shell({
     [combatDispatch],
   );
   const [activePage, setActivePage] = useState(shellPrefs.loadPage);
-  const { activeWorld, scenario } = data;
+  const { activeWorld, scenario, refreshAfter } = data;
   const scopedNpcs = useMemo(
     () => scopeToWorld(activeWorld, npcs),
     [activeWorld, npcs],
@@ -366,38 +326,26 @@ function Shell({
   const talentEditor = useEditorTarget<TalentEditorTarget>(targetKey);
   const openTalentEditor = talentEditor.open;
   const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
-  const images = useIllustrationEditor(activeWorld, () => {
-    void illustrations.refresh();
-    // Its warnings name the Illustrations it cannot resolve.
-    void scenario.refresh();
-    void data.translations.refresh();
-  });
+  const images = useIllustrationEditor(activeWorld, () =>
+    refreshAfter("illustrations"),
+  );
   const worldNames = useMemo(
     () => worlds.worlds.map((w) => w.name),
     [worlds.worlds],
   );
   const npcEditor = useNpcEditor(activeWorld, worldNames);
-  const { refresh: reloadScenario, saved: showSavedScenario } = scenario;
-  const { refresh: reloadTranslations } = data.translations;
+  const { saved: showSavedScenario } = scenario;
   const onScenarioSaved = useCallback(
     (world: string, saved: ApiScenarioResponse) => {
       showSavedScenario(world, saved);
-      void reloadScenario();
-      void reloadTranslations();
+      void refreshAfter("scenario");
     },
-    [showSavedScenario, reloadScenario, reloadTranslations],
+    [showSavedScenario, refreshAfter],
   );
-  // Every Page reads these resources, so each shows the saved NPC.
-  const refreshAfterNpcWrite = () => {
-    void data.npcs.refresh();
-    // The Scenario may cite the NPC, and its warnings name it once deleted.
-    void scenario.refresh();
-    void data.translations.refresh();
-  };
   const onNpcSaved = (id: string) => {
     npcEditor.close();
     setSelectedNpcId(id);
-    refreshAfterNpcWrite();
+    void refreshAfter("npcs");
   };
   const onNpcMoved = (from: string, to: string) => {
     combatDispatch({ type: "moveNpc", from, to });
@@ -407,21 +355,14 @@ function Shell({
     npcEditor.close();
     setSelectedNpcId((selected) => (selected === id ? null : selected));
     combatDispatch({ type: "removeNpc", npcId: id });
-    refreshAfterNpcWrite();
+    void refreshAfter("npcs");
   };
   const rulesDrawer = useRef<RulesDrawerHandle>(null);
-  // Every Page resolves and warns on the Rules and what cites them.
-  const refreshAfterRuleWrite = (kind: RuleKind) => {
-    void (kind === "skills" ? skills : rules).refresh();
-    void talents.refresh();
-    void data.npcs.refresh();
-    void data.translations.refresh();
-  };
   const onRuleSaved = (kind: RuleKind, id: string) => {
     ruleEditor.close();
     rulesDrawer.current?.showSaved({ type: kind, id });
     saveRuleChip(kind);
-    refreshAfterRuleWrite(kind);
+    void refreshAfter(kind);
   };
   const editTalent = useCallback(
     (id: string) => openTalentEditor({ kind: "edit", id }),
@@ -439,22 +380,16 @@ function Shell({
     ruleEditor.close();
     if (kind === "states")
       combatDispatch({ type: "removeConditionEverywhere", condition: id });
-    refreshAfterRuleWrite(kind);
+    void refreshAfter(kind);
   };
-  // Every mounted Page reads these resources, so each shows the saved talent.
   const onTalentSaved = (id: string) => {
     talentEditor.close();
     setHighlightedTalent(id);
-    void talents.refresh();
-    void data.translations.refresh();
+    void refreshAfter("talents");
   };
-  // NPCs and talents that cited it now warn: theirs are the only list
-  // warnings that check References, and a Scenario's check no talent.
   const onTalentDeleted = () => {
     talentEditor.close();
-    void talents.refresh();
-    void data.npcs.refresh();
-    void data.translations.refresh();
+    void refreshAfter("talents");
   };
   const goToTalents = useCallback(
     (talent: TalentFocus) => {
@@ -522,7 +457,7 @@ function Shell({
       ],
     ),
   );
-  const tracks = useTrackEditor(music);
+  const tracks = useTrackEditor(music.tracks, () => refreshAfter("music"));
   const scopeLabel = activeWorld || tx.shell.allWorlds;
 
   /** What a delete confirmation counts. */
@@ -721,7 +656,7 @@ function Shell({
                         active={ruleEditor.target === null}
                         onClose={tracks.close}
                         onSaved={tracks.saved}
-                        onDeleted={tracks.close}
+                        onDeleted={tracks.deleted}
                       />
                       <RuleEditorSlot
                         ref={ruleEditor.ref}

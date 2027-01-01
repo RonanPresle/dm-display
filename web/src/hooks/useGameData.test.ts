@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOGS } from "../i18n/catalog";
 import { fakeApi } from "../test/fakeApi";
 import { ALL_WORLDS } from "../utils/pages";
-import { useGameData } from "./useGameData";
+import { useGameData, type Written } from "./useGameData";
 
 const ENDPOINTS = [
   "/api/worlds",
@@ -52,6 +52,42 @@ describe("useGameData", () => {
     release();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
   });
+
+  const SCENARIO_OF_ELDORIA = "/api/worlds/eldoria/scenario";
+  const CITERS = ["/api/talents", "/api/npcs", "/api/translations"];
+  it.each<[Written, string[]]>([
+    // An NPC's rank warnings follow the talent's `ranked`.
+    ["talents", ["/api/talents", "/api/npcs", "/api/translations"]],
+    ["states", ["/api/rules", ...CITERS]],
+    ["qualities", ["/api/rules", ...CITERS]],
+    ["skills", ["/api/skills", ...CITERS]],
+    ["npcs", ["/api/npcs", "/api/translations", SCENARIO_OF_ELDORIA]],
+    [
+      "illustrations",
+      ["/api/illustrations", "/api/translations", SCENARIO_OF_ELDORIA],
+    ],
+    ["music", ["/api/music"]],
+    ["scenario", [SCENARIO_OF_ELDORIA]],
+  ])(
+    "reloads what a write of %s makes stale, and no more",
+    async (kind, urls) => {
+      api.serve("/api/worlds", {
+        worlds: [{ name: "eldoria", hasScenario: true }],
+        warnings: [],
+      });
+      api.serve(SCENARIO_OF_ELDORIA, {
+        scenario: { markdown: "" },
+        warnings: [],
+      });
+      const { result } = await mountLoaded("eldoria");
+      await waitFor(() =>
+        expect(result.current.scenario.state.kind).toBe("ok"),
+      );
+      api.calls.length = 0;
+      await act(() => result.current.refreshAfter(kind));
+      expect(api.calls.toSorted()).toEqual(urls.toSorted());
+    },
+  );
 
   it("gathers the warnings of every resource that has some", async () => {
     const warning = (path: string) => ({

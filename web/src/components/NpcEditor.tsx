@@ -22,6 +22,7 @@ import type { UsageSources } from "../utils/usageSources";
 import { EntryPanel } from "./EntryPanel";
 import { NpcFields, type NpcFieldsProps } from "./NpcFields";
 import { NpcListFields } from "./NpcListFields";
+import { PageEditor } from "./PageEditor";
 
 /** What every NPC editor takes, to edit or to create. */
 export type NpcEditorFrameProps = {
@@ -63,11 +64,7 @@ export function NpcEditorSlot({
   if (target === null) return null;
   const key = npcTargetKey(target);
   return (
-    <div
-      className="contents"
-      inert={!p.active}
-      style={{ visibility: p.active ? "visible" : "hidden" }}
-    >
+    <PageEditor active={p.active}>
       {target.kind === "edit" ? (
         <NpcEditor
           key={key}
@@ -80,7 +77,7 @@ export function NpcEditorSlot({
       ) : (
         <NewNpcEditor key={key} {...p} initial={target.initial} />
       )}
-    </div>
+    </PageEditor>
   );
 }
 
