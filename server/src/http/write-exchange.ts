@@ -1,4 +1,4 @@
-/** What the handlers of the writes share. */
+/** The writes' request pipeline: a handler gives its schema and domain call. */
 import type { IncomingMessage } from "node:http";
 import { text } from "node:stream/consumers";
 import type { z } from "zod";
@@ -7,10 +7,15 @@ import type { Saved, WriteFailure } from "../domain/result.ts";
 import { apiError } from "../storage/errors.ts";
 import { InvalidJsonError, parseJson } from "../storage/json-file.ts";
 import { fileWarning, schemaWarnings } from "../storage/warnings.ts";
-import type { Exchange } from "./exchange.ts";
-import { send, sendError } from "./send.ts";
+import {
+  onDataDir,
+  type Exchange,
+  type Handler,
+  type ParamsOf,
+} from "./exchange.ts";
+import { fail, send, sendError, sendInvalid } from "./send.ts";
 
-export const isJson = (req: IncomingMessage) =>
+const isJson = (req: IncomingMessage) =>
   req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ===
   "application/json";
 
@@ -44,7 +49,7 @@ type Parsed<T> =
   { ok: true; value: T } | { ok: false; issues: ValidationWarning[] };
 
 /** The request's JSON body, checked; an issue's `path` is a JSON Pointer. */
-export async function readBody<T>(
+async function readBody<T>(
   req: IncomingMessage,
   schema: z.ZodType<T>,
   freeText: readonly string[],
@@ -65,17 +70,17 @@ export async function readBody<T>(
 }
 
 /** The ETag named by `If-Match`, without its quotes. */
-export const ifMatch = (req: IncomingMessage) =>
+const ifMatch = (req: IncomingMessage) =>
   req.headers["if-match"]?.replace(/^"(.*)"$/, "$1");
 
 /**
  * The ETag a PUT of a whole file replaces, `null` to create; `undefined` when
  * neither `If-Match` nor `If-None-Match: *` is sent.
  */
-export const fileExpected = (req: IncomingMessage) =>
+const fileExpected = (req: IncomingMessage) =>
   ifMatch(req) ?? (req.headers["if-none-match"] === "*" ? null : undefined);
 
-export function refuse({ res }: Exchange, failure: WriteFailure) {
+function refuse({ res }: Exchange, failure: WriteFailure) {
   const headers: Record<string, string> = {};
   if (failure.code === "preconditionFailed" && failure.etag !== null)
     headers["ETag"] = `"${failure.etag}"`;
@@ -83,7 +88,7 @@ export function refuse({ res }: Exchange, failure: WriteFailure) {
 }
 
 /** `{ <key>: entity, warnings }` under the new ETag. */
-export function sendSaved(
+function sendSaved(
   { res }: Exchange,
   status: number,
   key: string,
@@ -93,3 +98,102 @@ export function sendSaved(
   const body = { [key]: saved.entity, warnings: saved.warnings };
   send(res, status, body, { ...headers, ETag: `"${saved.etag}"` });
 }
+
+/** What a write's body must be, and where its Free text is. */
+type Body<T> = { schema: z.ZodType<T>; freeText: readonly string[] };
+
+/** The entity's key in the answer. */
+type Keyed = { key: string };
+
+/** A POST: 201 and the new entry's `Location`. */
+export const createHandler = <P, T, S extends Saved<unknown>>({
+  params,
+  schema,
+  freeText,
+  key,
+  create,
+  location,
+}: Body<T> &
+  Keyed & {
+    params: ParamsOf<P>;
+    create: (dataDir: string, params: P, value: T) => Promise<S | WriteFailure>;
+    location: (made: S, params: P) => string;
+  }): Handler =>
+  onDataDir(params, async (dataDir, given, x) => {
+    if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
+    const body = await readBody(x.req, schema, freeText);
+    if (!body.ok) return sendInvalid(x.res, body.issues);
+    const made = await create(dataDir, given, body.value);
+    if (!made.ok) return refuse(x, made);
+    sendSaved(x, 201, key, made, { Location: location(made, given) });
+  });
+
+/** What a PUT sends to the domain, once its version is known. */
+type Replace<P, T, Expected> = Body<T> &
+  Keyed & {
+    params: ParamsOf<P>;
+    save: (
+      dataDir: string,
+      params: P,
+      value: T,
+      expected: Expected,
+      x: Exchange,
+    ) => Promise<Saved<unknown> | WriteFailure>;
+  };
+
+const putHandler = <P, T, Expected extends string | null>(
+  expectedOf: (req: IncomingMessage) => Expected | undefined,
+  {
+    params,
+    schema,
+    freeText,
+    key,
+    save,
+    check,
+  }: Replace<P, T, Expected> & {
+    check: (params: P, value: T) => ValidationWarning[];
+  },
+): Handler =>
+  onDataDir(params, async (dataDir, given, x) => {
+    if (!isJson(x.req)) return fail(x.res, "unsupportedMediaType");
+    const expected = expectedOf(x.req);
+    if (expected === undefined) return fail(x.res, "preconditionRequired");
+    const body = await readBody(x.req, schema, freeText);
+    if (!body.ok) return sendInvalid(x.res, body.issues);
+    const issues = check(given, body.value);
+    if (issues.length > 0) return sendInvalid(x.res, issues);
+    const saved = await save(dataDir, given, body.value, expected, x);
+    if (!saved.ok) return refuse(x, saved);
+    sendSaved(x, expected === null ? 201 : 200, key, saved, {});
+  });
+
+/** A PUT over an entry, which `If-Match` names the version of. */
+export const replaceHandler = <P, T>(
+  given: Replace<P, T, string> & {
+    /** What the body gets wrong about the path. */
+    check: (params: P, value: T) => ValidationWarning[];
+  },
+): Handler => putHandler(ifMatch, given);
+
+/** A PUT that replaces a whole file, or creates it (`expected` is `null`). */
+export const fileHandler = <P, T>(
+  given: Replace<P, T, string | null>,
+): Handler => putHandler(fileExpected, { ...given, check: () => [] });
+
+/** A DELETE of the version `If-Match` names: 204. */
+export const deleteHandler = <P>(
+  params: ParamsOf<P>,
+  remove: (
+    dataDir: string,
+    params: P,
+    expected: string,
+    x: Exchange,
+  ) => Promise<{ ok: true } | WriteFailure>,
+): Handler =>
+  onDataDir(params, async (dataDir, given, x) => {
+    const expected = ifMatch(x.req);
+    if (expected === undefined) return fail(x.res, "preconditionRequired");
+    const gone = await remove(dataDir, given, expected, x);
+    if (!gone.ok) return refuse(x, gone);
+    x.res.writeHead(204, { "Cache-Control": "no-store" }).end();
+  });

@@ -5,7 +5,8 @@ import type { Context } from "openapi-backend";
 import type { z } from "zod";
 import { openDataDir } from "../storage/layout.ts";
 import { decodeSafeSegment } from "../storage/paths.ts";
-import { sendError } from "./send.ts";
+import type { EntryResult } from "../domain/result.ts";
+import { fail, send, sendError } from "./send.ts";
 
 /** What a handler answers on; `path` is the raw request path, query aside. */
 export interface Exchange {
@@ -37,7 +38,7 @@ export function rawParam(
  * The operation's path parameters, decoded and parsed with the schema the
  * contract names; `null` when one of them is unsafe.
  */
-export function pathParams<T>(
+function pathParams<T>(
   schema: z.ZodType<T> & { shape: object },
   context: Context,
   exchange: Exchange,
@@ -70,9 +71,53 @@ export const namedScope: ScopeOfRequest = (x) => {
 };
 
 /** DATA_DIR, or `undefined` once the request is answered for lack of it. */
-export async function dataDirOf({ res, dataDir }: Exchange) {
+async function dataDirOf({ res, dataDir }: Exchange) {
   const open = await openDataDir(dataDir);
   if (open.ok) return open.data;
   sendError(res, open.error, {});
   return undefined;
 }
+
+/** A request's path parameters; `undefined` when one of them is unsafe. */
+export type ParamsOf<P> = (context: Context, x: Exchange) => P | undefined;
+
+/** The path parameters `schema` names. */
+export const paramsOf =
+  <T>(schema: Parameters<typeof pathParams<T>>[0]): ParamsOf<T> =>
+  (context, x) =>
+    pathParams(schema, context, x) ?? undefined;
+
+/** An operation without path parameters. */
+export const noParams: ParamsOf<null> = () => null;
+
+/** Runs `handle` once the path and DATA_DIR are good, else answers why not. */
+export const onDataDir =
+  <P>(
+    params: ParamsOf<P>,
+    handle: (dataDir: string, params: P, x: Exchange) => unknown,
+  ): Handler =>
+  async (context, x) => {
+    const given = params(context, x);
+    if (given === undefined) return fail(x.res, "invalidPath");
+    const dataDir = await dataDirOf(x);
+    if (dataDir !== undefined) return handle(dataDir, given, x);
+  };
+
+/** A GET of one entity: `{ <key>, warnings }` under its ETag, if it has one. */
+export const getHandler = <P>(
+  key: string,
+  params: ParamsOf<P>,
+  read: (
+    dataDir: string,
+    params: P,
+    x: Exchange,
+  ) => Promise<EntryResult<unknown>>,
+): Handler =>
+  onDataDir(params, async (dataDir, given, x) => {
+    const got = await read(dataDir, given, x);
+    if (!got.ok) return fail(x.res, got.code);
+    const headers: Record<string, string> = {};
+    if (got.etag !== undefined) headers["ETag"] = `"${got.etag}"`;
+    const body = { [key]: got.entity, warnings: got.warnings };
+    send(x.res, 200, body, headers);
+  });

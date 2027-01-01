@@ -14,7 +14,7 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 1. Declare the operation in `shared/src/openapi.ts`, then run `pnpm generate:openapi` and `pnpm generate:api-types`.
 2. A new refusal code goes in `shared/src/error-codes.ts` with a French and an English text in `web/src/i18n/catalog.ts`.
 3. A write schema keeps only the keys it declares, and accepts `source`: a duplicate's draft drops it, or the Custom entry claims a book.
-4. Handlers share `http/exchange.ts` (params, `dataDirOf`) and `http/write-exchange.ts` (body, `If-Match`, replies).
+4. A handler is built by `getHandler` (`http/exchange.ts`) or by `createHandler`, `replaceHandler`, `fileHandler` or `deleteHandler` (`http/write-exchange.ts`), which run path, DATA_DIR, media type, precondition, body and reply in order. Give it the params, the schema and one domain call.
 5. HTTP tests start from `writeServer()` in `server/src/http/test/write-server.ts`, a copy of the E2E fixtures.
 
 ## Web

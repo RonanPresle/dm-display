@@ -15,13 +15,7 @@ import {
   scopeOf,
   type Scope,
 } from "../storage/layout.ts";
-import {
-  dataDirOf,
-  pathParams,
-  queryParams,
-  type Exchange,
-  type Handler,
-} from "./exchange.ts";
+import { onDataDir, paramsOf, queryParams, type ParamsOf } from "./exchange.ts";
 import { fail, send, sendRefused } from "./send.ts";
 
 /**
@@ -59,34 +53,32 @@ function refuse(res: ServerResponse, code: DomainCode) {
   return fail(res, code);
 }
 
-async function upload(x: Exchange, scope: Scope, folder: string) {
-  const { req, res } = x;
-  const dataDir = await dataDirOf(x);
-  if (dataDir === undefined) return;
-  const type = contentType(req);
-  if (!Object.values(IMAGE_TYPES).includes(type))
-    return refuseFile(res, "unsupportedMediaType");
-  const made = await createImage(dataDir, scope, folder, {
-    bytes: await readImage(req),
-    type,
-    name: queryParams(uploadQuery, x).name ?? "",
+/** A POST of an image to the scope and folder its path names. */
+const upload = <P extends { path: string }>(
+  params: ParamsOf<P>,
+  scopeIn: (params: P) => Scope,
+) =>
+  onDataDir(params, async (dataDir, given, x) => {
+    const { req, res } = x;
+    const scope = scopeIn(given);
+    const type = contentType(req);
+    if (!Object.values(IMAGE_TYPES).includes(type))
+      return refuseFile(res, "unsupportedMediaType");
+    const made = await createImage(dataDir, scope, given.path, {
+      bytes: await readImage(req),
+      type,
+      name: queryParams(uploadQuery, x).name ?? "",
+    });
+    if (!made.ok) return refuse(res, made.code);
+    const file = made.path.split("/").map(encodeURIComponent).join("/");
+    const headers = { Location: `${urlOf(scope)}/images/${file}` };
+    send(res, 201, { path: made.path }, headers);
   });
-  if (!made.ok) return refuse(res, made.code);
-  const file = made.path.split("/").map(encodeURIComponent).join("/");
-  const headers = { Location: `${urlOf(scope)}/images/${file}` };
-  send(res, 201, { path: made.path }, headers);
-}
 
-const createCommonImage: Handler = (context, x) => {
-  const params = pathParams(commonUploadParams, context, x);
-  if (!params) return fail(x.res, "invalidPath");
-  return upload(x, COMMON_SCOPE, params.path);
+const inCommon = paramsOf(commonUploadParams);
+const inWorld = paramsOf(worldUploadParams);
+
+export const imageHandlers = {
+  createCommonImage: upload(inCommon, () => COMMON_SCOPE),
+  createWorldImage: upload(inWorld, ({ world }) => scopeOf(world)),
 };
-
-const createWorldImage: Handler = (context, x) => {
-  const params = pathParams(worldUploadParams, context, x);
-  if (!params) return fail(x.res, "invalidPath");
-  return upload(x, scopeOf(params.world), params.path);
-};
-
-export const imageHandlers = { createCommonImage, createWorldImage };
