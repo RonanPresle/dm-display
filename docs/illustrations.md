@@ -56,6 +56,12 @@ Of two entries with one id, `GET`, `PUT` and `DELETE` take `?currentWorld=<world
 
 Both image routes serve only the allowed image extensions, reject `..`, hidden or backslash segments with 400 and symlinks leaving `images/` with 403.
 
+## Editing on the GM screen
+
+The Illustrations Page adds, edits and deletes entries. A chosen image is uploaded on Save, into the scope's `images/illustrations/` (an NPC portrait goes to the World's `images/pnj/`), under the slug of its file name, with `-2`, `-3`… on a clash; it takes PNG, JPEG, WebP, GIF or AVIF up to 20 MB. A move to another scope uploads a copy there.
+
+The screen never deletes or overwrites an image file: replacing an image, moving or deleting an entry leaves the old file on disk. A save rewrites `illustrations.json` as canonical JSON (2-space indent, trailing newline), at any time; a deleted entry goes to the same path under `.trash/`, and its id is not reused.
+
 ## The Illustrations Page
 
 The Page shows the selected World's Illustrations, then Common's. Under "Tous les mondes" it shows the Worlds alphabetically, then Common, each in catalog order, and tags each card with its World or "Commun" / "Common" (the tag is absent under a single World). The category control (Tout, Cartes, Lieux, PNJ, Univers, Aides de jeu) filters the grid and the count. Cards are 3:2 frames, cover-cropped from the centre and lazy-loaded; they show the title and category, never the file name or path. A file that fails to load shows a placeholder with the title.

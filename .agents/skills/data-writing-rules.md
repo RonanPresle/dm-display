@@ -7,6 +7,17 @@ Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/
 1. Use the `DATA_DIR` environment variable; when it is unset or empty, read `DATA_DIR` from the repository `.env` file. The `pnpm validate:*` scripts resolve it in the same order.
 2. Verify the path exists and is a readable directory. If `DATA_DIR` is unset, empty, or unreadable, stop and ask the user for the path instead of guessing.
 
+## Files the GM screen writes too
+
+The GM screen edits the same files, and may rewrite one at any time: read a file again just before you write it, and change only what you mean to.
+
+- JSON is canonical: 2-space indent, LF line endings, one trailing newline. A save from the screen writes the edited entry in the schema's field order and drops its unknown keys; the other entries, the top-level keys and `$schema` stay as they were.
+- **Slug**, the id of a new entry: take the French name (or title), else the English one; decompose it (NFD) and strip the accents; lowercase; `œ` → `oe`, `æ` → `ae`; turn each run outside `[a-z0-9]` into one `-`; trim the dashes; cut at 60 characters and trim again. When nothing is left, use the type: `talent`, `skill`, `state`, `quality`, `illustration` or `npc`. An NPC's slug is its file name, less `.json`.
+- A taken slug gets `-2`, `-3`…
+- **An id never changes**, NPC file names included, even when the name does: other files cite it.
+- **Deleted content stays taken.** The screen moves it to `<DATA_DIR>/.trash/`, at the same path: a deleted entry into a catalog of the same name, a deleted NPC as its file. An id found there is taken: never give it to a new entry. For an NPC, that is `.trash/worlds/<world>/npcs/`. Leave `.trash/` as it is.
+- A folder written before the GM screen could edit it (talents still in `common/talents/`, JSON not canonical) is converted by `pnpm format:data`, run with the server stopped.
+
 ## Vocabulary by id
 
 - **Skills**, talents and qualities are written by id: Skill ids from the Official Skills of the app (`GET /api/skills`) or the Custom ones of `<DATA_DIR>/common/skills.json`, talent ids from the Official talents of the app (`GET /api/talents`) or the Custom ones of `<DATA_DIR>/common/talents.json`, quality ids from the Official qualities of the app (`GET /api/rules`) or the Custom ones of `<DATA_DIR>/common/rules/qualities.json`. Every id comes from those files. When the one you need is missing, ask the user, or offer to add the Skill, talent or quality first.
@@ -16,7 +27,8 @@ Rules for writing or translating a data file in `DATA_DIR` (ADR 0003, `docs/adr/
 
 ## Free text: plain string or `{ fr, en }`
 
-- French is the **Source language**: every free-text field has French. French alone is a plain string; with a **Translation** the field becomes `{ "fr": "…", "en": "…" }`.
+- French is the **Source language**: write French in every free-text field.
+- Store a text as the screen does: a plain string when English is empty, `{ "fr": "…", "en": "…" }` when both are filled, `{ "en": "…" }` when only English exists. Omit an optional field with neither; never write an empty string.
 - Translate field by field, each one complete on its own: the app shows the English field next to other fields that may still fall back to French.
 - A field whose English is the same as its French (a bare proper name) is still written `{ "fr": "Eldoria", "en": "Eldoria" }`: a plain string counts as a missing **Translation**.
 - Scenario Markdown (`scenario.md`) is shown as written, in one language: it is never translated.

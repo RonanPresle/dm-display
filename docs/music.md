@@ -82,6 +82,8 @@ The track list of the music bar offers **+ New track** and an **Edit** button on
 
 A scope whose `music.json` has warnings is read-only on screen, because saving the list would remove the invalid entries. Fix the file by hand, then **Refresh**.
 
+A track list is always saved whole: the file is rewritten as canonical JSON (2-space indent, trailing newline) with the list as sent, and a removed track is not kept in `.trash/`. The screen may rewrite it at any time.
+
 ## Validation, warnings, and Refresh
 
 - Invalid JSON, a top-level array, a missing `entries` list, or unreadable files emit a non-blocking warning (`common/music.json` or `worlds/<world>/music.json`) without blocking other scopes.

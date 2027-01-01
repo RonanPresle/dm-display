@@ -96,12 +96,12 @@ Reference shared rules inside NPC JSON using double-bracket tokens:
 
 Rules:
 
-- A field is read as Markdown: a Reference inside a code span or block is literal text, neither warned about nor listed. In a table row, write the pipe as `\|` (`[[states:stun\|Stunned]]`).
+- A field is read as Markdown: a Reference inside a code span or block is literal text, neither warned about nor listed. In a table row, the pipe of a labelled Reference is written `\|` (`[[states:stun\|Stunned]]`), or it would end the cell; the editors' Reference picker and table block write it so.
 - `<type>` and `<id>` are matched case-insensitively (`[[Qualities:Pierce|Pierce 2]]` resolves `qualities:pierce`).
 - `<display>` must be non-empty when trimmed and cannot contain `[`, `]`, or `|`.
 - Malformed or unmatched brackets stay untouched as plain text.
 - Markup is parsed, validated, and rendered in free text: `talents[].note`, `abilities[].name`, `abilities[].description`, `equipment[]`, and `notes` (each language of a `{ fr, en }` text). Use `[[talents:<id>]]` or `[[talents:<id>|<display>]]` to link shared Genesys talents (see [docs/talents.md](talents.md)). Talents, qualities and Skills of an NPC are listed by id (see below), not with markup.
-- On the sheet, `abilities[].description`, `talents[].note` and `notes` are read as GFM Markdown, as Rule and talent descriptions are (Rules drawer cards included, with their References as popovers). Names and `equipment[]` items are plain text with References.
+- On the sheet, `abilities[].description`, `talents[].note` and `notes` are read as GFM Markdown, as Rule and talent descriptions are (Rules drawer cards included, with their References as popovers). A weapon quality is an id whose text is its Rule's `description`, so it is Markdown too. Names and `equipment[]` items are plain text with References.
 - Hover or focus a resolved token to preview the rule; click (or press `Enter`/`Space`) to pin it open, and press `Escape`, click outside, or click the close button to dismiss.
 
 ### Example NPC JSON snippet
@@ -152,6 +152,10 @@ An NPC file refers to Skills, talents and qualities by id (ADR 0003). It is a st
 ## Free text in two languages
 
 `name`, `abilities[].name`, `abilities[].description`, `weapons[].name`, each `equipment[]` item, `notes` and `talents[].note` are a French string, or `{ "fr": ..., "en": ... }` with at least one of them. The sheet shows the screen Language and falls back to French with no badge. Missing English texts appear in `pnpm validate:translations` and the Translations drawer. People's names stay untranslated by writing convention.
+
+## Editing on the GM screen
+
+The Rules drawer edits Custom states, qualities and Skills, and the PNJ Page edits NPCs. A save rewrites the file as canonical JSON (2-space indent, trailing newline). A delete moves the Rule or the NPC to the same path under `<DATA_DIR>/.trash/`, and its id is not reused. The screen may rewrite these files at any time.
 
 ## Warnings and Refresh
 
