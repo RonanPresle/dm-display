@@ -365,6 +365,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/common/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Common's track list */
+        get: operations["getCommonMusic"];
+        /**
+         * Replace or create Common's track list
+         * @description The whole list is replaced, in the order sent; `music.json` keeps its `$schema`. A PUT sends `If-Match` to replace the track list, or `If-None-Match: *` to create it: 428 when it sends neither, 412 when the track list changed, is gone, or already exists.
+         */
+        put: operations["replaceCommonMusic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worlds/{world}/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** a World's track list */
+        get: operations["getWorldMusic"];
+        /**
+         * Replace or create a World's track list
+         * @description The whole list is replaced, in the order sent; `music.json` keeps its `$schema`. A PUT sends `If-Match` to replace the track list, or `If-None-Match: *` to create it: 428 when it sends neither, 412 when the track list changed, is gone, or already exists.
+         */
+        put: operations["replaceWorldMusic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/common/images/{path}": {
         parameters: {
             query?: never;
@@ -4414,6 +4456,547 @@ export interface operations {
                 };
             };
             /** @description The Scenario changed, is gone or already exists (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Neither `If-Match` nor `If-None-Match: *` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    getCommonMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Common's track list */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The file is outside DATA_DIR or cannot be read (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replaceCommonMusic: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description To replace: the track list's current ETag. */
+                "If-Match"?: string;
+                /** @description To create: there must be no track list yet. */
+                "If-None-Match"?: "*";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entries: {
+                        title: string;
+                        url: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The track list, as replaced */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The track list, as created */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The file is outside DATA_DIR or cannot be read (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The track list changed, is gone or already exists (`preconditionFailed`). */
+            412: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Not a JSON body (`unsupportedMediaType`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Neither `If-Match` nor `If-None-Match: *` (`preconditionRequired`). */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+        };
+    };
+    getWorldMusic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description a World's track list */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description A path segment is unsafe (`invalidPath`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The file is outside DATA_DIR or cannot be read (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such file (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected failure (`internalError`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description DATA_DIR is not configured or cannot be opened. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replaceWorldMusic: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description To replace: the track list's current ETag. */
+                "If-Match"?: string;
+                /** @description To create: there must be no track list yet. */
+                "If-None-Match"?: "*";
+            };
+            path: {
+                /** @description A World: its folder's name. */
+                world: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    entries: {
+                        title: string;
+                        url: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The track list, as replaced */
+            200: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The track list, as created */
+            201: {
+                headers: {
+                    /** @description A strong ETag of the stored entry; none for Official ones. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        music: {
+                            entries: {
+                                title: string;
+                                url: string;
+                            }[];
+                        };
+                        warnings: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description An unsafe path (`invalidPath`) or a body failing its schema (`invalidBody`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The file is outside DATA_DIR or cannot be read (`forbidden`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description No such entry or World (`notFound`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            params: {
+                                [key: string]: string | number;
+                            };
+                        };
+                        issues?: components["schemas"]["ValidationWarning"][];
+                    };
+                };
+            };
+            /** @description The track list changed, is gone or already exists (`preconditionFailed`). */
             412: {
                 headers: {
                     /** @description A strong ETag of the stored entry; none for Official ones. */

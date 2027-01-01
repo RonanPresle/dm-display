@@ -17,6 +17,7 @@ import { openContent, type Content } from "../domain/content.ts";
 import { LIST_VIEWS } from "../domain/list-views.ts";
 import { entryHandlers } from "./entry-handlers.ts";
 import { imageHandlers } from "./image-handlers.ts";
+import { musicHandlers } from "./music-handlers.ts";
 import { npcHandlers } from "./npc-handlers.ts";
 import { scenarioHandlers } from "./scenario-handlers.ts";
 import { writeHandlers } from "./write-handlers.ts";
@@ -121,6 +122,7 @@ export const handlers: Record<OperationId, Handler> = {
   ...entryHandlers,
   ...writeHandlers,
   ...imageHandlers,
+  ...musicHandlers,
   ...npcHandlers,
   ...scenarioHandlers,
   listWorlds: view(LIST_VIEWS.worlds),

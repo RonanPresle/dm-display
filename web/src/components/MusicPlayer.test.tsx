@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import type { MusicTrack } from "@dm-display/shared";
 import {
   act,
@@ -15,7 +16,11 @@ import {
   type FakeYoutubePlayer,
 } from "../test/fakeYoutube";
 import { LanguageContext } from "../i18n/useCatalog";
-import { MusicPlayer, type MusicPlayerProps } from "./MusicPlayer";
+import {
+  MusicPlayer,
+  type MusicPlayerProps,
+  type PlayerHandle,
+} from "./MusicPlayer";
 
 const track: MusicTrack = {
   id: "global:tavern",
@@ -31,6 +36,11 @@ const el = (overrides: Partial<MusicPlayerProps> = {}) => (
     currentTrack={null}
     onSelectTrack={vi.fn<(t: MusicTrack) => void>()}
     loadError={null}
+    worlds={["eldoria"]}
+    warnings={[]}
+    onNewTrack={vi.fn<() => void>()}
+    onEditTrack={vi.fn<(t: MusicTrack) => void>()}
+    ref={null}
     {...overrides}
   />
 );
@@ -147,6 +157,16 @@ describe("MusicPlayer", () => {
     expect(screen.getByText("eldoria · en lecture")).toBeVisible();
   });
 
+  it("tells its ref whether it is playing", async () => {
+    const ref = createRef<PlayerHandle>();
+    view({ currentTrack: track, ref });
+    expect(ref.current?.isPlaying()).toBe(false);
+    const { o } = await createdPlayer();
+    act(() => o.events?.onReady?.());
+    act(() => o.events?.onStateChange?.({ data: YT_STATE.PLAYING }));
+    expect(ref.current?.isPlaying()).toBe(true);
+  });
+
   it("reserves the width of Pistes, Lecture and Pause in both Languages", () => {
     view({ currentTrack: track });
     const hidden = (el: HTMLElement) =>
@@ -160,16 +180,19 @@ describe("MusicPlayer", () => {
     expect(hidden(btn("Recommencer"))).toContain("Restart");
   });
 
-  it("hides the track list toggle button when tracks is empty", () => {
-    view({ tracks: [] });
-    expect(screen.queryByRole("button", { name: /track list/i })).toBeNull();
+  it("offers a first track when the list is empty", () => {
+    const onNewTrack = vi.fn<() => void>();
+    view({ tracks: [], onNewTrack });
+    fireEvent.click(btn("Liste des pistes"));
+    fireEvent.click(btn("+ Nouvelle piste"));
+    expect(onNewTrack).toHaveBeenCalled();
   });
 
   it("calls onSelectTrack and closes the panel when a track is clicked", () => {
     const onSelectTrack = vi.fn<(t: MusicTrack) => void>();
     view({ onSelectTrack });
     fireEvent.click(btn("Liste des pistes"));
-    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Tavern Theme/ }));
     expect(onSelectTrack).toHaveBeenCalledWith(track);
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
     expect(btn("Liste des pistes")).toHaveAttribute("aria-expanded", "false");
@@ -181,7 +204,7 @@ describe("MusicPlayer", () => {
     act(() => o.events?.onReady?.());
     act(() => o.events?.onError?.({ data: 150 }));
     fireEvent.click(btn("Liste des pistes"));
-    fireEvent.click(screen.getByRole("button", { name: /Tavern Theme/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Tavern Theme/ }));
     expect(p.loadVideoById).toHaveBeenCalledWith(track.videoId);
     expect(screen.queryByRole("status")).toBeNull();
   });

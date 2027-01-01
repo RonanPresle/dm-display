@@ -147,7 +147,7 @@ export function EditorPanel(p: EditorPanelProps) {
                     title={tx.editor.delete}
                     className="mr-auto"
                     onClick={del.ask}
-                    disabled={p.saving}
+                    disabled={p.saving || p.deletion.blocked}
                   />
                 )}
                 <Button variant="secondary" onClick={close} disabled={p.saving}>

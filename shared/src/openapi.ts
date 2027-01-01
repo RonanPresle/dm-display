@@ -21,6 +21,7 @@ import {
   apiScenarioResponseSchema,
   apiSkillsResponseSchema,
   apiTalentsResponseSchema,
+  apiTrackListResponseSchema,
   apiWorldsResponseSchema,
   apiWriteErrorResponseSchema,
   validationWarningSchema,
@@ -28,6 +29,7 @@ import {
 import { freeTextSchema } from "./free-text.ts";
 import { illustrationEntrySchema } from "./illustration-schema.ts";
 import { IMAGE_TYPES } from "./image-types.ts";
+import { trackListSchema } from "./music-schema.ts";
 import { npcSchema } from "./npc-schema.ts";
 import { ruleEntrySchema } from "./rule-schema.ts";
 import { skillEntrySchema } from "./skill-schema.ts";
@@ -228,39 +230,54 @@ export const uploadQuery = z.object({
 /** A Scenario as written: the editor's text. */
 export const scenarioSchema = apiScenarioResponseSchema.shape.scenario;
 
-const scenarioPreconditions = z.object({
-  "If-Match": z
-    .string()
-    .optional()
-    .meta({ description: "To replace: the Scenario's current ETag." }),
-  "If-None-Match": z
-    .literal("*")
-    .optional()
-    .meta({ description: "To create: there must be no Scenario yet." }),
-});
+/** The preconditions of a whole file: `noun` names it in the contract. */
+const filePreconditions = (noun: string) =>
+  z.object({
+    "If-Match": z
+      .string()
+      .optional()
+      .meta({ description: `To replace: the ${noun}'s current ETag.` }),
+    "If-None-Match": z
+      .literal("*")
+      .optional()
+      .meta({ description: `To create: there must be no ${noun} yet.` }),
+  });
 
-/** The PUT that both replaces and creates a Scenario. */
-const scenarioPut = {
-  operationId: "replaceScenario" as const,
-  summary: "Replace or create a World's Scenario",
-  description:
-    "The Markdown is stored with LF line endings and one trailing newline. A PUT sends `If-Match` to replace the Scenario, or `If-None-Match: *` to create it: 428 when it sends neither, 412 when the Scenario changed, is gone, or already exists.",
-  requestParams: { path: worldParams, header: scenarioPreconditions },
-  requestBody: jsonBody(scenarioSchema),
+/** The PUT that both replaces and creates a whole file. */
+const filePut = <Id extends string>({
+  operationId,
+  noun,
+  summary,
+  stored,
+  requestParams,
+  body,
+  saved,
+  also,
+}: {
+  operationId: Id;
+  noun: string;
+  summary: string;
+  /** How the body ends up on disk, the start of the description. */
+  stored: string;
+  requestParams: { path?: z.ZodObject };
+  body: z.ZodType;
+  saved: z.ZodType;
+  /** Error statuses beyond those of every whole-file PUT. */
+  also: (keyof typeof WRITE_ERRORS)[];
+}) => ({
+  operationId,
+  summary,
+  description: `${stored} A PUT sends \`If-Match\` to replace the ${noun}, or \`If-None-Match: *\` to create it: 428 when it sends neither, 412 when the ${noun} changed, is gone, or already exists.`,
+  requestParams: { ...requestParams, header: filePreconditions(noun) },
+  requestBody: jsonBody(body),
   responses: {
-    200: {
-      ...json("The Scenario, as replaced", apiScenarioResponseSchema),
-      headers: etag,
-    },
-    201: {
-      ...json("The Scenario, as created", apiScenarioResponseSchema),
-      headers: etag,
-    },
-    ...writeErrors(400, 404, 415, 500, 503),
+    200: { ...json(`The ${noun}, as replaced`, saved), headers: etag },
+    201: { ...json(`The ${noun}, as created`, saved), headers: etag },
+    ...writeErrors(400, 415, 500, 503, ...also),
     403: json(ERRORS[403], apiWriteErrorResponseSchema),
     412: {
       ...json(
-        "The Scenario changed, is gone or already exists (`preconditionFailed`).",
+        `The ${noun} changed, is gone or already exists (\`preconditionFailed\`).`,
         apiWriteErrorResponseSchema,
       ),
       headers: etag,
@@ -270,7 +287,54 @@ const scenarioPut = {
       apiWriteErrorResponseSchema,
     ),
   },
-};
+});
+
+/** The GET of a whole file. */
+const fileGet = <Id extends string>(
+  operationId: Id,
+  summary: string,
+  requestParams: { path?: z.ZodObject },
+  body: z.ZodType,
+) => ({
+  operationId,
+  summary,
+  requestParams,
+  responses: {
+    200: { ...json(summary, body), headers: etag },
+    ...errors(400, 403, 404, 500, 503),
+  },
+});
+
+const SCENARIO_STORED =
+  "The Markdown is stored with LF line endings and one trailing newline.";
+const TRACKS_STORED =
+  "The whole list is replaced, in the order sent; `music.json` keeps its `$schema`.";
+
+/** The GET and PUT of one scope's track list. */
+const trackList = <Get extends string, Put extends string>(
+  getId: Get,
+  putId: Put,
+  scope: string,
+  requestParams: { path?: z.ZodObject },
+  ...also: (keyof typeof WRITE_ERRORS)[]
+) => ({
+  get: fileGet(
+    getId,
+    `${scope}'s track list`,
+    requestParams,
+    apiTrackListResponseSchema,
+  ),
+  put: filePut({
+    operationId: putId,
+    noun: "track list",
+    summary: `Replace or create ${scope}'s track list`,
+    stored: TRACKS_STORED,
+    requestParams,
+    body: trackListSchema,
+    saved: apiTrackListResponseSchema,
+    also,
+  }),
+});
 
 const validators = z.object({ ETag: z.string(), "Last-Modified": z.string() });
 const imageContent = Object.fromEntries(
@@ -506,20 +570,36 @@ export const API_PATHS = {
     ),
   },
   "/api/worlds/{world}/scenario": {
-    get: {
-      operationId: "getScenario" as const,
-      summary: "A World's Scenario",
+    get: fileGet(
+      "getScenario",
+      "A World's Scenario",
+      { path: worldParams },
+      apiScenarioResponseSchema,
+    ),
+    put: filePut({
+      operationId: "replaceScenario",
+      noun: "Scenario",
+      summary: "Replace or create a World's Scenario",
+      stored: SCENARIO_STORED,
       requestParams: { path: worldParams },
-      responses: {
-        200: {
-          ...json("A World's Scenario", apiScenarioResponseSchema),
-          headers: etag,
-        },
-        ...errors(400, 403, 404, 500, 503),
-      },
-    },
-    put: scenarioPut,
+      body: scenarioSchema,
+      saved: apiScenarioResponseSchema,
+      also: [404],
+    }),
   },
+  "/api/common/music": trackList(
+    "getCommonMusic",
+    "replaceCommonMusic",
+    "Common",
+    {},
+  ),
+  "/api/worlds/{world}/music": trackList(
+    "getWorldMusic",
+    "replaceWorldMusic",
+    "a World",
+    { path: worldParams },
+    404,
+  ),
   "/api/common/images/{path}": {
     ...imageGet("getCommonImage", {}),
     post: imagePost("createCommonImage", commonUploadParams),

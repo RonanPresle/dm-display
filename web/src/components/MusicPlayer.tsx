@@ -1,6 +1,6 @@
-import type { MusicTrack } from "@dm-display/shared";
+import type { MusicTrack, ValidationWarning } from "@dm-display/shared";
 import { ChevronUp, Music, Pause, Play, RotateCcw } from "lucide-react";
-import { useRef, useState, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useOverlay } from "../hooks/useOverlay";
 import { useYoutubePlayer } from "../hooks/useYoutubePlayer";
 import { useCatalog } from "../i18n/useCatalog";
@@ -9,12 +9,20 @@ import { Button } from "./ui/Button";
 import { StableText } from "./ui/StableText";
 import { Tag } from "./ui/Tag";
 
+/** What the shell asks the player, without rendering on each change. */
+export type PlayerHandle = { isPlaying: () => boolean };
+
 export type MusicPlayerProps = {
+  ref: Ref<PlayerHandle>;
   tracks: MusicTrack[];
   activeWorld: string;
   currentTrack: MusicTrack | null;
   onSelectTrack: (track: MusicTrack) => void;
   loadError: string | null;
+  worlds: readonly string[];
+  warnings: readonly ValidationWarning[];
+  onNewTrack: () => void;
+  onEditTrack: (track: MusicTrack) => void;
 };
 
 const BAR = "relative z-30 shrink-0 border-t border-divider bg-surface";
@@ -82,11 +90,16 @@ function TrackInfo({
 }
 
 export function MusicPlayer({
+  ref,
   tracks,
   activeWorld,
   currentTrack,
   onSelectTrack,
   loadError,
+  worlds,
+  warnings,
+  onNewTrack,
+  onEditTrack,
 }: MusicPlayerProps) {
   const { tx } = useCatalog();
   const player = useYoutubePlayer(currentTrack?.videoId ?? null);
@@ -97,6 +110,9 @@ export function MusicPlayer({
     setListOpen(false);
     toggleRef.current?.focus();
   });
+  useImperativeHandle(ref, () => ({ isPlaying: () => player.isPlaying }), [
+    player.isPlaying,
+  ]);
   const handleSelect = (track: MusicTrack) => {
     if (track.id === currentTrack?.id && player.error) player.reload();
     onSelectTrack(track);
@@ -105,17 +121,15 @@ export function MusicPlayer({
   const disabled = !currentTrack || !player.isReady;
   const errorMessage =
     loadError ?? (player.error && tx.music.errors[player.error]);
-  const hasTracks = tracks.length > 0;
   return (
     <section aria-label={tx.music.player} className={BAR}>
-      {hasTracks && (
-        <TrackListToggle
-          ref={toggleRef}
-          open={listOpen}
-          onToggle={() => setListOpen((o) => !o)}
-        />
-      )}
-      {listOpen && hasTracks && (
+      {/* Shown with no track too: the list is where the first one is added. */}
+      <TrackListToggle
+        ref={toggleRef}
+        open={listOpen}
+        onToggle={() => setListOpen((o) => !o)}
+      />
+      {listOpen && (
         <MusicTrackList
           tracks={tracks}
           activeWorld={activeWorld}
@@ -123,6 +137,10 @@ export function MusicPlayer({
           query={query}
           onQueryChange={setQuery}
           onSelect={handleSelect}
+          worlds={worlds}
+          warnings={warnings}
+          onNew={onNewTrack}
+          onEdit={onEditTrack}
         />
       )}
       <div className="flex items-center gap-3.5 px-5 py-2">

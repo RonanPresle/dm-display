@@ -113,7 +113,10 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
   await expect(trackList(bar)).toBeVisible();
 
   await search.fill("tavern");
-  await trackItems(bar).first().getByRole("button").click();
+  await trackItems(bar)
+    .first()
+    .getByRole("button", { name: /^Tavern/ })
+    .click();
   await expect(trackList(bar)).toBeHidden();
   await expect(bar).toContainText("Tavern Ambience");
   await expect(bar).toContainText("Global · en lecture");
@@ -132,7 +135,7 @@ test("searches, plays, pauses, restarts, loops, and switches tracks", async ({
 
   await btn(bar, "Liste des pistes").click();
   await bar.getByLabel("Rechercher une piste").press("Escape");
-  await btn(bar, /Siege Drums/).click();
+  await btn(bar, /^Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(trackList(bar)).toBeHidden();
 
@@ -155,7 +158,7 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
   const worldFilter = page.getByLabel("Monde", { exact: true });
 
   await btn(bar, "Liste des pistes").click();
-  await btn(bar, /Siege Drums/).click();
+  await btn(bar, /^Siege Drums/).click();
   await expect(bar).toContainText("Siege Drums");
   await expect(btn(bar, "Pause")).toBeEnabled();
 
@@ -182,6 +185,9 @@ test("filters tracks by world and keeps playback across worlds and tabs", async 
     /^Tavern Ambience\s*Global$/,
     /^Siege Drums\s*eldoria$/,
   ]);
-  await expect(btn(bar, /Siege Drums/)).toHaveAttribute("aria-current", "true");
+  await expect(btn(bar, /^Siege Drums/)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
   expect(await ytCalls(page)).toEqual([["create", "VIDEO_ID_02"]]);
 });

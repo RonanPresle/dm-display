@@ -8,6 +8,7 @@ import type {
   RuleEntry,
   SkillEntry,
   Talent,
+  TrackList,
 } from "@dm-display/shared";
 import { IMAGE_TYPES } from "@dm-display/shared";
 import createClient from "openapi-fetch";
@@ -169,6 +170,43 @@ export const replaceScenario = (
     },
     body,
   });
+
+/** The track list of Common (`world` null) or of a World. */
+export const getTrackList = (
+  world: string | null,
+  fetchFn: Fetch,
+  signal: AbortSignal,
+) =>
+  world === null
+    ? client.GET("/api/common/music", options(fetchFn, signal))
+    : client.GET("/api/worlds/{world}/music", {
+        ...options(fetchFn, signal),
+        params: { path: { world } },
+      });
+
+/** `etag` is the one the list was read with, or `NO_FILE`. */
+export const replaceTrackList = (
+  world: string | null,
+  body: TrackList,
+  etag: string,
+  fetchFn: Fetch,
+) => {
+  const header =
+    etag === NO_FILE
+      ? ({ "If-None-Match": NO_FILE } as const)
+      : { "If-Match": etag };
+  const request = {
+    parseAs: "text" as const,
+    fetch: sending(fetchFn),
+    body,
+  };
+  return world === null
+    ? client.PUT("/api/common/music", { ...request, params: { header } })
+    : client.PUT("/api/worlds/{world}/music", {
+        ...request,
+        params: { path: { world }, header },
+      });
+};
 
 /** The Rules the GM writes, named as their API paths. */
 export type RuleKind = "states" | "qualities" | "skills";

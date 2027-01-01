@@ -1,6 +1,5 @@
 import type {
   ApiScenarioResponse,
-  MusicTrack,
   NpcRecord,
   TalentRecord,
 } from "@dm-display/shared";
@@ -14,6 +13,8 @@ import {
 } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
+import { TrackEditorSlot } from "./components/TrackEditor";
+import { useTrackEditor } from "./hooks/useTrackEditor";
 import { NavBar } from "./components/NavBar";
 import { NpcCardsView } from "./components/NpcCardsView";
 import { NpcEditorSlot } from "./components/NpcEditor";
@@ -69,7 +70,6 @@ import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
 import { CATALOGS, loadErrorText, type LoadError } from "./i18n/catalog";
 import { LanguageContext, useCatalog } from "./i18n/useCatalog";
-import { resolveCurrentTrack } from "./utils/currentTrack";
 import { ALL_WORLDS, PAGES, type Page } from "./utils/pages";
 import { initialNameSession } from "./utils/nameSession";
 import { ruleCategories } from "./utils/ruleLookup";
@@ -522,13 +522,8 @@ function Shell({
       ],
     ),
   );
-  const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
-  const currentTrack = useMemo(
-    () => resolveCurrentTrack(music.tracks, selectedTrack),
-    [music.tracks, selectedTrack],
-  );
+  const tracks = useTrackEditor(music);
   const scopeLabel = activeWorld || tx.shell.allWorlds;
-  const showMusicBar = music.tracks.length > 0 || music.error !== null;
 
   /** What a delete confirmation counts. */
   const usage: UsageSources = {
@@ -717,6 +712,17 @@ function Shell({
                         onSaved={images.saved}
                         usage={usage}
                       />
+                      <TrackEditorSlot
+                        ref={tracks.ref}
+                        target={tracks.target}
+                        worlds={worldNames}
+                        warnings={music.warnings}
+                        isPlaying={tracks.isPlaying}
+                        active={ruleEditor.target === null}
+                        onClose={tracks.close}
+                        onSaved={tracks.saved}
+                        onDeleted={tracks.close}
+                      />
                       <RuleEditorSlot
                         ref={ruleEditor.ref}
                         target={ruleEditor.target}
@@ -728,15 +734,18 @@ function Shell({
                       />
                       <Toast message={toast.message} />
                     </main>
-                    {showMusicBar && (
-                      <MusicPlayer
-                        tracks={music.tracks}
-                        activeWorld={activeWorld}
-                        currentTrack={currentTrack}
-                        onSelectTrack={setSelectedTrack}
-                        loadError={errors.music}
-                      />
-                    )}
+                    <MusicPlayer
+                      ref={tracks.playerRef}
+                      tracks={music.tracks}
+                      activeWorld={activeWorld}
+                      currentTrack={tracks.current}
+                      onSelectTrack={tracks.select}
+                      loadError={errors.music}
+                      worlds={worldNames}
+                      warnings={music.warnings}
+                      onNewTrack={() => tracks.create(activeWorld || null)}
+                      onEditTrack={tracks.edit}
+                    />
                     <NamesDrawerSlot
                       timers={timers}
                       open={drawer === "names"}

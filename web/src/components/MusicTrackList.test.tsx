@@ -20,6 +20,10 @@ const el = (overrides: Partial<MusicTrackListProps> = {}) => (
     query=""
     onQueryChange={vi.fn<(q: string) => void>()}
     onSelect={vi.fn<(t: MusicTrack) => void>()}
+    worlds={["eberron", "faerun"]}
+    warnings={[]}
+    onNew={vi.fn<() => void>()}
+    onEdit={vi.fn<(t: MusicTrack) => void>()}
     {...overrides}
   />
 );
@@ -33,8 +37,8 @@ describe("MusicTrackList", () => {
     expect(list).toHaveClass("max-h-[160px]", "overflow-y-auto");
     expect(list.className).toContain("minmax(260px,1fr)");
     const labels = within(list)
-      .getAllByRole("button")
-      .map((b) => b.textContent);
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
     expect(labels).toEqual([
       "AmbienceGlobal",
       "ZephyrGlobal",
@@ -45,19 +49,19 @@ describe("MusicTrackList", () => {
 
   it("marks only the active track with aria-current", () => {
     view({ currentTrackId: "f:a" });
-    expect(screen.getByRole("button", { name: /Alley/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Alley/ })).toHaveAttribute(
       "aria-current",
       "true",
     );
     expect(
-      screen.getByRole("button", { name: /Ambience/ }),
+      screen.getByRole("button", { name: /^Ambience/ }),
     ).not.toHaveAttribute("aria-current");
   });
 
   it("calls onSelect with the clicked track", () => {
     const onSelect = vi.fn<(t: MusicTrack) => void>();
     view({ onSelect });
-    fireEvent.click(screen.getByRole("button", { name: /Battle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Battle/ }));
     expect(onSelect).toHaveBeenCalledWith(tracks[0]);
   });
 
@@ -72,7 +76,7 @@ describe("MusicTrackList", () => {
     expect(
       within(
         screen.getByRole("list", { name: "Liste des pistes" }),
-      ).getAllByRole("button"),
+      ).getAllByRole("listitem"),
     ).toHaveLength(1);
     fireEvent.change(input, { target: { value: "zep" } });
     expect(onQueryChange).toHaveBeenCalledWith("zep");
@@ -122,5 +126,39 @@ describe("MusicTrackList", () => {
     view({ tracks: [mk("e:c", "City", "eberron")], activeWorld: "faerun" });
     expect(screen.getByText("Aucune piste pour ce monde.")).toBeVisible();
     expect(screen.queryByRole("list", { name: "Liste des pistes" })).toBeNull();
+  });
+
+  it("offers a new track and the edit of each one", () => {
+    const onNew = vi.fn<() => void>();
+    const onEdit = vi.fn<(t: MusicTrack) => void>();
+    view({ onNew, onEdit, tracks: [] });
+    fireEvent.click(screen.getByRole("button", { name: "+ Nouvelle piste" }));
+    expect(onNew).toHaveBeenCalled();
+    view({ onEdit });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Zephyr" }));
+    expect(onEdit).toHaveBeenCalledWith(tracks[1]);
+  });
+
+  it("locks the tracks of a list with warnings, and says why", () => {
+    const warnings = [
+      {
+        path: "common/music.json",
+        code: "invalidYoutubeUrl",
+        params: { field: "entries.0.url" },
+      },
+    ];
+    view({ warnings });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Global : liste en lecture seule",
+    );
+    expect(
+      screen.getByRole("button", { name: "Modifier Zephyr" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Modifier Alley" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "+ Nouvelle piste" }),
+    ).toBeEnabled();
   });
 });

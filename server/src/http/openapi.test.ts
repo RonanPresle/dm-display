@@ -18,6 +18,7 @@ import {
   apiScenarioResponseSchema,
   apiSkillsResponseSchema,
   apiTalentsResponseSchema,
+  apiTrackListResponseSchema,
   apiWorldsResponseSchema,
   translationReportSchema,
   OFFICIAL_RULES,
@@ -56,6 +57,7 @@ beforeAll(async () => {
     "common/images/link.png",
     "worlds/eldoria/images/link.png",
     "worlds/escape/scenario.md",
+    "worlds/escape/music.json",
   ])
     await symlink(join(outside, "secret"), join(dataDir, link));
   ready = await serve(dataDir);
@@ -180,6 +182,13 @@ const upload = (path: string, unknownWorld?: string) => {
     ...(unknownWorld ? [[404, unknownWorld, init("image/png")] as const] : []),
   ];
 };
+/** The refusals of one scope's track list; the 503 test sends the first. */
+const trackList = (path: string) => [
+  [412, path, write("PUT", { entries: [] }, stale)] as const,
+  [400, path, write("PUT", {}, stale)] as const,
+  [415, path, { method: "PUT", headers: stale }] as const,
+  [428, path, write("PUT", { entries: [] })] as const,
+];
 const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
   listWorlds: list("/api/worlds"),
   listSkills: list("/api/skills"),
@@ -210,6 +219,20 @@ const REQUESTS: Record<string, (readonly [number, string, RequestInit?])[]> = {
     ],
     [415, "/api/worlds/eldoria/scenario", { method: "PUT", headers: stale }],
     [428, "/api/worlds/eldoria/scenario", write("PUT", { markdown: "" })],
+  ],
+  getCommonMusic: list("/api/common/music"),
+  replaceCommonMusic: trackList("/api/common/music"),
+  getWorldMusic: [
+    [200, "/api/worlds/eldoria/music"],
+    [400, "/api/worlds/.hidden/music"],
+    [403, "/api/worlds/escape/music"],
+    [404, "/api/worlds/nowhere/music"],
+  ],
+  replaceWorldMusic: [
+    ...trackList("/api/worlds/eldoria/music"),
+    [400, "/api/worlds/.hidden/music", write("PUT", { entries: [] }, stale)],
+    [403, "/api/worlds/escape/music", write("PUT", { entries: [] }, stale)],
+    [404, "/api/worlds/nowhere/music", write("PUT", { entries: [] }, stale)],
   ],
   getTalent: entry("/api/talents", "iron-stance"),
   ...catalogWrites("Talent", "/api/talents", talent, [
@@ -304,6 +327,8 @@ describe("the API contract", () => {
       getQuality: apiQualityResponseSchema,
       getIllustration: apiIllustrationResponseSchema,
       getNpc: apiNpcResponseSchema,
+      getCommonMusic: apiTrackListResponseSchema,
+      getWorldMusic: apiTrackListResponseSchema,
     };
     expect(Object.keys(bodies).sort()).toEqual(Object.keys(views).sort());
     for (const [id, schema] of Object.entries(views))

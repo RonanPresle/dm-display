@@ -1547,12 +1547,13 @@ describe("App", () => {
     );
   });
 
-  it("hides music bar when empty, shows it when tracks exist, and persists across tab and world changes", async () => {
+  it("keeps the music bar when empty and across tab and world changes", async () => {
     const first = mountWith(json(sample()));
     await openNpcs();
+    const empty = screen.getByRole("region", { name: "Lecteur de musique" });
     expect(
-      screen.queryByRole("region", { name: "Lecteur de musique" }),
-    ).toBeNull();
+      within(empty).getByRole("button", { name: "Liste des pistes" }),
+    ).toBeVisible();
     first.unmount();
 
     const t = {
@@ -1610,7 +1611,7 @@ describe("App", () => {
       within(bar).getByRole("searchbox", { name: "Rechercher une piste" }),
       { target: { value: "bat" } },
     );
-    fireEvent.click(within(bar).getByRole("button", { name: /Battle/ }));
+    fireEvent.click(within(bar).getByRole("button", { name: /^Battle/ }));
     expect(within(bar).getByText("Battle")).toBeVisible();
     expect(
       within(bar).queryByRole("list", { name: "Liste des pistes" }),
@@ -1627,8 +1628,8 @@ describe("App", () => {
     const labels = within(
       within(bar).getByRole("list", { name: "Liste des pistes" }),
     )
-      .getAllByRole("button")
-      .map((b) => b.textContent);
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
     expect(labels).toEqual(["TavernGlobal", "Skyshipeberron"]);
   });
 

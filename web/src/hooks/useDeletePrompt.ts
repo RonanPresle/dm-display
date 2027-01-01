@@ -11,6 +11,8 @@ export type Deletion = {
    */
   ask: (signal: AbortSignal) => Promise<DeleteQuestion>;
   confirm: () => void;
+  /** Shown but disabled: the entry cannot be deleted as things stand. */
+  blocked?: boolean;
 };
 
 type Prompt = DeleteQuestion | null;
