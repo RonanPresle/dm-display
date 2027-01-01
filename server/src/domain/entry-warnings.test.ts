@@ -6,11 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openContent, type Content } from "./content.ts";
 import {
   illustrationEntryWarnings,
-  npcEntryWarnings,
   ruleEntryWarnings,
   skillEntryWarnings,
   talentEntryWarnings,
 } from "./entry-warnings.ts";
+import { contentWarnings } from "./list-views.ts";
+import { getNpc } from "./npcs.ts";
 
 const cites = "See [[states:nope]].";
 const talent = (id: string, description: string) => ({
@@ -108,7 +109,7 @@ describe("entryWarnings", () => {
   it("warns a talent citing a missing Rule, and no other", async () => {
     const { items } = await content.talents();
     const of = async (id: string) =>
-      codes(await talentEntryWarnings(content, named(items, id)));
+      codes(await talentEntryWarnings(content, [named(items, id)]));
     expect(await of("lost")).toEqual([["unknownRule", "common/talents.json"]]);
     expect(await of("fine")).toEqual([]);
     expect(await of(OFFICIAL_TALENTS[0]?.id ?? "")).toEqual([]);
@@ -117,7 +118,7 @@ describe("entryWarnings", () => {
   it("warns a Skill whose description cites a missing Rule", async () => {
     const { items } = await content.skills();
     const of = async (id: string) =>
-      codes(await skillEntryWarnings(content, named(items, id)));
+      codes(await skillEntryWarnings(content, [named(items, id)]));
     expect(await of("sail")).toEqual([["unknownRule", "common/skills.json"]]);
     expect(await of("swim")).toEqual([]);
     expect(await of(OFFICIAL_SKILLS[0]?.id ?? "")).toEqual([]);
@@ -126,7 +127,7 @@ describe("entryWarnings", () => {
   it("warns a state whose description cites a missing Rule", async () => {
     const { states } = await content.rules();
     const of = async (id: string) =>
-      codes(await ruleEntryWarnings(content, named(states, id)));
+      codes(await ruleEntryWarnings(content, [named(states, id)]));
     expect(await of("dazed")).toEqual([
       ["unknownRule", "common/rules/states.json"],
     ]);
@@ -144,15 +145,29 @@ describe("entryWarnings", () => {
   });
 
   it("warns an NPC's portrait, Reference and talent id, its own only", async () => {
-    const { items } = await content.npcs();
-    const of = async (id: string) =>
-      codes(await npcEntryWarnings(content, named(items, id)));
+    const of = async (stem: string) => {
+      const got = await getNpc(content, "w", stem);
+      return got.ok && codes(got.warnings);
+    };
     const path = "worlds/w/npcs/bad.json";
-    expect(await of("w/bad")).toEqual([
+    expect(await of("bad")).toEqual([
       ["portraitFileMissing", path],
       ["unknownRule", path],
       ["unknownTalentId", path],
     ]);
-    expect(await of("w/good")).toEqual([]);
+    expect(await of("good")).toEqual([]);
+  });
+
+  it("lists what each single entry warns about, once", async () => {
+    expect(codes(await contentWarnings(content))).toEqual([
+      ["unknownRule", "common/skills.json"],
+      ["unknownRule", "common/rules/states.json"],
+      ["unknownRule", "common/talents.json"],
+      ["portraitFileMissing", "worlds/w/npcs/bad.json"],
+      ["unknownRule", "worlds/w/npcs/bad.json"],
+      ["unknownTalentId", "worlds/w/npcs/bad.json"],
+      ["duplicateIllustrationId", "common/illustrations.json"],
+      ["duplicateIllustrationId", "worlds/w/illustrations.json"],
+    ]);
   });
 });

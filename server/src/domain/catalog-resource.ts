@@ -4,11 +4,6 @@
  */
 import {
   illustrationEntrySchema,
-  OFFICIAL_RULES,
-  OFFICIAL_SKILLS,
-  OFFICIAL_TALENTS,
-  ruleEntrySchema,
-  skillEntrySchema,
   talentSchema,
   type FreeText,
   type IllustrationEntry,
@@ -28,11 +23,13 @@ import {
   illustrationsCatalog,
   listWorlds,
   scopeOf,
-  RULES_DIR,
-  SKILLS_FILE,
-  TALENTS_FILE,
 } from "../storage/layout.ts";
 import type { Content } from "./content.ts";
+import {
+  RULE_CATALOGS,
+  SKILL_CATALOG,
+  TALENT_CATALOG,
+} from "./custom-catalog.ts";
 import {
   illustrationEntryWarnings,
   ruleEntryWarnings,
@@ -54,7 +51,7 @@ export type CatalogResource<
   Stored extends { id: string },
 > = {
   /** The catalog's path under DATA_DIR; `world` is null for Common. */
-  catalog: (world: string | null) => string;
+  catalog: (dataDir: string, world: string | null) => Promise<string>;
   /** The World whose catalog `entry` goes in; null for Common. */
   worldOf: (entry: Omit<Entity, "id">) => string | null;
   /** Every catalog an id must be unique over: one per existing scope. */
@@ -80,49 +77,46 @@ export type CatalogResource<
   entryWarnings: (content: Content, item: Item) => Promise<ValidationWarning[]>;
 };
 
-const ids = (official: readonly { id: string }[]) =>
-  new Set(official.map((o) => o.id));
-
-/** What a resource with one catalog, in Common, has no say in. */
-const inCommon = (file: string) => ({
-  catalog: () => file,
+/** What a resource with one catalog, in Common, takes from that catalog. */
+const inCommon = <T>(custom: {
+  file: (dataDir: string) => Promise<string>;
+  schema: EntrySchema<T>;
+  official: readonly { id: string }[];
+}) => ({
+  catalog: custom.file,
   worldOf: () => null,
-  catalogs: () => Promise.resolve([file]),
+  catalogs: async (dataDir: string) => [await custom.file(dataDir)],
+  schema: custom.schema,
+  officialIds: new Set(custom.official.map((o) => o.id)),
   shows: () => everyEntry,
 });
 
 export const TALENTS: CatalogResource<TalentRecord, Talent, Talent> = {
-  ...inCommon(TALENTS_FILE),
-  schema: talentSchema,
-  officialIds: ids(OFFICIAL_TALENTS),
+  ...inCommon(TALENT_CATALOG),
   slugText: (entry) => entry.name,
   freeText: ["name", "description"],
   typeName: "talent",
   read: (content) => content.talents(),
   // Drops what the read model adds: `isCustom`.
   entity: (record) => talentSchema.parse(record),
-  entryWarnings: talentEntryWarnings,
+  entryWarnings: (content, item) => talentEntryWarnings(content, [item]),
 };
 
 export const SKILLS: CatalogResource<SkillEntry, SkillEntry, SkillEntry> = {
-  ...inCommon(SKILLS_FILE),
-  schema: skillEntrySchema,
-  officialIds: ids(OFFICIAL_SKILLS),
+  ...inCommon(SKILL_CATALOG),
   slugText: (entry) => entry.name,
   freeText: ["name", "description"],
   typeName: "skill",
   read: (content) => content.skills(),
   entity: (skill) => skill,
-  entryWarnings: skillEntryWarnings,
+  entryWarnings: (content, item) => skillEntryWarnings(content, [item]),
 };
 
 const ruleResource = (
   stem: "states" | "qualities",
   typeName: string,
 ): CatalogResource<RuleEntry, RuleEntry, RuleEntry> => ({
-  ...inCommon(`${RULES_DIR}/${stem}.json`),
-  schema: ruleEntrySchema,
-  officialIds: ids(OFFICIAL_RULES[stem]),
+  ...inCommon(RULE_CATALOGS[stem]),
   slugText: (entry) => entry.name,
   freeText: ["name", "description"],
   typeName,
@@ -131,7 +125,7 @@ const ruleResource = (
     return { items: rules[stem], etagOf: rules.etagOf };
   },
   entity: (rule) => rule,
-  entryWarnings: ruleEntryWarnings,
+  entryWarnings: (content, item) => ruleEntryWarnings(content, [item]),
 });
 
 export const STATES = ruleResource("states", "state");
@@ -142,7 +136,7 @@ export const ILLUSTRATIONS: CatalogResource<
   IllustrationEntity,
   IllustrationEntry
 > = {
-  catalog: illustrationsCatalog,
+  catalog: (_, world) => Promise.resolve(illustrationsCatalog(world)),
   worldOf: (entry) => entry.world,
   catalogs: async (dataDir) => {
     const { names } = await listWorlds(dataDir);

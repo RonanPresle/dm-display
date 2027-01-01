@@ -8,7 +8,8 @@ import {
   type TranslationReport,
   type ValidationWarning,
 } from "@dm-display/shared";
-import type { Content, MergedPart } from "./content.ts";
+import type { Content } from "./content.ts";
+import type { MergedPart } from "./custom-catalog.ts";
 import { RULES_DIR, SKILLS_FILE, TALENTS_FILE } from "../storage/layout.ts";
 
 /** The items of `part` read from a file: the Custom ones. */

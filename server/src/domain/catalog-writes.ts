@@ -35,7 +35,7 @@ const withIds = <
 >(
   resource: CatalogResource<Item, E, S>,
   task: () => Promise<T>,
-) => withFileLock(`ids:${resource.catalog(null)}`, task);
+) => withFileLock(`ids:${resource.typeName}`, task);
 
 /** What the id of a new entry comes from: its French name, else English. */
 function baseId<
@@ -75,9 +75,9 @@ export async function createEntry<
   value: Omit<E, "id">,
 ): Promise<Saved<E>> {
   const world = resource.worldOf(value);
-  const catalog = resource.catalog(world);
   const base = baseId(resource, value);
   return withIds(resource, async () => {
+    const catalog = await resource.catalog(dataDir, world);
     const catalogs = await resource.catalogs(dataDir);
     const sets = await Promise.all(
       catalogs.flatMap((c) => [liveIds(dataDir, c), trashedIds(dataDir, c)]),
@@ -99,7 +99,8 @@ export async function createIllustration(
   value: Omit<IllustrationEntity, "id">,
 ): Promise<Saved<IllustrationEntity> | WriteFailure> {
   const catalogs = await ILLUSTRATIONS.catalogs(dataDir);
-  if (!catalogs.includes(ILLUSTRATIONS.catalog(value.world))) return notFound;
+  const catalog = await ILLUSTRATIONS.catalog(dataDir, value.world);
+  if (!catalogs.includes(catalog)) return notFound;
   return createEntry(ILLUSTRATIONS, dataDir, value);
 }
 
@@ -119,7 +120,7 @@ async function worldOfEntry<
   return item && resource.worldOf(resource.entity(item));
 }
 
-const target = <
+const target = async <
   Item extends { id: string },
   E extends { id: string },
   S extends { id: string },
@@ -128,9 +129,9 @@ const target = <
   dataDir: string,
   { id, world }: { id: string; world: string | null },
   expected: string,
-): EntryTarget<S> => ({
+): Promise<EntryTarget<S>> => ({
   dataDir,
-  relPath: resource.catalog(world),
+  relPath: await resource.catalog(dataDir, world),
   id,
   schema: resource.schema,
   shows: resource.shows(dataDir, world),
@@ -152,7 +153,7 @@ async function moveEntry<
   source: EntryTarget<S>,
 ): Promise<Saved<E> | WriteFailure> {
   const world = resource.worldOf(value);
-  const catalog = resource.catalog(world);
+  const catalog = await resource.catalog(dataDir, world);
   if (!(await resource.catalogs(dataDir)).includes(catalog)) return notFound;
   const current = await checkEntry(source);
   if (!current.ok) return current;
@@ -183,7 +184,7 @@ export async function replaceEntryOf<
   return withIds(resource, async () => {
     const world = await worldOfEntry(resource, dataDir, id, current);
     if (world === undefined) return notFound;
-    const source = target(resource, dataDir, { id, world }, expected);
+    const source = await target(resource, dataDir, { id, world }, expected);
     if (resource.worldOf(value) !== world)
       return moveEntry(resource, dataDir, value, source);
     const written = await replaceEntry(source, value);
@@ -209,6 +210,6 @@ export async function deleteEntry<
   return withIds(resource, async () => {
     const world = await worldOfEntry(resource, dataDir, id, current);
     if (world === undefined) return notFound;
-    return trashEntry(target(resource, dataDir, { id, world }, expected));
+    return trashEntry(await target(resource, dataDir, { id, world }, expected));
   });
 }

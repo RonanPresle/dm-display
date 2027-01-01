@@ -1,13 +1,17 @@
 import type { ValidationWarning } from "@dm-display/shared";
 import type { Content } from "./content.ts";
 import {
+  npcEntryWarnings,
+  ruleEntryWarnings,
+  skillEntryWarnings,
+  talentEntryWarnings,
+} from "./entry-warnings.ts";
+import {
   illustrationsView,
   musicView,
-  npcWarnings,
   npcsView,
   rulesView,
   skillsView,
-  talentWarnings,
   talentsView,
   translationsView,
   worldsView,
@@ -18,6 +22,20 @@ const warningsOf =
   (part: (content: Content) => Promise<{ warnings: ValidationWarning[] }>) =>
   async (content: Content) =>
     (await part(content)).warnings;
+
+/** A part's file warnings, then those of each of its items. */
+const withEntries =
+  <T>(
+    part: (content: Content) => Promise<{
+      items: T[];
+      warnings: ValidationWarning[];
+    }>,
+    ofEntries: (content: Content, items: T[]) => Promise<ValidationWarning[]>,
+  ) =>
+  async (content: Content) => {
+    const { items, warnings } = await part(content);
+    return [...warnings, ...(await ofEntries(content, items))];
+  };
 
 /** An endpoint's body with the warnings it returns. */
 const withWarnings =
@@ -30,10 +48,10 @@ const withWarnings =
 /** The warnings each endpoint returns: each warning belongs to one endpoint. */
 const WARNINGS = {
   worlds: warningsOf((c) => c.worlds()),
-  skills: warningsOf((c) => c.skills()),
-  rules: warningsOf((c) => c.rules()),
-  talents: talentWarnings,
-  npcs: npcWarnings,
+  skills: withEntries((c) => c.skills(), skillEntryWarnings),
+  rules: withEntries((c) => c.rules(), ruleEntryWarnings),
+  talents: withEntries((c) => c.talents(), talentEntryWarnings),
+  npcs: withEntries((c) => c.npcs(), npcEntryWarnings),
   music: warningsOf((c) => c.music()),
   illustrations: warningsOf((c) => c.illustrations()),
 } satisfies Record<string, Warnings>;

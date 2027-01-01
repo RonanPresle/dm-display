@@ -1,9 +1,6 @@
 import { join } from "node:path";
 import {
   OFFICIAL_CRITICAL_INJURIES,
-  OFFICIAL_RULES,
-  OFFICIAL_SKILLS,
-  OFFICIAL_TALENTS,
   type CriticalInjury,
   type MusicTrack,
   type NpcRecord,
@@ -25,15 +22,22 @@ import {
   listWorlds,
   MUSIC_FILE,
   npcsDir,
+  RULES_DIR,
   scopeOf,
   scopePath,
   WORLDS,
 } from "../storage/layout.ts";
 import { readMusic } from "../storage/music-scanner.ts";
-import { scanRulesDir } from "./rules-scanner.ts";
+import { readRuleFiles } from "../storage/rules-files.ts";
 import { scanWorldNpcs } from "../storage/scanner.ts";
-import { readCustomSkills } from "./skills-scanner.ts";
-import { readCustomTalents } from "./talents-scanner.ts";
+import {
+  mergeOfficial,
+  readMerged,
+  RULE_CATALOGS,
+  SKILL_CATALOG,
+  TALENT_CATALOG,
+  type MergedPart,
+} from "./custom-catalog.ts";
 import { readTranslations } from "./translation-coverage.ts";
 import { hasScenarioFile } from "../storage/worlds-scanner.ts";
 
@@ -51,12 +55,6 @@ export type Part<T, File = string> = {
 export type EntryPart<T, File = string> = Part<T, File> & {
   etagOf: (item: T) => string | undefined;
 };
-
-/**
- * Official items, then Custom ones (ADR 0005): an Official item has no file
- * and no ETag.
- */
-export type MergedPart<T> = EntryPart<T, string | undefined>;
 
 /** The Rules by markup type, plus the Official Critical Injury table. */
 export type RulesPart = MergedPart<RuleEntry> & {
@@ -106,7 +104,7 @@ function once<T>(read: () => Promise<T>): () => Promise<T> {
   return () => (result ??= read());
 }
 
-/** A lookup in `known`: the Custom items' files or ETags, else nothing. */
+/** A lookup in `known`, else nothing. */
 const lookup =
   <T>(known: ReadonlyMap<T, string>) =>
   (item: T) =>
@@ -115,58 +113,40 @@ const lookup =
 const byTier = (a: TalentRecord, b: TalentRecord) =>
   a.tier - b.tier || cmp(a.id, b.id);
 
-async function readSkills(dataDir: string): Promise<MergedPart<SkillEntry>> {
-  const custom = await readCustomSkills(dataDir);
-  const files = new Map(custom.entries.map((e) => [e.value, e.path]));
-  const etags = new Map(custom.entries.map((e) => [e.value, e.etag]));
-  return {
-    items: [...OFFICIAL_SKILLS, ...files.keys()],
-    warnings: custom.warnings,
-    fileOf: lookup(files),
-    etagOf: lookup(etags),
-  };
-}
+const sameItem = <T>(item: T) => item;
 
+/** The fixed rule files, whose folder has warnings of its own. */
 async function readRules(dataDir: string): Promise<RulesPart> {
-  const custom = await scanRulesDir(dataDir);
-  const entries = [...custom.states, ...custom.qualities];
-  const files = new Map(entries.map((e) => [e.value, e.path]));
-  const etags = new Map(entries.map((e) => [e.value, e.etag]));
-  const states = [
-    ...OFFICIAL_RULES.states,
-    ...custom.states.map((e) => e.value),
-  ];
-  const qualities = [
-    ...OFFICIAL_RULES.qualities,
-    ...custom.qualities.map((e) => e.value),
-  ];
+  const files = await readRuleFiles(dataDir);
+  const merged = (stem: "states" | "qualities") => {
+    const block = files.find((f) => f.block?.stem === stem)?.block;
+    const file = { entries: block?.entries ?? [], warnings: [] };
+    const path = block?.path ?? RULES_DIR;
+    return mergeOfficial(RULE_CATALOGS[stem], path, file, sameItem);
+  };
+  const states = merged("states");
+  const qualities = merged("qualities");
+  const parts = { states, qualities };
   return {
-    items: [...states, ...qualities],
-    states,
-    qualities,
+    items: [...states.items, ...qualities.items],
+    states: states.items,
+    qualities: qualities.items,
     criticalInjuries: [...OFFICIAL_CRITICAL_INJURIES],
-    warnings: custom.warnings,
-    fileOf: lookup(files),
-    etagOf: lookup(etags),
+    warnings: files.flatMap(({ warnings, block }) => [
+      ...warnings,
+      ...(block ? parts[block.stem].warnings : []),
+    ]),
+    fileOf: (rule) => states.fileOf(rule) ?? qualities.fileOf(rule),
+    etagOf: (rule) => states.etagOf(rule) ?? qualities.etagOf(rule),
   };
 }
 
 async function readTalents(dataDir: string): Promise<MergedPart<TalentRecord>> {
-  const custom = await readCustomTalents(dataDir);
-  const records = custom.entries.map((e) => ({
-    record: { ...e.value, isCustom: true },
-    path: e.path,
-    etag: e.etag,
+  const talents = await readMerged(dataDir, TALENT_CATALOG, (t, isCustom) => ({
+    ...t,
+    isCustom,
   }));
-  const files = new Map(records.map((r) => [r.record, r.path]));
-  const etags = new Map(records.map((r) => [r.record, r.etag]));
-  const official = OFFICIAL_TALENTS.map((t) => ({ ...t, isCustom: false }));
-  return {
-    items: [...official, ...files.keys()].sort(byTier),
-    warnings: custom.warnings,
-    fileOf: lookup(files),
-    etagOf: lookup(etags),
-  };
+  return { ...talents, items: talents.items.sort(byTier) };
 }
 
 /** The content of the DATA_DIR at `dataDir`, a real path checked by `openDataDir`. */
@@ -187,7 +167,7 @@ export function openContent(dataDir: string): Content {
       );
       return { items, warnings, fileOf: (w) => `${WORLDS}/${w.name}` };
     }),
-    skills: once(() => readSkills(dataDir)),
+    skills: once(() => readMerged(dataDir, SKILL_CATALOG, sameItem)),
     rules: once(() => readRules(dataDir)),
     talents: once(() => readTalents(dataDir)),
     npcs: once(async () => {

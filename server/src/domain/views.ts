@@ -7,17 +7,10 @@ import type {
   ApiSkillsResponse,
   ApiTalentsResponse,
   ApiWorldsResponse,
-  SkillEntry,
   TranslationReport,
   ValidationWarning,
 } from "@dm-display/shared";
-import type { Content, MergedPart, RulesPart } from "./content.ts";
-import { validateNpcIds } from "./npc-refs.ts";
-import {
-  validateNpcRuleRefs,
-  validateTalentRuleRefs,
-  type Rules,
-} from "./rules-scanner.ts";
+import type { Content } from "./content.ts";
 import { unresolvedScenarioWarnings } from "./scenario-refs.ts";
 
 /**
@@ -33,13 +26,6 @@ export function illustrationUrl(world: string | null, file: string): string {
     world === null ? "/api/common" : `/api/worlds/${encodeURIComponent(world)}`;
   return `${base}/images/${path}`;
 }
-
-/** What NPCs and talents can cite: Rules and Skills, Official plus Custom. */
-const citable = (rules: RulesPart, skills: MergedPart<SkillEntry>): Rules => ({
-  states: rules.states,
-  qualities: rules.qualities,
-  skills: skills.items,
-});
 
 /** `GET /api/worlds`: each World, and whether it has a Scenario. */
 export async function worldsView(
@@ -70,50 +56,11 @@ export async function talentsView(
   return { talents: (await content.talents()).items };
 }
 
-/** The talent files' warnings, and references to unknown Rules or talents. */
-export async function talentWarnings(
-  content: Content,
-): Promise<ValidationWarning[]> {
-  const [talents, rules, skills] = await Promise.all([
-    content.talents(),
-    content.rules(),
-    content.skills(),
-  ]);
-  const cited = citable(rules, skills);
-  const refs = validateTalentRuleRefs(talents.items, cited, talents.fileOf);
-  return [...talents.warnings, ...refs];
-}
-
 /** `GET /api/npcs`: every World's NPCs. */
 export async function npcsView(
   content: Content,
 ): Promise<Body<ApiNpcsResponse>> {
   return { npcs: (await content.npcs()).items };
-}
-
-/**
- * The NPC files' warnings, and references to unknown Rules, talents, Skills
- * or qualities.
- */
-export async function npcWarnings(
-  content: Content,
-): Promise<ValidationWarning[]> {
-  const [npcs, rules, skills, talents] = await Promise.all([
-    content.npcs(),
-    content.rules(),
-    content.skills(),
-    content.talents(),
-  ]);
-  const { items, fileOf } = npcs;
-  const cited = citable(rules, skills);
-  const refs = validateNpcRuleRefs(items, cited, talents.items, fileOf);
-  const vocab = {
-    skills: skills.items,
-    talents: talents.items,
-    qualities: rules.qualities,
-  };
-  const ids = validateNpcIds(items, vocab, fileOf);
-  return [...npcs.warnings, ...refs, ...ids];
 }
 
 /** `GET /api/music`: Common's tracks, then each World's. */

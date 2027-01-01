@@ -1,4 +1,3 @@
-import type { Dirent } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -23,6 +22,30 @@ const stemOf = (filename: string) =>
 export const isRuleFileName = (filename: string) =>
   filename.endsWith(".json") && isFixedStem(stemOf(filename));
 
+const readsAs = (filename: string, stem: RuleStem) =>
+  filename.endsWith(".json") && stemOf(filename) === stem;
+
+/** The visible files of `common/rules/`, in file name order. */
+const fileNames = async (rulesDir: string) =>
+  (await readdir(rulesDir, { withFileTypes: true }))
+    .filter(isVisibleFile)
+    .map((e) => e.name)
+    .sort(cmp);
+
+/**
+ * The file `stem` is read from, relative to DATA_DIR, whatever the case of its
+ * name: a write must go there too. `<stem>.json` when there is none yet.
+ */
+export async function ruleFilePath(dataDir: string, stem: RuleStem) {
+  let names: string[] = [];
+  try {
+    names = await fileNames(join(dataDir, RULES));
+  } catch (err) {
+    if (!["ENOENT", "ENOTDIR"].includes(errCode(err) ?? "")) throw err;
+  }
+  return `${RULES}/${names.find((n) => readsAs(n, stem)) ?? `${stem}.json`}`;
+}
+
 /** What one visible entry of `common/rules/`, or the folder itself, gave. */
 export type RuleFile = {
   warnings: ValidationWarning[];
@@ -39,11 +62,11 @@ const skipped = (w: ValidationWarning): RuleFile => ({ warnings: [w] });
  */
 export async function readRuleFiles(dataDir: string): Promise<RuleFile[]> {
   const rulesDir = join(dataDir, RULES);
-  let entries: Dirent[];
+  let names: string[];
   try {
     if (!(await lstat(rulesDir)).isDirectory())
       return [skipped(warning(RULES, "notADirectory", {}))];
-    entries = await readdir(rulesDir, { withFileTypes: true });
+    names = await fileNames(rulesDir);
   } catch (err) {
     return errCode(err) === "ENOENT" ? [] : [skipped(fileWarning(RULES, err))];
   }
@@ -64,8 +87,7 @@ export async function readRuleFiles(dataDir: string): Promise<RuleFile[]> {
     };
   };
 
-  const names = entries.filter(isVisibleFile).map((e) => e.name);
   const files: RuleFile[] = [];
-  for (const filename of names.sort(cmp)) files.push(await readOne(filename));
+  for (const filename of names) files.push(await readOne(filename));
   return files;
 }

@@ -55,20 +55,20 @@ type Refreshable =
   | "illustrations"
   | "scenario";
 
-// NPCs and talents warn about the Rules they cite.
-const CITERS_OF_RULES = ["talents", "npcs", "translations"] as const;
+// Rules, Skills, talents and NPCs all warn about the Rules and talents they
+// cite, so a write of any Rule or talent makes all of them stale.
+const CITERS = ["rules", "skills", "talents", "npcs", "translations"] as const;
 
 /**
  * What a write of each kind makes stale: the lists that hold the entry, and
  * those whose warnings or Translations name it. The server works these out
- * (`views.ts`, `translation-coverage.ts` in `server/src/domain/`).
+ * (`entry-warnings.ts`, `translation-coverage.ts` in `server/src/domain/`).
  */
 const STALE_AFTER: Record<Written, readonly Refreshable[]> = {
-  // An NPC's talent ranks are checked against `ranked`.
-  talents: ["talents", "npcs", "translations"],
-  states: ["rules", ...CITERS_OF_RULES],
-  qualities: ["rules", ...CITERS_OF_RULES],
-  skills: ["skills", ...CITERS_OF_RULES],
+  talents: CITERS,
+  states: CITERS,
+  qualities: CITERS,
+  skills: CITERS,
   // A Scenario warns about the NPCs and Illustrations it cannot resolve.
   npcs: ["npcs", "scenario", "translations"],
   illustrations: ["illustrations", "scenario", "translations"],

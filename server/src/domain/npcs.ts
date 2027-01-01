@@ -9,7 +9,7 @@ export async function getNpc(
   world: string,
   stem: string,
 ): Promise<EntryResult<Npc>> {
-  const { items, etagOf } = await content.npcs();
+  const { items, warnings, fileOf, etagOf } = await content.npcs();
   const npc = items.find(
     (n) => n.world === world && n.filename === `${stem}.json`,
   );
@@ -19,6 +19,9 @@ export async function getNpc(
     // Drops what the read model adds: `id`, `world`, `filename`.
     entity: npcSchema.parse(npc),
     etag: etagOf(npc),
-    warnings: await npcEntryWarnings(content, npc),
+    warnings: [
+      ...warnings.filter((w) => w.path === fileOf(npc)),
+      ...(await npcEntryWarnings(content, [npc])),
+    ],
   };
 }
