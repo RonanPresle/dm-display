@@ -27,7 +27,7 @@ export function NewTalentEditor(p: NewTalentEditorProps) {
     {
       onSaved: (saved) => {
         toasts.saved(saved);
-        p.onSaved(saved.entry.id);
+        p.onSaved(saved.entry);
       },
       onStale: p.onStale,
     },

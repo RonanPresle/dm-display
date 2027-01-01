@@ -13,7 +13,7 @@ import { TalentPreview } from "./TalentPreview";
 export type TalentEditorFrameProps = EditorFrame & {
   ruleLookup: RuleLookup;
   /** The talent is saved: what lists it is stale, and the editor done. */
-  onSaved: (id: string) => void;
+  onSaved: (talent: Talent) => void;
 };
 
 export const useTalentToasts = () =>

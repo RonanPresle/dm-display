@@ -1,9 +1,5 @@
-import type {
-  ApiScenarioResponse,
-  NpcRecord,
-  TalentRecord,
-} from "@dm-display/shared";
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ApiScenarioResponse, NpcRecord } from "@dm-display/shared";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { CombatView } from "./components/CombatView";
 import { MusicPlayer } from "./components/MusicPlayer";
 import { TrackEditorSlot } from "./components/TrackEditor";
@@ -14,12 +10,6 @@ import { NpcEditorSlot } from "./components/NpcEditor";
 import { useNpcEditor } from "./hooks/useNpcEditor";
 import { DEFAULT_NPC_FILTERS } from "./utils/npcFilters";
 import { selectionAfterWorldChange } from "./utils/npcSelection";
-import {
-  DEFAULT_TALENT_FILTERS,
-  type TalentFilters,
-} from "./utils/talentFilter";
-import { filtersForTalent } from "./utils/talentGoTo";
-import { targetKey, type TalentEditorTarget } from "./utils/talentEditorTarget";
 import type { UsageSources } from "./utils/usageSources";
 import { IllustrationEditorSlot } from "./components/IllustrationEditor";
 import { IllustrationsView } from "./components/IllustrationsView";
@@ -29,33 +19,27 @@ import { ResourceError } from "./components/ResourceError";
 import { NamesDrawer } from "./components/NamesDrawer";
 import { NAME_TYPES } from "./data/names";
 import { RuleEditorSlot } from "./components/RuleEditor";
-import {
-  RulesDrawer,
-  RulesError,
-  type RulesDrawerHandle,
-} from "./components/RulesDrawer";
+import { RulesDrawer, RulesError } from "./components/RulesDrawer";
 import { TalentEditorSlot } from "./components/TalentEditor";
 import { TalentsView } from "./components/TalentsView";
 import { Toast } from "./components/Toast";
 import { TranslationsDrawer } from "./components/TranslationsDrawer";
 import { WarningsDrawer } from "./components/WarningsDrawer";
 import { useCombat } from "./hooks/useCombat";
-import { useEditorTarget } from "./hooks/useEditorTarget";
 import { useIllustrationEditor } from "./hooks/useIllustrationEditor";
 import { GoToRulesContext, useGoToRules } from "./hooks/useGoToRules";
 import { GoToTalentsContext, type TalentFocus } from "./hooks/useGoToTalents";
 import { PopoverTreeProvider, usePopoverStore } from "./hooks/usePopoverTree";
 import { OverlayStackContext, useOverlayStack } from "./hooks/useOverlay";
 import { useGameData, type GameData } from "./hooks/useGameData";
+import { useRuleEditor } from "./hooks/useRuleEditor";
+import { useTalentEditor } from "./hooks/useTalentEditor";
 import { useShellShortcuts } from "./hooks/useShellShortcuts";
 import { ToastContext, useToastState } from "./hooks/useToast";
 import {
   UnsavedChangesContext,
   useUnsavedChangesRegistry,
 } from "./hooks/useUnsavedChanges";
-import type { RuleKind } from "./api/client";
-import { ruleTargetKey, type RuleEditorTarget } from "./utils/ruleEditorTarget";
-import { saveRuleChip } from "./utils/ruleChipPrefs";
 import { browserTimers, type Timers } from "./utils/timers";
 import { useLanguage } from "./hooks/useLanguage";
 import { useTheme } from "./hooks/useTheme";
@@ -277,14 +261,20 @@ function Shell({
     },
     [popovers],
   );
-  // Kept while the Page stays mounted; filters never clear it (ADR 0001).
-  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
+  const worldNames = useMemo(
+    () => worlds.worlds.map((w) => w.name),
+    [worlds.worlds],
+  );
+  const npcEditor = useNpcEditor(activeWorld, worldNames, combatDispatch, () =>
+    refreshAfter("npcs"),
+  );
+  const { selectedId: selectedNpcId, select: setSelectedNpcId } = npcEditor;
   const openInNpc = useCallback(
     (npcId: string) => {
       setSelectedNpcId(npcId);
       goToPage("npcs");
     },
-    [goToPage],
+    [goToPage, setSelectedNpcId],
   );
   const selectedNpc = useMemo(
     () => npcs.find((n) => n.id === selectedNpcId),
@@ -292,7 +282,7 @@ function Shell({
   );
   const selectNpc = useCallback(
     (npc: NpcRecord) => setSelectedNpcId(npc.id),
-    [],
+    [setSelectedNpcId],
   );
   const toast = useToastState(timers);
   const unsaved = useUnsavedChangesRegistry();
@@ -306,34 +296,15 @@ function Shell({
   };
   // Above the Pages, so the Filter bar survives Page switches and World changes.
   const [npcFilters, setNpcFilters] = useState(DEFAULT_NPC_FILTERS);
-  const [talentFilters, setTalentFilters] = useState(DEFAULT_TALENT_FILTERS);
-  // An ordinary search state: any Filter bar change drops it.
-  const [highlightedTalent, setHighlightedTalent] = useState<string | null>(
-    null,
-  );
-  const changeTalentFilters = useCallback((next: TalentFilters) => {
-    setHighlightedTalent(null);
-    setTalentFilters(next);
-  }, []);
   const clearNpcFilters = useCallback(
     () => setNpcFilters(DEFAULT_NPC_FILTERS),
     [],
   );
-  const clearTalentFilters = useCallback(
-    () => changeTalentFilters(DEFAULT_TALENT_FILTERS),
-    [changeTalentFilters],
-  );
-  const talentEditor = useEditorTarget<TalentEditorTarget>(targetKey);
-  const openTalentEditor = talentEditor.open;
-  const ruleEditor = useEditorTarget<RuleEditorTarget>(ruleTargetKey);
+  const talentEditor = useTalentEditor(() => refreshAfter("talents"));
+  const ruleEditor = useRuleEditor(combatDispatch, refreshAfter);
   const images = useIllustrationEditor(activeWorld, () =>
     refreshAfter("illustrations"),
   );
-  const worldNames = useMemo(
-    () => worlds.worlds.map((w) => w.name),
-    [worlds.worlds],
-  );
-  const npcEditor = useNpcEditor(activeWorld, worldNames);
   const { saved: showSavedScenario } = scenario;
   const onScenarioSaved = useCallback(
     (world: string, saved: ApiScenarioResponse) => {
@@ -342,62 +313,13 @@ function Shell({
     },
     [showSavedScenario, refreshAfter],
   );
-  const onNpcSaved = (id: string) => {
-    npcEditor.close();
-    setSelectedNpcId(id);
-    void refreshAfter("npcs");
-  };
-  const onNpcMoved = (from: string, to: string) => {
-    combatDispatch({ type: "moveNpc", from, to });
-    onNpcSaved(to);
-  };
-  const onNpcDeleted = (id: string) => {
-    npcEditor.close();
-    setSelectedNpcId((selected) => (selected === id ? null : selected));
-    combatDispatch({ type: "removeNpc", npcId: id });
-    void refreshAfter("npcs");
-  };
-  const rulesDrawer = useRef<RulesDrawerHandle>(null);
-  const onRuleSaved = (kind: RuleKind, id: string) => {
-    ruleEditor.close();
-    rulesDrawer.current?.showSaved({ type: kind, id });
-    saveRuleChip(kind);
-    void refreshAfter(kind);
-  };
-  const editTalent = useCallback(
-    (id: string) => openTalentEditor({ kind: "edit", id }),
-    [openTalentEditor],
-  );
-  const newTalent = useCallback(
-    () => openTalentEditor({ kind: "create", source: null }),
-    [openTalentEditor],
-  );
-  const duplicateTalent = useCallback(
-    (source: TalentRecord) => openTalentEditor({ kind: "create", source }),
-    [openTalentEditor],
-  );
-  const onRuleDeleted = (kind: RuleKind, id: string) => {
-    ruleEditor.close();
-    if (kind === "states")
-      combatDispatch({ type: "removeConditionEverywhere", condition: id });
-    void refreshAfter(kind);
-  };
-  const onTalentSaved = (id: string) => {
-    talentEditor.close();
-    setHighlightedTalent(id);
-    void refreshAfter("talents");
-  };
-  const onTalentDeleted = () => {
-    talentEditor.close();
-    void refreshAfter("talents");
-  };
+  const { focus: focusTalent } = talentEditor;
   const goToTalents = useCallback(
     (talent: TalentFocus) => {
-      setTalentFilters(filtersForTalent(talent.name));
-      setHighlightedTalent(talent.id);
+      focusTalent(talent);
       goToPage("talents");
     },
-    [goToPage],
+    [goToPage, focusTalent],
   );
   const [zoomedPortrait, setZoomedPortrait] = useState<string | null>(null);
   // One drawer at a time: opening one closes the others.
@@ -476,7 +398,7 @@ function Shell({
 
   // Under a Rule editor, a Page's editor leaves Escape to it.
   const editorActive = (page: Page) =>
-    activePage === page && ruleEditor.target === null;
+    activePage === page && !ruleEditor.isOpen;
 
   const pages: Record<Page, ReactNode> = {
     scenario: (
@@ -540,13 +462,13 @@ function Shell({
         <TalentsView
           talents={talents.talents}
           ruleLookup={markupLookup}
-          filters={talentFilters}
-          onFiltersChange={changeTalentFilters}
-          onClearFilters={clearTalentFilters}
-          highlightedId={highlightedTalent}
-          onEdit={editTalent}
-          onNew={newTalent}
-          onDuplicate={duplicateTalent}
+          filters={talentEditor.filters}
+          onFiltersChange={talentEditor.changeFilters}
+          onClearFilters={talentEditor.clearFilters}
+          highlightedId={talentEditor.highlighted}
+          onEdit={talentEditor.edit}
+          onNew={talentEditor.create}
+          onDuplicate={talentEditor.duplicate}
         />
       </>
     ),
@@ -617,62 +539,33 @@ function Shell({
                         </PagePanel>
                       ))}
                       <NpcEditorSlot
-                        ref={npcEditor.ref}
-                        target={npcEditor.target}
+                        {...npcEditor.slot}
                         worlds={usage.worlds}
                         ruleLookup={markupLookup}
                         active={editorActive("npcs")}
-                        onClose={npcEditor.close}
-                        onStale={() => void refreshAfter("npcs")}
-                        onSaved={onNpcSaved}
-                        onDeleted={onNpcDeleted}
-                        onMoved={onNpcMoved}
                         usage={usage}
                       />
                       <TalentEditorSlot
-                        ref={talentEditor.ref}
-                        target={talentEditor.target}
+                        {...talentEditor.slot}
                         ruleLookup={markupLookup}
                         active={editorActive("talents")}
-                        onClose={talentEditor.close}
-                        onStale={() => void refreshAfter("talents")}
-                        onSaved={onTalentSaved}
-                        onDeleted={onTalentDeleted}
                         usage={usage}
                       />
                       <IllustrationEditorSlot
-                        ref={images.ref}
-                        target={images.target}
+                        {...images.slot}
                         worlds={usage.worlds}
                         active={editorActive("images")}
-                        onClose={images.close}
-                        onStale={() => void refreshAfter("illustrations")}
-                        onSaved={images.saved}
                         usage={usage}
                       />
                       <TrackEditorSlot
-                        ref={tracks.ref}
-                        target={tracks.target}
+                        {...tracks.slot}
                         worlds={worldNames}
                         warnings={music.warnings}
-                        isPlaying={tracks.isPlaying}
-                        active={ruleEditor.target === null}
-                        onClose={tracks.close}
-                        onStale={() => void refreshAfter("music")}
-                        onSaved={tracks.saved}
-                        onDeleted={tracks.deleted}
+                        active={!ruleEditor.isOpen}
                       />
                       <RuleEditorSlot
-                        ref={ruleEditor.ref}
-                        target={ruleEditor.target}
+                        {...ruleEditor.slot}
                         ruleLookup={markupLookup}
-                        onClose={ruleEditor.close}
-                        onStale={() => {
-                          if (ruleEditor.target)
-                            void refreshAfter(ruleEditor.target.kind);
-                        }}
-                        onSaved={onRuleSaved}
-                        onDeleted={onRuleDeleted}
                         usage={usage}
                       />
                       <Toast message={toast.message} />
@@ -709,7 +602,7 @@ function Shell({
                     )}
                     {rulesOpen && (
                       <RulesDrawer
-                        ref={rulesDrawer}
+                        ref={ruleEditor.drawerRef}
                         key={drawerKey}
                         focus={drawerFocus}
                         rules={ruleCats}

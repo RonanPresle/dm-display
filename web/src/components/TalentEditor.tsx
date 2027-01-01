@@ -38,7 +38,7 @@ export function TalentEditor(p: TalentEditorProps) {
     {
       onSaved: (saved) => {
         toasts.saved(saved);
-        p.onSaved(saved.entry.id);
+        p.onSaved(saved.entry);
       },
       onStale: p.onStale,
       onDeleted: (talent) => {

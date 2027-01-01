@@ -1,4 +1,4 @@
-import type { TalentRecord } from "@dm-display/shared";
+import type { Talent, TalentRecord } from "@dm-display/shared";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
@@ -30,7 +30,7 @@ const COPY = {
 const onStale = vi.fn<() => void>();
 let api: ReturnType<typeof fakeApi>;
 const toast = vi.fn<(message: string) => void>();
-const onSaved = vi.fn<(id: string) => void>();
+const onSaved = vi.fn<(talent: Talent) => void>();
 const onClose = vi.fn<() => void>();
 
 beforeEach(() => {
@@ -101,7 +101,7 @@ describe("NewTalentEditor", () => {
     expect(toast).toHaveBeenCalledWith(
       "Talent « Parade (maison) » enregistré.",
     );
-    expect(onSaved).toHaveBeenCalledWith("parade-maison");
+    expect(onSaved.mock.lastCall?.[0].id).toBe("parade-maison");
   });
 
   it("asks for the French name of a new talent before sending", async () => {
