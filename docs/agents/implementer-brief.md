@@ -17,6 +17,8 @@ Do the work yourself; start no subagents.
 
 If a UI ticket finds that the design must change, stop and report before changing code or the canvas.
 
+`common.md` holds this run's facts and points to the repo's docs, not to an earlier run's notes: what outlives a run goes into those docs.
+
 ## When a check fails after a rebase
 
 Reproduce a suspected regression on isolated ports (`E2E_API_PORT=<port> E2E_WEB_PORT=<port> pnpm test:e2e`) before spawning a fixer. Send the fixer the failing job URL and the reproduction.

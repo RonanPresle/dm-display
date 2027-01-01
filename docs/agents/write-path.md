@@ -13,20 +13,24 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 
 1. Declare the operation in `shared/src/openapi.ts`, then run `pnpm generate:openapi` and `pnpm generate:api-types`.
 2. A new refusal code goes in `shared/src/error-codes.ts` with a French and an English text in `web/src/i18n/catalog.ts`.
-3. Handlers share `http/exchange.ts` (params, `dataDirOf`) and `http/write-exchange.ts` (body, `If-Match`, replies).
-4. HTTP tests start from `writeServer()` in `server/src/http/test/write-server.ts`, a copy of the E2E fixtures.
+3. A write schema keeps only the keys it declares, and accepts `source`: a duplicate's draft drops it, or the Custom entry claims a book.
+4. Handlers share `http/exchange.ts` (params, `dataDirOf`) and `http/write-exchange.ts` (body, `If-Match`, replies).
+5. HTTP tests start from `writeServer()` in `server/src/http/test/write-server.ts`, a copy of the E2E fixtures.
 
 ## Web
 
 1. Calls go in `api/client.ts`.
 2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them.
-3. The panel is `components/EntryPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`.
+3. The panel is `components/EntryPanel.tsx` (it requires a French name); an editor without one builds on `components/EditorPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`, `TrackEditor`. A refused save's field errors and footer text come from `entryIssues` and `formError` (`utils/editorState.ts`).
 4. Delete counts what cites the entry with `useUsageQuestion`; the counting is `shared/src/entry-usage.ts`.
 5. In `App.tsx`, an editor asked to switch entry `leave`s first, and a write refreshes every view whose entries or warnings name what changed (the Scenario's warnings name Illustrations).
 
 ## Tests
 
-- Component tests use `fakeApi()` (`web/src/test/fakeApi.ts`): serve a write as `"PUT /api/..."`, read `writes`.
+- Component tests use `fakeApi()` (`web/src/test/fakeApi.ts`): serve a write as `"PUT /api/..."`, read `writes` (body, `ifMatch`, `ifNoneMatch`).
+- A write leaves untouched entries as stored, unknown keys and spacing included: test it with a file that holds both.
 - E2E specs that write use `withTempServer` (`e2e/temp-server.ts`).
-- Each editor's E2E covers a refused save, whose translated error names the field, and the `412` reload / overwrite prompt (edit the file on disk between open and save).
+- Each editor's E2E covers:
+  - a refused save, whose translated error names the field. When the form blocks every invalid field before the request, link the written file out of `DATA_DIR` and assert the `403` text instead;
+  - the `412` prompt (edit the file on disk between open and save), once with Reload and once with Overwrite.
 - A new button on a Page changes its screenshot baselines in `e2e/*-snapshots/`.
