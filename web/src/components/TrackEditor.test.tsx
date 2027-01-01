@@ -38,7 +38,8 @@ beforeEach(() => {
   api.fail(WORLD, "notFound", 404);
   for (const url of [COMMON, WORLD])
     api.serve(`PUT ${url}`, { ...list, warnings: [] }, 200, { ETag: '"2"' });
-  for (const spy of [toast, onClose, onSaved, onDeleted]) spy.mockClear();
+  for (const spy of [toast, onClose, onStale, onSaved, onDeleted])
+    spy.mockClear();
 });
 
 const open = (target: TrackEditorTarget, warnings: ValidationWarning[] = []) =>
@@ -160,6 +161,39 @@ describe("TrackEditor", () => {
     await userEvent.click(button("Écraser"));
     expect(api.writes.at(-1)).toMatchObject({ url: COMMON, ifMatch: '"c2"' });
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("reports the track as overwritten, edits made under the prompt included", async () => {
+    await saveOverAChange();
+    await userEvent.type(title(), " long");
+    const saved = { music: { entries: [] }, warnings: [] };
+    api.serve(`PUT ${COMMON}`, saved, 200, { ETag: '"c3"' });
+    await userEvent.click(button("Écraser"));
+    expect(toast).toHaveBeenCalledWith(
+      "Piste « Tavern night long » enregistrée.",
+    );
+    expect(onSaved).toHaveBeenCalledWith(track, {
+      title: "Tavern night long",
+      url: URL_A,
+      world: null,
+    });
+  });
+
+  it("does not overwrite with a link that is no YouTube video", async () => {
+    await saveOverAChange();
+    await userEvent.clear(link());
+    await userEvent.click(button("Écraser"));
+    expect(api.writes).toHaveLength(1);
+    expect(
+      screen.getByText("Collez le lien de la vidéo YouTube."),
+    ).toBeVisible();
+  });
+
+  it("says the lists are stale when the track is gone from the file", async () => {
+    const none = { music: { entries: [] }, warnings: [] };
+    api.serve(COMMON, none, 200, { ETag: '"c2"' });
+    open({ kind: "edit", track });
+    await vi.waitFor(() => expect(onStale).toHaveBeenCalled());
   });
 
   it("deletes after a confirmation that says the track will stop", async () => {

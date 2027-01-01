@@ -226,6 +226,14 @@ describe("TalentEditor", () => {
       expect(api.writes.at(-1)?.ifMatch).toBe('"v2"');
     });
 
+    it("does not overwrite with a blank French name", async () => {
+      await saveStale();
+      await userEvent.clear(nameFr());
+      await click("Écraser");
+      expect(api.writes).toHaveLength(1);
+      expect(nameFr()).toBeInvalid();
+    });
+
     it("sends the draft over the current ETag on Overwrite", async () => {
       await saveStale();
       api.serve(`PUT ${URL}`, { talent: theirs, warnings: [] });

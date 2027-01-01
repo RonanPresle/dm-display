@@ -20,10 +20,10 @@ The seams an entry goes through, contract to screen. Layer rules: ADR 0007. Cont
 ## Web
 
 1. Calls go in `api/client.ts`.
-2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them.
-3. The panel is `components/EntryPanel.tsx` (it requires a French name); an editor without one builds on `components/EditorPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`, `TrackEditor`. A refused save's field errors and footer text come from `entryIssues` and `formError` (`utils/editorState.ts`).
+2. An `EntryAccess` (and `CreateAccess`) in `utils/<kind>Draft.ts` drives `useEntryEditor` / `useNewEntry`: load, stale-ETag conflict, save and delete come with them. `onSaved` gets the draft as sent; `onStale` says that the lists may be stale though nothing was saved (a move stopped halfway, a conflict, an entry gone).
+3. The panel is `components/EntryPanel.tsx`: hand it the whole `editor`. It requires a French name, runs `valid` before Save and Overwrite alike, and wires Delete. Toasts come from `useEntryToasts`, and `PageEditor` hides an editor with its Page; an editor without one builds on `components/EditorPanel.tsx`. Copy the closest editor: `TalentEditor`, `RuleEditor`, `IllustrationEditor`, `NpcEditor`, `TrackEditor`. A refused save's field errors and footer text come from `entryIssues` and `formError` (`utils/editorState.ts`).
 4. Delete counts what cites the entry with `useUsageQuestion`; the counting is `shared/src/entry-usage.ts`.
-5. In `App.tsx`, an editor asked to switch entry `leave`s first, and a write refreshes every view whose entries or warnings name what changed (the Scenario's warnings name Illustrations).
+5. In `App.tsx`, an editor asked to switch entry `leave`s first, and `onSaved`, `onDeleted` and `onStale` all call `refreshAfter(kind)`. What each kind makes stale is the `STALE_AFTER` table of `hooks/useGameData.ts`: a new kind, or a new warning that names an entry, changes that table.
 
 ## Tests
 

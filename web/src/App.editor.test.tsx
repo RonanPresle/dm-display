@@ -55,6 +55,32 @@ const openCran = async () => {
   await screen.findByDisplayValue("Cran");
 };
 
+/** The URLs the shell reads once it has answered `name`'s click. */
+const readsAfter = async (name: string) => {
+  api.calls.length = 0;
+  await click(name);
+  await vi.waitFor(() => expect(api.calls).toContain("/api/npcs"));
+  return api.calls;
+};
+
+describe("the Pages behind a talent editor", () => {
+  it("read again the NPCs, whose rank warnings follow the talent", async () => {
+    await openCran();
+    const saved = { talent: { ...talents[0], ranked: true }, warnings: [] };
+    api.serve("PUT /api/talents/grit", saved, 200, { ETag: '"v2"' });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Cumulable" }));
+    expect(await readsAfter("Enregistrer")).toContain("/api/talents");
+  });
+
+  it("read again after a refused save, the draft kept", async () => {
+    await openCran();
+    await userEvent.type(nameFr(), "!");
+    api.fail("PUT /api/talents/grit", "notFound", 404);
+    expect(await readsAfter("Enregistrer")).toContain("/api/talents");
+    expect(nameFr()).toHaveValue("Cran!");
+  });
+});
+
 describe("editing another talent while an editor is open", () => {
   it("opens it at once when nothing changed", async () => {
     await openCran();
